@@ -11,13 +11,19 @@ original checkout has unrelated changes and an out-of-date `dev` branch. Keep
 prior source identities, package receipts and operation journals for comparison.
 Linux, Android and macOS native and visual acceptance remains deferred.
 
-The recovered working source is `06c0be3e` (2.3.3), one commit above
-`origin/dev` at `60a9b801`. All four package workflows passed on
-`ci/06c0be3e257a`. Fast Checks run `44719022129` failed in Agent Tools Shard 4.
-The keeper's authenticated source bundle exceeded its argument envelope, and the
-frozen controller tests refused the changed transport digest. The gate kept
-`origin/dev` at the last green commit. Treat the earlier Android timing failures
-as a separate investigation if they recur during required checks.
+The approved plan resumes from `1557b750b8281145dc806857d44069da1cdb8f84`,
+the verified `origin/dev` source. Managed startup on 2026-11-29 confirmed a clean
+recovery checkout with no divergence. The connected MCP transport targets the
+original checkout, so recovery operations use `agent_tools/mcp_tool.sh`.
+The original checkout's dirty work remains outside this task.
+
+The saved follow-up patch has SHA-256
+`e4747d59e47386ad0eb83e2e8843810bd54b1ac2ee876a7dd9ca42cbdf30e601`.
+It applied cleanly and restores the UAC crop validation, direct sibling-grant
+scenario, bounded original SSH status diagnostic and their preserved regressions.
+The coordinator owns integration, shared metadata, this ledger and delivery.
+Separate workers own fixture admission, failed-first local validation and the
+native consent-window capture extension. Native packets await fixture admission.
 
 Current `matrix-status` shows zero passed records and 22 open requirements across
 all platforms. The retained discovery logs extend beyond Claude's final response.
@@ -27,8 +33,66 @@ closed the review operation. NF4 was retired with its disk retained. Its
 replacement NF5 passed setup qualification, security cleanup and Python install
 before enrollment. These findings describe the original fixtures and packages.
 The first current status check, for NG5, refused
-`connection_generation_changed`. Reconcile the original route and fixture epochs
-before assigning fresh operations.
+`connection_generation_changed`. The retained original returned a complete
+`remote_intent/changed` refusal when its Unix socket-table read reached 65,537
+bytes. The bounded status repair passed offline. Its live check stopped at
+`nested_original_authority_changed` before the wider read. The gateway's
+`known_hosts` changed on November 25. The fixture worker authenticated a
+retained 4,726-byte snapshot against the selected original's recorded authority
+using the existing source-pin and device normalization. The current 4,827-byte
+file retains that exact prefix. A status-only extension holds the snapshot and
+uses it as the original connection's SSH trust while checking the live inventory,
+identity key and route. Its native observation awaits a published checkpoint.
+The 26 registered Windows deployments all use the same remote host, and local
+inventory supplies no independently configured Windows fixture.
+
+The two checkpoint CI fixes are published as `1557b750` on
+`ci/1557b750b828`. The UAC crop fix validates new identity crops while
+preserving route focus proof and exact matching. The direct sibling-grant
+scenario has local coverage for the original runtime exit and the sibling's
+identity, traffic and owned cleanup. The scenario awaits a real Windows
+discovery run before adding its MCP and matrix entries.
+
+### Current validation
+
+The restored follow-up's 31 focused regressions passed with no skips. The
+retained S_D5 discovery MSI still matches its registered SHA-256 and size,
+`d43a2d28de27c0fc5163d5776b41505d3a553dac59bf448e92acd49cd3303df3`
+and 131,449,204 bytes, with original product source `14453613`.
+It remains historical discovery material.
+
+The carried gateway failures reproduced in the inherited macOS background
+scheduling class and in the existing launchd utility runner. Actual sleep
+measurements showed timer coalescing. A private owned runner using normal OS
+scheduling, real clocks and the existing launchd escape opt-out passed the same
+three narrow cases, then the managed failed-first pass passed all 60 tests in
+its seven recorded modules with zero skips. The original failure set is resolved.
+No test or production source change was needed for that environmental cause.
+Complete measurements and managed receipts remain under
+`.runtime/windows-parity-20261107/codex/proceed-local-validation/`.
+
+The authenticated trust-status extension passed 14 focused tests, including
+its actual preserved-source RED and current GREEN, the bounded original table
+diagnostic and local no-connect OpenSSH option parsing. The consent capture
+extension passed its 75-test focused run with one PowerShell-parser skip on
+macOS, followed by one additional deployment-start custody control. Native
+dispatch source-closure validation passed. These are local component results.
+
+The complete initial pre-push pass ran both affected-agent groups (6,017 tests)
+and every remaining independent check. Gradle product checks, packaging graphs,
+localization, visual tooling and hygiene passed. Two agent-test causes were
+preserved and repaired after that pass completed. The frozen reboot runtime pin
+lagged the restored sibling source, and three variant-set expectations omitted
+`sibling-grant`. The existing failing tests proved actual RED/GREEN on isolated
+before/fixed sources. Broader repair checks passed 256 tests with seven
+PowerShell skips and 37 tests without skips. The recorded failed modules rerun
+before the tooling checkpoint is published. A complete passing pre-push tier on
+final contents remains a final acceptance gate.
+
+The Windows native requirements remain open. Original-route status, fixture
+admission, discovery, installed-package desktop tests and all 58 visual verdicts
+still require native evidence. The capture extension holds its scene when
+native session, window bounds or occlusion evidence is unavailable.
 
 ### Bounded assignments
 
@@ -47,7 +111,7 @@ patches, manages artifact and source identity, and owns delivery and review.
 | Second administrator | Review the retained step-0 image and qualify each permitted route transition on a fresh operation. Prove installation and original-user ownership through the native oracle. |
 | Update discovery | Run ordinary success, deny and cancel first. Run reconnect, explicit-off, client-loss and lock cases in a second batch. Run MSI failure and protected storage cases in a third batch. |
 | Reboot discovery | Enroll NF5 or its qualified successor. Prove autostart migration before reboot, then run migration, explicit-off and reconnect pairs in sequence. |
-| Windows tests and visuals | Run the full in-guest desktop test on the intended SHA. Capture the Windows scenes in groups of at most 12 and open every image, including real native prompts. Record the visual matrix evidence. |
+| Windows tests and visuals | Run the full in-guest desktop test on the intended SHA. One eligible hosted capture can produce 57 Windows scenes. Open the images in groups of six. The `windows-uac` scene needs an owned Windows VM and native consent-window bounds tied to the retained frame. Record all 58 scenes and their visual matrix evidence. |
 | Final validation | Freeze the exact source and package set. Require sweep eligibility, all applicable direct scenarios, the representative MCP twins and remaining MCP admission dry runs. Record Windows requirements, partial document coverage and exact-SHA CI. |
 
 Each discovery packet closes with a correlated terminal and collected native

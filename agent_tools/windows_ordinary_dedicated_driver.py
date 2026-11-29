@@ -56,23 +56,25 @@ BRANCH_VARIANTS = CONFIG_VARIANTS | FAILURE_VARIANTS | {"sibling-off"}
 # The reserved cases (windows_tun_reserved_cases, one pinned role) add resources-grant and ssh-grant, two more grants on
 # the same collector route that also run the direct sampler, and stage-squat, approved with no collector: its broker
 # refuses, so no TUN comes up.
+# The ordinary owned sibling must survive the granted VPN runtime's own public off.
+TUN_SIBLING_VARIANTS = frozenset({"sibling-grant"})
 RESERVED_VARIANTS = frozenset({"resources-grant", "ssh-grant", "stage-squat"})
 TUN_VARIANTS = frozenset({"restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant", "custom-grant",
-                          "large-grant", "vpn-prepare-failure", "vpn-commit-failure"}) | RESERVED_VARIANTS
+                          "large-grant", "vpn-prepare-failure", "vpn-commit-failure"}) | RESERVED_VARIANTS | TUN_SIBLING_VARIANTS
 TUN_GRANT_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "custom-grant", "large-grant", "resources-grant",
-                                "ssh-grant"})
-TUN_SAMPLED_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant"})
+                                "ssh-grant"}) | TUN_SIBLING_VARIANTS
+TUN_SAMPLED_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant"}) | TUN_SIBLING_VARIANTS
 TUN_CONFIG_VARIANTS = frozenset({"generated-grant", "custom-grant", "large-grant"})
 TUN_BRANCH_VARIANTS = TUN_CONFIG_VARIANTS | {"vpn-prepare-failure", "vpn-commit-failure"}
 RESERVED_SHA = "62a6e228ea34ff91239b1cc09e05217f85a2542a233fc454460f51acb3f8b82a"
 RELAY_SHA = "b903710460bf8d5ff28dcccdc9a39eaf0756a3ce0a62a62c474b3b6af1d7c753"  # ssh-grant's in-guest SSH relay
-TUN_SHA = "0ff95f642efc92811c88cafb11770b2ab85e733b65e7a2ca5cbc9092d594a811"
+TUN_SHA = "83df0af1b909b77f765dbfc81dd77e5ae166b98d0dce92cfec2549512cfc1e82"
 SAMPLER_SHA = "e2915de32a47f46251e1af807f181950ceb120d2e3d998c8b3c679645553a697"  # A grant's direct TUN sampler
 TUN_COLLECTOR_SHA = "5b64377c177bad09bbb1becf66a7b907797267111afe95534c1a465ca1a95828"  # windows_tun_native_observer: COLLECTORS["tun"]
 NATIVE_NEED = "update-native-observation-needed"  # The one native-need kind the SYSTEM run reports (windows_scenario_system_run).
 TUN_EVIDENCE = "tun-evidence-"  # windows_tun_native_observer.publish: its machine records under ProgramData
 TUN_RECORD_BYTES = 262144
-BRANCH_SHA = "a3292caa396c3efe4e8c8d44d989615c98bbb9e0418d12487964bf17c9b6601e"
+BRANCH_SHA = "c7b13b508cd5d89c79c618930d1c9ea288a753e65d8c7c5bd5a472b74944438f"
 LISTENER_SHA = "1b62f857e627770be43057749f527128f573b89885590310ad51d95443c0b928"
 # The owner's own scheduled refresh with no GUI (windows_lifecycle_scheduled_cases), sampled by the same traffic worker.
 SCHEDULED_VARIANTS = frozenset({"scheduled-refresh"})
@@ -261,11 +263,12 @@ def lifecycle_inputs(owner, value):
             and (value["variant"] in PROXY_VARIANTS | BRANCH_VARIANTS | SCHEDULED_VARIANTS | NO_TRAY_VARIANTS
                  or value["variant"] in TUN_VARIANTS and "tun" in value),
             "dedicated-finite-proxy-variants-only")
-    branch = value["variant"] in BRANCH_VARIANTS
+    branch = value["variant"] in BRANCH_VARIANTS | TUN_SIBLING_VARIANTS
     tun = value["variant"] in TUN_VARIANTS
     scheduled = value["variant"] in SCHEDULED_VARIANTS
     no_tray = value["variant"] in NO_TRAY_VARIANTS
-    extra = {"branch"} if branch else {"tun"} if tun else {"scheduled"} if scheduled else {"noTray"} if no_tray else set()
+    extra = (({"branch"} if branch else set()) | ({"tun"} if tun else set())
+             | ({"scheduled"} if scheduled else set()) | ({"noTray"} if no_tray else set()))
     require(set(value) == fields | extra and type(value["schemaVersion"]) is int and value["schemaVersion"] == 1,
             "dedicated-proxy-input-schema")
     # The stages pick restart or find-best, deny or grant, from their own inputs: they must name this variant.
@@ -555,7 +558,7 @@ def run_lifecycle(owner, cases, harness):
     runtime = owner.module(inputs["modules"]["runtime"], "_owned_dedicated_runtime_stages")
     observer = owner.module(inputs["modules"]["observer"], "_owned_dedicated_proxy_observer")
     branches = None
-    if inputs["variant"] in BRANCH_VARIANTS | TUN_BRANCH_VARIANTS:
+    if inputs["variant"] in BRANCH_VARIANTS | TUN_BRANCH_VARIANTS | TUN_SIBLING_VARIANTS:
         branches = owner.module(inputs["modules"]["branches"], "_owned_dedicated_runtime_branches")
     runtime.validate_inputs(owner, inputs["runtime"])
     installed_version(owner)
@@ -570,12 +573,15 @@ def run_lifecycle(owner, cases, harness):
             raise
         return known_failure(owner, cases, runtime, branches, observer, started, inputs, error)
     workspace, identity = state["workspace"], state["identity"]
-    tun = lease = hold = reserved = None
+    tun = lease = hold = reserved = sibling = None
     outcome = {}
     try:
         if inputs["variant"] in TUN_VARIANTS:
             # The deny row has no collector: active A must survive the prompt unchanged.
             tun = owner.module(inputs["modules"]["tun"], "_owned_dedicated_tun_stages")
+            if inputs["variant"] in TUN_SIBLING_VARIANTS:
+                # Present before begin captures its baseline; the sibling is an ordinary loopback fixture, not a VPN.
+                sibling = branches.start_sibling(owner, state, inputs["branch"], runtime, observer)
             if grant is not None:
                 # Armed before the request. Until the TUN came up and its collector was asked, nothing waits on it.
                 caller = owner.module(grant["callerPath"], "_owned_dedicated_caller_hold")
@@ -606,8 +612,12 @@ def run_lifecycle(owner, cases, harness):
                     tun.traffic(owner, lease)
                 if reserved is not None:
                     reserved.window(lease, tun)  # The reserved case inside the same ready-to-off window.
+                if sibling is not None:
+                    branches.before_scoped_off(owner, state, inputs["branch"], observer, sibling, lease)
                 tun.begin_off(owner, lease, runtime)
                 tun.finish_off(owner, lease, tun_record(owner, lease, receipts, "off"), receipts)
+                if sibling is not None:
+                    branches.after_scoped_off(owner, state, inputs["branch"], runtime, observer, sibling, lease)
                 if reserved is not None:
                     reserved.after_off(lease)
         elif inputs["variant"] == "gui-pending":
@@ -653,6 +663,10 @@ def run_lifecycle(owner, cases, harness):
             # A grant's own off already ran; every other row still has proxy A up.
             cases.off_proxy_and_disconnected_serve(owner, workspace, identity, observer,
                 actors["owner"], actors["runtime"])
+        if sibling is not None and inputs["variant"] in TUN_SIBLING_VARIANTS:
+            # Also after a known CANCELLED: proxy A's public off above precedes exact fixture cleanup.
+            branches.close_sibling(owner, state, inputs["branch"], runtime, observer, sibling)
+            branches.close_fixture_files_after_off(owner, state, runtime)
         if tun is not None:
             tun_census(owner, tun, lease, observer)  # No broker, scoped runtime, private stage or TUN route is left.
         if inputs["variant"] in TUN_BRANCH_VARIANTS:
@@ -684,7 +698,7 @@ def run_lifecycle(owner, cases, harness):
         expected = cases.CRASH_EXIT if getattr(child, "_lifecycle_crash_attempted", False) is True else 0
         require(terminal["exitCode"] == expected and terminal["eof"] == {"stdout": True, "stderr": True},
                 "dedicated-original-lifecycle-terminal-and-eof")
-    if inputs["variant"] in BRANCH_VARIANTS:
+    if inputs["variant"] in BRANCH_VARIANTS | TUN_SIBLING_VARIANTS:
         require(all(type(child.terminal) is dict and child.terminal.get("eof") == {"stdout": True, "stderr": True}
                     for child in owner.children), "dedicated-runtime-all-original-child-eof")
     require(not (workspace / "activation.port").exists(), "dedicated-original-endpoint-released")

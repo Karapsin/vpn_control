@@ -146,15 +146,116 @@ def collect(root,*,deployment_id,operation_id,journal_id,manifest,scenes,output)
     finally:held.close()
 
 
+def collect_visual(root,*,deployment_id,visual_operation_id,manifest,scenes,output):
+    """Collect the native-window pair retained by raise, only after this same prompt's verified close.
+
+    The legacy frame collector above remains diagnostic-only: it supplies no trusted region.
+    This path never contacts a host, guest or credential and never grants a visual verdict.
+    """
+    import tempfile
+    from agent_tools import windows_uac_visual as visual
+    from scripts import visual_region
+    root=Path(root).absolute()
+    for value in (deployment_id,visual_operation_id):
+        require(type(value)is str and str(uuid.UUID(value))==value,'canonical operation UUID required')
+    require(Path(manifest).absolute()==root/'visual-tests/scenes.json','canonical visual manifest required')
+    held=_Held()
+    try:
+        require(document(held,Path(scenes).absolute(),private=False,mapping=False)==['windows-uac'],'only windows-uac may be collected')
+        inventory=document(held,Path(manifest),private=False)
+        require(any(row.get('id')=='windows-uac'and row.get('geometry_required')is False and 'windows'in row.get('platforms',[])for row in inventory['scenes']),
+                'native Windows UAC scene required')
+        intent=document(held,root/'.rag_index/windows-vm-deploy-intents'/(deployment_id+'.intent.json'))
+        require(intent['mode']=='start'and intent['spec']['deploymentId']==deployment_id and intent['setup'].get('purpose')=='windowsUacVisual'
+                and intent['setup']['locale']=='en-US','qualified visual-purpose deployment required')
+        original=root/'.runtime/windows-vm-deploy'/intent['correlationId']/'caller.py'
+        start_source=read(held,original,8*1024**2)
+        require(hashlib.sha256(start_source).hexdigest()==intent['callerSha256'],'original start caller changed')
+        require(bindings(start_source,('SPEC','SETUP','CONTEXT','MODE'))=={'SPEC':intent['spec'],'SETUP':intent['setup'],
+                'CONTEXT':intent['context'],'MODE':'start'},'original start context mismatch')
+        for module in (visual,visual.uac):
+            owner=read(held,root/'agent_tools'/Path(module.__file__).name,8*1024**2,private=False)
+            require(module._EXECUTING_CODE==compile(owner,module.__file__,'exec',dont_inherit=True),'visual source differs from loaded owner')
+        binding={'provider':'raw-qemu-windows','spec':intent['spec'],'setup':intent['setup'],'context':intent['context'],
+                 'uri':None,'domain':None,'xmlSha256':None}
+        directory=root/'.runtime/windows-uac-visual'/visual_operation_id
+        operation=document(held,directory/'intent.json')
+        require(operation=={'operationId':visual_operation_id,'deploymentId':deployment_id,'host':intent['spec']['host'],'replayAllowed':False},
+                'visual deployment operation mismatch')
+        for step in ('raise','cancel'):
+            source=read(held,directory/(step+'.py'),8*1024**2)
+            request=document(held,directory/(step+'.intent.json'))
+            require(request=={'operationId':visual_operation_id,'step':step,'sourceSha256':hashlib.sha256(source).hexdigest(),'replayAllowed':False},
+                    'visual original caller changed')
+            # The producer's original source and the current reviewed owner must agree.
+            require(source==visual.program(binding,'uac-visual-'+step,visual_operation_id),'visual source differs from current owner')
+        raised=document(held,directory/'raise.result.json');closed=document(held,directory/'cancel.result.json')
+        common={'operationId':visual_operation_id,'deploymentId':deployment_id,'replayAllowed':False}
+        require(all(raised.get(k)==v and type(raised.get(k))is type(v)for k,v in common.items())
+                and raised.get('step')=='raise'and raised.get('state')=='visual-prompt-raised'and raised.get('promptAnswered')is False,
+                'trusted raised prompt required')
+        require(all(closed.get(k)==v and type(closed.get(k))is type(v)for k,v in common.items())
+                and closed.get('step')=='cancel'and closed.get('state')=='visual-prompt-closed'and closed.get('promptClosed')is True
+                and closed.get('approvalSucceeded')is False,'verified visual prompt close required')
+        capture=raised.get('capture')
+        require(type(capture)is dict and set(capture)=={'region','consent','attempts','framesSha256'}and type(capture['attempts'])is int
+                and 2<=capture['attempts']<=20,'trusted native bounds and stable pair required')
+        region=capture['region'];target=region['parts'][0]['target']
+        consent=dict(capture['consent'])
+        require(set(consent)=={'pid','birth','sessionId'}and target['processBirth']==consent['birth']and target['sessionId']==consent['sessionId'],
+                'native consent process identity mismatch')
+        consent['windows']=[{key:target[key]for key in ('hwnd','pid','desktop','windowClass','rect','bounds','dpi','collectorSessionId','occluded')}]
+        require(region==visual._uac_visual_region(consent,*region['frame_size']),'trusted consent window identity required')
+        require(region['frame_size']==[1280,800],'full-screen 1280x800 PNG required')
+        require(type(capture['framesSha256'])is list and len(capture['framesSha256'])==2,'two consecutive full frames required')
+        paths=[]
+        for index,digest in enumerate(capture['framesSha256'],1):
+            raw=read(held,directory/('capture-%d.ppm'%index),16*1024**2)
+            require(hashlib.sha256(raw).hexdigest()==digest,'retained full frame digest mismatch')
+            path=directory/('capture-%d.png'%index)
+            require(read(held,path,20*1024**2)==visual.uac._png(raw),'retained PNG differs from original full frame')
+            paths.append(path)
+        held.finish()
+        with tempfile.TemporaryDirectory(prefix='vpn-control-uac-crop-')as temporary:
+            stage=Path(temporary)
+            record=visual_region.crop_frames(platform='windows',scene_id='windows-uac',frames=paths,region=region,output=stage)
+            record['source']['visual_operation_id']=visual_operation_id
+            record['source']['deployment_id']=deployment_id
+            record['stable_frame']['native_attempts']=capture['attempts']
+            (stage/'windows-uac.region.json').write_text(json.dumps(record,indent=2,sort_keys=True)+'\n')
+            held.finish()
+            output=Path(output).absolute();parent=held.directory(str(output))
+            values={name:(stage/name).read_bytes()for name in ('windows-uac.png','windows-uac.frame.png','windows-uac.region.json')}
+            for name,raw in values.items():
+                if os.path.lexists(output/name):require(read(held,output/name,20*1024**2)==raw,'existing output belongs to another capture')
+            for name,raw in values.items():
+                if os.path.lexists(output/name):continue
+                fd=os.open(name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=parent)
+                try:
+                    with os.fdopen(fd,'wb',closefd=False)as stream:stream.write(raw);stream.flush();os.fsync(fd)
+                finally:os.close(fd)
+                require(read(held,output/name,20*1024**2)==raw,'copied capture changed')
+            held.finish()
+        return {'deploymentId':deployment_id,'visualOperationId':visual_operation_id,'sha256':hashlib.sha256(values['windows-uac.png']).hexdigest(),
+                'regionEvidence':True,'promptClosed':True,'visualReviewRequired':True}
+    finally:held.close()
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--deployment-id',required=True);parser.add_argument('--operation-id',required=True);parser.add_argument('--journal-id',required=True)
+    parser.add_argument('--deployment-id',required=True);parser.add_argument('--operation-id');parser.add_argument('--journal-id')
+    parser.add_argument('--visual-operation-id',help='collect the native pair retained by the visual raise after verified close')
     parser.add_argument('--platform',required=True,choices=('windows',));parser.add_argument('--target',required=True);parser.add_argument('--manifest',type=Path,required=True)
     parser.add_argument('--scenes',type=Path,required=True);parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args(argv)
     try:
         require(args.target=='deployment:'+args.deployment_id,'explicit deployment target mismatch')
-        collect(ROOT,deployment_id=args.deployment_id,operation_id=args.operation_id,journal_id=args.journal_id,manifest=args.manifest,scenes=args.scenes,output=args.output)
+        if args.visual_operation_id:
+            require(args.operation_id is None and args.journal_id is None,'visual pair and legacy frame selectors cannot be mixed')
+            collect_visual(ROOT,deployment_id=args.deployment_id,visual_operation_id=args.visual_operation_id,manifest=args.manifest,scenes=args.scenes,output=args.output)
+        else:
+            require(args.operation_id is not None and args.journal_id is not None,'a visual operation or diagnostic frame operation is required')
+            collect(ROOT,deployment_id=args.deployment_id,operation_id=args.operation_id,journal_id=args.journal_id,manifest=args.manifest,scenes=args.scenes,output=args.output)
     except (OSError,ValueError,KeyError,TypeError)as error:
         print('Remote Windows frame collection refused: '+str(error),file=sys.stderr);return 1
     return 0

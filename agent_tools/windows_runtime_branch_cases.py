@@ -479,6 +479,46 @@ def off_with_sibling_survivor(owner,state,inputs,runtime,cases,observer,sibling,
     return {'opening':opening,'closing':closing,'after':after}
 
 
+def before_scoped_off(owner,state,inputs,observer,sibling,lease):
+    """Only the ordinary owned sibling is read here; elevated originals stay with the SYSTEM collector."""
+    inputs_guard(owner,state,inputs)
+    require(sibling is owner.runtime_case_sibling and not sibling['stopAttempted']
+            and any(lease is current for current in owner.tun_operation_leases) and lease['state'] is state
+            and lease['inputs']['variant']=='sibling-grant' and lease['finished']
+            and lease.get('nativeReady') is not None and not lease.get('offRequested')
+            and 'siblingOffWitness' not in lease,'scoped-off-original-sibling-window')
+    actor=actor_of_child(owner,sibling['child'],inputs,observer)
+    require(actor==sibling['actor'],'scoped-off-opening-sibling-generation')
+    lease['siblingOffWitness']={'actor':dict(actor),'survivalObserved':False}
+    owner.event('scoped-tun-sibling-before-off',{'productOperation':lease['accepted'],'originalSibling':actor,
+        'ordinaryOwnedFixtureOnly':True,'replayAllowed':False})
+    return actor
+
+
+def after_scoped_off(owner,state,inputs,runtime,observer,sibling,lease):
+    """A same-generation live sibling and real traffic after the collector proved both scoped originals exited."""
+    inputs_guard(owner,state,inputs)
+    witness=lease.get('siblingOffWitness')
+    require(sibling is owner.runtime_case_sibling and not sibling['stopAttempted']
+            and any(lease is current for current in owner.tun_operation_leases) and lease['state'] is state
+            and lease['inputs']['variant']=='sibling-grant' and lease.get('offRequested') is True
+            and lease.get('offFinished') is True
+            and type(lease.get('offRequestedFileTime')) is int and isinstance(witness,dict)
+            and witness.get('survivalObserved') is False,'scoped-off-sibling-original-witness')
+    status=runtime.result(owner,state['workspace'],state['identity'],'status')
+    require(status['data']['runtimeRunning'] is False,'scoped-off-product-still-running')
+    survivor=actor_of_child(owner,sibling['child'],inputs,observer)
+    require(survivor==witness['actor']==sibling['actor'],'scoped-off-replaced-owned-sibling-generation')
+    samples=probe(owner,state,inputs,sibling['port'],'sibling-after-scoped-off',survivor)
+    require(actor_of_child(owner,sibling['child'],inputs,observer)==survivor,'scoped-off-sibling-changed-after-traffic')
+    witness['survivalObserved']=True
+    owner.event('scoped-tun-exact-off-sibling-survives',{'productOperation':lease['accepted'],
+        'offRequestedFileTime':lease['offRequestedFileTime'],'originalSibling':survivor,
+        'sampleCount':len(samples)-1,'siblingSurvivalObserved':True,'broadStopPerformed':False,
+        'originalSiblingCleanupStillRequired':True,'replayAllowed':False})
+    return survivor
+
+
 def close_sibling(owner,state,inputs,runtime,observer,sibling):
     """Explicit known test closure of only the original owned sibling handle."""
     require(sibling is owner.runtime_case_sibling and not sibling['stopAttempted'],'sibling-cleanup-original-once')

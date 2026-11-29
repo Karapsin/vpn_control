@@ -135,6 +135,20 @@ def _original(root,host,corr,receipt,deadline=None):
         if timeout<=0:raise NestedUnknown('nested_original_deadline')
         captured=channel._collect(argv,b'{}',timeout)
         guard()
+        from . import ssh_direct_nested_channel as direct
+        diagnostic=direct.original_end_diagnostic(remote,captured,corr)
+        if diagnostic is not None:
+            if not _original_authority(root,host,value):raise NestedUnknown('nested_original_authority_changed')
+            argv[-1]=shlex.join(('python3','-I','-B','-c','exec('+repr(diagnostic)+')',corr,'status',
+                                str(target.remote_config_file or ''),target.remote_host_alias,value['sourceSha256']))
+            guard()
+            timeout=35 if deadline is None else min(35,deadline-time.monotonic())
+            if timeout<=0:raise NestedUnknown('nested_original_deadline')
+            checked=channel._collect(argv,b'{}',timeout);guard()
+            if not direct.same_boot_original_end(checked,corr,admitted.get('result')):
+                raise NestedUnknown('nested_original_unknown')
+            if not _original_authority(root,host,value):raise NestedUnknown('nested_original_authority_changed')
+            guard();raise NestedEnded('nested_original_ended')
         if (not captured['complete'] or captured['overflow'] or captured['returnCode']!=0 or captured['stderr']):
             # Only this complete, finite original refusal can trigger a second
             # read-only diagnostic. Other uncertainty retains its old blocker.

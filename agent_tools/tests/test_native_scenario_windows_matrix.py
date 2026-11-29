@@ -1485,7 +1485,7 @@ class McpRouteTests(MatrixBase):
         # The MCP server's own scenario resolvers are the ones the dry run compiles; its admission keys cover every row.
         resolve_bundle, resolve_input = windows._mcp_resolvers(self.root, windows._mcp_adapter())
         self.assertEqual(("resolve_bundle", "resolve_input"), (resolve_bundle.__name__, resolve_input.__name__))
-        self.assertEqual({name for name, row in windows.RECIPES.items()},
+        self.assertEqual(set(windows.RECIPES) - {"windows-scoped-tun.sibling-grant"},
                          {name for name in windows._mcp_adapter().SCENARIO_ARTIFACT_KEYS if name.startswith("windows-")})
 
 

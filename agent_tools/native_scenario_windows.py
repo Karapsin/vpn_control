@@ -177,12 +177,13 @@ def _proxy_row(variant: str) -> dict[str, Any]:
 # windows-scoped-tun.<variant>: windows_tun_stages through the same action and runtime as the proxy rows. Active proxy A,
 # pending VPN B, then an async restart or find-best raises the vpn-broker prompt, which only windows-uac-decision answers.
 TUN_VARIANTS = ("restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant", "custom-grant", "large-grant",
-                "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat")
+                "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant")
+_TUN_SIBLING = frozenset({"sibling-grant"})
 _TUN_FILES = (("agent_tools/windows_tun_stages.py", "tun", "data"),)
 # A grant has the TUN SYSTEM collector; only a grant whose runtime config has the generated TUN runs the direct sampler.
 _TUN_GRANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "custom-grant", "large-grant", "resources-grant",
-                         "ssh-grant"})
-_TUN_SAMPLED = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant"})
+                         "ssh-grant", "sibling-grant"})
+_TUN_SAMPLED = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant", "sibling-grant"})
 # The configuration and fault variants add their location from the proxy rows' branch cases (its documents only).
 _TUN_BRANCH = frozenset({"generated-grant", "custom-grant", "large-grant", "vpn-prepare-failure", "vpn-commit-failure"})
 _TUN_BRANCH_FILES = (("agent_tools/windows_runtime_branch_cases.py", "branches", "data"),)
@@ -213,11 +214,13 @@ def _tun_row(variant: str) -> dict[str, Any]:
     row = _worker_row("product", "windows-proxy-lifecycle", ("targetPackage",),
                       _PROXY_FILES + _TUN_FILES + (_TUN_SAMPLER if sampled else ()) + ((*_TUN_COLLECTOR, *_COLLECTOR_FILES) if grant else ())
                       + (_TUN_BRANCH_FILES if variant in _TUN_BRANCH else ())
+                      + (_PROXY_BRANCH + _PROXY_TRAFFIC if variant in _TUN_SIBLING else ())
                       + (_TUN_RESERVED + (_TUN_RELAY if variant == "ssh-grant" else ()) if variant in _TUN_RESERVED_VARIANTS else ()), prior=True, deadline=3600)
     row.update(proxy={"variant": variant},
                tun={"variant": variant, **({"collectorStages": ("tun",), "finalStage": "tun"} if grant else {})},
                generated=(("harness", "proxy-harness.py"), ("certificate", "proxy-localhost.pem"), ("privateKey", "proxy-localhost.key"),
-                          ("trustStore", "proxy-trust.jks"), *((("samplerInput", "tun-direct-traffic.json"),) if sampled else ())),
+                          ("trustStore", "proxy-trust.jks"), *((("trafficInput", "proxy-traffic.json"),) if variant in _TUN_SIBLING else ()),
+                          *((("samplerInput", "tun-direct-traffic.json"),) if sampled else ())),
                extracted=(("runtimeTool", "sing-box.exe"),), refusal=_TUN_REFUSED.get(variant))
     if variant not in _TUN_PROMPTLESS:
         # windows_uac_decision.ROWS answers the row's one vpn-broker prompt. Collect joins the row's own decision terminal: a deny's,

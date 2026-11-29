@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "06c0be3e",
+  "failureEvidence": "Private /private/tmp/vc-sol-original-route-diagnostic.json: complete rc=3 remote_intent/changed; kernel_unix_table read_count=5 total=65537. No remote/private capsule copied here.",
+  "reviewedPublicRemoteSha256": "26ffd7a94e160fc6f19b91456f4c8f284d702864ec9bc5db05872738c4d6b2c8",
+  "files": {
+    "ssh_direct_nested_channel.before.source": {
+      "path": "agent_tools/ssh_direct_nested_channel.py",
+      "sha256": "6c42f6e5b1b146e76b094b5fe63e71d9db1294f44363ca00e22f575f394cf3ce"
+    },
+    "readiness_nested_channel.before.source": {
+      "path": "agent_tools/readiness_nested_channel.py",
+      "sha256": "52c62315bb9f048140f55ead786daccfcf8820425f8b5f861a50aaa1b0ad788e"
+    }
+  }
+}

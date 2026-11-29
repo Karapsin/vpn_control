@@ -6,6 +6,7 @@ classifier judges the fence. Nothing here proves a Windows, PowerShell, QEMU or 
 only a direct native run does.
 """
 import base64
+import copy
 from contextlib import nullcontext
 import hashlib
 import json
@@ -62,6 +63,7 @@ def frame(kind):
         rectangle(160, 20, 480, 370, 240)
     elif kind == "prompt":
         rectangle(206, 106, 434, 294, 250)
+        rectangle(220, 120, 400, 138, 20)
     elif kind == "minimized":
         rectangle(300, 384, 330, 400, 200)
     return b"P6\n%d %d\n255\n" % (WIDTH, HEIGHT) + bytes(pixels)
@@ -129,7 +131,9 @@ class Console:
                     self.shells = [*self.shells, {"pid": 5000, "sessionId": 1}]
                     if self.raises != "absent":
                         self.consent = {"pid": 4242, "birth": "134368653100000000", "sessionId": 1, "image": "C:\\Windows\\System32\\consent.exe",
-                                        "signature": "Valid", "signer": "Microsoft Windows", "parentIsAppinfo": True, "ageSeconds": 3}
+                                        "signature": "Valid", "signer": "Microsoft Windows", "parentIsAppinfo": True, "ageSeconds": 3,
+                                        "windows": [{"hwnd":"123456","pid":4242,"desktop":r"WinSta0\Winlogon","windowClass":"#32770",
+                                                     "rect":[206,106,434,294],"bounds":"dwm-extended-frame","dpi":"per-monitor-v2","collectorSessionId":1,"occluded":False}]}
                         self.screen = "prompt" if self.raises == "shown" else "minimized"
             elif codes != ("ctrl", "a"):
                 self.typed += CHARACTERS[codes]
@@ -147,7 +151,7 @@ class Console:
                 self.consent, self.shells, self.screen = None, [], "desktop"
             return {"gone": self.consent is None}
         return {"policy": {"enableLua": 1, "promptOnSecureDesktop": 1, "consentPromptBehaviorAdmin": 5}, "preload": "00000409", "adminSid": ADMIN_SID,
-                "bootFileTimeUtc": BOOT, "consents": [dict(self.consent)] if self.consent else [], "shells": list(self.shells),
+                "bootFileTimeUtc": BOOT, "consents": [copy.deepcopy(self.consent)] if self.consent else [], "shells": list(self.shells),
                 "explorers": [{"pid": 4000, "sessionId": 1, "birth": BINDING["explorerBirth"]}, {"pid": 700, "sessionId": 0, "birth": "1"}],
                 **self.census_changes}
 
@@ -350,6 +354,93 @@ class RaiseTests(FlowBase):
         self.console.shells = [{"pid": 900, "sessionId": 0}]
         self.raised()
         self.assertEqual([{"pid": 900, "sessionId": 0}, {"pid": 5000, "sessionId": 1}], self.console.shells)
+
+
+class NativeRegionCaptureTests(FlowBase):
+    def test_native_pair_is_bracketed_retained_and_identical_without_more_input(self):
+        value=self.raised();capture=value['capture'];region=capture['region']
+        self.assertEqual(2,capture['attempts'])
+        self.assertEqual([WIDTH,HEIGHT],region['frame_size'])
+        self.assertEqual([206,106,434,294],region['parts'][0]['rect'])
+        target=region['parts'][0]['target']
+        self.assertEqual((4242,'134368653100000000',1),(target['pid'],target['processBirth'],target['sessionId']))
+        self.assertTrue(region['occlusion']['unoccluded'])
+        retained=self.root/'windows-uac'/OPERATION
+        frames=[(retained/('capture-%d.ppm'%i)).read_bytes()for i in (1,2)]
+        self.assertEqual([hashlib.sha256(raw).hexdigest()for raw in frames],capture['framesSha256'])
+        self.assertEqual(frames[0],frames[1])
+        self.assertEqual(frames,[zlib.decompress(base64.b64decode(body))for body in value['captureFrames']])
+        calls=len(self.console.calls);keys=len(self.console.keys)
+        self.assertEqual(value,self.run_step('raise',settle=True))
+        self.assertEqual((calls,keys),(len(self.console.calls),len(self.console.keys)))
+
+    def test_untrusted_or_occluded_native_bounds_hold_capture(self):
+        original=self.console.script
+        def script(label,source):
+            value=original(label,source)
+            if label.startswith('login-admission')and value.get('consents'):
+                value['consents'][0]['windows'][0]['occluded']=True
+            return value
+        self.console.script=script
+        value=self.run_step('raise')
+        self.assertEqual(('visual-raise-refused','instance_uac_visual_bounds_unavailable',True),
+                         (value['state'],value['reason'],value['cancelRequired']))
+        self.assertFalse(any('capture-'in path for path in self.tree()))
+
+    def test_failed_native_capture_preserves_original_cancel_and_expiry_cleanup(self):
+        original=self.console.script
+        def script(label,source):
+            value=original(label,source)
+            if label.startswith('login-admission')and value.get('consents'):
+                value['consents'][0]['windows']=[]
+            return value
+        self.console.script=script
+        refused=self.run_step('raise');self.assertEqual('instance_uac_visual_bounds_unavailable',refused['reason'])
+        self.console.keys.clear();self.console.expires_at_exit_read=1
+        closed=self.run_step('cancel')
+        self.assertEqual(('visual-prompt-closed',False,False),(closed['state'],closed['escSent'],closed['approvalSucceeded']))
+        self.assertEqual([],self.console.keys)
+
+    def test_bounds_change_while_frame_is_taken_refuses_that_frame(self):
+        original=self.console.monitor;shots=[0]
+        def monitor(command,arguments=None):
+            value=original(command,arguments)
+            if command=='screendump':
+                shots[0]+=1
+                if shots[0]==5:self.console.consent['windows'][0]['rect'][0]+=1
+            return value
+        self.console.monitor=monitor
+        value=self.run_step('raise')
+        self.assertEqual('instance_uac_visual_bounds_changed',value['reason'])
+        self.assertFalse(any('capture-'in path for path in self.tree()))
+
+    def test_no_bounds_and_wrong_session_never_become_a_guessed_region(self):
+        consent={'pid':4242,'birth':'134368653100000000','sessionId':1}
+        with self.assertRaisesRegex(ValueError,'bounds_unavailable'):visual._uac_visual_region(consent,WIDTH,HEIGHT)
+        self.raised();consent=self.console.consent
+        for changes in ({'collectorSessionId':0},{'pid':9999},{'rect':[0,0,WIDTH,HEIGHT]},
+                        {'rect':[-1,0,10,20]},{'occluded':True},{'hwnd':'0'},{'dpi':'unaware'}):
+            import copy
+            altered=copy.deepcopy(consent);altered['windows'][0].update(changes)
+            with self.subTest(changes=changes),self.assertRaisesRegex(ValueError,'bounds_unavailable'):
+                visual._uac_visual_region(altered,WIDTH,HEIGHT)
+
+    def test_instability_is_bounded_and_never_publishes_a_pair(self):
+        original=self.console.monitor;shots=[0]
+        def monitor(command,arguments=None):
+            value=original(command,arguments)
+            if command=='screendump'and self.console.screen=='prompt':
+                shots[0]+=1
+                raw=bytearray(Path(arguments['filename']).read_bytes())
+                header=len(raw)-WIDTH*HEIGHT*3
+                raw[header+(130*WIDTH+230)*3]=shots[0]%2
+                Path(arguments['filename']).write_bytes(raw)
+            return value
+        self.console.monitor=monitor
+        value=self.run_step('raise')
+        self.assertEqual('instance_uac_visual_unstable_frame',value['reason'])
+        self.assertEqual(21,shots[0])
+        self.assertFalse(any('capture-'in path for path in self.tree()))
 
 
 class CancelTests(FlowBase):
@@ -734,6 +825,41 @@ class LocalTests(LocalBase):
         path.chmod(0o600)
         self.assertEqual("uac_visual_operation_mismatch", self.call("cancel", deploymentId=other)["reason"])
         self.assertEqual(1, len(self.packets))
+
+
+class LocalNativePairTests(LocalBase):
+    def pair_reply(self):
+        consent={'pid':4242,'birth':'134368653100000000','sessionId':1,'ageSeconds':3,
+            'windows':[{'hwnd':'123456','pid':4242,'desktop':r'WinSta0\Winlogon','windowClass':'#32770',
+                        'rect':[206,106,434,294],'bounds':'dwm-extended-frame','dpi':'per-monitor-v2','collectorSessionId':1,'occluded':False}]}
+        raw=frame('prompt');digest=hashlib.sha256(raw).hexdigest()
+        capture={'region':visual._uac_visual_region(consent,WIDTH,HEIGHT),'consent':{k:consent[k]for k in ('pid','birth','sessionId')},
+                 'attempts':2,'framesSha256':[digest,digest]}
+        return raised_terminal(consent=consent,frameSha256=digest,capture=capture,
+                               captureFrames=[base64.b64encode(zlib.compress(raw)).decode()]*2)
+    def test_full_pair_is_kept_before_raised_record_without_exporting_payload(self):
+        reply=self.pair_reply();self.replies=[reply,closed_terminal()]
+        result=self.call();directory=self.root/'.runtime/windows-uac-visual'/OPERATION
+        self.assertEqual('visual-prompt-raised',result['state']);self.assertNotIn('captureFrames',result)
+        self.assertEqual(reply['capture'],result['capture'])
+        for index in (1,2):
+            self.assertEqual(frame('prompt'),(directory/('capture-%d.ppm'%index)).read_bytes())
+            self.assertEqual(uac._png(frame('prompt')),(directory/('capture-%d.png'%index)).read_bytes())
+        self.assertEqual('visual-prompt-closed',self.call('cancel')['state'])
+    def test_malformed_compressed_pair_is_a_bounded_unknown_with_cleanup_available(self):
+        reply=self.pair_reply();reply['captureFrames'][1]=base64.b64encode(b'not deflate').decode()
+        self.replies=[reply,closed_terminal()];result=self.call()
+        self.assertEqual(('unknown','uac_visual_capture_rejected',True),(result['state'],result['reason'],result['cancelRequired']))
+        self.assertNotIn('raise.result.json',self.journal())
+        self.assertEqual('visual-prompt-closed',self.call('cancel')['state'])
+
+    def test_corrupt_pair_stays_unknown_without_stamping_raised_result_and_cancel_is_available(self):
+        reply=self.pair_reply();reply['captureFrames'][1]=base64.b64encode(zlib.compress(b'wrong')).decode()
+        self.replies=[reply,closed_terminal()];result=self.call()
+        self.assertEqual(('unknown','uac_visual_capture_rejected',True),(result['state'],result['reason'],result['cancelRequired']))
+        self.assertNotIn('raise.result.json',self.journal())
+        self.assertFalse(any(name.startswith('capture-')for name in self.journal()))
+        self.assertEqual('visual-prompt-closed',self.call('cancel')['state'])
 
 
 class RouteTests(unittest.TestCase):

@@ -53,7 +53,7 @@ DOCUMENT_ROWS = ("windows-document-acceptance", *("windows-document-cold." + var
 RESPONSIVE_ROW = "windows-document-responsive"
 ADMITTED_DOCUMENT_ROWS = (*DOCUMENT_ROWS, RESPONSIVE_ROW)
 TUN_ROWS = tuple("windows-scoped-tun." + variant for variant in ("restart-deny", "restart-grant", "find-best-deny", "find-best-grant",
-                                                          "generated-grant", "custom-grant", "large-grant", "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat"))
+                                                          "generated-grant", "custom-grant", "large-grant", "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant"))
 # windows_tun_reserved_cases' rows: its case module (and ssh-grant's relay) beside the stages; stage-squat is approved
 # but has no collector, sampler or hold.
 TUN_RESERVED = {"resources-grant": {"agent_tools/windows_tun_reserved_cases.py": "reserved"},
@@ -377,7 +377,11 @@ class TableTests(unittest.TestCase):
                           RESPONSIVE_ROW},
                          set(windows.RECIPES))
         for name, row in windows.RECIPES.items():
-            self.assertEqual(frozenset(row["artifactKeys"]), ssh_driver.SCENARIO_ARTIFACT_KEYS[name])
+            if name == "windows-scoped-tun.sibling-grant":
+                # This discovery row stays direct until the native sibling proof.
+                self.assertNotIn(name, ssh_driver.SCENARIO_ARTIFACT_KEYS)
+            else:
+                self.assertEqual(frozenset(row["artifactKeys"]), ssh_driver.SCENARIO_ARTIFACT_KEYS[name])
             self.assertIn(name, execution._SCENARIOS)
             self.assertIn(name, execution._COLLECTED_SCENARIOS)
             for relative, _, _ in row["guestFiles"]:
@@ -1737,8 +1741,11 @@ class ScopedTunTableTests(unittest.TestCase):
                 self.assertEqual({**proxy_files, "agent_tools/windows_tun_stages.py": "tun", **TUN_RESERVED.get(variant, {}),
                                   **({"agent_tools/windows_tun_direct_sampler.py": "sampler"} if sampled else {}), **(collector if grant else {}),
                                   **({"agent_tools/windows_runtime_branch_cases.py": "branches"} if variant in proxy.TUN_PENDING else {}),
+                                  **({"agent_tools/windows_runtime_branch_cases.py": "branches", "agent_tools/windows_runtime_tcp_listeners.ps1": "listener",
+                                      "agent_tools/windows_lifecycle_traffic_worker.py": "traffic"} if variant in proxy.TUN_SIBLING_VARIANTS else {}),
                                   "agent_tools/windows_ordinary_task_owner.ps1": "owner", "agent_tools/windows_ordinary_process_owner.py": "worker"}, files)
-                self.assertNotIn("traffic", files.values(), "a TUN row samples only through its TUN, never through the SOCKS worker")
+                self.assertEqual(variant in proxy.TUN_SIBLING_VARIANTS, "traffic" in files.values(),
+                                 "only the sibling grant also samples its ordinary loopback sibling")
                 leaves = [relative.rsplit("/", 1)[1] for relative in files] + [leaf for _, leaf in row["generated"] + row["extracted"]]
                 self.assertEqual(len(leaves), len(set(leaves)))
 
@@ -1750,7 +1757,7 @@ class ScopedTunTableTests(unittest.TestCase):
         refusals = {variant: windows.RECIPES["windows-scoped-tun." + variant]["refusal"] for variant in windows.TUN_VARIANTS}
         self.assertEqual({variant: None for variant in ("restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant",
                                                          "custom-grant", "large-grant", "vpn-prepare-failure", "vpn-commit-failure",
-                                                         "resources-grant", "ssh-grant", "stage-squat")}, refusals)
+                                                         "resources-grant", "ssh-grant", "stage-squat", "sibling-grant")}, refusals)
         # vpn-prepare-failure is refused by the product before any prompt: it has no decision row.
         self.assertEqual({"windows-scoped-tun." + variant for variant in windows.TUN_VARIANTS if variant != "vpn-prepare-failure"},
                          {name for name in uac.ROWS if name.startswith("windows-scoped-tun.")})

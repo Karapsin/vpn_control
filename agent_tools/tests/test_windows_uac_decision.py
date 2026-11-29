@@ -1088,7 +1088,7 @@ class PacketTests(unittest.TestCase):
                 if source is cases:
                     self.assertIn(row["value"], cases)
         self.assertEqual({"restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant", "custom-grant", "large-grant",
-                         "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat"},
+                         "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant"},
                          set(dedicated_driver.TUN_VARIANTS))
         # vpn-prepare-failure is refused by the product before any prompt (windows_tun_stages.PROMPTLESS): nothing to answer.
         self.assertEqual({"windows-scoped-tun." + variant for variant in dedicated_driver.TUN_VARIANTS - tun_stages.PROMPTLESS},
@@ -1163,6 +1163,15 @@ class ProfileTests(unittest.TestCase):
             row = offset // (WIDTH * 3)
             raw[at + offset:at + offset + 3] = bytes(((offset * 7 + row * 5) & 127 | 128, offset * 3 & 127 | 128, offset & 127 | 128))
         raw = bytes(raw)
+        # Identity crops now leave a flat margin around their ink. Keep the varied RGB data inside it so this still
+        # exercises every PNG filter and exact PNG/PPM hashing without deliberately cutting through a pixel edge.
+        pixels = bytearray(login.ppm(raw)[2])
+        for y in range(max(0, CROP[1] - 3), min(HEIGHT, CROP[3] + 3)):
+            for x in range(max(0, CROP[0] - 3), min(WIDTH, CROP[2] + 3)):
+                if min(x - CROP[0], CROP[2] - 1 - x, y - CROP[1], CROP[3] - 1 - y) < 3:
+                    offset = (y * WIDTH + x) * 3
+                    pixels[offset:offset + 3] = b"\xc8\xc8\xc8"
+        raw = b"P6\n%d %d\n255\n" % (WIDTH, HEIGHT) + bytes(pixels)
         width, height, pixels = decision._png_pixels(png(raw))
         self.assertEqual((WIDTH, HEIGHT, login.ppm(raw)[2]), (width, height, pixels))
         from_ppm = decision.reviewed_uac_profile(self.root, MACHINE, "vpn-broker", raw, crops=[CROP], field=FIELD, max_dark_pixels=4)
@@ -2574,11 +2583,15 @@ def route_frame(state, *, shift=0, dots=0):
     pixels = bytearray(bytes((200, 200, 200)) * (WIDTH * HEIGHT))
     base, ghost = GHOSTS.get(state, (state, None))
     for rect, fill in ROUTE_STATES[base].items():
-        paint(pixels, list(rect), fill, shift)
+        # The selected account is an identity crop. Its synthetic ink has the same clear margin required of a newly
+        # reviewed name; focus and transition crops retain their deliberate borders and the route's original proof.
+        painted = [rect[0] + 3, rect[1] + 3, rect[2] - 3, rect[3] - 3] if rect == tuple(NAME) else list(rect)
+        paint(pixels, painted, fill, shift)
     if ghost is not None:
         for rect, fill in ROUTE_STATES[ghost].items():
             if rect in (tuple(CROP), tuple(NAME), tuple(LINK)):
-                paint(pixels, list(rect), fill, shift + GHOST_SHIFT)
+                painted = [rect[0] + 3, rect[1] + 3, rect[2] - 3, rect[3] - 3] if rect == tuple(NAME) else list(rect)
+                paint(pixels, painted, fill, shift + GHOST_SHIFT)
     for at in range(dots):
         offset = ((FIELD[1] + shift) * WIDTH + FIELD[0] + at) * 3
         pixels[offset:offset + 3] = b"\x10\x10\x10"

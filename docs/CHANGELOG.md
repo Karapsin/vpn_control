@@ -6,6 +6,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 ## Unreleased
 
 - Keep authenticated SSH keeper bundles within the argument limit and preserve frozen controller test pins.
+- Harden Windows parity fixture status, UAC capture and exact VPN child cleanup.
 
 ## 2.3.3 - 2026-11-20
 

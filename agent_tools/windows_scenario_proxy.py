@@ -30,10 +30,11 @@ TRAFFIC_VARIANTS = frozenset({"gui-pending", *BRANCH_VARIANTS, *SCHEDULED_VARIAN
 # where its runtime config has the generated TUN, the direct sampler. The configuration and fault variants add their own
 # location from the proxy rows' branch cases (windows_tun_stages.PENDING names it).
 TUN_VARIANTS = ("restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant", "custom-grant", "large-grant",
-                "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat")
+                "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant")
 TUN_GRANT_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "custom-grant", "large-grant", "resources-grant",
-                                "ssh-grant"})
-TUN_SAMPLED_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant"})
+                                "ssh-grant", "sibling-grant"})
+TUN_SAMPLED_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant", "sibling-grant"})
+TUN_SIBLING_VARIANTS = frozenset({"sibling-grant"})
 TUN_PENDING = {"generated-grant": "Owned generated", "custom-grant": "Owned CUSTOM", "large-grant": "Owned large CUSTOM",
                "vpn-prepare-failure": "Owned prepare failure", "vpn-commit-failure": "Owned commit failure"}
 # windows_tun_reserved_cases' rows: their pinned case module (and ssh-grant's relay) and their own pending location.
@@ -58,7 +59,8 @@ _SMALL_PRIMES = tuple(p for p in range(3, 2000, 2) if all(p % q for q in range(3
 
 def generated_roles(variant):
     if variant in TUN_VARIANTS:
-        return ("harness", "certificate", "privateKey", "trustStore", *(("samplerInput",) if variant in TUN_SAMPLED_VARIANTS else ()))
+        return ("harness", "certificate", "privateKey", "trustStore", *(("trafficInput",) if variant in TUN_SIBLING_VARIANTS else ()),
+                *(("samplerInput",) if variant in TUN_SAMPLED_VARIANTS else ()))
     if variant not in VARIANTS:
         raise ValueError("proxy_variant")
     return tuple(role for role in GENERATED if role not in ("trafficInput", "samplerInput") or role == "trafficInput" and variant in TRAFFIC_VARIANTS)
@@ -260,7 +262,7 @@ def harness(variant, *, operation, paths, runtime_sha256, source_sha, admissions
         value["noTray"] = {"schemaVersion": 1, "guiPath": paths["installed"] + "\\vpn-control.exe",
                            "trafficWorkerPath": paths["file:traffic"], "trafficInputPath": paths["file:trafficInput"],
                            "installedAdmissionArtifactId": admissions["installed"], "fixtureAdmissionArtifactId": admissions["fixture"]}
-    if variant in BRANCH_VARIANTS:
+    if variant in BRANCH_VARIANTS or variant in TUN_SIBLING_VARIANTS:
         value["modules"]["branches"] = paths["file:branches"]
         value["branch"] = {"schemaVersion": 1, "fixtureRuntimeToolPath": paths["file:" + RUNTIME_ROLE],
                            "runtimeSha256": runtime_sha256, "listenerScriptPath": paths["file:listener"],
@@ -287,7 +289,7 @@ def files(variant, *, operation, paths, runtime_sha256, source_sha, admissions, 
     found = {"harness": harness(variant, operation=operation, paths=paths, runtime_sha256=runtime_sha256,
                                 source_sha=source_sha, admissions=admissions, tun=tun, hold=hold),
              "certificate": tls["certificate"], "privateKey": tls["privateKey"], "trustStore": tls["trustStore"]}
-    if variant in TRAFFIC_VARIANTS:
+    if variant in TRAFFIC_VARIANTS or variant in TUN_SIBLING_VARIANTS:
         found["trafficInput"] = traffic_input(variant, operation)
     if variant in TUN_SAMPLED_VARIANTS:
         found["samplerInput"] = sampler_input(operation)

@@ -11,7 +11,7 @@ Authoritative behavior is `UI-001` through `UI-008` and `VISUAL-001` through `VI
 | `visual-tests/baselines/<platform>/` | Canonical Git LFS PNG objects. |
 | `scripts/visual_platform.py` | Local probe/bootstrap/start/stop, provider plan, hosted dispatch, capture, and report ingestion. |
 | `scripts/capture_visual_windows_qemu.py` | QMP-controlled UAC launch plus headless VNC capture in the managed Windows client VM. |
-| `scripts/capture_visual_windows_remote.py` | Collects one retained frame of the Windows UAC scene from an owned remote deployment through the capture-only `deployment:<id>` target. |
+| `scripts/capture_visual_windows_remote.py` | Collects the native-window frame pair and verified prompt closure from an owned remote deployment through the capture-only `deployment:<id>` target. |
 | `scripts/capture_visual_macos_tart.py` | Headless VNC capture of Gatekeeper and authorization surfaces in the managed macOS Tart VM. |
 | `scripts/visual_regression.py` | Pixel comparator, geometry validator, diffs, reports, and contact sheets. |
 | `scripts/visual_region.py` | Windows region evidence: validates scene image, diagnostic frame and region record; crops retained full VM frames for `windows-uac`. |
@@ -63,13 +63,15 @@ its allowlist is that deployment's own retained `windowsUacVisual` intent, and
 deployment twice (`--target` and `--deployment-id`), so a mismatch stops with no
 output. `python3 scripts/visual_platform.py capture-local --platform windows
 --target deployment:<id> --driver "python3 scripts/capture_visual_windows_remote.py
---deployment-id <id> --operation-id <frame-op> --journal-id <journal>" --output
-build/visual-actual/windows --scene windows-uac`. The frame it collects is one
-`windows-vm-deploy-frame` took while the consent prompt was up. On an owned clone
-the closed setup route `vm_workflow windows-uac-visual` puts it there: `raise`
-wakes the display, raises the prompt and leaves it open, the frame route captures
-it, and `cancel` closes it with one `Esc` and proves it closed. The operator
-sequence, direct first, is in
+--deployment-id <id> --visual-operation-id <visual-op>" --output
+build/visual-actual/windows --scene windows-uac`. The closed setup route
+`vm_workflow windows-uac-visual` raises the prompt and retains two consecutive
+matching crops with their full frames. Each frame is bracketed by native census
+reads of the same signed consent process and window. Schema-1 region evidence
+binds the active secure desktop, session, DWM bounds and occlusion observations.
+`cancel` proves that the same operation's prompt closed before local collection
+writes the crop, diagnostic frame and region record. Missing trusted native bounds
+hold the scene. The operator sequence, direct first, is in
 [the tool reference](tools/visual-and-platform-evidence.md#windows-uac-visual-prompt).
 The selector must match the configured provider and current
 owned instance; a missing or conflicting selector blocks before recovery or

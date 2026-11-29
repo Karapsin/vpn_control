@@ -76,6 +76,103 @@ class Fixture:
         return subject.collect(self.root,**kwargs)
 
 
+class VisualPairFixture(Fixture):
+    def __init__(self,root):
+        super().__init__(root)
+        from agent_tools import windows_uac_visual as visual
+        from agent_tools.tests.test_native_vm_spec import request
+        self.visual=visual;self.visual_operation=str(uuid.uuid4())
+        self.spec={**request(),'deploymentId':self.deployment,'host':'fixture','root':'/owned/vm'}
+        self.setup={'imageName':'Windows 11 Pro','locale':'en-US','user':'recovery','administrator':'fixtureadmin','purpose':'windowsUacVisual'}
+        self.binding={'provider':'raw-qemu-windows','spec':self.spec,'setup':self.setup,'context':self.context,'uri':None,'domain':None,'xmlSha256':None}
+        source=self.source({'SPEC':self.spec,'SETUP':self.setup,'CONTEXT':self.context,'MODE':'start'})
+        self.put(root/'.runtime/windows-vm-deploy'/self.start/'caller.py',source)
+        self.intent.update(spec=self.spec,setup=self.setup,callerSha256=self.sha(source));self.put(self.intent_path,self.intent)
+        self.directory=root/'.runtime/windows-uac-visual'/self.visual_operation
+        self.put(self.directory/'intent.json',{'operationId':self.visual_operation,'deploymentId':self.deployment,'host':'fixture','replayAllowed':False})
+        for module in (visual,visual.uac):self.put(root/'agent_tools'/Path(module.__file__).name,Path(module.__file__).read_bytes(),private=False)
+        for step in ('raise','cancel'):
+            source=visual.program(self.binding,'uac-visual-'+step,self.visual_operation)
+            self.put(self.directory/(step+'.py'),source)
+            self.put(self.directory/(step+'.intent.json'),{'operationId':self.visual_operation,'step':step,'sourceSha256':self.sha(source),'replayAllowed':False})
+        self.consent={'pid':4242,'birth':'134368653100000000','sessionId':1,'ageSeconds':3,
+            'windows':[{'hwnd':'123456','pid':4242,'desktop':r'WinSta0\Winlogon','windowClass':'#32770',
+                        'rect':[206,106,434,294],'bounds':'dwm-extended-frame','dpi':'per-monitor-v2','collectorSessionId':1,'occluded':False}]}
+        image=Image.new('RGB',(1280,800),(18,37,63));image.paste((220,220,220),(206,106,434,294));image.paste((20,20,20),(220,120,400,138))
+        self.raw=b'P6\n1280 800\n255\n'+image.tobytes()
+        self.region=visual._uac_visual_region(self.consent,1280,800)
+        self.capture={'region':self.region,'consent':{key:self.consent[key]for key in ('pid','birth','sessionId')},'attempts':2,'framesSha256':[self.sha(self.raw)]*2}
+        common={'operationId':self.visual_operation,'deploymentId':self.deployment,'replayAllowed':False}
+        self.raised={'state':'visual-prompt-raised','step':'raise','promptOpen':True,'promptAnswered':False,'pointerParked':True,
+                     'consentAgeSeconds':3,'frameSha256':self.sha(self.raw),'capture':self.capture,**common}
+        self.closed={'state':'visual-prompt-closed','step':'cancel','promptClosed':True,'escSent':True,'framesDuringPrompt':[],
+                     'approvalSucceeded':False,**common}
+        self.put(self.directory/'raise.result.json',self.raised);self.put(self.directory/'cancel.result.json',self.closed)
+        for index in (1,2):
+            self.put(self.directory/('capture-%d.ppm'%index),self.raw)
+            self.put(self.directory/('capture-%d.png'%index),visual.uac._png(self.raw))
+    def collect(self,**changes):
+        return subject.collect_visual(self.root,deployment_id=self.deployment,visual_operation_id=self.visual_operation,
+            manifest=self.manifest,scenes=self.scenes,output=self.output,**changes)
+
+
+@unittest.skipUnless(os.name=='posix','POSIX coordinator custody')
+class NativeVisualPairCollectionTests(unittest.TestCase):
+    def setUp(self):
+        temporary=tempfile.TemporaryDirectory(dir=Path('/tmp').resolve());self.addCleanup(temporary.cleanup)
+        self.f=VisualPairFixture(Path(temporary.name).resolve())
+    def test_trusted_pair_becomes_crop_full_frame_and_schema_one_record_after_close(self):
+        from scripts import visual_region
+        value=self.f.collect();record=visual_region.check_scene('windows','windows-uac',self.f.output)
+        self.assertEqual([228,188],record['image_size']);self.assertEqual([1280,800],record['frame_size'])
+        self.assertEqual(self.f.visual_operation,record['source']['visual_operation_id'])
+        self.assertEqual(self.f.visual.uac._png(self.f.raw),(self.f.output/'windows-uac.frame.png').read_bytes())
+        self.assertTrue(value['regionEvidence']);self.assertTrue(value['promptClosed']);self.assertTrue(value['visualReviewRequired'])
+        self.assertEqual(value,self.f.collect())
+    def test_open_unknown_or_approved_prompt_is_held_with_no_output(self):
+        for changes in ({'state':'visual-prompt-open','promptClosed':False},{'state':'unknown'},{'approvalSucceeded':True},
+                        {'deploymentId':str(uuid.uuid4())},{'operationId':str(uuid.uuid4())}):
+            self.f.put(self.f.directory/'cancel.result.json',{**self.f.closed,**changes})
+            with self.subTest(changes=changes),self.assertRaisesRegex(ValueError,'verified visual prompt close'):self.f.collect()
+            self.assertFalse((self.f.output/'windows-uac.png').exists())
+    def test_missing_bounds_cannot_promote_a_legacy_full_frame(self):
+        value={k:v for k,v in self.f.raised.items()if k!='capture'};self.f.put(self.f.directory/'raise.result.json',value)
+        with self.assertRaisesRegex(ValueError,'trusted native bounds'):self.f.collect()
+        self.assertFalse((self.f.output/'windows-uac.png').exists())
+    def test_changed_native_bounds_session_or_occlusion_is_refused(self):
+        for key,value in (('pid',9999),('collectorSessionId',0),('occluded',True),('rect',[0,0,1280,800])):
+            changed=copy.deepcopy(self.f.raised);changed['capture']['region']['parts'][0]['target'][key]=value
+            self.f.put(self.f.directory/'raise.result.json',changed)
+            with self.subTest(key=key),self.assertRaises(ValueError):self.f.collect()
+            self.assertFalse((self.f.output/'windows-uac.png').exists())
+    def test_second_original_frame_digest_must_match_and_its_crop_must_stabilize(self):
+        path=self.f.directory/'capture-2.ppm';changed=bytearray(self.f.raw);header=len(changed)-1280*800*3
+        changed[header+(130*1280+230)*3]=17;changed=bytes(changed)
+        self.f.put(path,changed);self.f.put(self.f.directory/'capture-2.png',self.f.visual.uac._png(changed))
+        with self.assertRaisesRegex(ValueError,'digest mismatch'):self.f.collect()
+        self.f.raised['capture']['framesSha256'][1]=self.f.sha(changed);self.f.put(self.f.directory/'raise.result.json',self.f.raised)
+        with self.assertRaisesRegex(ValueError,'no two consecutive'):self.f.collect()
+        self.assertFalse((self.f.output/'windows-uac.png').exists())
+    def test_original_start_caller_custody_is_required_with_intact_pair_and_close(self):
+        path=self.f.root/'.runtime/windows-vm-deploy'/self.f.start/'caller.py';source=path.read_bytes()
+        self.f.put(path,source+b'# corrupt original start\n')
+        with self.assertRaisesRegex(ValueError,'original start caller changed'):self.f.collect()
+        self.assertFalse((self.f.output/'windows-uac.png').exists())
+        path.unlink()
+        with self.assertRaises(OSError):self.f.collect()
+        self.assertFalse((self.f.output/'windows-uac.png').exists())
+        changed=self.f.source({'SPEC':self.f.spec,'SETUP':self.f.setup,'CONTEXT':self.f.context,'MODE':'observe'})
+        self.f.put(path,changed);self.f.put(self.f.intent_path,{**self.f.intent,'callerSha256':self.f.sha(changed)})
+        with self.assertRaisesRegex(ValueError,'original start context mismatch'):self.f.collect()
+        self.assertFalse((self.f.output/'windows-uac.png').exists())
+
+    def test_original_visual_source_must_match_current_reviewed_producer(self):
+        path=self.f.directory/'raise.py';source=path.read_bytes()+b'# changed original\n';self.f.put(path,source)
+        self.f.put(self.f.directory/'raise.intent.json',{'operationId':self.f.visual_operation,'step':'raise','sourceSha256':self.f.sha(source),'replayAllowed':False})
+        with self.assertRaisesRegex(ValueError,'current owner'):self.f.collect()
+        self.assertFalse((self.f.output/'windows-uac.png').exists())
+
+
 @unittest.skipUnless(os.name=='posix','POSIX coordinator custody')
 class RemoteFrameCollectionTests(unittest.TestCase):
     def setUp(self):

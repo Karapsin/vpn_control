@@ -1,0 +1,5 @@
+{
+  "reason": "Original status refused exact known_hosts append before supported authenticated snapshot read",
+  "sourceSha256": "0f494fb6119a906f904df93529596ef2e4d9e749149c9028d4ab3440e73de624",
+  "nativeEvidence": ".runtime/windows-parity-20261107/codex/vc-sol-original-route-native-verification.json"
+}

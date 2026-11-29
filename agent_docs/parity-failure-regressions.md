@@ -9,6 +9,73 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Restored sibling source left a stale reboot role pin and variant expectations (2026-11-29)
+
+The complete managed pre-push pass found two local regression causes. Reboot
+planning refused `frozen-postboot-role-runtime` because the saved sibling patch
+changed `windows_runtime_branch_cases.py` while `POSTBOOT_ROLE_HASHES["runtime"]`
+still named its previous bytes. The same preserved `RebootFamilyTests` produced
+29 assertion failures and one derivative error in 14 tests, then all 14 passed
+with only the reviewed runtime pin updated to `c7b13b50`. Broader existing
+host-job, dispatch and role-custody checks passed 256 tests with seven
+PowerShell-unavailable skips. The original role guards remain in those checks.
+
+The existing variant-set test also omitted `sibling-grant` from its three
+literal expectations. Its preserved test failed on the restored intended
+variant sets. Updating those expected all/grant/sampled memberships passed all
+37 tests in the variants, sibling composition and route modules. Existing
+routine coverage catches both causes. Full beforeimages, original managed logs,
+patches and actual RED/GREEN receipts are preserved under
+`.runtime/windows-parity-20261107/codex/reboot-regression-fix/`. Windows reboot
+and sibling native acceptance remain required.
+
+### Original SSH status after an authenticated host-trust append (2026-11-29)
+
+The selected original channel's status refused `nested_original_authority_changed`
+after the gateway trust file gained a 101-byte append. The retained pre-change
+snapshot reconstructs the original complete authority hash with the existing
+source-pin and device normalization. The complete unfixed observer and provenance
+are preserved in `agent_tools/tests/fixtures/original_trust_snapshot_before/`.
+
+`test_original_trust_snapshot` proves the preserved observer's refusal on the
+same appended-trust fixture, then proves exact end observation with the fixed
+status-only snapshot input. The input authenticates against the original
+recorded authority, holds the original trust bytes, and requires exact prefix
+continuity plus the live route and key guards. It rejects changed trust, unsafe
+paths, foreign identities and uncertain captures. A local OpenSSH parser control
+checks the effective trust options without connecting. Routine agent discovery
+includes the regression. The original native status still needs its published
+source run, and each native operation retains its original identity.
+
+### New UAC identity crops touched antialiased control corners (2026-11-20)
+
+NG5 approval `9aa29f7b` refused `instance_uac_frame_unrecognized` before any
+key. Its eighth identity crop, `[437,697,844,733]`, touched the No button's
+antialiased corner: pixel `(842,728)` changed from `e5ebf1` to `e4ebf0`
+between reviewed frame `de17b9cc` and the genuine decision frame. The original
+private frames and profile remain under recovery `.runtime/windows-uac-*`.
+The complete unfixed `06c0be3e` UAC module and sanitized dialog regions are
+preserved in `tests/fixtures/windows_uac_crop_edge/`; provenance records both
+original and sanitized hashes. Only generated account and machine names are
+blanked; button pixels, empty-field caret and geometry are unchanged.
+
+`test_windows_uac_crop_edge` constructs the old profile from preserved source,
+shows its exact matching fail on the second frame, and requires the new reviewer
+to reject the unstable crop before retaining any profile. The same rejection
+assertion fails against the unfixed reviewer. Inset identity crops match both
+frames exactly. The rule checks only identity crops and `account` on newly
+reviewed profiles, after the original safety checks: a non-straight channel step
+of at least 8 in the boundary band (one pixel outside and the outer two pixels
+inside the rectangle) refuses with `windows_uac_profile_crop_edge`.
+
+Existing profiles keep their original load and exact-match behavior. Dedicated
+focus-border crops and route-transition crops retain the second administrator's
+focus and state-change proof. All four UAC packet modes remain byte-identical
+to the unfixed source; sign-in alias pins are unchanged. The regression is in
+ordinary affected and hosted agent-test discovery. This is a review-tool fix,
+not a native acceptance result: the original prompting scenario still needs a
+new owned run after integration, preserving the original refusal.
+
 ### Combined test execution: inner causal cleanup was skipped (2026-10-20)
 
 The original nine-module, one-interpreter run completed 263 tests with two failures
@@ -4454,6 +4521,25 @@ identified two causes.
 This closes the focused reproductions for the hosted shard failures. The
 complete Fast Checks shard and all the required workflows must pass on the
 next gated source.
+
+### Original SSH channel status exceeded the socket table limit (2026-11-29)
+
+The original Windows fixture route returned `remote_intent/changed` during its
+same-boot status observation. A read-only diagnostic on the matching retained
+capsule observed five reads reaching 65,537 bytes in the Unix socket table.
+The historical parser requires the complete table for positive absence.
+
+`test_original_unix_table_end` executes the original source against a complete
+table larger than 64 KiB and observes the same refusal. The new exact-source
+status diagnostic reads a finite larger table and accepts only the same
+original's held READY receipt and authenticated same-boot end. Both public
+readers use it. Tests cover malformed or oversized tables, a surviving actor
+or listener, identity changes, missing READY evidence and refusal before any
+write. The combined focused suites pass on Python 3.14 and 3.12.
+
+The native rerun reached the original authority guard. The gateway's public
+trust data changed after the original was selected, which requires fresh
+authority evidence before native end can be proved.
 
 ## Historical coverage rule
 

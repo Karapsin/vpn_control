@@ -7029,6 +7029,13 @@
         "agent_tools/tests/test_ssh_direct_nested_channel.py"
       ]
     },
+    "agent_tools/tests/test_original_trust_snapshot.py": {
+      "reason": "The regression authenticates the complete preserved observer source, extracts only its reconcile_original definition and executes that definition in the current inert fixture namespace. The same appended-trust fixture proves the historical refusal and the current status-only path. Gateway results are simulated and the optional OpenSSH parser control uses only local ssh -G.",
+      "scopes": [
+        "agent_tools/tests/fixtures/original_trust_snapshot_before/provenance.json",
+        "agent_tools/tests/fixtures/original_trust_snapshot_before/ssh_direct_nested_channel.before.source"
+      ]
+    },
     "agent_tools/tests/test_private_config_custody.py": {
       "reason": "Complete authenticated private-helper callers retain the prior finite source closure; the timestamp-pyc test additionally copies only readiness.py into its owned helper package. Private bytes remain descriptor-bound and never hashed or logged.",
       "scopes": [
@@ -10653,6 +10660,15 @@
         "agent_tools/tests/fixtures/windows_tpm_witness/owner.before.source",
         "agent_tools/tests/fixtures/windows_tpm_witness/lifecycle.before.source",
         "agent_tools/tests/fixtures/windows_tpm_witness/provenance.json"
+      ]
+    },
+    "agent_tools/tests/test_windows_uac_crop_edge.py": {
+      "reason": "The causal regression compiles only the authenticated complete 06c0be3e UAC beforeimage in an isolated agent_tools namespace. Two sanitized native dialog regions preserve the original unstable button pixel and crop geometry; their generated account and machine names are erased. Original and sanitized digests are recorded in provenance. Packet comparisons generate source only and perform no UAC or VM actions.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_uac_crop_edge/provenance.json",
+        "agent_tools/tests/fixtures/windows_uac_crop_edge/refused-dialog.rgb.gz",
+        "agent_tools/tests/fixtures/windows_uac_crop_edge/reviewed-dialog.rgb.gz",
+        "agent_tools/tests/fixtures/windows_uac_crop_edge/windows_uac_decision.py.before.source"
       ]
     },
     "agent_tools/tests/test_windows_update_policy.py": {

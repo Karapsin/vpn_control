@@ -110,6 +110,14 @@ _FOCUS_REACH = 8
 # How far above the field a routed profile's account crop ends: the selected credential's name over its own password
 # box, not a tile name elsewhere in the expanded list.
 _ACCOUNT_REACH = 96
+# A new identity region's boundary band: 1 px outside it and its outer 2 px (uac-crop-antialiased-control-edge,
+# NG5 9aa29f7b). No band pixel may lie on a strong non-straight edge: a step of at least _EDGE_STEP in some channel to a
+# 4-neighbour. The secure desktop redrew one anti-aliased corner pixel of a button 1 level apart between two renders of
+# the same prompt, so a crop whose boundary sits on a control edge stops matching; a crop inset 3 px from its text or
+# control keeps only flat fill in its band. Flat fill and the dialog's 1-level shading lines step by 0 or 1; the
+# weakest control edge of a reviewed frame steps by 12 (body to footer), its anti-aliased corners by 140 or more.
+_EDGE_MARGIN = 2
+_EDGE_STEP = 8
 _ROUTE_FIELDS = frozenset({"route", "focus"})
 _STEP_FIELDS = frozenset({"schemaVersion", "deploymentId", "prompt", "approver", "step", "after", "width", "height", "crops", "field",
                           "key", "reviewedFrameSha256"})
@@ -176,7 +184,7 @@ ROWS = {
     **{"windows-scoped-tun." + variant: {"prompt": "vpn-broker", "decision": "approve", "event": "scoped-tun-awaiting-current-input",
                                          "field": "variant", "value": variant, "variant": None,
                                          "sidEvent": "scoped-tun-awaiting-current-input", "sidField": "expectedApprovingAdminSid"}
-       for variant in ("generated-grant", "custom-grant", "large-grant", "vpn-commit-failure")},
+       for variant in ("generated-grant", "custom-grant", "large-grant", "vpn-commit-failure", "sibling-grant")},
     # windows_tun_reserved_cases: two grants on the collector route and the squat row, approved with no collector. Each
     # publishes its one awaiting event only after its correlation journal (and the squat folder) exists.
     **{"windows-scoped-tun." + variant: {"prompt": "vpn-broker", "decision": "approve", "event": "scoped-tun-awaiting-current-input",
@@ -1337,6 +1345,82 @@ def _region(pixels, width, rect, dy=0):
     return b"".join(pixels[((y + dy) * width + rect[0]) * 3:((y + dy) * width + rect[2]) * 3] for y in range(rect[1], rect[3]))
 
 
+class CropOnEdge(ValueError):
+    """A reviewed region whose boundary band lies on a strong local edge: the review refuses it, the decision stays exact.
+
+    region is "crops" or "account", index the region's 0-based place in that list (0 for account),
+    rect its rectangle, pixel the first band pixel (x, y) in raster order on a strong edge, neighbour the 4-neighbour it
+    steps to and step the largest channel difference between them.
+    """
+
+    reason = "windows_uac_profile_crop_edge"
+
+    def __init__(self, region, index, rect, pixel, neighbour, step):
+        self.region, self.index, self.rect = region, index, list(rect)
+        self.pixel, self.neighbour, self.step = tuple(pixel), tuple(neighbour), step
+        super().__init__("%s: %s[%d] %s pixel (%d, %d) steps %d to (%d, %d)"
+                         % (self.reason, region, index, self.rect, *self.pixel, step, *self.neighbour))
+
+
+def _edge_pixels(pixels, width, height, rect):
+    """Each pixel of rect's boundary band on a strong local edge, in raster order, as ((x, y), neighbour, step).
+
+    The band is 1 px outside the rectangle and its outer _EDGE_MARGIN pixels, within the frame. A pixel is
+    on a strong edge when some channel steps by at least _EDGE_STEP to one of its 4-neighbours in the frame, unless that
+    step is straight: the pixel and the neighbour each equal their own two neighbours along the step's perpendicular,
+    a drawn axis-aligned line or region border that renders the same every time, such as a focused password box's
+    underline. Anti-aliased corners, curves and glyphs are never straight. Text inside the band-free interior is fine.
+    """
+    x0, y0, x1, y1 = rect
+    inner = (x0 + _EDGE_MARGIN, y0 + _EDGE_MARGIN, x1 - _EDGE_MARGIN, y1 - _EDGE_MARGIN)
+
+    def at(x, y):
+        offset = (y * width + x) * 3
+        return pixels[offset:offset + 3]
+
+    def same(x, y, value, dx, dy):
+        return all(at(x + s * dx, y + s * dy) == value for s in (-1, 1) if 0 <= x + s * dx < width and 0 <= y + s * dy < height)
+
+    for y in range(max(y0 - 1, 0), min(y1 + 1, height)):
+        for x in range(max(x0 - 1, 0), min(x1 + 1, width)):
+            if inner[0] <= x < inner[2] and inner[1] <= y < inner[3]:
+                continue
+            value = at(x, y)
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                nx, ny = x + dx, y + dy
+                if not (0 <= nx < width and 0 <= ny < height):
+                    continue
+                other = at(nx, ny)
+                step = max(abs(value[k] - other[k]) for k in range(3))
+                if step >= _EDGE_STEP and not (same(x, y, value, dy, dx) and same(nx, ny, other, dy, dx)):
+                    yield (x, y), (nx, ny), step
+                    break
+
+
+def _refuse_edges(pixels, width, height, named):
+    """Refuse the first region, in order, whose boundary band lies on a strong local edge (CropOnEdge).
+
+    named holds (region, index, rect) triples. This is a review-time rule on the reviewed frame only: the decision's
+    search still requires every crop's exact bytes.
+    """
+    for region, index, rect in named:
+        for pixel, neighbour, step in _edge_pixels(pixels, width, height, rect):
+            raise CropOnEdge(region, index, rect, pixel, neighbour, step)
+
+
+def _review_identity_edges(profile, pixels, width, height):
+    """New identity crops leave unstable corners outside their boundary bands.
+
+    A routed profile's separate focus crop deliberately proves the password box's focused border. Route steps also
+    prove a visible focus transition, so their crops may need that border. Neither is an identity crop. Existing
+    profiles are read and matched exactly as reviewed; only new profile construction performs this check.
+    """
+    named = [("crops", index, row["rect"]) for index, row in enumerate(profile["crops"])]
+    if "account" in profile:
+        named.append(("account", 0, profile["account"]["rect"]))
+    _refuse_edges(pixels, width, height, named)
+
+
 def _only_offset(pixels, width, height, regions, extra=()):
     """The gate searches the height (_uac_find): the reviewed regions must show the prompt at one offset only."""
     every = list(regions) + list(extra)
@@ -1396,7 +1480,8 @@ def reviewed_uac_profile(root, deployment, prompt, frame, crops, field, max_dark
     if (type(deployment) is not str or not _canonical(deployment) or prompt not in (*PROMPTS, *(("qualification",) if direct else ()))
             or approver not in APPROVER_ROLES or approver != "administrator" and (account is None or prompt != "install-helper")):
         raise ValueError("windows_uac_profile")
-    profile, _ = _make_profile(deployment, prompt, frame, crops, field, max_dark_pixels, approver, account)
+    profile, (width, height, pixels) = _make_profile(deployment, prompt, frame, crops, field, max_dark_pixels, approver, account)
+    _review_identity_edges(profile, pixels, width, height)
     login._retain_local(_profiles(root, deployment), _profile_name(prompt, approver), profile)
     return profile
 
@@ -1454,6 +1539,7 @@ def reviewed_uac_route_profile(root, correlation_id, crops, field, max_dark_pixe
         shown = _frame_pixels(raw)
         if shown[:2] == (width, height) and _shown_somewhere(shown[2], width, height, regions):
             raise ValueError("windows_uac_profile_step_frame")
+    _review_identity_edges(profile, pixels, width, height)
     login._retain_local(_profiles(root, deployment), _profile_name(prompt, approver), profile)
     return profile
 

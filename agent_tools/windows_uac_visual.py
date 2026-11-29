@@ -4,8 +4,8 @@
 deployment's own qualified filtered-administrator session in a SYSTEM census, parks the pointer once, which
 also wakes a sleeping display, opens the Run dialog and types the visual driver's fixed command,
 ``powershell start powershell -verb runas``, then proves the prompt in a second census and in the pixels: a
-dimmed full screen, not a button waiting in the taskbar. It stops with the prompt open, so the reviewed
-frame route can capture the scene. ``cancel`` sends one Esc to that same prompt while it is younger than
+dimmed full screen, not a button waiting in the taskbar. It retains consecutive full frames only with trusted native consent-window bounds and matching crops,
+then stops with the prompt open until verified cancellation. Unavailable bounds hold the scene. ``cancel`` sends one Esc to that same prompt while it is younger than
 the age rule, or lets it expire, proves it closed with no shell left behind and closes the fence.
 
 Setup class: never product evidence and never an approval. No credential is read, no profile is needed and
@@ -28,7 +28,7 @@ from . import readiness_windows_login as login
 from . import readiness_windows_remote as packets
 from . import windows_uac_decision as uac
 from .readiness_windows_login import ppm
-from .windows_uac_decision import _uac_close_fence, _uac_create, _uac_directory, _uac_exit_source, _uac_load
+from .windows_uac_decision import _uac_close_fence, _uac_create, _uac_directory, _uac_exit_source, _uac_load, _uac_publish
 from .windows_vm_instance import console_key_plan
 
 _EXECUTING_CODE = inspect.currentframe().f_code
@@ -49,6 +49,89 @@ _RAISED = frozenset({"state", "operationId", "consent", "pointerParked", "frameS
 _CLOSED = frozenset({"state", "operationId", "promptClosed", "escSent", "framesDuringPrompt", "approvalSucceeded", "replayAllowed"})
 _OPERATION = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z")
 
+_NATIVE_WINDOW = r"""try { Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class VisualConsentWindow {
+ [StructLayout(LayoutKind.Sequential)] public struct Rect { public int left, top, right, bottom; }
+ public delegate bool EnumProc(IntPtr window, IntPtr parameter);
+ [DllImport("user32.dll", SetLastError=true)] static extern IntPtr OpenWindowStation(string name, bool inherit, uint access);
+ [DllImport("user32.dll")] static extern IntPtr GetProcessWindowStation();
+ [DllImport("user32.dll")] static extern bool SetProcessWindowStation(IntPtr station);
+ [DllImport("user32.dll")] static extern bool CloseWindowStation(IntPtr station);
+ [DllImport("user32.dll", SetLastError=true)] static extern IntPtr OpenDesktop(string name, uint flags, bool inherit, uint access);
+ [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr desktop);
+ [DllImport("user32.dll")] static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern bool GetUserObjectInformation(IntPtr handle, int index, StringBuilder value, uint length, out uint needed);
+ [DllImport("user32.dll")] static extern bool EnumDesktopWindows(IntPtr desktop, EnumProc callback, IntPtr parameter);
+ [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
+ [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+ [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+ [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr window, uint command);
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int length);
+ [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+ [DllImport("dwmapi.dll", EntryPoint="DwmGetWindowAttribute")] static extern int DwmCloaked(IntPtr window, uint attribute, out int cloaked, int length);
+ [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, uint attribute, out Rect bounds, int length);
+ public static object[] Read(uint wanted, uint session) {
+  var result = new List<object>();
+  if(Process.GetCurrentProcess().SessionId != session) return result.ToArray();
+  var original = GetProcessWindowStation();
+  var station = OpenWindowStation("WinSta0", false, 0x101);
+  if(station == IntPtr.Zero) return result.ToArray();
+  IntPtr desktop = IntPtr.Zero, input = IntPtr.Zero, dpi = IntPtr.Zero;
+  try {
+   if(!SetProcessWindowStation(station)) return result.ToArray();
+   input = OpenInputDesktop(0, false, 1);
+   if(input == IntPtr.Zero) return result.ToArray();
+   var inputName = new StringBuilder(256); uint needed;
+   if(!GetUserObjectInformation(input, 2, inputName, 512, out needed) || inputName.ToString() != "Winlogon") return result.ToArray();
+   desktop = OpenDesktop("Winlogon", 0, false, 0x41);
+   if(desktop == IntPtr.Zero) return result.ToArray();
+   dpi = SetThreadDpiAwarenessContext(new IntPtr(-4));
+   if(dpi == IntPtr.Zero) return result.ToArray();
+   bool proven = true;
+   EnumProc callback = delegate(IntPtr window, IntPtr parameter) {
+    uint pid; GetWindowThreadProcessId(window, out pid);
+    if(pid != wanted || !IsWindowVisible(window) || IsIconic(window)) return true;
+    int cloaked; if(DwmCloaked(window, 14, out cloaked, 4) != 0) { proven = false; return false; }
+    if(cloaked != 0) return true;
+    Rect bounds; var name = new StringBuilder(256); GetClassName(window, name, name.Capacity);
+    if(DwmGetWindowAttribute(window, 9, out bounds, Marshal.SizeOf(typeof(Rect))) != 0) { proven = false; return false; }
+    if(bounds.right <= bounds.left || bounds.bottom <= bounds.top) return true;
+    bool occluded = false; int count = 0;
+    for(var other = GetWindow(window, 3); other != IntPtr.Zero; other = GetWindow(other, 3)) {
+     if(++count > 256) { proven = false; return false; }
+     if(!IsWindowVisible(other) || IsIconic(other)) continue;
+     int otherCloaked; Rect r;
+     if(DwmCloaked(other, 14, out otherCloaked, 4) != 0) { proven = false; return false; }
+     if(otherCloaked != 0) continue;
+     if(DwmGetWindowAttribute(other, 9, out r, Marshal.SizeOf(typeof(Rect))) != 0) { proven = false; return false; }
+     if(r.left < bounds.right && bounds.left < r.right && r.top < bounds.bottom && bounds.top < r.bottom) occluded = true;
+    }
+    result.Add(new { collectorSessionId=session, occluded=occluded, hwnd=window.ToInt64().ToString(), pid=pid, desktop="WinSta0\\Winlogon", windowClass=name.ToString(),
+      rect=new int[] {bounds.left,bounds.top,bounds.right,bounds.bottom}, bounds="dwm-extended-frame", dpi="per-monitor-v2" });
+    return true;
+   };
+   if(!EnumDesktopWindows(desktop, callback, IntPtr.Zero) || !proven) throw new InvalidOperationException("WINDOW_ENUM_UNKNOWN");
+   GC.KeepAlive(callback);
+  } finally {
+   bool restored = dpi == IntPtr.Zero || SetThreadDpiAwarenessContext(dpi) != IntPtr.Zero;
+   if(desktop != IntPtr.Zero) restored = CloseDesktop(desktop) && restored;
+   if(input != IntPtr.Zero) restored = CloseDesktop(input) && restored;
+   restored = SetProcessWindowStation(original) && restored;
+   restored = CloseWindowStation(station) && restored;
+   if(!restored) throw new InvalidOperationException("WINDOW_RESTORE_UNKNOWN");
+  }
+  return result.ToArray();
+ }
+}
+'@
+} catch { }
+"""
+
 _CENSUS = r"""$administrator=__ADMINISTRATOR__
 $policy=Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
 $adminSid=(Get-LocalUser -Name $administrator).SID.Value
@@ -58,7 +141,8 @@ $appinfo=[int](Get-CimInstance Win32_Service -Filter "Name='Appinfo'" -Operation
 $all=@(Get-CimInstance Win32_Process -OperationTimeoutSec 10)
 $consents=@(foreach($c in @($all|Where-Object{$_.Name -ieq 'consent.exe'}|Select-Object -First 8)){
  $p=Get-Process -Id ([int]$c.ProcessId);$start=$p.StartTime.ToUniversalTime();$sig=Get-AuthenticodeSignature -LiteralPath ([string]$c.ExecutablePath)
- [ordered]@{pid=[int]$c.ProcessId;birth=$start.ToFileTimeUtc().ToString([Globalization.CultureInfo]::InvariantCulture);sessionId=[int]$c.SessionId;image=[string]$c.ExecutablePath;signature=[string]$sig.Status;signer=[string]$sig.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false);parentIsAppinfo=([int]$c.ParentProcessId -eq $appinfo);ageSeconds=[int][math]::Floor(([DateTime]::UtcNow-$start).TotalSeconds)}
+ $windows=@();try{$windows=@([VisualConsentWindow]::Read([uint32]$c.ProcessId,[uint32]$c.SessionId))}catch{$windows=@()}
+ [ordered]@{pid=[int]$c.ProcessId;birth=$start.ToFileTimeUtc().ToString([Globalization.CultureInfo]::InvariantCulture);sessionId=[int]$c.SessionId;image=[string]$c.ExecutablePath;signature=[string]$sig.Status;signer=[string]$sig.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false);parentIsAppinfo=([int]$c.ParentProcessId -eq $appinfo);ageSeconds=[int][math]::Floor(([DateTime]::UtcNow-$start).TotalSeconds);windows=$windows}
 })
 $shells=@(foreach($c in @($all|Where-Object{$_.Name -ieq 'powershell.exe' -and [int]$_.ProcessId -ne $PID}|Select-Object -First 16)){[ordered]@{pid=[int]$c.ProcessId;sessionId=[int]$c.SessionId}})
 $explorers=@(foreach($c in @($all|Where-Object{$_.Name -ieq 'explorer.exe'}|Select-Object -First 16)){[ordered]@{pid=[int]$c.ProcessId;sessionId=[int]$c.SessionId;birth=(Get-Process -Id ([int]$c.ProcessId)).StartTime.ToUniversalTime().ToFileTimeUtc().ToString([Globalization.CultureInfo]::InvariantCulture)}})
@@ -69,7 +153,7 @@ $r=[ordered]@{policy=[ordered]@{enableLua=[int]$policy.EnableLUA;promptOnSecureD
 
 def census_source(administrator):
     """The fixed read-only SYSTEM census of the visual session; ASCII, and its one value is a checked token."""
-    source = uac._PRELUDE + _CENSUS
+    source = uac._PRELUDE + _NATIVE_WINDOW + _CENSUS
     if source.count("__ADMINISTRATOR__") != 1:
         raise ValueError("windows_uac_visual_census_marker")
     source = source.replace("__ADMINISTRATOR__", uac._ps_literal(administrator))
@@ -146,11 +230,11 @@ def _uac_visual_census(value,binding):
     if not consents:return None,count
     need(len(consents)==1,'instance_uac_consent_not_unique')
     row=consents[0]
-    need(type(row)is dict and set(row)=={'pid','birth','sessionId','image','signature','signer','parentIsAppinfo','ageSeconds'}
+    need(type(row)is dict and set(row)in ({'pid','birth','sessionId','image','signature','signer','parentIsAppinfo','ageSeconds'}, {'pid','birth','sessionId','image','signature','signer','parentIsAppinfo','ageSeconds','windows'})
          and type(row['pid'])is int and row['pid']>0 and type(row['birth'])is str and re.fullmatch('[1-9][0-9]{0,19}',row['birth'])is not None
          and type(row['sessionId'])is int and row['sessionId']==binding['sessionId']and type(row['image'])is str and row['image'].casefold()==r'c:\windows\system32\consent.exe'
          and row['signature']=='Valid'and row['signer']=='Microsoft Windows'and row['parentIsAppinfo']is True and type(row['ageSeconds'])is int and row['ageSeconds']>=0,'instance_uac_consent_identity')
-    return {'pid':row['pid'],'birth':row['birth'],'sessionId':row['sessionId'],'ageSeconds':row['ageSeconds']},count
+    return {**{key:row[key]for key in ('pid','birth','sessionId','ageSeconds')}, **({'windows':row['windows']}if 'windows'in row else{})},count
 
 def _uac_visual_read(script,guard,binding,limit):
     """One census. A failed read proves nothing, so only reads are retried, and only within the bound."""
@@ -216,6 +300,83 @@ def _uac_visual_park(visual,monitor,guard):
             time.sleep(.03)
     guard()
 
+def _uac_visual_region(consent,width,height):
+    """No guessed crop: exactly one native secure-desktop window of the observed consent process."""
+    windows=consent.get('windows')
+    if type(windows)is not list or len(windows)!=1:raise ValueError('instance_uac_visual_bounds_unavailable')
+    window=windows[0]
+    if (type(window)is not dict or set(window)!={'hwnd','pid','desktop','windowClass','rect','bounds','dpi','collectorSessionId','occluded'}
+        or type(consent.get('pid'))is not int or consent['pid']<=0
+        or type(consent.get('sessionId'))is not int or consent['sessionId']<=0
+        or type(consent.get('birth'))is not str or re.fullmatch('[1-9][0-9]{0,19}',consent['birth'])is None
+        or type(window['collectorSessionId'])is not int or window['collectorSessionId']!=consent['sessionId']
+        or window['occluded']is not False or type(window['pid'])is not int or window['pid']!=consent['pid'] or type(window['hwnd'])is not str
+        or re.fullmatch('[1-9][0-9]{0,19}',window['hwnd'])is None or window['desktop']!=r'WinSta0\Winlogon'
+        or type(window['windowClass'])is not str or not 0<len(window['windowClass'])<=255
+        or window['bounds']!='dwm-extended-frame'or window['dpi']!='per-monitor-v2'):
+        raise ValueError('instance_uac_visual_bounds_unavailable')
+    rect=window['rect']
+    if (type(rect)is not list or len(rect)!=4 or any(type(v)is not int for v in rect)
+        or not(0<=rect[0]<rect[2]<=width and 0<=rect[1]<rect[3]<=height)):
+        raise ValueError('instance_uac_visual_bounds_unavailable')
+    # A fullscreen host/window is not the consent surface. No taskbar/desktop crop is admitted.
+    if rect==[0,0,width,height]:raise ValueError('instance_uac_visual_bounds_unavailable')
+    target={'kind':'consent-window','locator':'WinSta0/Winlogon:consent.exe',**window,
+            'processBirth':consent['birth'],'sessionId':consent['sessionId']}
+    return {'schema_version':1,'platform':'windows','scene':'windows-uac','frame_size':[width,height],
+            'parts':[{'role':'consent-dialog','target':target,'rect':rect,'placement':{'policy':'os-placed'}}],
+            'occlusion':{'desktop':'WinSta0/Winlogon','consentWindowCount':1,'processIdentityVerified':True,'zOrderIntersectionChecked':True,'unoccluded':True,'inputDesktop':'Winlogon'}}
+
+def _uac_visual_crop(raw,region):
+    width,height,pixels=ppm(raw);left,top,right,bottom=region['parts'][0]['rect']
+    if [width,height]!=region['frame_size']:raise ValueError('instance_uac_frame_changed')
+    return b''.join(pixels[(row*width+left)*3:(row*width+right)*3]for row in range(top,bottom))
+
+def _uac_visual_capture(visual,consent,binding,script,guard,shot):
+    """Each full frame bracketed by the same native consent-window census; two consecutive crops must match."""
+    import hashlib,time
+    previous=None;limit=time.monotonic()+UAC_GATE_SECONDS
+    for attempt in range(1,21):
+        before,shells=_uac_visual_read(script,guard,binding,limit)
+        if before is None or (before['pid'],before['birth'])!=(consent['pid'],consent['birth'])or shells!=1:
+            raise ValueError('instance_uac_consent_changed')
+        raw=shot();width,height,_=ppm(raw);region=_uac_visual_region(before,width,height)
+        if region!=_uac_visual_region(consent,width,height):raise ValueError('instance_uac_visual_bounds_changed')
+        after,shells=_uac_visual_read(script,guard,binding,limit)
+        if after is None or shells!=1 or (after['pid'],after['birth'])!=(consent['pid'],consent['birth']):
+            raise ValueError('instance_uac_consent_changed')
+        if _uac_visual_region(after,width,height)!=region:raise ValueError('instance_uac_visual_bounds_changed')
+        if after['ageSeconds']>=UAC_PROMPT_AGE:raise ValueError('instance_uac_prompt_age')
+        crop=_uac_visual_crop(raw,region)
+        if crop==crop[:3]*(len(crop)//3):raise ValueError('instance_uac_visual_target_unpainted')
+        if previous is not None and previous[1]==region and previous[2]==crop:
+            frames=[previous[0],raw]
+            for index,body in enumerate(frames,1):_uac_publish(visual.directory/('capture-%d.ppm'%index),body)
+            return {'region':region,'consent':{key:consent[key]for key in ('pid','birth','sessionId')},'attempts':attempt,'framesSha256':[hashlib.sha256(body).hexdigest()for body in frames]}
+        previous=(raw,region,crop)
+        if time.monotonic()>=limit:break
+        time.sleep(.25)
+    raise ValueError('instance_uac_visual_unstable_frame')
+
+def _uac_visual_carried(visual,terminal):
+    """Repeat raises only read the original retained pair; never take a new frame or send input."""
+    import base64,hashlib,os,zlib
+    if terminal.get('state')!='visual-prompt-raised'or 'capture'not in terminal:return terminal
+    frames=[]
+    for index,digest in enumerate(terminal['capture']['framesSha256'],1):
+        path=visual.directory/('capture-%d.ppm'%index)
+        descriptor=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        try:
+            import stat
+            info=os.fstat(descriptor)
+            if not(stat.S_ISREG(info.st_mode)and info.st_uid==os.geteuid()and info.st_nlink==1 and 0<info.st_size<=16*1024**2):
+                raise ValueError('instance_uac_frame_identity')
+            with os.fdopen(descriptor,'rb',closefd=False)as stream:raw=stream.read(16*1024**2+1)
+        finally:os.close(descriptor)
+        if len(raw)!=info.st_size or hashlib.sha256(raw).hexdigest()!=digest:raise ValueError('instance_uac_frame_changed')
+        frames.append(base64.b64encode(zlib.compress(raw,6)).decode())
+    return {**terminal,'captureFrames':frames}
+
 def _uac_visual_raise(visual,root,save,read,monitor,guard,script):
     """Proof of the qualified session, one pointer park, the Run dialog proven before the fixed command is typed,
     then the prompt proven in a census and in a dimmed frame. It stops with the prompt open for the frame route."""
@@ -231,7 +392,7 @@ def _uac_visual_raise(visual,root,save,read,monitor,guard,script):
         monitor('send-key',{'keys':[{'type':'qcode','data':code}for code in codes],'hold-time':10});time.sleep(.025)
     binding=_uac_visual_binding(read)
     known=visual.known('raise.terminal.json')
-    if known is not None:return known
+    if known is not None:return _uac_visual_carried(visual,known)
     need(visual.known('visual.intent.json')is None,'instance_uac_visual_original_unresolved')
     fresh=script('login-session-'+os.urandom(6).hex(),SESSION_SCRIPT);_uac_visual_session(fresh,binding,True)
     consent,shells=_uac_visual_read(script,guard,binding,time.monotonic()+UAC_GATE_SECONDS)
@@ -266,8 +427,9 @@ def _uac_visual_raise(visual,root,save,read,monitor,guard,script):
     raw=shot();need(any(ppm(raw)[2]),'instance_uac_display_black')
     # A prompt that waits as a taskbar button changes a corner; the secure desktop dims the whole frame.
     total,inside,samples=_uac_visual_changed(run,raw);need(total*2>=samples,'instance_uac_visual_prompt_not_shown')
-    return visual.finish('raise.terminal.json',{'state':'visual-prompt-raised','operationId':OPERATION,'consent':consent,'pointerParked':True,
-                                                'frameSha256':hashlib.sha256(raw).hexdigest(),'promptAnswered':False,'replayAllowed':False})
+    capture=_uac_visual_capture(visual,consent,binding,script,guard,shot)
+    return _uac_visual_carried(visual,visual.finish('raise.terminal.json',{'capture':capture,'state':'visual-prompt-raised','operationId':OPERATION,'consent':consent,'pointerParked':True,
+                                                'frameSha256':hashlib.sha256(raw).hexdigest(),'promptAnswered':False,'replayAllowed':False}))
 
 def _uac_visual_frames(visual,root):
     """Frame operations whose result was written after this prompt was raised; the caller proves it is still up."""
@@ -333,7 +495,7 @@ def _uac_visual_settle(visual,root,save,read,guard,script):
     """A repeat. It raises and keys nothing: a raise reads its terminal, a cancel finishes closing."""
     if UAC_VISUAL_STEP=='raise':
         known=visual.known('raise.terminal.json')
-        if known is not None:return known
+        if known is not None:return _uac_visual_carried(visual,known)
         # Under the root lock no raise packet lives: one that began and left no terminal ended unknown.
         return {'state':'visual-raise-unknown'if visual.known('visual.intent.json')is not None else'no-visual-recorded','operationId':OPERATION,'replayAllowed':False}
     return _uac_visual_close(visual,root,save,read,guard,script,None)
@@ -341,10 +503,10 @@ def _uac_visual_settle(visual,root,save,read,guard,script):
 
 _COMMON_SOURCES = (ppm, _uac_load, _uac_create, _uac_directory, _uac_exit_source, _uac_close_fence, _UacVisual, _uac_visual_binding,
                    _uac_visual_session, _uac_visual_census, _uac_visual_read)
-_RAISE_SOURCES = (*_COMMON_SOURCES, _uac_visual_shot, _uac_visual_changed, _uac_visual_park, _uac_visual_raise)
+_RAISE_SOURCES = (*_COMMON_SOURCES, _uac_publish, _uac_visual_region, _uac_visual_crop, _uac_visual_capture, _uac_visual_carried, _uac_visual_shot, _uac_visual_changed, _uac_visual_park, _uac_visual_raise)
 _CANCEL_SOURCES = (*_COMMON_SOURCES, _uac_visual_frames, _uac_visual_escape, _uac_visual_close)
 # A settle packet embeds no pointer, key or frame code at all.
-_SETTLE_SOURCES = (*_COMMON_SOURCES, _uac_visual_frames, _uac_visual_close, _uac_visual_settle)
+_SETTLE_SOURCES = (*_COMMON_SOURCES, _uac_visual_carried, _uac_visual_frames, _uac_visual_close, _uac_visual_settle)
 
 
 def program(binding, mode, operation, *, step=None):
@@ -478,13 +640,14 @@ def _project(value, inputs, *, first):
     state, reason = value.get("state"), value.get("reason")
     if state == "visual-prompt-raised" and inputs["step"] == "raise":
         consent = value.get("consent")
-        if (set(value) != _RAISED or value["pointerParked"] is not True or value["promptAnswered"] is not False
+        if (set(value) not in (_RAISED, _RAISED | {"capture", "captureFrames"}) or value["pointerParked"] is not True or value["promptAnswered"] is not False
                 or type(value["frameSha256"]) is not str or re.fullmatch("[0-9a-f]{64}", value["frameSha256"]) is None
-                or type(consent) is not dict or set(consent) != {"pid", "birth", "sessionId", "ageSeconds"}
+                or type(consent) is not dict or set(consent) not in ({"pid", "birth", "sessionId", "ageSeconds"}, {"pid", "birth", "sessionId", "ageSeconds", "windows"})
                 or type(consent["ageSeconds"]) is not int or not 0 <= consent["ageSeconds"] < uac.PROMPT_AGE_SECONDS):
             return unknown
         return {"state": "visual-prompt-raised", "promptOpen": True, "promptAnswered": False, "pointerParked": True,
-                "consentAgeSeconds": consent["ageSeconds"], "frameSha256": value["frameSha256"], **public}
+                "consentAgeSeconds": consent["ageSeconds"], "frameSha256": value["frameSha256"],
+                **({"capture": value["capture"]} if "capture" in value else {}), **public}
     if state == "visual-raise-refused" and inputs["step"] == "raise":
         if (set(value) != {"state", "operationId", "reason", "cancelRequired", "replayAllowed"} or value["cancelRequired"] is not True
                 or type(reason) is not str or uac._PUBLIC_REASON.fullmatch(reason) is None):
@@ -517,6 +680,36 @@ def _final(projected, step):
     if step == "cancel":
         return projected["state"] == "visual-prompt-closed"
     return projected["state"] in {"visual-prompt-raised", "refused"} or projected.get("reason") == "uac_visual_raise_unknown"
+
+
+def _retain_capture(directory, value):
+    """Validate bounded pair bytes and native geometry before publishing a local capture record."""
+    import base64,zlib
+    capture=value['capture'];frames=value['captureFrames']
+    if (type(capture)is not dict or set(capture)!={'region','consent','attempts','framesSha256'}
+        or type(capture['attempts'])is not int or not 2<=capture['attempts']<=20
+        or type(capture['framesSha256'])is not list or len(capture['framesSha256'])!=2
+        or type(frames)is not list or len(frames)!=2):raise ValueError('uac_visual_capture_shape')
+    region=capture['region'];pair=[]
+    if capture['consent']!={key:value['consent'][key]for key in ('pid','birth','sessionId')}:raise ValueError('uac_visual_capture_identity')
+    for payload,digest in zip(frames,capture['framesSha256']):
+        if type(payload)is not str or len(payload)>24*1024**2:raise ValueError('uac_visual_capture_bound')
+        inflater=zlib.decompressobj()
+        try:raw=inflater.decompress(base64.b64decode(payload,validate=True),uac.REVIEW_FRAME_BYTES+1)
+        except zlib.error:raise ValueError('uac_visual_capture_encoding')from None
+        if not inflater.eof or inflater.unused_data or inflater.unconsumed_tail or len(raw)>uac.REVIEW_FRAME_BYTES or hashlib.sha256(raw).hexdigest()!=digest:
+            raise ValueError('uac_visual_capture_digest')
+        width,height,_=ppm(raw)
+        if region!=_uac_visual_region(value['consent'],width,height):raise ValueError('uac_visual_capture_identity')
+        pair.append(raw)
+    crop=_uac_visual_crop(pair[0],region)
+    if crop==crop[:3]*(len(crop)//3) or crop!=_uac_visual_crop(pair[1],region):raise ValueError('uac_visual_capture_unstable')
+    for index,raw in enumerate(pair,1):
+        for suffix,body in (('ppm',raw),('png',uac._png(raw))):
+            path=directory/('capture-%d.'%index+suffix)
+            try:login._retain_local(directory,path.name,body)
+            except FileExistsError:
+                if uac._read_private(path,2*uac.REVIEW_FRAME_BYTES)!=body:raise ValueError('uac_visual_capture_changed')
 
 
 def prompt(root, inputs, *, deadline=None):
@@ -560,7 +753,13 @@ def prompt(root, inputs, *, deadline=None):
     except Exception:  # A lost reply: the packet may still be running, so this step only settles from now on.
         return {**_refused("uac_visual_unresolved", inputs), "state": "unknown"}
     else:
-        projected = _project(uac._reply(result, None), inputs, first=first)
+        value = uac._reply(result, None)
+        projected = _project(value, inputs, first=first)
+        if projected['state'] == 'visual-prompt-raised' and 'capture' in value:
+            try:
+                _retain_capture(directory, value)
+            except (ValueError, OSError, KeyError, TypeError):
+                return {**_refused('uac_visual_capture_rejected', inputs), 'state': 'unknown', 'cancelRequired': True}
     if _final(projected, step):
         uac._retain_once(directory, step + ".result.json", projected)
     return projected

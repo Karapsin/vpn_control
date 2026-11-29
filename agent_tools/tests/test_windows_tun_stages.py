@@ -1279,6 +1279,8 @@ class GeneratedInputTests(unittest.TestCase):
              "file:certificate": "C:\\w\\c.pem", "file:privateKey": "C:\\w\\c.key", "file:trustStore": "C:\\w\\t.jks",
              "file:tun": "C:\\w\\windows_tun_stages.py", "file:sampler": SAMPLER, "file:samplerInput": SAMPLER_INPUT,
              "file:branches": "C:\\w\\windows_runtime_branch_cases.py",
+             "file:listener": "C:\\w\\windows_runtime_tcp_listeners.ps1", "file:traffic": "C:\\w\\windows_lifecycle_traffic_worker.py",
+             "file:trafficInput": "C:\\w\\proxy-traffic.json", "file:runtimeTool": "C:\\w\\sing-box.exe",
              "file:reserved": "C:\\w\\windows_tun_reserved_cases.py", "file:relay": "C:\\w\\windows_ssh_relay_fixture.py"}
     ADMISSIONS = {"installed": "sha256-" + "a" * 64, "material": "m", "context": "windows-context-" + "b" * 64, "fixture": "f", "source": "s"}
     TUN = {"administratorSid": ADMIN, "decisionId": str(uuid.uuid4()), "collectorSourceSha256": "c" * 64}
@@ -1326,13 +1328,13 @@ class GeneratedInputTests(unittest.TestCase):
                 self.assertEqual(WORKSPACE + "\\runtime-config.json", value["tun"]["runtimeConfigPath"])
                 self.assertEqual(self.PATHS["file:tun"], value["modules"]["tun"])
                 # A configuration or fault variant adds its location from the proxy rows' branch documents, nothing else of them.
-                self.assertEqual({"runtime", "observer", "tun", *(("branches",) if variant in proxy.TUN_PENDING else ()),
+                self.assertEqual({"runtime", "observer", "tun", *(("branches",) if variant in proxy.TUN_PENDING or variant in proxy.TUN_SIBLING_VARIANTS else ()),
                           *(("reserved",) if variant in proxy.TUN_RESERVED_VARIANTS else ()), *(("relay",) if variant == "ssh-grant" else ())}, set(value["modules"]))
-                self.assertNotIn("branch", value)
+                self.assertEqual(variant in proxy.TUN_SIBLING_VARIANTS, "branch" in value)
                 self.assertIsNone(value["gui"])
                 roles = proxy.generated_roles(variant)
                 self.assertEqual(sampled, "samplerInput" in roles)
-                self.assertNotIn("trafficInput", roles)
+                self.assertEqual(variant in proxy.TUN_SIBLING_VARIANTS, "trafficInput" in roles)
 
     def test_tun_inputs_are_closed_and_belong_only_to_tun_variants(self):
         for tun in (None, {}, {**self.TUN, "path": "C:\\x"}, {key: value for key, value in self.TUN.items() if key != "decisionId"}):

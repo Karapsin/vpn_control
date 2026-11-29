@@ -450,9 +450,9 @@ class DriverGrantTests(unittest.TestCase):
         # The configuration grants (T8, test_windows_tun_variants) and the reserved cases' two grants (test_windows_tun_reserved)
         # take the same route as the restart and Find Best grants.
         self.assertEqual(frozenset({"restart-grant", "find-best-grant", "generated-grant", "custom-grant", "large-grant", "resources-grant",
-                                    "ssh-grant"}), dedicated_driver.TUN_GRANT_VARIANTS)
+                                    "ssh-grant", "sibling-grant"}), dedicated_driver.TUN_GRANT_VARIANTS)
         self.assertEqual(frozenset({"restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant", "custom-grant", "large-grant",
-                         "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat"}), dedicated_driver.TUN_VARIANTS)
+                         "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant"}), dedicated_driver.TUN_VARIANTS)
         self.assertEqual(contract.COLLECTORS["tun"], getattr(dedicated_driver, "TUN_COLLECTOR_SHA", None))
         self.assertEqual(sha((ROOT / "agent_tools/windows_tun_native_observer.py").read_bytes()), contract.COLLECTORS["tun"])
         self.owner = DedicatedDispatchPeer(self.root)

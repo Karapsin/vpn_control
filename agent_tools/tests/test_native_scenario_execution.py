@@ -371,7 +371,7 @@ class NativeScenarioExecutionTest(unittest.TestCase):
                                         "no-tray-close")),
                                     *("windows-scoped-tun." + variant for variant in ("restart-deny", "restart-grant", "find-best-deny", "find-best-grant",
                                                                                       "generated-grant", "custom-grant", "large-grant", "vpn-prepare-failure", "vpn-commit-failure",
-                                                                                      "resources-grant", "ssh-grant", "stage-squat")),
+                                                                                      "resources-grant", "ssh-grant", "stage-squat", "sibling-grant")),
                                     *updates,
                                     "windows-document-acceptance", *("windows-document-cold." + variant for variant in (
                                         "cold-reopen", "legacy-newline", "gui-owner", "cache-bytes", "gui-picker")),

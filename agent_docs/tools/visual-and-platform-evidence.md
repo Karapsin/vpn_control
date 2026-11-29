@@ -2736,7 +2736,14 @@ typed. The command is the visual driver's own, `powershell start powershell -ver
 runas`. The prompt is proven twice: one signed `consent.exe` of that session under
 Appinfo with exactly one requesting shell, and a frame that changed in at least
 half its pixels, because the secure desktop dims the whole screen while a prompt
-waiting as a taskbar button does not. `raise` stops there with the prompt open.
+waiting as a taskbar button does not. The capture then reads the consent
+process's native window bounds on the active Winlogon input desktop, with the
+collector in the same session. Native z-order observations must prove that the
+window is unoccluded. Each full frame has matching native censuses before and
+after it. Two consecutive identical crops produce retained full-frame PPM and
+PNG pairs plus schema-1 region evidence. `raise` leaves the prompt open after
+retaining that pair. Missing native evidence holds capture and preserves the
+original cancellation path.
 
 `cancel` sends one `Esc`, burned before it is sent, and only to the prompt that
 `raise` proved shown, while that same consent process is younger than 90 s. An
@@ -2749,22 +2756,26 @@ was still up. A prompt still up after two exit reads is reported
 packet that embeds no pointer, key or frame code: a raise is never typed twice and
 the `Esc` is never sent twice. A raise that began and failed says `cancelRequired`.
 
-The scene, by one operator, direct first (TEST-002):
+One operator completes the direct procedure before MCP verification under
+TEST-002.
 
-1. The clone is started, qualified (`visualFilteredAdminReady`) and secured.
-2. Direct: call `windows_uac_visual.prompt(root, {"deploymentId": <id>,
-   "operationId": <new uuid>, "step": "raise"})` from a private helper, outside MCP.
-3. At `visual-prompt-raised`, at once: `vm_workflow windows-vm-deploy-frame` with
-   that `deploymentId` and a new frame `operationId`. Its journal is the folder of
-   the reply's `framePath`.
-4. Then the same call as step 2 with `"step": "cancel"`, repeated while it answers
-   `visual-prompt-open`, until `visual-prompt-closed`. `framesDuringPrompt` should
-   name the frame operation of step 3.
-5. Open the frame: the consent prompt for Windows PowerShell, `No` focused, the
-   whole screen dimmed, no arrow in the dialog.
-6. MCP: repeat steps 2 to 4 through `vm_workflow windows-uac-visual` with a new
-   `operationId` and a new frame operation, then collect that frame with
-   `capture-local --target deployment:<id>` as
-   [visual regression](../visual-regression.md) describes, and review it.
+1. Start, qualify (`visualFilteredAdminReady`) and secure the owned clone.
+2. Call `windows_uac_visual.prompt(root, {"deploymentId": <id>,
+   "operationId": <new uuid>, "step": "raise"})` directly from a private helper.
+   Require `visual-prompt-raised` with the retained native frame pair.
+3. Call the same operation with `"step": "cancel"` and observe that original
+   operation until `visual-prompt-closed`. A failed capture still requires
+   cancellation or observed expiry through this path.
+4. Collect with `capture-local --platform windows --target deployment:<id>`
+   and the driver `python3 scripts/capture_visual_windows_remote.py
+   --deployment-id <id> --visual-operation-id <visual-op>` as
+   [visual regression](../visual-regression.md) describes.
+5. Open the crop and diagnostic frame. Review the Windows PowerShell consent
+   prompt, its focused No button, canonical placement and unobstructed surface.
+6. Repeat the same procedure through `vm_workflow windows-uac-visual` with a
+   fresh operation after the direct case passes. Collect and review that pair.
+
+The legacy `--operation-id` plus `--journal-id` selector collects its original
+frame for diagnostics. The native pair selector is exclusive with those fields.
 
 Return to [the tool entry point](../../agent_tools/README.md) for current task routing.

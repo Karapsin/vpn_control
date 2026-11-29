@@ -1,0 +1,148 @@
+{
+  "beforeCommit": "06c0be3e",
+  "beforeSha256": {
+    "windows_uac_decision.py.before.source": "195cb0c91e5f68077590a30f31f5d143f1d28aa45a087e26ab7dd3fecb213f16"
+  },
+  "failureType": "uac-crop-antialiased-control-edge",
+  "frames": {
+    "background": [
+      16,
+      32,
+      48
+    ],
+    "height": 800,
+    "redactions": {
+      "purpose": "Remove generated machine and fixture account names; native button corner, caret, labels and crop geometry are unchanged.",
+      "rectangles": [
+        [
+          434,
+          549,
+          600,
+          575
+        ],
+        [
+          434,
+          641,
+          700,
+          667
+        ]
+      ],
+      "replacementRGB": [
+        255,
+        255,
+        255
+      ]
+    },
+    "refused-dialog.rgb.gz": {
+      "frameSha256": "a132750ac54d796cfd72b252c6f87164b274672056d4265176ce8026a6eb076c",
+      "nativeRegionSha256": "34f9f4477e0d1134a76dbba6445b05914cea5ef6ed05e24d77424f09ef6f7964",
+      "regionSha256": "789b344594d35ba09650cf356425d4c9a9a8836b301b8069e10d845bf86bc4d5"
+    },
+    "region": [
+      412,
+      170,
+      868,
+      756
+    ],
+    "reviewed-dialog.rgb.gz": {
+      "frameSha256": "acaa82053f117dde7298aa35a3745223a8fadcc837a0c053c89cb9cf3680ee6e",
+      "nativeRegionSha256": "703fb08c6245eeb8363fab674bd4363d1effb3827b0bf0bdcc201d62ff5eb392",
+      "regionSha256": "524dc333a4e766f2633e5f9d1bce9d552d2dda6a5a5c5f66c4fc7ff681bd1219"
+    },
+    "width": 1280
+  },
+  "nativeEvidence": [
+    ".runtime/windows-uac-reviews/de17b9cc-c4ee-5007-8af4-6148b30948a1/frame.ppm (reviewed frame, sha256 acaa8205)",
+    ".runtime/windows-uac-decisions/9aa29f7b-d6d0-577e-970b-5a6942bcf2b6/attempt-0001.frame.ppm and attempt-0001.result.json (NG5 approve decision, instance_uac_frame_unrecognized, cropsMatched [T,T,T,T,T,T,T,F], fieldDarkPixels 19, offsetY 0)",
+    ".runtime/windows-uac-profiles/0b9172b4-2ed6-4157-a5f1-14754f95f916/vpn-broker.v1-b94248d3.json (the profile the decision used)"
+  ],
+  "profile": {
+    "crops": [
+      {
+        "rect": [
+          430,
+          185,
+          840,
+          303
+        ],
+        "sha256": "b294616ddef58a0f3383acb03f633b37b9e419d680579cd6faf1cd81bdafe7bf"
+      },
+      {
+        "rect": [
+          430,
+          328,
+          700,
+          358
+        ],
+        "sha256": "4f318bdcb8f4553633523bc79a67c975be5bf6c51e73105a90120c4b7bddcd91"
+      },
+      {
+        "rect": [
+          430,
+          373,
+          636,
+          417
+        ],
+        "sha256": "643aacaf705109b519f030c49a35a483e8c8e5d7b38297751e34f512571ca404"
+      },
+      {
+        "rect": [
+          664,
+          373,
+          700,
+          417
+        ],
+        "sha256": "31ed93b9c9d24d1432d1e1bd2a2454a4e501578ae54092ed927d47ab4d27f4e3"
+      },
+      {
+        "rect": [
+          430,
+          504,
+          800,
+          525
+        ],
+        "sha256": "96279afe90955c722f83959c9e2ad35bd1cf53541c6824938b4b3fd5ce04e6c7"
+      },
+      {
+        "rect": [
+          430,
+          549,
+          600,
+          599
+        ],
+        "sha256": "410bbf41dfbcaa41dcd62e8287a13747448ed25b0c30d04c56ec2b19b6f663a0"
+      },
+      {
+        "rect": [
+          430,
+          641,
+          700,
+          667
+        ],
+        "sha256": "e18244b3a15c6ffe75005ae5b042366068366b5ef42a885065e60cadaa5d38b1"
+      },
+      {
+        "rect": [
+          437,
+          697,
+          844,
+          733
+        ],
+        "sha256": "892a46d27c8f204329600834ad6bad24d99189be8beaab81e869c7346cb20036"
+      }
+    ],
+    "deploymentId": "0b9172b4-2ed6-4157-a5f1-14754f95f916",
+    "field": {
+      "maxDarkPixels": 24,
+      "rect": [
+        440,
+        603,
+        781,
+        630
+      ]
+    },
+    "nativeProfileFileSha256": "b94248d311e2e2b7819cbe4b496c8c1dfe247e790a6385153157b080873109b1",
+    "prompt": "vpn-broker"
+  },
+  "scope": "Sanitized dialog-region RGB fixtures. The generated account and machine-name text rectangles are blanked equally in both frames. Native source frame and original region hashes remain recorded; original private evidence stays unchanged under recovery .runtime. No VM, host, credential-file or network actions."
+}

@@ -47,18 +47,19 @@ import uuid
 # The reserved cases (windows_tun_reserved_cases) restart into their own pending location: resources-grant and ssh-grant
 # are grants with the collector and sampler; stage-squat is approved but its broker refuses, so no TUN comes up.
 RESERVED_VARIANTS = frozenset({'resources-grant','ssh-grant','stage-squat'})
+SIBLING_VARIANTS = frozenset({'sibling-grant'})
 VARIANTS = frozenset({'restart-grant','restart-deny','find-best-grant','find-best-deny',
-    'generated-grant','custom-grant','large-grant','vpn-prepare-failure','vpn-commit-failure'})|RESERVED_VARIANTS
+    'generated-grant','custom-grant','large-grant','vpn-prepare-failure','vpn-commit-failure'})|RESERVED_VARIANTS|SIBLING_VARIANTS
 # Approved variants whose TUN SYSTEM collector proves the broker and its runtime from the ready record to the off record.
-GRANTS = frozenset({'restart-grant','find-best-grant','generated-grant','custom-grant','large-grant','resources-grant','ssh-grant'})
+GRANTS = frozenset({'restart-grant','find-best-grant','generated-grant','custom-grant','large-grant','resources-grant','ssh-grant'})|SIBLING_VARIANTS
 # Grants whose runtime config is the product's generated VPN config, with its TUN inbound: only through that TUN may the
 # direct sampler run. A CUSTOM document in VPN mode keeps its own inbounds and these define no TUN, so the sampler's
 # benchmark address would leave the guest: custom-grant and large-grant never sample.
-SAMPLED = frozenset({'restart-grant','find-best-grant','generated-grant','resources-grant','ssh-grant'})
+SAMPLED = frozenset({'restart-grant','find-best-grant','generated-grant','resources-grant','ssh-grant'})|SIBLING_VARIANTS
 # Each configuration or fault variant's own location, added from a document before it is selected.
 CONFIGS = {'generated-grant':'Owned generated','custom-grant':'Owned CUSTOM','large-grant':'Owned large CUSTOM'}
 FAULTS = {'vpn-prepare-failure':'Owned prepare failure','vpn-commit-failure':'Owned commit failure'}
-PENDING = {**dict.fromkeys(('restart-grant','restart-deny','find-best-grant','find-best-deny','ssh-grant'),'Owned B'),
+PENDING = {**dict.fromkeys(('restart-grant','restart-deny','find-best-grant','find-best-deny','ssh-grant','sibling-grant'),'Owned B'),
     **dict.fromkeys(('resources-grant','stage-squat'),'Owned resources'),**CONFIGS,**FAULTS}
 # windows_runtime_branch_cases.custom_config's kind for each CUSTOM document.
 DOCUMENT_KIND = {'custom-grant':'custom','large-grant':'large','vpn-prepare-failure':'prepare-failure',
