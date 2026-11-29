@@ -42,7 +42,8 @@ retained 4,726-byte snapshot against the selected original's recorded authority
 using the existing source-pin and device normalization. The current 4,827-byte
 file retains that exact prefix. A status-only extension holds the snapshot and
 uses it as the original connection's SSH trust while checking the live inventory,
-identity key and route. Its native observation awaits a published checkpoint.
+identity key and route. The supported native observation on published `aaf5af79`
+positively ended the original `10c9` channel with unchanged held trust and source.
 The 26 registered Windows deployments all use the same remote host, and local
 inventory supplies no independently configured Windows fixture.
 
@@ -94,21 +95,47 @@ managed failed-first rerun passed 321 tests with 12 skips after the two local
 repairs. All five required exact-SHA workflows passed. Linux passed after a
 failed-job retry for preserved Maven Central HTTP 429 dependency-download logs.
 
-The original `10c9` status observation authenticated the snapshot and retained
-two complete captures with unchanged source and trust. Its bounded diagnostic
-proved a different gateway boot with an end-shaped `prior: null` reply. The
-same-boot-only diagnostic gate held the public result UNKNOWN, so no terminal
-or successor was authored. The next repair connects the diagnostic to the
-existing exact cross-boot classifier. It also raises the current producer's
-socket-table budget to 1 MiB and runs the existing absence check before launch.
-The final 110-test batch passed without skips, including actual preserved-source
-RED/GREEN. The selected original reruns after the next checkpoint is published.
-The older `ee4a2885` original and its retained witness remain independent.
+The recovery checkpoint `aaf5af79` is published on its `ci/*` branch and all
+five required exact-SHA workflows passed. Its 134 selected affected tests passed
+without skips. The native `10c9` rerun retained the original refusal and bounded
+end reply before publishing the exact original terminal and gateway-reboot
+witness. No successor or Windows operation was submitted during that observation.
+The original reply, consumed observer and held source/trust checks remain under
+`.runtime/windows-parity-20261107/codex/fixture-access-20261129/`.
 
-The Windows native requirements remain open. Original-route status, fixture
-admission, discovery, installed-package desktop tests and all 58 visual verdicts
-still require native evidence. The capture extension holds its scene when
-native session, window bounds or occlusion evidence is unavailable.
+The older `ee4a2885` original has a version-2 intent and version-1 outer
+authority. The same snapshot authenticates its complete original authority, but
+the snapshot helper's version-3-only check refused before transport. The bounded
+compatibility fix selects only the configured outer `known_hosts` row; the
+legacy identity-key fingerprint and every other authority field stay intact.
+Its exact original `6a67` programme has the same table limit. Preventive offline
+qualification preserves that source and proves its actual large-table failure
+before allowing only that exact source's status-only diagnostic. Original raw
+capture still precedes any diagnostic; no native `6a67` failure is claimed.
+Eight causal cases and the 118-test compatibility batch passed without skips.
+The separately fixed original-only observer reruns after the next clean source
+checkpoint is published. Every earlier original intent remains an admission gate.
+
+The coordinator also qualified real MCP stdio against the physical recovery
+server using the existing normal-QoS runner. It reports the expected checkout
+and source. The desktop connector still targets the original checkout. The
+cold Windows desktop preparation for `aaf5af79` verified all six archives and
+exported 729 offline dependency entries; the full ordinary Windows suite and
+its MCP twin still await fixture ownership.
+
+Hosted Windows discovery run `46306651205` ended at its capture step. Its
+original logs, 53 scene PNGs, four refusal frames and exact beforeimages are
+retained under `build/visual-discovery/aaf5af79d036/`. The two tray scenes and
+the open/save dialogs refused. Their native identity and locator causes remain
+under investigation; the failed run has no capture provenance stamp and supplies
+no completed visual acceptance. The visual fixes and UAC helper remain private
+candidate work, separate from the SSH recovery source checkpoint.
+
+The five Windows native requirements remain open. Fixture admission, discovery,
+installed-package desktop tests, the frozen 57 currently mapped direct rows
+plus the pending sibling row, their required MCP coverage and all 58 visual
+verdicts still require native evidence. The capture extension holds its scene
+when native session, window bounds or occlusion evidence is unavailable.
 
 ### Bounded assignments
 
@@ -118,9 +145,9 @@ patches, manages artifact and source identity, and owns delivery and review.
 
 | Assignment | Completion evidence |
 | --- | --- |
-| Keeper CI | Reproduce the source envelope refusal, repair the bounded carrier, and pass the authenticated child tests on the preserved failure case. |
-| Controller CI | Reproduce the frozen transport digest refusal and preserve the old/current source proof with a focused passing run. |
-| Crop review | Finish the interrupted profile construction fix with a causal RED and GREEN. Preserve exact prompt matching and the second-admin focus proof. |
+| Keeper CI | Completed in the verified `1557b750` baseline with preserved causal coverage. |
+| Controller CI | Completed in the verified `1557b750` baseline with source-bound checks. |
+| Crop review | Restored with causal RED/GREEN and exact prompt matching. The native second-admin route remains open. |
 | Fixture admission | Resolve SSH generation and host epoch, then classify each original VM and retained operation before reusing it. |
 | Scoped VPN discovery | On an admitted fixture, collect the broker review and pass resources-grant. Run stage-squat after the other rows. |
 | Exact child stop | Prove the scoped runtime exits after OFF while a separately owned sibling retains the same process identity and still serves traffic. Add the missing matrix mapping. |

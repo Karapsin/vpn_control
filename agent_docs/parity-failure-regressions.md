@@ -9,6 +9,51 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Hosted Windows tray and file-dialog capture refusals (2026-11-29)
+
+Hosted exact-source run `46306651205` on `aaf5af79` failed its capture step.
+Artifact `15329260287` retained 118 files, including 53 scene PNGs and four
+refusal frames. The disconnected tray scene could not identify its overflow
+chevron; the connected tray scene did not find the expected Java executable's
+UID-2 registry entry; both file dialogs reported target missing although their
+retained frames show the dialogs. These are observed refusals. Their causes
+remain under investigation, with three candidate failure classes.
+
+Original logs, artifact hashes, refusal frames and unfixed beforeimages are
+preserved under `build/visual-discovery/aaf5af79d036/`. The run has no capture
+provenance stamp and cannot satisfy visual acceptance. Private locator fixes,
+causal RED/GREEN, routine enrollment and the full hosted native rerun remain
+open. Secure UAC has its own owned-VM evidence gate.
+
+### Legacy original status snapshot and exact older table diagnostic (2026-11-29)
+
+The older `ee4a2885` original's version-2 intent uses the version-1 authority,
+which fingerprints both the identity key and public trust. The authenticated
+snapshot reproduces its complete original authority, while the existing helper
+refused `status_trust_schema` before transport. The complete `aaf5af79` observer,
+exact `6a67` remote programme and provenance are preserved in
+`agent_tools/tests/fixtures/legacy_original_trust_snapshot_before/`.
+
+The fix accepts only the two explicit intent/authority schema pairs and selects
+only the configured outer `known_hosts` row. The key pin and all other route
+facts remain authenticated by the complete original digest. The preserved
+helper proves actual RED, and the fixed original-only path proves GREEN with
+real private files and held descriptors. Changed keys, routes, markers, snapshots,
+unknown originals and uncertain replies still refuse before effects.
+
+Preventive qualification executes the exact original `6a67` programme on an
+owned large table and retains its real overflow refusal. Only its reviewed
+source hash joins the existing `26ff` diagnostic hash. The bounded derivative
+still rejects prepare and nonempty requests, preserves real parent and control
+generation refusals, and can only publish an exact original end. The first
+complete unchanged original capture is retained before a diagnostic. This is
+offline causal evidence; no native `6a67` failure or end has yet been observed.
+Eight causal cases and the final 118-test compatibility batch passed without
+skips. Routine discovery and explicit fixture dependency scopes cover them.
+Raw RED/GREEN logs and handoff remain under
+`.runtime/windows-parity-20261107/codex/fixture-access-20261129/ee4-legacy-support/`.
+The original native rerun remains required after publication.
+
 ### Original gateway reboot diagnostic and fresh-channel table preflight (2026-11-29)
 
 The authenticated original-channel observation on `ccf5d784` retained two
@@ -19,8 +64,9 @@ that reply before the existing `gateway_reboot_end` classifier. Both published
 observers and the actual native reply are preserved. The causal regression
 proves their actual RED and the fixed direct terminal/witness publication and
 readiness typed reboot proof. Complete EOF, exit, stderr, uncertainty, original
-receipt, correlation and boot checks remain required. The native original
-status rerun awaits the next published source.
+receipt, correlation and boot checks remain required. The supported native
+original `10c9` rerun on published `aaf5af79` retained both complete captures and
+positively ended that exact original with its correlated terminal and witness.
 
 The current producer had the same 64 KiB socket-table limit and launched its
 master before reading that table. The actual emitted prepare action failed
@@ -74,8 +120,9 @@ recorded authority, holds the original trust bytes, and requires exact prefix
 continuity plus the live route and key guards. It rejects changed trust, unsafe
 paths, foreign identities and uncertain captures. A local OpenSSH parser control
 checks the effective trust options without connecting. Routine agent discovery
-includes the regression. The original native status still needs its published
-source run, and each native operation retains its original identity.
+includes the regression. The published `aaf5af79` native rerun ended the exact
+`10c9` original; the independent older original still needs its own supported
+observation. Each native operation retains its original identity.
 
 ### New UAC identity crops touched antialiased control corners (2026-11-20)
 

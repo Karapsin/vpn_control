@@ -203,8 +203,9 @@ def recorded_authority_continuity(session,intent,authority,old_device=None,new_d
 
 def original_end_diagnostic(remote,captured,correlation_id):
     """One exact-source, end-only status read; no READY or mutation path."""
-    if (hashlib.sha256(remote.encode()).hexdigest()!=
-            '26ffd7a94e160fc6f19b91456f4c8f284d702864ec9bc5db05872738c4d6b2c8'
+    if (hashlib.sha256(remote.encode()).hexdigest() not in (
+            '26ffd7a94e160fc6f19b91456f4c8f284d702864ec9bc5db05872738c4d6b2c8',
+            '6a67cbde6e7c34ce4745801fa58e666557225cc1f6dca803d2a1528d1f047139')
             or not captured['complete'] or captured['overflow'] or captured['returnCode']!=3 or captured['stderr']):return None
     try:value=json.loads(captured['stdout'],object_pairs_hook=transport._reject_duplicate_keys)
     except (ValueError,TypeError):return None
@@ -263,8 +264,9 @@ def _status_trust_snapshot(stack,current,intent,proof,old_device,new_device):
     original complete lines. Neither normal route admission nor READY uses this.
     """
     from . import private_inventory_lock as private
+    versions=(intent.get('version'),current.authority.get('version'))
     if (type(proof)is not dict or set(proof)!={'path','sha256','fingerprint'}
-            or intent.get('version')!=3 or current.authority.get('version')!=2):raise ValueError('status_trust_schema')
+            or any(type(v)is not int for v in versions) or versions not in ((3,2),(2,1))):raise ValueError('status_trust_schema')
     path=proof['path'];digest=proof['sha256'];fingerprint=proof['fingerprint']
     if (type(path)is not str or re.fullmatch('/[A-Za-z0-9_./-]{1,4095}',path)is None or str(Path(path))!=path or '..' in Path(path).parts
             or type(digest)is not str or re.fullmatch('[0-9a-f]{64}',digest)is None
@@ -278,8 +280,12 @@ def _status_trust_snapshot(stack,current,intent,proof,old_device,new_device):
     if (snapshot.digest!=digest or len(snapshot.body)>262144 or len(snapshot.body)!=fingerprint[5]
             or not snapshot.body.endswith(b'\n')):raise ValueError('status_trust_bytes')
     candidate=json.loads(json.dumps(current.authority))
-    trust=[row for row in candidate['files'] if 'fingerprint' in row]
-    if len(trust)!=1 or trust[0]['path']==path:raise ValueError('status_trust_route')
+    outer_trust=current.outer.known_hosts_file
+    if not isinstance(outer_trust,Path) or not outer_trust.is_absolute() or '..'in outer_trust.parts:
+        raise ValueError('status_trust_route')
+    trust=[row for row in candidate['files'] if row.get('path')==str(outer_trust)]
+    if (len(trust)!=1 or 'fingerprint'not in trust[0] or 'sha256'not in trust[0]
+            or trust[0]['path']==path):raise ValueError('status_trust_route')
     live,_=current.session._bytes(Path(trust[0]['path']),private=False)
     if not live.startswith(snapshot.body):raise ValueError('status_trust_not_append')
     # A later revocation or authority restriction must not disappear when SSH

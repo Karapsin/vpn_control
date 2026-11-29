@@ -1,0 +1,9 @@
+{
+  "sourceSha": "aaf5af79d0363c397a1ec2f91469647548108c1f",
+  "files": {
+    "ssh_direct_nested_channel.before.source": "947a7606e481ee04418823f5846d8886918415418aa07c6c0592952a5179f3fc",
+    "original_ee4_remote.source": "6a67cbde6e7c34ce4745801fa58e666557225cc1f6dca803d2a1528d1f047139"
+  },
+  "evidence": ".runtime/windows-parity-20261107/codex/fixture-access-20261129/ee4-admission-preflight.private.json",
+  "scope": "Public code only; original status capsule6a67 is immutable test data, never a current prepare producer"
+}

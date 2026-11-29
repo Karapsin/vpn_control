@@ -8,6 +8,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Keep authenticated SSH keeper bundles within the argument limit and preserve frozen controller test pins.
 - Harden Windows parity fixture status, UAC capture and exact VPN child cleanup.
 - Recover SSH channel ends across gateway reboots and validate fresh-channel socket tables before launch.
+- Observe legacy SSH channel ends with authenticated original trust and bounded status reads.
 
 ## 2.3.3 - 2026-11-20
 

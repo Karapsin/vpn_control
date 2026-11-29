@@ -6745,6 +6745,15 @@
         "agent_tools/tests/fixtures/lease_provider_policy_runtime/provenance.json"
       ]
     },
+    "agent_tools/tests/test_legacy_original_trust_snapshot.py": {
+      "reason": "The causal regression authenticates the complete published aaf5af79 direct observer and exact original6a generated remote source. It extracts only named observer functions into the inert current fixture namespace and executes the real original and bounded status programme against owned files, socket-table data and explicit transport seams. Existing static imports supply the real descriptor, legacy-record and kernel fixtures; no native transport or launch is granted.",
+      "scopes": [
+        "agent_tools/ssh_direct_nested_channel.py",
+        "agent_tools/tests/fixtures/legacy_original_trust_snapshot_before/original_ee4_remote.source",
+        "agent_tools/tests/fixtures/legacy_original_trust_snapshot_before/provenance.json",
+        "agent_tools/tests/fixtures/legacy_original_trust_snapshot_before/ssh_direct_nested_channel.before.source"
+      ]
+    },
     "agent_tools/tests/test_linux_download_wait_loss.py": {
       "scopes": [
         "scripts/test_linux_public_install.py",
