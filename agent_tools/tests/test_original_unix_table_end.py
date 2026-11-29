@@ -17,6 +17,8 @@ if os.name=='posix':
     from agent_tools import ssh_direct_nested_channel as direct
     from agent_tools import ssh_fresh_nested_channel as channel
     from agent_tools import readiness_nested_channel as nested
+    from agent_tools.tests.test_current_unix_table_budget import original_remote,pin_historical_original
+    ORIGINAL_REMOTE=original_remote()
 
 
 @unittest.skipUnless(os.name=='posix','POSIX private descriptor and generated Linux procfs fixture')
@@ -31,8 +33,8 @@ class OriginalUnixTableEndTests(unittest.TestCase):
 
     def diagnostic(self,corr):
         self.assertEqual('26ffd7a94e160fc6f19b91456f4c8f284d702864ec9bc5db05872738c4d6b2c8',
-                         hashlib.sha256(channel._REMOTE.encode()).hexdigest())
-        return direct.original_end_diagnostic(channel._REMOTE,self.capture(self.refusal(corr),3),corr)
+                         hashlib.sha256(ORIGINAL_REMOTE.encode()).hexdigest())
+        return direct.original_end_diagnostic(ORIGINAL_REMOTE,self.capture(self.refusal(corr),3),corr)
 
     def remote_fixture(self):
         from agent_tools.tests.test_ssh_fresh_nested_channel import FreshChannelTests
@@ -72,7 +74,7 @@ class OriginalUnixTableEndTests(unittest.TestCase):
         case,namespace,table,header,prior=self.remote_fixture();table.write_bytes(self.large_table(header))
         self.assertGreater(table.stat().st_size,65536)
         before={p.name:p.read_bytes()for p in Path(namespace['stage']).iterdir()}
-        red=self.run_remote(channel._REMOTE,namespace)
+        red=self.run_remote(ORIGINAL_REMOTE,namespace)
         self.assertEqual(self.refusal(case.corr),json.loads(red['stdout']));self.assertEqual(3,red['returnCode'])
         green=self.run_remote(self.diagnostic(case.corr),namespace)
         self.assertEqual(0,green['returnCode'])
@@ -81,11 +83,12 @@ class OriginalUnixTableEndTests(unittest.TestCase):
 
     def test_exact_source_and_only_complete_original_changed_refusal_trigger(self):
         corr='a'*32;capture=self.capture(self.refusal(corr),3)
-        self.assertIsNotNone(direct.original_end_diagnostic(channel._REMOTE,capture,corr))
-        self.assertIsNone(direct.original_end_diagnostic(channel._REMOTE+'\n',capture,corr))
+        self.assertIsNotNone(direct.original_end_diagnostic(ORIGINAL_REMOTE,capture,corr))
+        self.assertIsNone(direct.original_end_diagnostic(ORIGINAL_REMOTE+'\n',capture,corr))
+        if channel._REMOTE!=ORIGINAL_REMOTE:self.assertIsNone(direct.original_end_diagnostic(channel._REMOTE,capture,corr))
         for changes in ({'complete':False},{'overflow':True},{'returnCode':255},{'stderr':b'uncertain'},
                         {'stdout':b'invalid'},{'stdout':json.dumps({**self.refusal(corr),'extra':1}).encode()}):
-            self.assertIsNone(direct.original_end_diagnostic(channel._REMOTE,{**capture,**changes},corr))
+            self.assertIsNone(direct.original_end_diagnostic(ORIGINAL_REMOTE,{**capture,**changes},corr))
 
     def test_malformed_oversize_listener_liveness_and_generation_never_end(self):
         for attack in ('malformed','overflow','listener','actor','generation','reads','deadline'):
@@ -138,22 +141,22 @@ class OriginalUnixTableEndTests(unittest.TestCase):
     def test_both_whole_before_observers_red_shared_diagnostic_green_and_terminal_guards(self):
         from agent_tools.tests.test_ssh_direct_nested_channel import DirectChannelTests
         case=DirectChannelTests('runTest');case.setUp();self.addCleanup(case.doCleanups)
-        ready=case.invoke();receipt=ready['receiptSha256'];prior=case.result
+        ready=pin_historical_original(case,case.invoke());receipt=ready['receiptSha256'];prior=case.result
         ended={'state':'ended','correlationId':case.corr,'prior':prior,'gatewayBoot':prior['master']['gatewayBoot']}
         diagnostic=self.diagnostic(case.corr);calls=[]
         def collect(argv,payload,timeout):
             source=ast.literal_eval(ast.parse(shlex.split(argv[-1])[4],mode='eval').body.args[0]);calls.append(source)
-            self.assertEqual(b'{}',payload);self.assertIn(source,(channel._REMOTE,diagnostic))
-            return self.capture(self.refusal(case.corr),3)if source==channel._REMOTE else self.capture(ended)
+            self.assertEqual(b'{}',payload);self.assertIn(source,(ORIGINAL_REMOTE,diagnostic))
+            return self.capture(self.refusal(case.corr),3)if source==ORIGINAL_REMOTE else self.capture(ended)
         with mock.patch.object(channel,'_collect',side_effect=collect):
             with self.assertRaises(nested.NestedUnknown)as red:self.original_function(nested,'_original')(case.root,'archlinux',case.corr,receipt)
             self.assertNotIsInstance(red.exception,nested.NestedEnded);self.assertEqual(1,len(calls));calls.clear()
             with self.assertRaises(nested.NestedEnded):nested._original(case.root,'archlinux',case.corr,receipt)
-            self.assertEqual([channel._REMOTE,diagnostic],calls);calls.clear()
+            self.assertEqual([ORIGINAL_REMOTE,diagnostic],calls);calls.clear()
             self.assertEqual('unknown',self.original_function(direct,'reconcile_original')(case.root,'archlinux',case.corr)['state'])
             self.assertEqual(1,len(calls));calls.clear()
             self.assertEqual('ended',direct.reconcile_original(case.root,'archlinux',case.corr)['state'])
-            self.assertEqual([channel._REMOTE,diagnostic],calls)
+            self.assertEqual([ORIGINAL_REMOTE,diagnostic],calls)
         journal=channel._context_journal(case.root,'archlinux',case.corr,False,True)
         terminal=json.loads((journal/(case.corr+'.terminal.json')).read_bytes())
         self.assertEqual(receipt,terminal['receiptSha256']);self.assertEqual(prior['master']['gatewayBoot'],terminal['gatewayBoot'])

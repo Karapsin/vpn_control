@@ -6397,6 +6397,14 @@
         "agent_tools/tests/fixtures/credential_capture_retention/provenance.json"
       ]
     },
+    "agent_tools/tests/test_current_unix_table_budget.py": {
+      "reason": "The causal tests authenticate the complete ccf5d784 current producer beforeimage and its exact emitted original26ff source. They execute the real emitted pin and prepare action against owned private files and sockets with explicit procfs and transport seams. Historical record fixtures bind to the retained bytes independently of the current producer.",
+      "scopes": [
+        "agent_tools/tests/fixtures/current_unix_table_before/original_remote.source",
+        "agent_tools/tests/fixtures/current_unix_table_before/provenance.json",
+        "agent_tools/tests/fixtures/current_unix_table_before/ssh_fresh_nested_channel.before.source"
+      ]
+    },
     "agent_tools/tests/test_descriptor_window.py": {
       "reason": "Executes only the authenticated whole 005852a2 beforeimages of the eight descriptor-window peers named in its provenance, each in a ModuleType whose __file__ is the current public peer, plus the current peers it imports. Planted real cyclic PrivateConfigCustody owners and one in-window collection reproduce the counterfeit global count; the current exact descriptor window still rejects a kept, deferred, closed or replaced descriptor. No native transport or source graph is relaxed.",
       "scopes": [
@@ -6409,6 +6417,14 @@
         "agent_tools/tests/fixtures/descriptor_window/test_ssh_direct_retained_wrapper_transition.py.before.source",
         "agent_tools/tests/fixtures/descriptor_window/test_windows_census_child_imports.py.before.source",
         "agent_tools/tests/fixtures/descriptor_window/test_windows_direct_readonly_checkpoint.py.before.source"
+      ]
+    },
+    "agent_tools/tests/test_diagnostic_gateway_reboot_end.py": {
+      "reason": "The causal regression authenticates the complete published ccf5d784 direct and readiness observers, then executes only each named original observer definition in the inert test namespace. The same exact native-shaped cross-boot end response exercises real private record guards and terminal or witness publication.",
+      "scopes": [
+        "agent_tools/tests/fixtures/diagnostic_gateway_reboot_before/provenance.json",
+        "agent_tools/tests/fixtures/diagnostic_gateway_reboot_before/readiness_nested_channel.before.source",
+        "agent_tools/tests/fixtures/diagnostic_gateway_reboot_before/ssh_direct_nested_channel.before.source"
       ]
     },
     "agent_tools/tests/test_fast_agent_shards.py": {

@@ -637,7 +637,7 @@ class FreshChannelTests(unittest.TestCase):
 
     def test_actual_proc_unix_reader_overflow_refuses(self):
         namespace,table,header,row=self.remote_snapshot_fixture()
-        table.write_bytes(b'x'*65537)
+        table.write_bytes(b'x'*1048577)
         with self.assertRaisesRegex(ValueError,'changed'):namespace['pin']('/proc/net/unix')
 
     def test_actual_proc_unix_reader_call_and_time_caps_refuse_without_eof(self):

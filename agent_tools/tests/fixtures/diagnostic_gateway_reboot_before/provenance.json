@@ -1,0 +1,9 @@
+{
+  "sourceSha": "ccf5d7849292bb6e2ee1d3a24d37d42d45f74bc0",
+  "files": {
+    "ssh_direct_nested_channel.before.source": "84fea2506ea94d73cfa751236ce817efbcf3e8d60a36bb5e75a29ce5a6a9d281",
+    "readiness_nested_channel.before.source": "9fc8da919e1727fec58e74271d18ef70159a7a6feac7f58295c27ca8047bcacf"
+  },
+  "nativeEvidence": ".runtime/windows-parity-20261107/codex/fixture-access-20261129/native-observation-7bba71f3-0a6f-4242-9520-45a169e86765/result.private.json",
+  "failure": "bounded original end diagnostic discarded its exact different-gateway-boot proof"
+}

@@ -1,0 +1,9 @@
+{
+  "sourceSha": "ccf5d7849292bb6e2ee1d3a24d37d42d45f74bc0",
+  "files": {
+    "ssh_fresh_nested_channel.before.source": "9c566b2cf8178d48d5c5085794dac0dbc27511f5963c5c162b3722124a26df04",
+    "original_remote.source": "26ffd7a94e160fc6f19b91456f4c8f284d702864ec9bc5db05872738c4d6b2c8"
+  },
+  "nativeEvidence": ".runtime/windows-parity-20261107/codex/fixture-access-20261129/native-observation-7bba71f3-0a6f-4242-9520-45a169e86765/capture-0-stdout.private",
+  "scope": "Exact unchanged current producer and emitted remote before finite table-budget/prelaunch repair"
+}

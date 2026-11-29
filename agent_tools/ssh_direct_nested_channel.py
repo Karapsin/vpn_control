@@ -242,6 +242,19 @@ def same_boot_original_end(captured,correlation_id,prior):
             ==json.dumps(expected,sort_keys=True,separators=(',',':')))
 
 
+def gateway_reboot_original_end(captured,correlation_id,prior):
+    """Only a complete original diagnostic can prove its READY boot ended."""
+    if (type(captured)is not dict or captured.get('complete')is not True
+            or captured.get('overflow')is not False or captured.get('timeout')is not False
+            or captured.get('readError')is not False or type(captured.get('eof'))is not dict
+            or captured['eof']!={'stdout':True,'stderr':True} or any(v is not True for v in captured['eof'].values())
+            or type(captured.get('returnCode'))is not int or captured['returnCode']!=0
+            or captured.get('stderr')!=b'' or type(captured.get('stdout'))is not bytes):return None
+    try:value=json.loads(captured['stdout'],object_pairs_hook=transport._reject_duplicate_keys)
+    except (ValueError,TypeError):return None
+    return _dependencies()[1].gateway_reboot_end(value,correlation_id,prior)
+
+
 def _status_trust_snapshot(stack,current,intent,proof,old_device,new_device):
     """Authenticate public historical trust for this original's end-only read.
 
@@ -360,7 +373,9 @@ def reconcile_original(root,host,correlation_id,*,trust_snapshot=None,_private_c
                 if snapshot is not None:snapshot.guard()
                 current.guard();presented.guard();ownership.guard()
                 for capsule in capsules.values():capsule.guard()
-                if not same_boot_original_end(captured,correlation_id,receipt['result'] if receipt is not None else None):return channel._public()
+                prior=receipt['result'] if receipt is not None else None
+                if (not same_boot_original_end(captured,correlation_id,prior)
+                        and gateway_reboot_original_end(captured,correlation_id,prior)is None):return channel._public()
             if (not captured['complete'] or captured['overflow'] or captured['returnCode']!=0 or captured['stderr']):return channel._public()
             value=json.loads(captured['stdout'],object_pairs_hook=transport._reject_duplicate_keys)
             prior=receipt['result'] if receipt is not None else None

@@ -441,6 +441,7 @@ class GatewayRebootSiteTests(unittest.TestCase):
         from agent_tools.tests.test_ssh_direct_nested_channel import DirectChannelTests
         case=DirectChannelTests('runTest');case.setUp();self.addCleanup(case.doCleanups)
         with tempfile.TemporaryDirectory(dir=case.root)as raw,family(kind,raw)as code:
+            case.expected_remote=code.channel._REMOTE
             with mock.patch.object(subprocess,'Popen',side_effect=case.consumer):
                 ready=code.direct.prepare(case.root,'archlinux',case.corr)
             self.assertEqual('ready',ready['state'])

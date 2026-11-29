@@ -9,6 +9,36 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Original gateway reboot diagnostic and fresh-channel table preflight (2026-11-29)
+
+The authenticated original-channel observation on `ccf5d784` retained two
+complete captures. The first returned the original table-limit refusal. The
+bounded diagnostic returned an exact end with `prior: null` and a different
+gateway boot from the retained READY receipt. A same-boot-only check discarded
+that reply before the existing `gateway_reboot_end` classifier. Both published
+observers and the actual native reply are preserved. The causal regression
+proves their actual RED and the fixed direct terminal/witness publication and
+readiness typed reboot proof. Complete EOF, exit, stderr, uncertainty, original
+receipt, correlation and boot checks remain required. The native original
+status rerun awaits the next published source.
+
+The current producer had the same 64 KiB socket-table limit and launched its
+master before reading that table. The actual emitted prepare action failed
+after its launch boundary on a large valid table. The fixed producer reads at
+most 1 MiB only for `/proc/net/unix` and runs its existing absence census before
+stage creation, secret files or launch. Invalid, oversized and occupied tables
+now refuse before those effects in the causal fixture. The 256-read, two-second,
+complete EOF, generation and parser bounds remain. Other files keep 64 KiB.
+The exact original `26ff` source and whole current-producer beforeimage are
+preserved separately. Historical reader tests use those retained sources.
+
+The final focused batch passed 110 tests without skips. Existing gateway-reboot
+family tests now compare each family against its own selected source bytes.
+The new causal tests are enrolled in ordinary agent discovery and the declared
+fixture scopes. Raw evidence, actual RED/GREEN logs and the handoff are under
+`.runtime/windows-parity-20261107/codex/fixture-access-20261129/gateway-reboot-diagnostic-refusal/`.
+Fresh native preparation remains gated by every original prior intent.
+
 ### Restored sibling source left a stale reboot role pin and variant expectations (2026-11-29)
 
 The complete managed pre-push pass found two local regression causes. Reboot

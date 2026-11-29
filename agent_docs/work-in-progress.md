@@ -89,6 +89,22 @@ PowerShell skips and 37 tests without skips. The recorded failed modules rerun
 before the tooling checkpoint is published. A complete passing pre-push tier on
 final contents remains a final acceptance gate.
 
+The tooling checkpoint `ccf5d784` is published on its `ci/*` branch. Its
+managed failed-first rerun passed 321 tests with 12 skips after the two local
+repairs. All five required exact-SHA workflows passed. Linux passed after a
+failed-job retry for preserved Maven Central HTTP 429 dependency-download logs.
+
+The original `10c9` status observation authenticated the snapshot and retained
+two complete captures with unchanged source and trust. Its bounded diagnostic
+proved a different gateway boot with an end-shaped `prior: null` reply. The
+same-boot-only diagnostic gate held the public result UNKNOWN, so no terminal
+or successor was authored. The next repair connects the diagnostic to the
+existing exact cross-boot classifier. It also raises the current producer's
+socket-table budget to 1 MiB and runs the existing absence check before launch.
+The final 110-test batch passed without skips, including actual preserved-source
+RED/GREEN. The selected original reruns after the next checkpoint is published.
+The older `ee4a2885` original and its retained witness remain independent.
+
 The Windows native requirements remain open. Original-route status, fixture
 admission, discovery, installed-package desktop tests and all 58 visual verdicts
 still require native evidence. The capture extension holds its scene when

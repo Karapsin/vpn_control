@@ -23,6 +23,8 @@ class OriginalTrustSnapshotTests(unittest.TestCase):
         case=DirectChannelTests('runTest');case.setUp();self.addCleanup(case.doCleanups)
         known=case.f.f.known;known.write_bytes(b'original complete trust line\n')
         ready=case.invoke();self.assertEqual('ready',ready['state'])
+        from agent_tools.tests.test_current_unix_table_budget import pin_historical_original
+        ready=pin_historical_original(case,ready)
         raw,pin=session._bytes(known,private=False)
         parent=case.root/'trust-snapshot';parent.mkdir(mode=0o700)
         path=parent/'known_hosts';path.write_bytes(raw);path.chmod(0o600)
@@ -48,24 +50,26 @@ class OriginalTrustSnapshotTests(unittest.TestCase):
 
     def test_preserved_observer_red_authenticated_snapshot_exact_end_green(self):
         case,ready,proof,known=self.fixture();calls=[];captures=[]
+        from agent_tools.tests.test_current_unix_table_budget import original_remote
+        remote=original_remote()
         refusal={'state':'unknown','correlationId':case.corr,'failurePhase':'remote_intent',
                  'failureReason':'changed','exceptionClass':'ValueError','errno':None,'launchCapture':None}
-        diagnostic=direct.original_end_diagnostic(channel._REMOTE,self.capture(refusal,3),case.corr)
+        diagnostic=direct.original_end_diagnostic(remote,self.capture(refusal,3),case.corr)
         def collect(argv,payload,timeout):
             self.assertEqual(b'{}',payload);self.assertEqual(35,timeout)
             source=ast.literal_eval(ast.parse(shlex.split(argv[-1])[4],mode='eval').body.args[0])
-            self.assertEqual('status',shlex.split(argv[-1])[6]);self.assertIn(source,(channel._REMOTE,diagnostic))
+            self.assertEqual('status',shlex.split(argv[-1])[6]);self.assertIn(source,(remote,diagnostic))
             options=[argv[i+1] for i,v in enumerate(argv[:-1])if v=='-o']
             self.assertEqual('UserKnownHostsFile='+proof['path'],next(x for x in options if x.startswith('UserKnownHostsFile=')))
             self.assertIn('StrictHostKeyChecking=yes',options);self.assertIn('GlobalKnownHostsFile=/dev/null',options)
             self.assertIn('UpdateHostKeys=no',options);calls.append(source)
-            return self.capture(refusal,3)if source==channel._REMOTE else self.capture(self.ended(case))
+            return self.capture(refusal,3)if source==remote else self.capture(self.ended(case))
         before=known.read_bytes()
         with mock.patch.object(channel,'_collect',side_effect=collect):
             self.assertEqual('unknown',self.before()(case.root,'archlinux',case.corr)['state']);self.assertEqual([],calls)
             value=direct.reconcile_original(case.root,'archlinux',case.corr,trust_snapshot=proof,_private_capture=captures.append)
         self.assertEqual('ended',value['state']);self.assertFalse(value['nativeActionAllowed']);self.assertFalse(value['replayAllowed'])
-        self.assertEqual([channel._REMOTE,diagnostic],calls);self.assertEqual(2,len(captures));self.assertEqual(before,known.read_bytes())
+        self.assertEqual([remote,diagnostic],calls);self.assertEqual(2,len(captures));self.assertEqual(before,known.read_bytes())
         journal=channel._context_journal(case.root,'archlinux',case.corr,False,True)
         terminal=json.loads((journal/(case.corr+'.terminal.json')).read_bytes())
         self.assertEqual(ready['receiptSha256'],terminal['receiptSha256'])

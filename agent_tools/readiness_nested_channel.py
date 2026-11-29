@@ -145,10 +145,13 @@ def _original(root,host,corr,receipt,deadline=None):
             timeout=35 if deadline is None else min(35,deadline-time.monotonic())
             if timeout<=0:raise NestedUnknown('nested_original_deadline')
             checked=channel._collect(argv,b'{}',timeout);guard()
-            if not direct.same_boot_original_end(checked,corr,admitted.get('result')):
+            rebooted=direct.gateway_reboot_original_end(checked,corr,admitted.get('result'))
+            if not direct.same_boot_original_end(checked,corr,admitted.get('result')) and rebooted is None:
                 raise NestedUnknown('nested_original_unknown')
             if not _original_authority(root,host,value):raise NestedUnknown('nested_original_authority_changed')
-            guard();raise NestedEnded('nested_original_ended')
+            guard()
+            if rebooted is not None:raise NestedEndedAcrossGatewayReboot(corr,receipt,rebooted,fingerprint)
+            raise NestedEnded('nested_original_ended')
         if (not captured['complete'] or captured['overflow'] or captured['returnCode']!=0 or captured['stderr']):
             # Only this complete, finite original refusal can trigger a second
             # read-only diagnostic. Other uncertainty retains its old blocker.

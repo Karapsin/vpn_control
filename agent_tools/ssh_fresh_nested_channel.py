@@ -91,17 +91,17 @@ def pin(path):
    chunks=[];total=0;read_count=0;deadline=time.monotonic()+2
    while True:
     if time.monotonic()>deadline or read_count>=256:raise ValueError('changed')
-    chunk=os.read(fd,65537-total);read_count+=1
+    chunk=os.read(fd,1048577-total);read_count+=1
     if not chunk:break
     total+=len(chunk)
-    if total>65536:raise ValueError('changed')
+    if total>1048576:raise ValueError('changed')
     chunks.append(chunk)
    body=b''.join(chunks)
   else:body=os.read(fd,65537)
   # Only this fixed procfs seq-file has volatile lookup timestamps. Its
   # descriptor/name inode, type, ownership, links and size remain strict.
   fields=7 if path=='/proc/net/unix' else 9
-  if len(body)>65536 or gen(before)[:fields]!=gen(os.fstat(fd))[:fields] or gen(before)[:fields]!=gen(os.lstat(path))[:fields]:raise ValueError('changed')
+  if len(body)>(1048576 if path=='/proc/net/unix' else 65536) or gen(before)[:fields]!=gen(os.fstat(fd))[:fields] or gen(before)[:fields]!=gen(os.lstat(path))[:fields]:raise ValueError('changed')
  finally:os.close(fd)
  return body,gen(before)
 def launch_capture(value):
@@ -208,6 +208,7 @@ phase='prepare_stage';launch=None
 try:
  if action=='prepare':
   if set(request)!={'passphrase'} or not isinstance(request['passphrase'],str) or not 0<len(request['passphrase'])<=512:raise ValueError('secret')
+  if not pending_absent():raise ValueError('listener_present')
   os.mkdir(stage,0o700);directory();save('intent.json',intent_value)
   with tempfile.TemporaryDirectory(prefix='askpass-',dir=stage) as secret_dir:
    password=secret_dir+'/password';helper=secret_dir+'/askpass'
