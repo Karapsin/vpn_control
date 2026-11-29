@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "06c0be3e",
+  "path": "agent_tools/ssh_channel_keeper_entry.py",
+  "sha256": "829d7a6da119e5520319629dd0c89d0136d15c360cba4b67aaaeecabe4b27251",
+  "failureType": "Current authenticated source bundle exceeds unchanged 131072-byte argv transport cap when base64 encoded.",
+  "failureEvidence": "Fast Checks 06c0be3e, Agent Tools Shard 4, test_actual_bootstrap_valid_guard_stops_bad_receipt_without_ssh: ValueError source_bundle_cap; original complete log retained privately at /private/tmp/vc-keeper-ci-original-fast-failed.log.",
+  "scope": "Whole preserved unfixed keeper entry. Source-local OS child regression only; no network or native fixture mutation."
+}

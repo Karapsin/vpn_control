@@ -1,5 +1,5 @@
 """Source/local controls only, real TempFS/OS child, synthetic channel reply."""
-import base64,builtins,contextlib,hashlib,io,json,os,subprocess,sys,types,unittest,uuid
+import base64,builtins,contextlib,hashlib,io,json,os,subprocess,sys,types,unittest,uuid,zlib
 from pathlib import Path
 from unittest import mock
 from agent_tools.tests import test_ssh_fresh_nested_channel as channel_fixtures
@@ -270,6 +270,37 @@ class KeeperEntryTests(unittest.TestCase):
   finally:source.close()
   child=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=8,check=False,env={k:v for k,v in os.environ.items() if k!='DYLD_INSERT_LIBRARIES'})
   self.assertNotEqual(0,child.returncode);self.assertIn(b'receipt_binding',child.stderr);self.assertNotIn(b'keeper_started',child.stdout)
+ def test_current_authenticated_bundle_uses_bounded_argv_and_reaches_receipt_guard(self):
+  source=self.entry.SourceGuard(self.root,self.f.corr,self.source)
+  try:argv=self.entry.child_argv(sys.executable,self.root,self.f.corr,'0'*64,self.source,source)
+  finally:source.close()
+  self.assertEqual(['-I','-B','-c'],argv[1:4]);self.assertEqual(10,len(argv))
+  self.assertTrue(all(len(value.encode())+1<=131072 for value in argv))
+  # The same compressed source exceeded the former base64 argument budget.
+  compressed=base64.b85decode(argv[5]);self.assertGreater(len(base64.b64encode(compressed)),131072)
+  child=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=8,check=False,
+                       env={k:v for k,v in os.environ.items() if k!='DYLD_INSERT_LIBRARIES'})
+  self.assertNotEqual(0,child.returncode);self.assertIn(b'receipt_binding',child.stderr)
+  self.assertNotIn(b'keeper_started',child.stdout);self.assertFalse(self.entry.output_path(self.root,self.f.corr).exists())
+  self.assertEqual(['prepare'],[v[6] for v in self.f.calls])
+ def test_preserved_base64_bundle_cap_red_current_child_green(self):
+  path=REPO/'agent_tools/tests/fixtures/keeper_source_bundle_cap_before/ssh_channel_keeper_entry.before.source'
+  raw=path.read_bytes();provenance=json.loads(path.with_name('provenance.json').read_bytes())
+  self.assertEqual('829d7a6da119e5520319629dd0c89d0136d15c360cba4b67aaaeecabe4b27251',provenance['sha256'])
+  self.assertEqual(provenance['sha256'],hashlib.sha256(raw).hexdigest())
+  name='test_current_authenticated_bundle_uses_bounded_argv_and_reaches_receipt_guard'
+  original=KeeperEntryTests(name);original.before_entry=raw;red=unittest.TestResult();original.run(red)
+  self.assertFalse(red.failures);self.assertEqual(1,len(red.errors));self.assertIn('source_bundle_cap',red.errors[0][1])
+  green=unittest.TestResult();KeeperEntryTests(name).run(green)
+  self.assertTrue(green.wasSuccessful(),green.failures+green.errors)
+ def test_bootstrap_rejects_wire_nul_boundary_and_bounded_decode_overflow_or_trailing_bytes(self):
+  cases=[('x'*131072,'source_bundle_cap'),
+         (base64.b85encode(zlib.compress(b'x'*1048577,9)).decode(),'source_bundle_decoded_cap'),
+         (base64.b85encode(zlib.compress(b'{}',9)+b'trailing').decode(),'source_bundle_decoded_cap'),
+         (base64.b85encode(zlib.compress(b'{}',9)[:-1]).decode(),'source_bundle_decoded_cap')]
+  for payload,reason in cases:
+   with self.subTest(reason=reason),mock.patch.object(sys,'argv',['keeper',payload]),self.assertRaisesRegex(ValueError,reason):
+    exec(compile(self.entry.BOOTSTRAP,'<keeper-bootstrap>','exec'),{})
  def test_whole_before_bundle_readiness_red_current_receipt_guard_green(self):
   path=REPO/'agent_tools/tests/fixtures/ssh_generated_dependency_closure_before/keeper_entry.before.source'
   raw=path.read_bytes();self.assertEqual('83c30a87daf6afeefe074d58b53ab380946d99d457469c077e75296e3ca5e48a',hashlib.sha256(raw).hexdigest())

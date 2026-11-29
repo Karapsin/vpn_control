@@ -74,7 +74,11 @@ class ControllerWiringTests(unittest.TestCase):
         self.assertEqual('edc5e5f7bd235c90462cf908be2b6d3afc56d75d85fe4f244509dadd315d7b76',
             hashlib.sha256((HERE / 'controller.edc5.before.source').read_bytes()).hexdigest())
         self.assertEqual(controller.RETENTION_SHA, hashlib.sha256((HERE / 'ordinary_retention.py').read_bytes()).hexdigest())
-        self.assertEqual(controller.CRITICAL['agent_tools/ssh_transport.py'], hashlib.sha256(Path(ssh_transport.__file__).read_bytes()).hexdigest())
+        # The controller's native-source pins belong to its historical proof.
+        # Authenticate that original transport while exercising the current
+        # SubmittedResultReadinessChanged contract in the cases below.
+        original_transport = HERE.parent / 'ssh_returned_revalidation/ssh_transport.py.before.source'
+        self.assertEqual(controller.CRITICAL['agent_tools/ssh_transport.py'], hashlib.sha256(original_transport.read_bytes()).hexdigest())
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve()

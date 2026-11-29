@@ -4,7 +4,61 @@ This section is the one current parity ledger. Everything below it is retained
 history. Scope is Windows, the user's last parity decision (2026-10-19). Linux,
 Android and macOS native and visual work stay deferred and open, never passed.
 
-## State (2026-11-09)
+## Resumption (2026-11-29)
+
+Continue Windows installed-package GUI/CLI parity in the recovery checkout. The
+original checkout has unrelated changes and an out-of-date `dev` branch. Keep
+prior source identities, package receipts and operation journals for comparison.
+Linux, Android and macOS native and visual acceptance remains deferred.
+
+The recovered working source is `06c0be3e` (2.3.3), one commit above
+`origin/dev` at `60a9b801`. All four package workflows passed on
+`ci/06c0be3e257a`. Fast Checks run `44719022129` failed in Agent Tools Shard 4.
+The keeper's authenticated source bundle exceeded its argument envelope, and the
+frozen controller tests refused the changed transport digest. The gate kept
+`origin/dev` at the last green commit. Treat the earlier Android timing failures
+as a separate investigation if they recur during required checks.
+
+Current `matrix-status` shows zero passed records and 22 open requirements across
+all platforms. The retained discovery logs extend beyond Claude's final response.
+NG5 finished six direct scoped-VPN cases on S_D5. ND4 has three direct passes
+and still needs a broker review. NE6 collected the second-admin step-0 frame and
+closed the review operation. NF4 was retired with its disk retained. Its
+replacement NF5 passed setup qualification, security cleanup and Python install
+before enrollment. These findings describe the original fixtures and packages.
+The first current status check, for NG5, refused
+`connection_generation_changed`. Reconcile the original route and fixture epochs
+before assigning fresh operations.
+
+### Bounded assignments
+
+Use GPT-6.1 Sol with high reasoning for individual fixes and scenario batches.
+Assign each source path and fixture to one writer. The coordinator integrates
+patches, manages artifact and source identity, and owns delivery and review.
+
+| Assignment | Completion evidence |
+| --- | --- |
+| Keeper CI | Reproduce the source envelope refusal, repair the bounded carrier, and pass the authenticated child tests on the preserved failure case. |
+| Controller CI | Reproduce the frozen transport digest refusal and preserve the old/current source proof with a focused passing run. |
+| Crop review | Finish the interrupted profile construction fix with a causal RED and GREEN. Preserve exact prompt matching and the second-admin focus proof. |
+| Fixture admission | Resolve SSH generation and host epoch, then classify each original VM and retained operation before reusing it. |
+| Scoped VPN discovery | On an admitted fixture, collect the broker review and pass resources-grant. Run stage-squat after the other rows. |
+| Exact child stop | Prove the scoped runtime exits after OFF while a separately owned sibling retains the same process identity and still serves traffic. Add the missing matrix mapping. |
+| Second administrator | Review the retained step-0 image and qualify each permitted route transition on a fresh operation. Prove installation and original-user ownership through the native oracle. |
+| Update discovery | Run ordinary success, deny and cancel first. Run reconnect, explicit-off, client-loss and lock cases in a second batch. Run MSI failure and protected storage cases in a third batch. |
+| Reboot discovery | Enroll NF5 or its qualified successor. Prove autostart migration before reboot, then run migration, explicit-off and reconnect pairs in sequence. |
+| Windows tests and visuals | Run the full in-guest desktop test on the intended SHA. Capture the Windows scenes in groups of at most 12 and open every image, including real native prompts. Record the visual matrix evidence. |
+| Final validation | Freeze the exact source and package set. Require sweep eligibility, all applicable direct scenarios, the representative MCP twins and remaining MCP admission dry runs. Record Windows requirements, partial document coverage and exact-SHA CI. |
+
+Each discovery packet closes with a correlated terminal and collected native
+evidence. Each distinct observed defect keeps its beforeimage and original
+evidence, a causal routine regression and the native rerun required by TEST-001.
+Keep unresolved submissions on their original status path. Serialize prompting
+rows and separate installers and reboots by fixture ownership. Run the final
+sweep only on eligible frozen inputs, with the representative MCP runs after
+the direct results under TEST-002/007/008.
+
+## Earlier state (2026-11-09)
 
 - Source: the paused checkout's parity commit `a9aed701` is merged into `dev` on
   top of `17587717`, with the paused worktree's reviewed paths ported byte for byte.

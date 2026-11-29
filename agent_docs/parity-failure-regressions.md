@@ -4440,6 +4440,21 @@ Not this mechanism: the NE5 submit `d389575d` (14,249 argv bytes) runs inline un
 inline path has no post-return re-check; its lost reply stays unresolved. Native rerun required: an enrolment
 `observe` loop and a job-namespace read-back at a 1-minute load above 12.
 
+### Fast Checks Shard 4 on `06c0be3e` (2026-11-20)
+
+GitHub Actions run 44719022129 finished with nine failures and five errors.
+The failed coverage summary reported the shard failure. The full shard log
+identified two causes.
+
+| Failure type | Regression and evidence |
+| --- | --- |
+| Authenticated keeper bootstrap argument exceeded the 128 KiB single-argument envelope | `test_ssh_channel_keeper_entry.KeeperEntryTests.test_preserved_base64_bundle_cap_red_current_child_green` uses the original complete entry source and the current authenticated file set. The original raises `source_bundle_cap`. The compact encoding keeps the existing bound, including the terminating NUL, and the actual child reaches the expected receipt rejection without contacting SSH. The decoder controls cover an oversized wire argument, expanded payload and trailing data. |
+| Historical controller test compared its transport pin to today's module | `test_ssh_acceptance_owner_readiness.ControllerTransportBindingTests` runs the preserved original wiring test against the current transport and observes the SHA assertion failure. The current fixture verifies the pinned original transport bytes and exercises today's exception in the same case. The controller source and its original native execution pins are preserved. |
+
+This closes the focused reproductions for the hosted shard failures. The
+complete Fast Checks shard and all the required workflows must pass on the
+next gated source.
+
 ## Historical coverage rule
 
 All older unresolved keeper/source/installer/resource/SSH/visual/protocol proposals

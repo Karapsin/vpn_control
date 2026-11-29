@@ -3,6 +3,10 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
+## Unreleased
+
+- Keep authenticated SSH keeper bundles within the argument limit and preserve frozen controller test pins.
+
 ## 2.3.3 - 2026-11-20
 
 - Windows UAC decisions reach a second administrator's credential through a reviewed, step-gated keyboard route, re-confirming the same consent before the secret.

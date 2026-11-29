@@ -341,5 +341,39 @@ if _CONTROLLER_SUPPORTED:
     AbsoluteAdmissionDeadlineTests = _controller_cases.AbsoluteAdmissionDeadlineTests
 
 
+@unittest.skipUnless(os.name == 'posix' and hasattr(os, 'O_NOFOLLOW') and hasattr(os, 'pread'),
+                     'requires POSIX controller fixture custody')
+class ControllerTransportBindingTests(unittest.TestCase):
+    def test_historical_controller_pin_does_not_block_current_transport_contract(self):
+        fixture = Path(__file__).parent / 'fixtures/controller_transport_binding'
+        provenance = json.loads((fixture / 'provenance.json').read_bytes())
+        self.assertEqual({'test_controller.before.source', 'original-ci-failure.txt'}, set(provenance['files']))
+        for name, digest in provenance['files'].items():
+            self.assertEqual(digest, hashlib.sha256((fixture / name).read_bytes()).hexdigest())
+        raw = (fixture / 'test_controller.before.source').read_bytes()
+        # Keep the original complete test's sibling paths bound to the same
+        # authenticated, unchanged historical controller and retained sources.
+        before = ModuleType('_controller_transport_binding_before')
+        before.__file__ = _controller_cases.__file__
+        sys.modules[before.__name__] = before
+        self.addCleanup(sys.modules.pop, before.__name__, None)
+        exec(compile(raw, str(fixture / 'test_controller.before.source'), 'exec'), before.__dict__)
+        name = 'test_exact_current_transport_completed_result_taken_once_before_guard_refusal'
+        red = unittest.TestResult()
+        before.ControllerWiringTests(name).run(red)
+        self.assertEqual(1, red.testsRun)
+        self.assertEqual([], red.errors)
+        self.assertEqual(1, len(red.failures))
+        from agent_tools import ssh_transport
+        self.assertIn(before.controller.CRITICAL['agent_tools/ssh_transport.py'], red.failures[0][1])
+        self.assertIn(hashlib.sha256(Path(ssh_transport.__file__).read_bytes()).hexdigest(), red.failures[0][1])
+        green = unittest.TestResult()
+        _controller_cases.ControllerWiringTests(name).run(green)
+        self.assertEqual(1, green.testsRun)
+        self.assertEqual([], green.errors)
+        self.assertEqual([], green.failures)
+        self.assertEqual([], green.skipped)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,0 +1,8 @@
+Fast Checks https://github.com/Karapsin/vpn_control/actions/runs/44719022129
+headSha: 06c0be3e257a3490059e6b022e875f56e01fba38
+Agent Tools Shard 4, 2026-11-20T10:36:04Z
+FAIL: ControllerWiringTests.test_exact_current_transport_completed_result_taken_once_before_guard_refusal
+  File agent_tools/tests/fixtures/ssh_acceptance_preparation/test_controller.py, line 77, in setUp
+    self.assertEqual(controller.CRITICAL['agent_tools/ssh_transport.py'], hashlib.sha256(Path(ssh_transport.__file__).read_bytes()).hexdigest())
+AssertionError: '257e53420212d6c7f4476e5caa5d9cc766b852c218cae19cdc32587b619a9ce8' != 'f17402098a85adecc4981a95c844d457847c02dc1e0cc589e36f892bf0a0d182'
+All eight ControllerWiringTests failed at this same setup check.
