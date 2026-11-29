@@ -23,6 +23,9 @@ on:
       - "ci/**"
   pull_request:
     paths:
+      - "agent_tools/windows_uac_visual*"
+      - "agent_tools/tests/test_windows_uac_visual*.py"
+      - "agent_tools/tests/fixtures/windows_uac_visual_bounds/**"
       - "agent_tools/affected_agent_tests.py"
       - "agent_tools/affected_agent_test_dependencies.json"
       - "agent_tools/agent_test_runner.py"
@@ -292,6 +295,12 @@ jobs:
             throw "WiX Toolset bin directory was not found at $WixBin"
           }
           $WixBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Verify UAC bounds compiled controller and fixed script syntax
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          python -c "import unittest; suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in ('agent_tools.tests.test_windows_uac_visual_bounds.CompiledControllerTests', 'agent_tools.tests.test_windows_uac_visual_powershell.PowerShellBootstrapTests')); result=unittest.TextTestRunner(verbosity=2).run(suite); raise SystemExit(0 if result.testsRun == 7 and not result.skipped and result.wasSuccessful() else 1)"
 
       - name: Build Windows packages
         id: build-windows-packages

@@ -84,6 +84,7 @@ internal data class LocatedPart(
     val current: () -> RegionRect?,
     val backdropHandle: Long? = null,
     val readiness: PartReadiness = WindowsRegionScenes.readiness(role),
+    val notificationVisibility: NotifyIconVisibilityProbe? = null,
 ) {
     /** Everything stacked above the backdrop (or above the target without one) blends into the region. */
     val occlusion: OcclusionCheck
@@ -226,8 +227,10 @@ internal class RegionCaptureEngine(
                 sceneId,
                 REGION_STABLE_MAX_ATTEMPTS,
                 capture = {
+                    parts.forEach { it.notificationVisibility?.check(sceneId, "before-frame") }
                     val frame = desktop.captureScreen(screen)
                     lastFrame = frame
+                    parts.forEach { it.notificationVisibility?.check(sceneId, "after-frame") }
                     // A census follows every capture, so both frames of the published pair are
                     // bracketed: a window shown only while they were taken is refused as well.
                     requireUnoccluded(sceneId, "during", desktop.census(), checks)
@@ -268,6 +271,9 @@ internal class RegionCaptureEngine(
                     put("polls", readyPolls)
                     put("max_polls", REGION_READY_MAX_POLLS)
                     put("response_timeout_ms", REGION_RESPONSE_TIMEOUT_MILLIS)
+                    parts.mapNotNull { it.notificationVisibility?.evidence() }.takeIf { it.isNotEmpty() }?.let {
+                        put("native_icon_checks", JsonArray(it))
+                    }
                     put("parts", JsonArray(ready.mapIndexed { index, evidence ->
                         JsonObject(evidence + ("client_area" to (clients[index]?.json() ?: JsonNull)) + ("painted" to JsonPrimitive(true)))
                     }))
@@ -324,7 +330,8 @@ internal class RegionCaptureEngine(
         }
         val area = if (rule.notificationIcon) desktop.notificationArea() else null
         if (rule.notificationIcon) {
-            notifyIconPlacementFailure(part.rect, area)?.let {
+            val visibility = part.notificationVisibility?.check(sceneId, phase)
+            notifyIconPlacementFailure(part.rect, area, visibility)?.let {
                 refuseRegion(sceneId, RegionCaptureRefusal.TRAY_ICON_NOT_PROMOTED, "$it $phase")
             }
         }
@@ -504,9 +511,14 @@ internal fun clearRegionEvidence(output: Path, sceneId: String) {
 internal class NotifyIconPromotion(
     val entries: List<NotifyIconEntry>,
     val rectBefore: RegionRect?,
+    val visibility: VerifiedNotifyIconVisibility? = null,
     private val restore: () -> Unit,
 ) : AutoCloseable {
     fun json(): JsonObject = buildJsonObject {
+        visibility?.let {
+            put("method", "native-visible-msaa")
+            put("visible_icon", it.json())
+        }
         put("setting", "HKCU\\${WindowsRegionScenes.NOTIFY_ICON_SETTINGS}\\<key>\\IsPromoted")
         put("entries", JsonArray(entries.map { entry ->
             buildJsonObject {
@@ -523,10 +535,10 @@ internal class NotifyIconPromotion(
 }
 
 /**
- * Promotes this process's notification icon out of the Windows 11 overflow for the scene, failing
- * closed: an absent NotifyIconSettings key, no entry for this executable and icon within the bound,
- * or a value that does not read back as promoted refuses the scene as tray-icon-not-promoted. Values
- * written before a refusal are restored before it is raised; the caller closes the promotion.
+ * Proves this process's icon already visible, or promotes its exact registry entry out of overflow.
+ * A transient missing native proof is re-observed within the original helper-plus-poll wait budget.
+ * Without qualified native visibility, an absent exact registry entry or unverified promotion holds
+ * the scene. Values written before a refusal are restored; the caller closes the promotion.
  */
 internal fun promoteNotifyIcon(
     desktop: RegionDesktop,
@@ -535,15 +547,40 @@ internal fun promoteNotifyIcon(
     maxPolls: Int = NOTIFY_ICON_ENTRY_POLLS,
 ): NotifyIconPromotion {
     val executable = desktop.processExecutable()
-    val rectBefore = desktop.notifyIcon(uid).rect
+    val originalLocation = desktop.notifyIcon(uid)
+    val rectBefore = originalLocation.rect
+    val visibilitySource = desktop as? NotificationIconVisibilitySource
+    // V1 allowed one 5 s native helper followed by maxPolls-1 pauses of 250 ms. Re-observation
+    // shares that same finite window; it never grants each poll another full helper deadline.
+    val visibilityDeadline = System.nanoTime() +
+        java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(5_000L + (maxPolls - 1).coerceAtLeast(0) * 250L)
+    fun remainingVisibilityMillis(): Long = java.util.concurrent.TimeUnit.NANOSECONDS
+        .toMillis(visibilityDeadline - System.nanoTime()).coerceAtLeast(0)
+    var visibilityRead: NotifyIconVisibilityRead? = null
+    fun visibleOwnedIcon(location: NotifyIconLocation): NotifyIconPromotion? {
+        val remaining = remainingVisibilityMillis()
+        if (visibilitySource == null || remaining <= 0) return null
+        visibilityRead = visibilitySource.readNotifyIconVisibility(uid, minOf(5_000L, remaining))
+        val proof = visibilityRead?.proof ?: return null
+        // A read arriving after the deadline cannot admit evidence, even if its helper succeeded.
+        if (remainingVisibilityMillis() <= 0 || !proof.matchesLocation(location, uid)) return null
+        return NotifyIconPromotion(emptyList(), rectBefore, proof) { }
+    }
+    visibleOwnedIcon(originalLocation)?.let { return it }
     var settings: List<NotifyIconEntry>? = null
     var selected = emptyList<NotifyIconEntry>()
     for (poll in 1..maxPolls) {
+        if (visibilitySource != null && remainingVisibilityMillis() <= 0) break
+        if (poll > 1) visibleOwnedIcon(desktop.notifyIcon(uid))?.let { return it }
+        if (visibilitySource != null && remainingVisibilityMillis() <= 0) break
         // Explorer records a newly added icon's entry asynchronously.
         settings = desktop.notifyIconSettings()
         selected = settings?.let { selectNotifyIconEntries(it, executable, uid, desktop::knownFolderPath) }.orEmpty()
         if (selected.isNotEmpty()) break
-        if (poll < maxPolls) desktop.pause(250)
+        if (poll < maxPolls) {
+            val pauseMillis = if (visibilitySource == null) 250L else minOf(250L, remainingVisibilityMillis())
+            if (pauseMillis > 0) desktop.pause(pauseMillis)
+        }
     }
     if (settings == null) {
         refuseRegion(
@@ -554,7 +591,10 @@ internal fun promoteNotifyIcon(
     if (selected.isEmpty()) {
         refuseRegion(
             sceneId, RegionCaptureRefusal.TRAY_ICON_NOT_PROMOTED,
-            "no NotifyIconSettings entry for '$executable' uid=$uid appeared in $maxPolls reads of ${settings.size} entries",
+            "no NotifyIconSettings entry for '$executable' uid=$uid appeared in $maxPolls reads of ${settings.size} entries" +
+                "; entries=" + settings.take(32).joinToString { "${it.key}:${it.executablePath}:uid=${it.uid}" } +
+                visibilityRead?.let { "; native visibility: ${it.diagnostics}" }.orEmpty() +
+                (desktop as? NotificationIconVisibilitySource)?.nativeNotifyIconDiagnostics()?.take(16)?.joinToString("; ", prefix = "; registry reads: ").orEmpty(),
         )
     }
     val written = mutableListOf<NotifyIconEntry>()
@@ -609,13 +649,23 @@ internal fun locateNotifyIcon(
         sceneId, RegionCaptureRefusal.TRAY_ICON_UNAVAILABLE, "no visible ${WindowsRegionScenes.TASKBAR_CLASS}",
     )
     var location = desktop.notifyIcon(uid)
+    val visibilitySource = desktop as? NotificationIconVisibilitySource
+    var visibility = promotion.visibility
     var misplaced: String? = null
     val (rect, reads) = try {
         awaitIconRect(sceneId, maxPolls, area.taskbar.bounds, read = {
             location = desktop.notifyIcon(uid)
             val now = desktop.notificationArea()
             if (now != null) area = now
-            misplaced = location.rect?.let { notifyIconPlacementFailure(it, now) }
+            val read = visibilitySource?.readNotifyIconVisibility(uid)
+            val proof = read?.proof
+            misplaced = if (visibilitySource != null && proof == null) read?.diagnostics ?: "native icon accessibility proof unavailable" else null
+            if (misplaced == null && proof != null && !proof.matchesLocation(location, uid)) misplaced = "native accessibility proof belongs to another icon identity"
+            if (misplaced == null && proof != null) {
+                if (visibility != null && !checkNotNull(visibility).sameTarget(proof)) misplaced = "native icon identity changed while locating it"
+                else visibility = proof
+            }
+            if (misplaced == null) misplaced = location.rect?.let { notifyIconPlacementFailure(it, now, proof) }
             location.rect.takeIf { misplaced == null }
         }) { desktop.pause(250) }
     } catch (unavailable: RegionCaptureRefusedException) {
@@ -624,7 +674,8 @@ internal fun locateNotifyIcon(
     }
     return LocatedPart(
         role = "tray-icon",
-        target = JsonObject(location.identity + ("taskbar" to area.taskbar.identity("taskbar", "class=${WindowsRegionScenes.TASKBAR_CLASS}"))),
+        target = JsonObject(location.identity + ("taskbar" to area.taskbar.identity("taskbar", "class=${WindowsRegionScenes.TASKBAR_CLASS}")) +
+            listOfNotNull(visibility?.let { "native_visibility" to it.json() }).toMap()),
         rect = rect,
         placement = buildJsonObject {
             put("policy", "shell-placed")
@@ -635,5 +686,8 @@ internal fun locateNotifyIcon(
         targetHandle = area.taskbar.handle,
         keyboardCues = false,
         current = { desktop.notifyIcon(uid).rect },
+        notificationVisibility = visibility?.let { initial -> NotifyIconVisibilityProbe(initial) {
+            checkNotNull(visibilitySource).readNotifyIconVisibility(uid)
+        } },
     )
 }

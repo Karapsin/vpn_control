@@ -1,0 +1,3 @@
+registration=loader.Adapter(root/'agent_tools','readiness_windows_registration',session=source)
+windows=loader.Adapter(root/'agent_tools','readiness_windows',session=source)
+readiness=loader.Adapter(root/'agent_tools','readiness',session=source)

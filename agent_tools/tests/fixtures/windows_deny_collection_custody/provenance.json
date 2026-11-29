@@ -1,0 +1,18 @@
+{
+  "failure": "ND4 d3f5dd3d original deny native exit0, strict no-input refusal; collect skipped receipt/evidence custody before semantic join failure",
+  "files": {
+    "_decision_joined.before.source": {
+      "line": 1758,
+      "path": "agent_tools/native_scenario_windows.py",
+      "sha256": "d07661a0a856b2521d088610e319d62812c36ca7a1df56d0be657db8b21afb97",
+      "symbol": "NativeScenarioWindowsDriver._decision_joined"
+    },
+    "collect.before.source": {
+      "line": 1722,
+      "path": "agent_tools/native_scenario_windows.py",
+      "sha256": "718652557bd9996b65c9d95dd4be023c46536502609cc5dbc544e348a96072a6",
+      "symbol": "NativeScenarioWindowsDriver.collect"
+    }
+  },
+  "sourceSha": "79ed00265c90285500e874b28190427cb53d458a"
+}

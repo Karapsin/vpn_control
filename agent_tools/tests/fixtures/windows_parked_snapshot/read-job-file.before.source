@@ -1,0 +1,6 @@
+def _read_job_file(self, plan: native_scenario_execution.ScenarioPlan, data: str, name: str) -> Any:
+        config = ssh_transport.load_config(self.configuration_root)
+        with self._admitted(config, plan, _READ_ADMISSION_SECONDS + _OBSERVE_SECONDS):
+            reply = self._send(config, plan.host, _py(_READ_JOB_FILE, data, name), seconds=_OBSERVE_SECONDS, plan=plan,
+                                label="read-" + name)
+        return reply["value"] if isinstance(reply, Mapping) and reply.get("state") == "read" else None

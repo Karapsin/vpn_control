@@ -1,0 +1,2 @@
+credential=str(root/'.codex/arch-sudo.local')
+deploy.status(root,machine,credential)

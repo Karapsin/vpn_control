@@ -9,6 +9,179 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Historical provider regression compared the entire evolving catalog (2026-11-30)
+
+The combined affected run found the original lease-provider delta test comparing
+its historical whole catalog with the current catalog after manually removing
+later actions. The new historical snapshot action was a legitimate additional
+entry, so that equality failed despite unchanged provider policies. Removing
+only that action from a private copy confirmed the sole cause. Original test,
+policy, raw failure and before fixture remain preserved.
+
+The regression now compares every field of its owned historical lease group and
+its exact provider set, while a separate current-catalog parse/exposure audit
+checks the complete live catalog. Four owned-group policy drifts still fail;
+an invented action still fails exposure audit. The actual old single case proves
+RED, and the fixed nine-test module passes. No production policy or frozen login
+source changed.
+
+### UAC CI check preceded its setup prerequisites (2026-11-30)
+
+The integrated release-hygiene run caught the new compiled UAC check before the
+package job's JDK, Gradle, native SDK and WiX setup. Its failure would have hidden
+seven later prerequisites. The unchanged TEST-006 checker and its current-workflow
+routine both fail on that actual YAML. Original YAML, checker/test source and raw
+hygiene output are preserved under
+`.runtime/windows-parity-20261107/codex/proceed/ci-discovery-step-order-beforeimages/`.
+The check now follows all setup and precedes the existing continuation-aware
+package build/upload steps. The same checker and six-test routine pass on the fix;
+no native C#/PowerShell result is inferred from workflow ordering.
+
+### New Windows helper and evidence bytes under Git checkout (2026-11-30)
+
+Preventive real Git checkout qualification found 15 byte mismatches with the
+preserved `79ed` attributes and Windows autocrlf. The new C#/PowerShell resources
+and causal metadata were missing exact-byte rules. Their reviewed byte hashes
+are authority inputs, so checkout conversion could invalidate source custody.
+The narrow attribute entries preserve only these new resources and fixture
+families. No fixture bytes are normalized or replaced.
+
+`test_windows_parity_checkout_bytes` runs real Git add/checkout-index under both
+Windows and Unix settings, with an unprotected text control. The actual old
+attributes fail the same hash oracle; the fixed two-test routine includes that
+RED and passes. Before attributes, provenance and raw logs are preserved. This
+is checkout/component evidence, not native C#/PowerShell or UAC acceptance.
+
+### Exact Windows recipe bytes in a coordinator verifier (2026-11-30)
+
+The first extra NE6 artifact verifier compared the native producer's SHA with
+local LF bytes and refused before registration/freeze. The authenticated native
+snapshot and recipe agree on the Windows materialization, byte for byte. The
+fixed binder verifies the complete snapshot fingerprint, source, exact producer
+entry and recipe identity before reconstructing and compiling those exact native
+bytes. Changed receipt, manifest, source or producer bytes still refuse. It
+permits no general whitespace normalization or source-equivalence claim.
+
+The actual earlier conditional and complete 5,682-entry snapshot are preserved
+in `agent_tools/tests/fixtures/windows_fixture_recipe_binding/`. Its positive oracle proves
+actual RED on that conditional, then the fixed six controls pass. The ordinary
+suite also runs the RED through `red_gate`; the integrated seven-test run passes.
+The actual corrected private verifier froze the four exact discovery artifacts
+as `artifact-set-a1800882`. This is artifact-verifier evidence, not a NE6 install
+or update pass.
+
+### Private operator initialization, prompt ordering and lease-proof ordering (2026-11-30)
+
+ND4 and NF5 private callers omitted registration initialization; one ND4 caller
+also omitted its timer import. The retained actual whole callers and mechanical
+AST fragments prove those NameErrors before native effects. The fixed fragments
+reach genuine original-operation/backend guards with only the final external
+transport denied. ND4's prompt sequence could reach the first timed review
+before its profile requirement; the fixed caller gates that actual `review`
+entry, alongside the existing execute refusal. A separate direct registry caller
+uses one explicit read-only registered location rather than trying to add a
+seventeenth copy. `test_operator_caller_preflight` runs ten actual-fragment
+controls. Full operator sources and native identifiers remain private.
+
+The original NF5 lease-prefix could acquire after only an earlier readiness
+observation. Its qualified replacement first reaches direct wake admission and
+gates acquire on a current pre-arm display witness. Exact before/fixed AST
+controls use the real backend, lease executor and source/identity guards, denying
+only external transport. The same old-source oracles fail twice, and the default
+three-test routine proves that RED plus fixed GREEN. This guards proof ordering;
+it neither reconstructs the missing original arming state nor models physical
+Windows display inhibition. `test_windows_keepawake_caller_ordering` complements
+the actual unchanged-keeper 346-second native discriminator.
+
+### MCP bundle ambiguity and bound-resolver housekeeping (2026-11-30)
+
+The ND4 discovery bundle has 16 registered immutable local copies, all of which
+verify completely against the published checkout. The original MCP resolver
+correctly refused an omitted location as ambiguous, but could not express the
+explicit registered location already supported by standalone verification.
+All original locations and registry bytes remain intact.
+
+A new Windows plan may bind only its canonical registered
+`bundleManifestLocationId`, retaining the original artifact, full-bundle,
+repository-source and owned-file checks. Omission preserves legacy behavior.
+The original plan, local binding and normalized receipt preserve the ID before
+first effect. Correlation-only observers do not resolve a new bundle or rewrite
+the binding. Actual preserved resolver RED and fixed verification of all 16
+locations are retained under
+`.runtime/windows-parity-20261107/codex/mcp-bundle-location-implementation/`.
+
+Independent review found that the first bound MCP resolver still called the
+registry housekeeping verifier. Its dry-run facade had masked creation of a
+lock and deletion of temporary records. The preserved first candidate fails
+the actual server resolver/real-registry marker counterfactual. The fix uses
+the actual read-only verifier only for the new bound branch; legacy omission
+is unchanged. The same counterfactual passes, and a real registered MCP stdio
+component test preserves the real catalog through start/status/collect with a
+controlled transport. These are component proofs. Routine
+`test_windows_bundle_location` covers legacy shape, immutable pin, local
+before-send refusal, observers after bundle loss and read-only admission. Fresh
+published-source DIRECT and native MCP runs remain required.
+
+### ND4 resource case parked after cache publication (2026-11-30)
+
+Original `f4971a13` received a closed UAC input acknowledgement and retained
+traffic, resource, pipe-race and exact-OFF events. Its last observed event is
+`scoped-tun-cache-published`, followed by `owner-parked.json`. The park reason
+and complete cleanup remain unproved. Preserve the original caller, source,
+package and raw status under
+`.runtime/windows-parity-20261107/codex/windows-vpn-nd4-proceed/f497-native-failure-custody/`.
+Only original status or a reviewed bounded original-evidence observer may run;
+no replay, holder adoption or case acceptance follows from OFF alone. A causal
+regression and original native rerun depend on the actual reason.
+
+### NF5 keep-awake display observation (2026-11-30)
+
+Lease `89504dc7` remained active when a fresh sample reported sleeping. The
+original was cancelled once and reached terminal/restored state with complete
+streams. Exact source beforeimages and raw timing are retained under
+`.runtime/windows-parity-20261107/codex/windows-reboot-nf5-proceed/active-79ed0026/`.
+The native owner uses `ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED`
+on the same thread. The last ready observation preceded owner creation by
+about 52 seconds, and no display-at-arming sample exists. The cause is unknown;
+changing APIs or periodic cadence has no evidence yet. A fresh guarded wake,
+pre-arm-display and acquire discriminator subsequently held display readiness
+through 346.323 seconds with the same exact owner and a fresh-client readback.
+One cancel reached terminal/restored state with complete streams. The original
+arming state stays unknown; no keeper implementation change is justified. The
+caller-ordering regression covers the corrected qualification construction.
+Remaining enrollment and product reboot acceptance are still open.
+
+### Bootstrap DENY collection lost original custody (2026-11-30)
+
+ND4 review `d3f5dd3d` had no input acknowledgement after its prompt expired.
+The original guest owner exited with complete child EOF and empty closing
+resource census, but the semantic join correctly refused DENY acceptance.
+The collector attempted that join before retaining the hash-verified ZIP and
+receipt, losing local custody at the refusal. The original beforeimage and
+actual original evidence are retained under
+`.runtime/windows-parity-20261107/codex/nd4-review-reconcile/`.
+
+The fix retains only the validated original receipt and hash-verified ZIP
+before the unchanged semantic join. A strictly proved refusal before input
+may write a diagnostic, which grants no cleanup or acceptance authority. The
+preserved collector proves actual RED and the fixed collector GREEN; all 67
+focused tests passed. Missing, uncertain or possibly typed input still keeps
+the executor UNKNOWN. Original status never submits another operation. The
+native negative rerun and acknowledged DENY case remain required.
+
+### Status caller supplied a Path instead of an absolute string (2026-11-30)
+
+The private status caller refused `credential_path` before credential reads,
+staging or native effects. Its recorded composition passed a `Path` to the
+existing strict `SecretFile` boundary. The corrected caller passes an absolute
+string; all three actual fixture status queries then succeeded. Routine
+`test_windows_status_caller_credential` executes mechanically extracted actual
+before/fixed caller fragments through the real public status, original-operation
+and credential boundaries. The preserved before fails and the fixed path reaches
+an explicitly denied staging frontier. The portable unsupported-coordinator
+control refuses before path/file access. No native or secret transport is mocked
+into acceptance, and full operator sources remain private.
+
 ### Hosted Windows tray and file-dialog capture refusals (2026-11-29)
 
 Hosted exact-source run `46306651205` on `aaf5af79` failed its capture step.
@@ -16,14 +189,19 @@ Artifact `15329260287` retained 118 files, including 53 scene PNGs and four
 refusal frames. The disconnected tray scene could not identify its overflow
 chevron; the connected tray scene did not find the expected Java executable's
 UID-2 registry entry; both file dialogs reported target missing although their
-retained frames show the dialogs. These are observed refusals. Their causes
-remain under investigation, with three candidate failure classes.
+retained frames show the dialogs. These are observed refusals. The JDK native file-dialog owner and the legacy tray locator prerequisites
+explain the selection failures; the UID-2 registry omission itself remains unknown.
 
 Original logs, artifact hashes, refusal frames and unfixed beforeimages are
 preserved under `build/visual-discovery/aaf5af79d036/`. The run has no capture
-provenance stamp and cannot satisfy visual acceptance. Private locator fixes,
-causal RED/GREEN, routine enrollment and the full hosted native rerun remain
-open. Secure UAC has its own owned-VM evidence gate.
+provenance stamp and cannot satisfy visual acceptance. The file-dialog fix binds the exact constructed Java dialog peer rather than
+requiring its native owner to be the Compose window. The tray fix joins the
+exact owned native icon rectangle with visible MSAA button/tooltip/bounds and
+Explorer generation, with bounded re-observation and one owned helper. Actual
+preserved-source RED/GREEN is retained for both; routine desktop tests cover
+identity, refusal, frame brackets and unresolved helper ownership. Integrated
+compilation and all 57 focused desktop tests passed. The full hosted native
+rerun remains open. Secure UAC has its own owned-VM evidence gate.
 
 ### Legacy original status snapshot and exact older table diagnostic (2026-11-29)
 

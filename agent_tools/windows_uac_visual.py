@@ -27,6 +27,10 @@ from types import SimpleNamespace
 from . import readiness_windows_login as login
 from . import readiness_windows_remote as packets
 from . import windows_uac_decision as uac
+from . import windows_uac_visual_bounds as bounds
+expected_tuple=bounds.expected_tuple
+_bounds_source_payload=bounds._bounds_source_payload
+bounds_read=bounds.bounds_read
 from .readiness_windows_login import ppm
 from .windows_uac_decision import _uac_close_fence, _uac_create, _uac_directory, _uac_exit_source, _uac_load, _uac_publish
 from .windows_vm_instance import console_key_plan
@@ -332,31 +336,65 @@ def _uac_visual_crop(raw,region):
     if [width,height]!=region['frame_size']:raise ValueError('instance_uac_frame_changed')
     return b''.join(pixels[(row*width+left)*3:(row*width+right)*3]for row in range(top,bottom))
 
+def _uac_visual_bounds(visual,consent,binding,script,guard,attempt,edge):
+    """Consume one edge intent before submission; an existing edge can only settle its guest journal."""
+    import hashlib,os
+    expected=expected_tuple(SPEC['deploymentId'],binding,consent)
+    name='bounds-%02d-%s'%(attempt,edge);path=visual.directory/(name+'.intent.json')
+    exists=os.path.lexists(path)
+    if exists:
+        intent=_uac_load(path)
+        if (type(intent)is not dict or set(intent)!={'expected','nonce','sourceSha256','replayAllowed'}
+                or intent['expected']!=expected or intent['replayAllowed']is not False):raise ValueError('instance_uac_bounds_intent')
+        nonce=intent['nonce']
+    else:
+        nonce=os.urandom(32).hex()
+        source=_bounds_source_payload(expected,nonce,UAC_NATIVE_WINDOW)
+        intent={'expected':expected,'nonce':nonce,'sourceSha256':hashlib.sha256(source.encode()).hexdigest(),'replayAllowed':False}
+        _uac_create(path,intent)
+    source=_bounds_source_payload(expected,nonce,UAC_NATIVE_WINDOW,status=exists)
+    if not exists and hashlib.sha256(source.encode()).hexdigest()!=intent['sourceSha256']:raise ValueError('instance_uac_bounds_source')
+    guard()
+    # No retries around this call. QGA's original label also has its own non-replay journal.
+    value=script(name+('-status'if exists else ''),source)
+    windows,receipt=bounds_read(expected,nonce,value,UAC_BOUNDS_CHILD_SHA,UAC_BOUNDS_CONTROLLER_SHA)
+    _uac_create(visual.directory/(name+'.receipt.json'),receipt)if not os.path.lexists(visual.directory/(name+'.receipt.json'))else None
+    if _uac_load(visual.directory/(name+'.receipt.json'))!=receipt:raise ValueError('instance_uac_bounds_receipt_changed')
+    return {**consent,'windows':windows},receipt
+
+
 def _uac_visual_capture(visual,consent,binding,script,guard,shot):
-    """Each full frame bracketed by the same native consent-window census; two consecutive crops must match."""
+    """Bracket each QMP frame with separate native reads; retain all four receipts of the matching pair."""
     import hashlib,time
     previous=None;limit=time.monotonic()+UAC_GATE_SECONDS
     for attempt in range(1,21):
         before,shells=_uac_visual_read(script,guard,binding,limit)
         if before is None or (before['pid'],before['birth'])!=(consent['pid'],consent['birth'])or shells!=1:
             raise ValueError('instance_uac_consent_changed')
+        before,before_receipt=_uac_visual_bounds(visual,before,binding,script,guard,attempt,'before')
+        # Native bounds must exist before the full frame is requested.
+        _uac_visual_region(before,1280,800)
         raw=shot();width,height,_=ppm(raw);region=_uac_visual_region(before,width,height)
-        if region!=_uac_visual_region(consent,width,height):raise ValueError('instance_uac_visual_bounds_changed')
         after,shells=_uac_visual_read(script,guard,binding,limit)
         if after is None or shells!=1 or (after['pid'],after['birth'])!=(consent['pid'],consent['birth']):
             raise ValueError('instance_uac_consent_changed')
+        after,after_receipt=_uac_visual_bounds(visual,after,binding,script,guard,attempt,'after')
         if _uac_visual_region(after,width,height)!=region:raise ValueError('instance_uac_visual_bounds_changed')
         if after['ageSeconds']>=UAC_PROMPT_AGE:raise ValueError('instance_uac_prompt_age')
         crop=_uac_visual_crop(raw,region)
         if crop==crop[:3]*(len(crop)//3):raise ValueError('instance_uac_visual_target_unpainted')
+        receipts=[{'attempt':attempt,'edge':'before','collector':before_receipt},{'attempt':attempt,'edge':'after','collector':after_receipt}]
         if previous is not None and previous[1]==region and previous[2]==crop:
             frames=[previous[0],raw]
             for index,body in enumerate(frames,1):_uac_publish(visual.directory/('capture-%d.ppm'%index),body)
-            return {'region':region,'consent':{key:consent[key]for key in ('pid','birth','sessionId')},'attempts':attempt,'framesSha256':[hashlib.sha256(body).hexdigest()for body in frames]}
-        previous=(raw,region,crop)
+            return {'region':region,'consent':{key:consent[key]for key in ('pid','birth','sessionId')},'attempts':attempt,
+                    'framesSha256':[hashlib.sha256(body).hexdigest()for body in frames],
+                    'collectorReceipts':previous[3]+receipts}
+        previous=(raw,region,crop,receipts)
         if time.monotonic()>=limit:break
         time.sleep(.25)
     raise ValueError('instance_uac_visual_unstable_frame')
+
 
 def _uac_visual_carried(visual,terminal):
     """Repeat raises only read the original retained pair; never take a new frame or send input."""
@@ -503,13 +541,13 @@ def _uac_visual_settle(visual,root,save,read,guard,script):
 
 _COMMON_SOURCES = (ppm, _uac_load, _uac_create, _uac_directory, _uac_exit_source, _uac_close_fence, _UacVisual, _uac_visual_binding,
                    _uac_visual_session, _uac_visual_census, _uac_visual_read)
-_RAISE_SOURCES = (*_COMMON_SOURCES, _uac_publish, _uac_visual_region, _uac_visual_crop, _uac_visual_capture, _uac_visual_carried, _uac_visual_shot, _uac_visual_changed, _uac_visual_park, _uac_visual_raise)
+_RAISE_SOURCES = (*_COMMON_SOURCES, bounds.expected_tuple, bounds._bounds_source_payload, bounds.bounds_read, _uac_visual_bounds, _uac_publish, _uac_visual_region, _uac_visual_crop, _uac_visual_capture, _uac_visual_carried, _uac_visual_shot, _uac_visual_changed, _uac_visual_park, _uac_visual_raise)
 _CANCEL_SOURCES = (*_COMMON_SOURCES, _uac_visual_frames, _uac_visual_escape, _uac_visual_close)
 # A settle packet embeds no pointer, key or frame code at all.
 _SETTLE_SOURCES = (*_COMMON_SOURCES, _uac_visual_carried, _uac_visual_frames, _uac_visual_close, _uac_visual_settle)
 
 
-def program(binding, mode, operation, *, step=None):
+def _program(binding, mode, operation, *, step=None):
     """A fixed packet patched from the observe producer, as windows_uac_decision does; no pinned source moves."""
     if (mode not in {"uac-visual-raise", "uac-visual-cancel", "uac-visual-settle"} or not uac._canonical(operation)
             or (step not in STEPS if mode == "uac-visual-settle" else step is not None)):
@@ -526,6 +564,10 @@ def program(binding, mode, operation, *, step=None):
     opening = ("        elif MODE==" + repr(mode) + ":\n"
                "            uac_visual=_UacVisual(root,OPERATION)\n")
     if mode == "uac-visual-raise":
+        child=bounds.CHILD.replace('__NATIVE_WINDOW__',_NATIVE_WINDOW)
+        bindings.update(LAUNCHER=bounds.LAUNCHER,CHILD=bounds.CHILD,PARENT=bounds.PARENT,STATUS=bounds.STATUS,EXE=bounds.EXE,
+                        BOOTSTRAP=bounds.BOOTSTRAP,UAC_NATIVE_WINDOW=_NATIVE_WINDOW,UAC_BOUNDS_CHILD_SHA=hashlib.sha256(child.encode('ascii')).hexdigest(),
+                        UAC_BOUNDS_CONTROLLER_SHA=hashlib.sha256(bounds.LAUNCHER.encode('ascii')).hexdigest())
         bindings.update(UAC_VISUAL_KEYS=[list(codes) for codes in console_key_plan(COMMAND)], UAC_VISUAL_PARK_STEPS=PARK_STEPS,
                         UAC_VISUAL_PARK_DELTA=PARK_DELTA, UAC_REVIEW_SETTLE=uac.REVIEW_SETTLE_SECONDS)
         sources = _RAISE_SOURCES
@@ -552,9 +594,15 @@ def program(binding, mode, operation, *, step=None):
                                    "            result=_uac_visual_settle(uac_visual,root,save,read,vm_guard,script)\n" + marker)
     helpers = "import hashlib,json,os,re\n" + "".join(key + "=" + repr(value) + "\n" for key, value in bindings.items())
     helpers += "".join(inspect.getsource(item) + "\n" for item in sources)
+    if mode=="uac-visual-raise":helpers="import base64\n"+helpers
     raw = (helpers + source).encode()
     compile(raw, "fixed Windows UAC visual prompt", "exec")
     return raw
+
+
+def program(binding, mode, operation, *, step=None):
+    with bounds.resource_scope():
+        return _program(binding,mode,operation,step=step)
 
 
 def validate_inputs(inputs):
@@ -595,7 +643,7 @@ def _retained(directory, step):
     return json.loads(uac._read_private(path)) if os.path.lexists(path) else None
 
 
-def _gates(root, inputs):
+def _gates_owned(root, inputs):
     """Every gate before the first contact, on local files alone; nothing is written.
 
     (reply, None) ends the call with no contact. Otherwise admitted.repeat says whether this step was sent before:
@@ -603,7 +651,7 @@ def _gates(root, inputs):
     """
     validate_inputs(inputs)
     root = Path(root).resolve(strict=True)
-    for code, module in ((_EXECUTING_CODE, __file__), (uac._EXECUTING_CODE, uac.__file__)):
+    for code, module in ((_EXECUTING_CODE, __file__), (uac._EXECUTING_CODE, uac.__file__), (bounds._EXECUTING_CODE, bounds.__file__)):
         current = Path(module)
         if code != compile(current.read_bytes(), str(current), "exec", dont_inherit=True):
             raise ValueError("windows_uac_visual_source_changed")
@@ -623,6 +671,11 @@ def _gates(root, inputs):
     if step == "raise" and os.path.lexists(directory / "cancel.intent.json"):
         return _refused("uac_visual_cancel_begun", inputs), None
     return None, SimpleNamespace(root=root, binding=binding, directory=directory, repeat=os.path.lexists(directory / (step + ".intent.json")))
+
+
+def _gates(root, inputs):
+    with bounds.resource_scope():
+        return _gates_owned(root,inputs)
 
 
 def before_contact(root, inputs):
@@ -682,14 +735,40 @@ def _final(projected, step):
     return projected["state"] in {"visual-prompt-raised", "refused"} or projected.get("reason") == "uac_visual_raise_unknown"
 
 
-def _retain_capture(directory, value):
+def _uac_visual_receipts(capture,*,deployment=None,qualified=None):
+    """Four exact native reads for this successful pair; reconstruct each rectangle from its own receipt."""
+    receipts=capture.get('collectorReceipts');attempt=capture.get('attempts')
+    if type(receipts)is not list or len(receipts)!=4 or type(attempt)is not int:raise ValueError('uac_visual_collector_receipts')
+    nonces=set();children=set();expected=None
+    child_sha=hashlib.sha256(bounds.CHILD.replace('__NATIVE_WINDOW__',_NATIVE_WINDOW).encode('ascii')).hexdigest()
+    controller_sha=hashlib.sha256(bounds.LAUNCHER.encode('ascii')).hexdigest()
+    for row,(number,edge)in zip(receipts,((attempt-1,'before'),(attempt-1,'after'),(attempt,'before'),(attempt,'after'))):
+        if type(row)is not dict or set(row)!={'attempt','edge','collector'}or row['attempt']!=number or type(row['attempt'])is not int or row['edge']!=edge:raise ValueError('uac_visual_collector_order')
+        collector=row['collector'];target=collector.get('expected')if type(collector)is dict else None
+        if type(target)is not dict or set(target)!={'deploymentId','bootFileTimeUtc','qualifiedAdministratorSid','qualifiedSessionId','explorerPid','explorerBirth','consentPid','consentBirth'}:raise ValueError('uac_visual_collector_identity')
+        checked=bounds.expected_tuple(target['deploymentId'],{'bootFileTimeUtc':target['bootFileTimeUtc'],'sid':target['qualifiedAdministratorSid'],'sessionId':target['qualifiedSessionId'],'explorerPid':target['explorerPid'],'explorerBirth':target['explorerBirth']},capture['consent'])
+        if checked!=target:raise ValueError('uac_visual_collector_identity')
+        if expected is None:expected=target
+        if target!=expected or (deployment is not None and target['deploymentId']!=deployment)or (qualified is not None and target!=bounds.expected_tuple(deployment,qualified,capture['consent'])):raise ValueError('uac_visual_collector_identity')
+        if {key:target[name]for key,name in (('pid','consentPid'),('birth','consentBirth'),('sessionId','qualifiedSessionId'))}!=capture['consent']:raise ValueError('uac_visual_collector_identity')
+        windows,_=bounds.bounds_read(target,collector.get('nonce'),collector,child_sha,controller_sha)
+        nonce=collector['nonce'];child=(collector['child']['pid'],collector['child']['birth'])
+        if re.fullmatch('[0-9a-f]{64}',str(nonce))is None or nonce in nonces or child in children:raise ValueError('uac_visual_collector_reused')
+        nonces.add(nonce);children.add(child)
+        consent={**capture['consent'],'windows':windows}
+        if _uac_visual_region(consent,*capture['region']['frame_size'])!=capture['region']:raise ValueError('uac_visual_collector_geometry')
+    return receipts
+
+
+def _retain_capture(directory, value, *, deployment=None):
     """Validate bounded pair bytes and native geometry before publishing a local capture record."""
     import base64,zlib
     capture=value['capture'];frames=value['captureFrames']
-    if (type(capture)is not dict or set(capture)!={'region','consent','attempts','framesSha256'}
+    if (type(capture)is not dict or set(capture)!={'region','consent','attempts','framesSha256','collectorReceipts'}
         or type(capture['attempts'])is not int or not 2<=capture['attempts']<=20
         or type(capture['framesSha256'])is not list or len(capture['framesSha256'])!=2
         or type(frames)is not list or len(frames)!=2):raise ValueError('uac_visual_capture_shape')
+    _uac_visual_receipts(capture,deployment=deployment)
     region=capture['region'];pair=[]
     if capture['consent']!={key:value['consent'][key]for key in ('pid','birth','sessionId')}:raise ValueError('uac_visual_capture_identity')
     for payload,digest in zip(frames,capture['framesSha256']):
@@ -700,7 +779,7 @@ def _retain_capture(directory, value):
         if not inflater.eof or inflater.unused_data or inflater.unconsumed_tail or len(raw)>uac.REVIEW_FRAME_BYTES or hashlib.sha256(raw).hexdigest()!=digest:
             raise ValueError('uac_visual_capture_digest')
         width,height,_=ppm(raw)
-        if region!=_uac_visual_region(value['consent'],width,height):raise ValueError('uac_visual_capture_identity')
+        if region!=_uac_visual_region({**capture['consent'],'windows':capture['collectorReceipts'][0]['collector']['windows']},width,height):raise ValueError('uac_visual_capture_identity')
         pair.append(raw)
     crop=_uac_visual_crop(pair[0],region)
     if crop==crop[:3]*(len(crop)//3) or crop!=_uac_visual_crop(pair[1],region):raise ValueError('uac_visual_capture_unstable')
@@ -712,7 +791,7 @@ def _retain_capture(directory, value):
                 if uac._read_private(path,2*uac.REVIEW_FRAME_BYTES)!=body:raise ValueError('uac_visual_capture_changed')
 
 
-def prompt(root, inputs, *, deadline=None):
+def _prompt_owned(root, inputs, *, deadline=None, source_guard):
     """One step of one visual consent prompt. A direct call and the public route run this same function.
 
     The first call of a step sends its packet under a create-only journal; every later call is a settle packet, so
@@ -745,6 +824,7 @@ def prompt(root, inputs, *, deadline=None):
             login._retain_local(directory, step + ".py", source)
     if not first:
         source = program(binding, "uac-visual-settle", operation, step=step)
+    source_guard()
     try:
         result = uac._send(root, binding["spec"]["host"], operation, source, None, deadline)
     except uac._Unsubmitted:
@@ -753,13 +833,20 @@ def prompt(root, inputs, *, deadline=None):
     except Exception:  # A lost reply: the packet may still be running, so this step only settles from now on.
         return {**_refused("uac_visual_unresolved", inputs), "state": "unknown"}
     else:
+        source_guard()
         value = uac._reply(result, None)
         projected = _project(value, inputs, first=first)
         if projected['state'] == 'visual-prompt-raised' and 'capture' in value:
             try:
-                _retain_capture(directory, value)
+                _retain_capture(directory, value,deployment=inputs["deploymentId"])
             except (ValueError, OSError, KeyError, TypeError):
                 return {**_refused('uac_visual_capture_rejected', inputs), 'state': 'unknown', 'cancelRequired': True}
     if _final(projected, step):
         uac._retain_once(directory, step + ".result.json", projected)
     return projected
+
+
+def prompt(root, inputs, *, deadline=None):
+    """Keep the exact owner/resource generations held through original dispatch/status."""
+    with bounds.resource_scope() as source_guard:
+        return _prompt_owned(root,inputs,deadline=deadline,source_guard=source_guard)

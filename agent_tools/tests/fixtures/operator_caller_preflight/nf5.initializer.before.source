@@ -1,0 +1,5 @@
+source=loader.SourceSession(root/'agent_tools','ssh_direct_nested_channel',expected_sources=manifest)
+direct=loader.Adapter(root/'agent_tools','ssh_direct_nested_channel',session=source)
+retention=loader.Adapter(root/'agent_tools','check_output_retention',session=source)
+transport_session=loader.Adapter(root/'agent_tools','ssh_connection_session',session=source)
+custody=source.load('native_review_source_closure')

@@ -1,0 +1,3 @@
+binding,_,_=registration.original_binding(root,machine)
+backend=windows.WindowsBackend(root,binding,sid,capabilities=frozenset(),guard=source.guard)
+observation=backend.observe(readiness.Requirements(frozenset({'transport'}),frozenset()),time.monotonic()+180)

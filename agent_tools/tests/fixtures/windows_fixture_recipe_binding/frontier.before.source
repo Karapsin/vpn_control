@@ -1,0 +1,1 @@
+if fault['recipeSha256']!=producer_sha or fault['beforeSnapshotSha256']!=producer.digest(before)or fault['afterSnapshotSha256']!=producer.digest(after):raise ValueError('fault snapshot/recipe hashes differ')

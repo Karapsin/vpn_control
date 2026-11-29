@@ -1,0 +1,8 @@
+{
+  "baseline": "79ed00265c90285500e874b28190427cb53d458a",
+  "custodyPatchSha256": "d941e156479987b119b6926d4dc4ad18cdaae47eeae61cb7cf639ffec67780a0",
+  "resolverBeforeSha256": "adb190bb5c1aa543ca13f027c843f3d1bde473b00b9f9408b7b4d7595f543228",
+  "resolverExtraction": "exact ast.get_source_segment for original resolve_bundle and resolve_input, joined by two newlines",
+  "wholeBeforeModuleSha256": "dcd10bc7ce26e93dafb31e3395847de2a2ba6b7394a51c5630a5861f67cf4a77",
+  "wholeMcpModuleSha256": "b3ec6ecea35bad21d4ebfce3872cab8c06a7b593c3e57843d8e4689862b7ebb9"
+}

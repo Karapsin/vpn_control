@@ -635,6 +635,10 @@ of those states establishes usable bytes. An artifact may have more than one
 registered location; when no unique local location exists, supply the returned
 `locationId` to verify the intended evidence location.
 
+That standalone verification does not bind a scenario to the location. A new
+Windows scenario may bind the returned ID with `bundleManifestLocationId` as
+described below; it never sets a registry preference or accepts a local path.
+
 ```text
 vm_workflow("artifact-register", {
   "platform": "linux", "artifactKind": "desktop-package",
@@ -746,7 +750,7 @@ public-update driver bundle. It performs no product installation or VPN action;
 its receipt is explicitly component evidence.
 
 Register the prepared `native-scenario-manifest.json` as a local artifact first.
-Start takes exactly `scenarioId`, configured `host`, `environment`, `bundleHash`,
+Legacy start takes exactly `scenarioId`, configured `host`, `environment`, `bundleHash`,
 `artifactIds: {"bundleManifest": "sha256-<manifest digest>"}`, and a unique
 `correlationId`. The other three actions take exactly `{correlationId}`. The
 private adapter resolves the registered manifest rather than accepting command,
@@ -759,7 +763,48 @@ prevent observation of an already submitted remote job. Missing or uncertain
 receipts remain unknown. The installed-package recipe below has its own fixed
 adapter; new scenarios require an explicit adapter and native evidence.
 
+#### Historical parked-file diagnostic
+
+`vm_workflow("scenario-parked-snapshot", {"correlationId":
+"f4971a13-b970-4e7c-a2db-f4a5a1c5a4e5"})` is a closed historical diagnostic for
+that original ND4 operation. No host, deployment, path, source or override is
+accepted. Pure original journal/body/context validation precedes normal
+published-source and transport admission. The operation and guarded VM path come
+from the retained original, not the caller. The batch dispatcher does not expose
+this action.
+
+It reads only the original `owner-parked.json`, with one open handle, bounded
+exchanges/time/wire/file size, two complete equal reads and one acknowledged
+close. Success is `historical-parked-snapshot`, with `evidenceClass` historical
+diagnostic and both `productAction` and `nativeActionAllowed` false. Current
+Windows boot, host/guest owner liveness, native file identity, cleanup and
+acceptance remain explicitly unproved. Raw bytes stay private. An interrupted or
+uncertain read is consumed permanently; do not delete its intent or reopen it.
+A repeat validates cached custody and performs no second guest-file read. The
+MCP facade still applies source and transport admission before returning cache.
+The original scenario remains UNKNOWN until its own supported evidence proves
+otherwise; this diagnostic grants no cleanup, holder or replay authority.
+
 #### Windows scenarios
+
+A new Windows plan may also include `bundleManifestLocationId`, a canonical
+existing registered location ID for its bundle manifest. The selected location
+must be locally verified, with the exact artifact hash, kind, size and owned
+bytes. Windows manifest kinds are `native-scenario-manifest` and
+`scenario-bundle-manifest`, with a 1 MiB manifest limit. Full-bundle verification
+and current-repository source checks still apply. No path, first-copy selection
+or global preference is accepted. Omission keeps the six-field legacy wire shape
+and its unique-local-location rule, including refusal of identical duplicate
+copies.
+
+The optional ID is immutable in the original plan and coordinator binding before
+the first effect, and appears as an ID in public and normalized terminal receipts.
+Adding, removing or changing it on an existing correlation refuses. Status,
+resume and collect still accept only `correlationId`; they use the retained
+original program/context and do not need the current local bundle or registry.
+Admission dry runs and their resolvers write no registry state, binding or
+journal. A failed fresh binding write is `not_submitted` before any effect-bearing
+send. An uncertain reply permits neither replay nor retroactive binding.
 
 `agent_tools/native_scenario_windows.py` is the Windows adapter behind the same
 four actions. `host` names the VM host and `environment` the deployment UUID, and
@@ -2295,8 +2340,10 @@ a representative and needs its own. `mcp_admission(root, correlationId)`, or
 `python3 -m agent_tools.native_scenario_windows mcp-admission <correlationId>...`, is the read-only dry run of an
 MCP start of that journaled operation now: it compiles `resolve_bundle` and `resolve_input` from `mcp_server.py`'s
 scenario actions, so no copy can drift, verifies registry bytes without housekeeping, and checks `artifact-keys`
-(the adapter's `SCENARIO_ARTIFACT_KEYS`), `bundle-single-location` (the manifest at one local location; two copies
-refused the MCP twin `055c3b3c`), `input-at-collect` (the input resolves as collect resolves it),
+(the adapter's `SCENARIO_ARTIFACT_KEYS`), `bundle-single-location` (one verified
+local manifest location, explicitly bound by `bundleManifestLocationId` on a new
+Windows plan or uniquely resolved when omitted; two unbound copies refused the
+historical MCP twin `055c3b3c`), `input-at-collect` (the input resolves as collect resolves it),
 `admission-gates` (`native_scenario_ssh.admit_start` with the route's resolver) and `repeat-start` (a repeat of the
 operation reaches the executor's duplicate answer, which a bundle changed in the checkout refused for `3a1459ee`). A
 follow that ends before terminal is no admission fact; the longest row's real twin carries it. The review's `mcpRoute`

@@ -1,0 +1,20 @@
+def resolve_bundle(plan):
+                if set(plan.artifact_ids) != adapter.SCENARIO_ARTIFACT_KEYS.get(plan.scenario_id):
+                    raise ValueError("Native scenario artifacts do not match its fixed recipe.")
+                artifact_id = plan.artifact_ids["bundleManifest"]
+                if artifact_id != "sha256-" + plan.bundle_hash:
+                    raise ValueError("Registered bundle artifact differs from the frozen manifest hash.")
+                verified = registry.verify_artifact(REPO_ROOT, artifact_id)
+                if verified.get("verification") != "verified":
+                    raise ValueError("Registered bundle manifest bytes are unavailable or changed.")
+                location = verified["location"]
+                manifest_path = Path(location["localPath"])
+                if manifest_path.name != "native-scenario-manifest.json":
+                    raise ValueError("Registered artifact is not a scenario manifest.")
+                return manifest_path.parent
+
+def resolve_input(plan):
+                verified = registry.verify_artifact(REPO_ROOT, plan.artifact_ids.get("scenarioInput"))
+                if verified.get("verification") != "verified":
+                    raise ValueError("Registered scenario input bytes are unavailable or changed.")
+                return Path(verified["location"]["localPath"])

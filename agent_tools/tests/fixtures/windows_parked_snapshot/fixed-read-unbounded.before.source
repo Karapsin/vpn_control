@@ -1,0 +1,39 @@
+def _fixed_read(exchange, path):
+    handle=None;close_attempted=False;close_acknowledged=False;opened=False;parts=[];phase='open';complete=False
+    try:
+        handle=exchange('guest-file-open',{'path':path,'mode':'rb'},budget=8)
+        need(type(handle)is int and handle>0,'parked_handle');opened=True
+        for turn in range(2):
+            raw=bytearray();phase='read-'+str(turn)
+            while True:
+                reply=exchange('guest-file-read',{'handle':handle,'count':min(65536,MAX_FILE+1-len(raw))},budget=20)
+                need(type(reply)is dict and type(reply.get('count'))is int and type(reply.get('eof'))is bool,'parked_read_reply')
+                part=base64.b64decode(reply.get('buf-b64',''),validate=True)
+                need(reply['count']==len(part) and len(part)<=min(65536,MAX_FILE+1-len(raw)),'parked_read_count')
+                raw.extend(part)
+                if len(parts)<=turn:parts.append(b'')
+                parts[turn]=bytes(raw)
+                need(len(raw)<=MAX_FILE,'parked_file_bound')
+                if reply['eof']is True:break
+                need(bool(part),'parked_eof_absent')
+            need(0<len(raw)<=MAX_FILE,'parked_file_bound')
+            if turn==0:
+                phase='seek';seek=exchange('guest-file-seek',{'handle':handle,'offset':0,'whence':0},budget=8)
+                need(type(seek)is dict and type(seek.get('position'))is int and seek['position']==0,'parked_seek')
+            else:need(parts[0]==parts[1],'parked_file_changed')
+        complete=True
+    except BaseException as error:
+        failure=type(error).__name__
+    else:failure=None
+    finally:
+        if opened:
+            close_attempted=True
+            try:
+                answer=exchange('guest-file-close',{'handle':handle},budget=8)
+                need(answer is None or type(answer)is dict and answer=={},'parked_close_reply')
+                close_acknowledged=True
+            except BaseException as error:
+                failure=failure or type(error).__name__;complete=False
+    return {'readComplete':complete and close_acknowledged,'openAcknowledged':opened,'closeAttempted':close_attempted,
+            'closeAcknowledged':close_acknowledged,'phase':phase,'errorClass':failure,
+            'parts':[base64.b64encode(part).decode()for part in parts]}

@@ -1,0 +1,10 @@
+assert ob.ordinary_session=='ready'and ob.display=='ready'
+lease=b.lease_executor(deadline=time.monotonic()+210)
+snap=lease.snapshot(deadline=time.monotonic()+210)
+save('lease-snapshot.private.json',snap)
+leaseop=operation
+kind=args['kind']
+assert kind in{'expiry','cancel'}
+ttl=25 if kind=='expiry' else 900
+save('lease.intent.json',{'operationId':leaseop,'ttlSeconds':ttl,'kind':kind,'replayAllowed':False})
+value=lease.submit(leaseop,ttl,deadline=time.monotonic()+210)

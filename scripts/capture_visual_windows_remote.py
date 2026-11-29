@@ -173,9 +173,11 @@ def collect_visual(root,*,deployment_id,visual_operation_id,manifest,scenes,outp
         require(hashlib.sha256(start_source).hexdigest()==intent['callerSha256'],'original start caller changed')
         require(bindings(start_source,('SPEC','SETUP','CONTEXT','MODE'))=={'SPEC':intent['spec'],'SETUP':intent['setup'],
                 'CONTEXT':intent['context'],'MODE':'start'},'original start context mismatch')
-        for module in (visual,visual.uac):
+        for module in (visual,visual.uac,visual.bounds):
             owner=read(held,root/'agent_tools'/Path(module.__file__).name,8*1024**2,private=False)
             require(module._EXECUTING_CODE==compile(owner,module.__file__,'exec',dont_inherit=True),'visual source differs from loaded owner')
+        require(read(held,root/'agent_tools/windows_uac_visual_bounds.cs',8*1024**2,private=False).decode('ascii')==visual.bounds.LAUNCHER,'visual launcher differs from loaded source')
+        require(read(held,root/'agent_tools/windows_uac_visual_bounds_bootstrap.ps1',8*1024**2,private=False).decode('ascii')==visual.bounds.BOOTSTRAP,'visual compiler bootstrap differs from loaded source')
         binding={'provider':'raw-qemu-windows','spec':intent['spec'],'setup':intent['setup'],'context':intent['context'],
                  'uri':None,'domain':None,'xmlSha256':None}
         directory=root/'.runtime/windows-uac-visual'/visual_operation_id
@@ -198,8 +200,9 @@ def collect_visual(root,*,deployment_id,visual_operation_id,manifest,scenes,outp
                 and closed.get('step')=='cancel'and closed.get('state')=='visual-prompt-closed'and closed.get('promptClosed')is True
                 and closed.get('approvalSucceeded')is False,'verified visual prompt close required')
         capture=raised.get('capture')
-        require(type(capture)is dict and set(capture)=={'region','consent','attempts','framesSha256'}and type(capture['attempts'])is int
+        require(type(capture)is dict and set(capture)=={'region','consent','attempts','framesSha256','collectorReceipts'}and type(capture['attempts'])is int
                 and 2<=capture['attempts']<=20,'trusted native bounds and stable pair required')
+        visual._uac_visual_receipts(capture,deployment=deployment_id)
         region=capture['region'];target=region['parts'][0]['target']
         consent=dict(capture['consent'])
         require(set(consent)=={'pid','birth','sessionId'}and target['processBirth']==consent['birth']and target['sessionId']==consent['sessionId'],
@@ -221,6 +224,7 @@ def collect_visual(root,*,deployment_id,visual_operation_id,manifest,scenes,outp
             record=visual_region.crop_frames(platform='windows',scene_id='windows-uac',frames=paths,region=region,output=stage)
             record['source']['visual_operation_id']=visual_operation_id
             record['source']['deployment_id']=deployment_id
+            record['source']['collector_receipts']=capture['collectorReceipts']
             record['stable_frame']['native_attempts']=capture['attempts']
             (stage/'windows-uac.region.json').write_text(json.dumps(record,indent=2,sort_keys=True)+'\n')
             held.finish()

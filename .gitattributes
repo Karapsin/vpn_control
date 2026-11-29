@@ -285,3 +285,16 @@ scripts/capture_visual_windows_qemu.py -text
 /scripts/tests/fixtures/windows_desktop_ci_split/*.source -text
 /scripts/tests/fixtures/package_release_hygiene/*.source -text
 /agent_tools/tests/fixtures/ci_gate_checkout_bytes/attributes.before -text
+
+# Windows capture resources and causal evidence authenticate exact bytes.
+/agent_tools/windows_uac_visual_bounds.cs -text
+/agent_tools/windows_uac_visual_bounds_bootstrap.ps1 -text
+/agent_tools/tests/fixtures/operator_caller_preflight/** -text
+/agent_tools/tests/fixtures/windows_bundle_location_before/** -text
+/agent_tools/tests/fixtures/windows_deny_collection_custody/** -text
+/agent_tools/tests/fixtures/windows_fixture_recipe_binding/** -text
+/agent_tools/tests/fixtures/windows_keepawake_caller_ordering/** -text
+/agent_tools/tests/fixtures/windows_parked_snapshot/** -text
+/agent_tools/tests/fixtures/windows_status_caller_credential/** -text
+/agent_tools/tests/fixtures/windows_uac_visual_bounds/** -text
+/agent_tools/tests/fixtures/windows_parity_checkout_bytes/** -text

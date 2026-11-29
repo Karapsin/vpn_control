@@ -566,6 +566,20 @@ def verified_bundle(root: Path | str, plan: native_scenario_execution.ScenarioPl
     """The frozen inventory, byte for byte this checkout: no caller supplies case bytes."""
     try:
         bundle = Path(bundle_resolver(plan)).resolve(strict=True)
+        if plan.bundle_manifest_location_id is not None:
+            selected = native_artifact_registry.verify_artifact_readonly(
+                Path(root).resolve(strict=True), plan.artifact_ids["bundleManifest"], plan.bundle_manifest_location_id)
+            artifact, location = selected.get("artifact") or {}, selected.get("location") or {}
+            _need(selected.get("verification") == "verified" and artifact.get("platform") == "windows"
+                  and artifact.get("artifactKind") in {"native-scenario-manifest", "scenario-bundle-manifest"}
+                  and artifact.get("artifactId") == "sha256-" + plan.bundle_hash and artifact.get("sha256") == plan.bundle_hash
+                  and type(artifact.get("size")) is int and 0 < artifact["size"] <= 1048576
+                  and selected.get("observedSize") == artifact["size"]
+                  and location.get("evidenceClass") == "local-verified"
+                  and location.get("locationId") == plan.bundle_manifest_location_id
+                  and Path(location.get("localPath", "")).name == native_scenario_bundle.MANIFEST_NAME
+                  and Path(location["localPath"]).resolve(strict=True) == bundle / native_scenario_bundle.MANIFEST_NAME,
+                  "windows_scenario_bundle_location_invalid")
         verified = native_scenario_bundle.verify_bundle(root, bundle, plan.bundle_hash)
     except (OSError, ValueError) as error:
         raise NativeScenarioWindowsError("windows_scenario_bundle_unavailable") from error
@@ -1453,9 +1467,19 @@ class NativeScenarioWindowsDriver:
             return None
         return value if isinstance(value, dict) else None
 
+    @staticmethod
+    def _bundle_location(plan: native_scenario_execution.ScenarioPlan) -> dict[str, Any]:
+        return {"schemaVersion": 1, "correlationId": plan.correlation_id,
+                "artifactId": plan.artifact_ids["bundleManifest"], "bundleHash": plan.bundle_hash,
+                "locationId": plan.bundle_manifest_location_id}
+
     def _retained(self, plan: native_scenario_execution.ScenarioPlan) -> dict[str, Any] | None:
         directory = self._local(plan)
         try:
+            selected = directory / "bundle-location.json"
+            if plan.bundle_manifest_location_id is not None or os.path.lexists(selected):
+                _need(plan.bundle_manifest_location_id is not None and _read_private(selected) == self._bundle_location(plan),
+                      "windows_scenario_bundle_location_changed")
             return {"program": _read_private(directory / "program.json"), "packet": _read_private(directory / "admission.json")}
         except FileNotFoundError:
             return None
@@ -1502,6 +1526,13 @@ class NativeScenarioWindowsDriver:
             os.mkdir(directory, 0o700)  # Create-only: a second submit of this correlation stops here.
         except FileExistsError:
             raise NativeScenarioWindowsError("windows_scenario_job_already_exists") from None
+        if plan.bundle_manifest_location_id is not None:
+            try:
+                _create_private(directory / "bundle-location.json",
+                                json.dumps(self._bundle_location(plan), sort_keys=True).encode())
+            except (OSError, ValueError) as error:
+                # This create-only local binding precedes every effect-bearing send.
+                raise native_scenario_execution.SubmitNotSent("windows_scenario_bundle_location_unavailable") from error
         # Which public route started this job; the matrix needs a direct and an MCP twin of every row.
         _create_private(directory / ROUTE_NAME, json.dumps({"schemaVersion": 1, "correlationId": plan.correlation_id,
                                                             "route": self.route}, sort_keys=True).encode())
@@ -1741,12 +1772,15 @@ class NativeScenarioWindowsDriver:
             self._retain_host_timing(plan, reply.get("timing"))
             raw = base64.b64decode(reply["receipt"], validate=True)
             summary = self._summary(plan, raw, reply.get("jobExit"))
-            if summary is not None and not self._decision_joined(config, plan, summary, json.loads(raw)):
-                # A deny row or a TUN grant passes, and a grant fails by its CANCELLED, only with its decision's own
-                # terminal; until then unknown.
-                return None
             if summary is not None:
+                # Custody precedes the semantic UAC join: an unanswered prompt may have a known native end and
+                # complete original evidence, while its acceptance must still remain unknown.
+                self._retain_collection_file(plan, "scenario-receipt.json", raw)
                 self._pull_evidence(config, plan, data, json.loads(raw).get("evidence"))
+                if not self._decision_joined(config, plan, summary, json.loads(raw)):
+                    # A deny row or a TUN grant passes, and a grant fails by its CANCELLED, only with its decision's
+                    # own terminal; retained raw evidence alone never supplies it.
+                    return None
         except ssh_transport._readiness.ReadinessBlocked as refusal:
             if refusal.reason in _PASSING_REFUSALS:
                 raise native_scenario_execution.CollectionPending(refusal.reason) from None
@@ -1786,6 +1820,9 @@ class NativeScenarioWindowsDriver:
                                label="read-decision")
         if update and reply is None:
             return False
+        if _refused_before_input(reply):
+            self._retain_collection_file(plan, f"uac-input-refusal-{reply['attempts']:04d}.json",
+                                         (json.dumps(dict(reply), sort_keys=True, separators=(",", ":")) + "\n").encode())
         value = reply.get("value") if isinstance(reply, Mapping) and reply.get("state") == "read" else None
         joined = (isinstance(value, Mapping) and set(value) == _DECISION_FIELDS and value["state"] == "input-ack-only"
                   and value["operationId"] == decision and value["decision"] == uac["decision"] and value["prompt"] == uac["prompt"]
@@ -1817,6 +1854,18 @@ class NativeScenarioWindowsDriver:
                             "parked": task.get("parked"), "stoppedAfter": receipt.get("stoppedAfter"),
                             "failure": receipt.get("failure")},
                 "actualReceiptRaw": raw.decode("utf-8"), "actualReceiptSha256": hashlib.sha256(raw).hexdigest()}
+
+    def _retain_collection_file(self, plan: native_scenario_execution.ScenarioPlan, name: str, raw: bytes) -> None:
+        """Create-only original custody, independent of acceptance; repeat reads must find exactly the same bytes."""
+        path = _private_directory(self.configuration_root.joinpath(*_EVIDENCE_PARENT, plan.correlation_id)) / name
+        try:
+            _create_private(path, raw)
+        except FileExistsError:
+            descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+            with os.fdopen(descriptor, "rb") as stream:
+                info = os.fstat(stream.fileno())
+                _need(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and stat.S_IMODE(info.st_mode) == 0o600
+                      and info.st_size == len(raw) and stream.read(len(raw) + 1) == raw, "windows_scenario_evidence_changed")
 
     def _pull_evidence(self, config: Any, plan: native_scenario_execution.ScenarioPlan, data: str, evidence: Any) -> None:
         """Raw evidence stays on the host until here; a collection is complete only with its bytes."""
@@ -2363,6 +2412,7 @@ def _mcp_adapter():
 class _ReadonlyRegistry:
     """The registry the MCP resolvers call, verifying without housekeeping: the same unique-local-location rule."""
     verify_artifact = staticmethod(native_artifact_registry.verify_artifact_readonly)
+    verify_artifact_readonly = staticmethod(native_artifact_registry.verify_artifact_readonly)
 
 
 def _mcp_resolvers(root: Path, adapter: Any) -> tuple[Callable[..., Any], Callable[..., Any]]:

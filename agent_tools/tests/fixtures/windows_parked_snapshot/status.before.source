@@ -1,0 +1,15 @@
+def status(self, correlation_id: str) -> dict[str, Any]:
+        self._require_private_journal_platform()
+        with self._journal_lock():
+            record = self._require(correlation_id)
+            initial_identity = record.get("identity")
+        # A proven-unsent start has nothing to observe: no driver call, no discovery that could turn it UNKNOWN.
+        if record["state"] not in (ExecutionState.TERMINAL.value, ExecutionState.NOT_SUBMITTED.value):
+            observed = self._observe(record)
+            with self._journal_lock():
+                current = self._require(correlation_id)
+                # A terminal fact or newer generation wins over stale reads.
+                if (current["state"] not in (ExecutionState.TERMINAL.value, ExecutionState.NOT_SUBMITTED.value)
+                        and current.get("identity") == initial_identity):
+                    self._write(observed)
+        return self._collect_terminal(correlation_id)

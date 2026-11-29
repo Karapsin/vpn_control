@@ -1,0 +1,47 @@
+{
+  "extraction": "exact ast.get_source_segment(credential assignment) + newline + exact ast.get_source_segment(deploy.status call) + newline; no literal edits",
+  "privacy": "only mechanically extracted two-expression fragments proposed for canonical custody; whole operator before/fixed source and raw native evidence remain private",
+  "schemaVersion": 2,
+  "scope": "actual retained caller expression composition; real deploy.status pipeline; staging denied before transport",
+  "sourceSha": "79ed00265c90285500e874b28190427cb53d458a",
+  "sources": {
+    "before": {
+      "extractedSpans": [
+        {
+          "column": 0,
+          "endColumn": 40,
+          "endLine": 75,
+          "line": 75
+        },
+        {
+          "column": 19,
+          "endColumn": 57,
+          "endLine": 87,
+          "line": 87
+        }
+      ],
+      "name": "before.source",
+      "originWholeSourceSha256": "a6386bace9a65c84a60a9dc58771517269b48707d7ea7e9a551b1845f44006e6",
+      "sha256": "2e5bba2d0c56ada07aaeb10c9903ae1d34bb2beaae8b3152a82fcc655ea53b97"
+    },
+    "fixed": {
+      "extractedSpans": [
+        {
+          "column": 0,
+          "endColumn": 45,
+          "endLine": 75,
+          "line": 75
+        },
+        {
+          "column": 19,
+          "endColumn": 57,
+          "endLine": 87,
+          "line": 87
+        }
+      ],
+      "name": "fixed.source",
+      "originWholeSourceSha256": "95fd4c05accd02bca8cc987989de25774fd6b09584e7ae7717de1c49f9d13628",
+      "sha256": "95d92e54c570839eb6f0bf4d42bc19e3de70aef8982b54f9f0b6c799839adc33"
+    }
+  }
+}

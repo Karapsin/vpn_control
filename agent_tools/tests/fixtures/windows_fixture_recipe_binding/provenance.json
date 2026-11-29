@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "case": "native Windows MSI fixture recipe has exact CRLF checkout bytes; coordinator source is LF",
+  "sourceSha": "79ed00265c90285500e874b28190427cb53d458a",
+  "canonicalProducerSha256": "49cea98147a7e2355f8bc1d2b718378012c3edf30b71a6e89023caa8dccd807c",
+  "nativeProducerSha256": "1c1d412f12db3d24a683a4ae043a28502282521af6ab3dcbc2a24f1a9509ba1a",
+  "nativeProducerSizeBytes": 27496,
+  "originalUnfixedCallerSha256": "bd1e12912fe863865a3272d50943e6ff8f4ebf7f6cd6b5c2a4d7886a70b7209f",
+  "beforeExtraction": "Verbatim AST source segment of the original denied recipe/hash conditional, before registration and freeze. No private paths or native operation identities retained.",
+  "snapshot": "Exact original native snapshot bytes; sourceFingerprint hashes its complete public repository file manifest.",
+  "receiptProjection": "Exact named public fields projected from original native fault receipt; private operation/artifact identities and MSI UUIDs excluded.",
+  "materializationBasis": "Canonical Git79ed producer bytes become exact Windows CRLF checkout bytes; byte length and SHA256 match BOTH authenticated native snapshot entry and original recipe receipt. Exact returned Windows bytes are compiled by the corrected private verifier."
+}

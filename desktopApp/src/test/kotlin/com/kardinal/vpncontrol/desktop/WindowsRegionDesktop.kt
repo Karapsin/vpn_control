@@ -8,6 +8,7 @@ import com.sun.jna.platform.win32.Guid
 import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.platform.win32.Shell32Util
 import com.sun.jna.platform.win32.User32
+import com.sun.jna.platform.win32.WinBase
 import com.sun.jna.platform.win32.WinDef
 import com.sun.jna.platform.win32.WinReg
 import com.sun.jna.platform.win32.WinUser
@@ -18,11 +19,14 @@ import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 import java.awt.Robot
 import java.awt.Toolkit
+import java.awt.SystemTray
 import java.awt.TrayIcon
 import java.awt.image.BufferedImage
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 /*
  * Thin Windows glue for NativeRegionCapture.kt: it reads native state into the pure types and
@@ -78,7 +82,7 @@ internal class VisualNotifyIconIdentifier : Structure() {
     @JvmField var guidItem: Guid.GUID = Guid.GUID()
 }
 
-internal class WindowsRegionDesktop(private val robot: Robot) : RegionDesktop {
+internal class WindowsRegionDesktop(private val robot: Robot) : RegionDesktop, NotificationIconVisibilitySource {
     private val user32 = User32.INSTANCE
     private val user by lazy { Native.load("user32", VisualUserLibrary::class.java, W32APIOptions.DEFAULT_OPTIONS) }
     private val dwm by lazy { Native.load("dwmapi", VisualDwmLibrary::class.java, W32APIOptions.DEFAULT_OPTIONS) }
@@ -300,7 +304,12 @@ internal class WindowsRegionDesktop(private val robot: Robot) : RegionDesktop {
         val overflow = windows.filter { it.className in WindowsRegionScenes.NOTIFY_ICON_OVERFLOW_CLASSES && it.paints }
         val chevronRect = shown(chevron)
         shown(promoted)?.let { return NotificationArea(taskbar, it, "TrayNotifyWnd/SysPager/ToolbarWindow32", chevronRect, true, overflow) }
-        shown(tray)?.let { return NotificationArea(taskbar, it, "TrayNotifyWnd", chevronRect, false, overflow) }
+        shown(tray)?.let {
+            val detail = if (chevronRect == null) "; native child windows: " + directChildren(checkNotNull(tray)).take(32).joinToString { child ->
+                child.describe() + " owner=" + hexHandle(child.ownerHandle) + " visible=" + child.visible + " cloaked=" + child.cloaked + " minimized=" + child.minimized
+            } else ""
+            return NotificationArea(taskbar, it, "TrayNotifyWnd" + detail, chevronRect, false, overflow)
+        }
         val children = directChildren(bar).joinToString { window ->
             window.className + if (window.paints) window.bounds.toString() else "(hidden)"
         }
@@ -333,6 +342,7 @@ internal class WindowsRegionDesktop(private val robot: Robot) : RegionDesktop {
             put("kind", "notification-icon")
             put("locator", "Shell_NotifyIconGetRect")
             put("process_id", processId)
+            put("process_birth", currentProcessGeneration()?.creationFileTime?.toString().orEmpty())
             put("uid", uid)
             put("message_window", messageWindows.singleOrNull()?.let { hexHandle(it.handle) } ?: "")
             put("message_windows", messageWindows.size)
@@ -347,7 +357,57 @@ internal class WindowsRegionDesktop(private val robot: Robot) : RegionDesktop {
         return NotifyIconLocation(if (shell.Shell_NotifyIconGetRect(identifier, rect) == 0) rect.region() else null, identity)
     }
 
+    /** Current JVM generation, read from its native handle rather than a rounded wall-clock instant. */
+    private fun currentProcessGeneration(): TrayAccessibilityProcess? {
+        val created = WinBase.FILETIME()
+        if (!Kernel32.INSTANCE.GetProcessTimes(Kernel32.INSTANCE.GetCurrentProcess(), created,
+                WinBase.FILETIME(), WinBase.FILETIME(), WinBase.FILETIME())) return null
+        val birth = ((created.dwHighDateTime.toLong() and 0xffffffffL) shl 32) or (created.dwLowDateTime.toLong() and 0xffffffffL)
+        val name = CharArray(32768)
+        val size = IntByReference(name.size)
+        if (!Kernel32.INSTANCE.QueryFullProcessImageName(Kernel32.INSTANCE.GetCurrentProcess(), 0, name, size)) return null
+        return TrayAccessibilityProcess(processId, birth, String(name, 0, size.value))
+    }
+
+    /** No input: the exact owned icon's native API rectangle and independently observed accessibility identity. */
+    override fun readNotifyIconVisibility(uid: Int, timeoutMillis: Long): NotifyIconVisibilityRead {
+        fun refused(detail: String) = NotifyIconVisibilityRead(diagnostics = detail)
+        val owner = currentProcessGeneration() ?: return refused("owned JVM native process generation is unavailable")
+        val icon = SystemTray.getSystemTray().trayIcons.singleOrNull { awtTrayIconId(it) == uid }
+            ?: return refused("exact owned AWT icon UID=$uid is absent or ambiguous")
+        val tooltip = icon.toolTip.orEmpty()
+        if (tooltip.isBlank()) return refused("owned AWT icon has no exact tooltip")
+        val location = notifyIcon(uid)
+        val rect = location.rect ?: return refused("Shell_NotifyIconGetRect has no rectangle for owned UID=$uid")
+        val message = location.identity["message_window"]?.jsonPrimitive?.content.orEmpty()
+            .removePrefix("0x").toULongOrNull(16)?.toLong()
+            ?: return refused("owned native tray message window is unavailable")
+        if (message == 0L || location.identity["process_id"]?.jsonPrimitive?.intOrNull != processId ||
+            location.identity["uid"]?.jsonPrimitive?.intOrNull != uid) return refused("owned native tray identity changed")
+        val area = notificationArea() ?: return refused("native taskbar is unavailable")
+        val systemRoot = System.getenv("SystemRoot")?.takeIf { it.isNotBlank() }
+            ?: return refused("Windows system image root is unavailable")
+        val observed = when (val read = WindowsTrayAccessibility.readAtNativeTrayRect(rect, processId, timeoutMillis)) {
+            is TrayAccessibilityReadResult.Observed -> read.facts
+            is TrayAccessibilityReadResult.Refused -> return refused(read.diagnostics.joinToString("; ").take(2048))
+        }
+        val after = notifyIcon(uid)
+        val afterArea = notificationArea()
+        if (after.rect != rect || after.identity != location.identity || afterArea?.taskbar != area.taskbar ||
+            currentProcessGeneration() != owner || icon !in SystemTray.getSystemTray().trayIcons || icon.toolTip != tooltip) {
+            return refused("native owned icon/taskbar/process changed during accessibility read")
+        }
+        return VerifiedNotifyIconVisibility.verify(
+            NotifyIconCaptureBinding(owner, message, uid, tooltip, rect, area.taskbar, systemRoot.trimEnd('\\') + "\\explorer.exe"), observed,
+        )
+    }
+
+    private var notifyIconReadDiagnostics = emptyList<String>()
+    override fun nativeNotifyIconDiagnostics(): List<String> = notifyIconReadDiagnostics.toList()
+
     override fun notifyIconSettings(): List<NotifyIconEntry>? {
+        val errors = mutableListOf<String>()
+        notifyIconReadDiagnostics = emptyList()
         val key = WindowsRegionScenes.NOTIFY_ICON_SETTINGS
         if (!Advapi32Util.registryKeyExists(WinReg.HKEY_CURRENT_USER, key)) return null
         // Explorer adds and removes entries while it runs; an entry that vanishes mid-read is skipped.
@@ -360,8 +420,10 @@ internal class WindowsRegionDesktop(private val robot: Robot) : RegionDesktop {
                     uid = registryInt(path, "UID"),
                     promoted = registryInt(path, "IsPromoted"),
                 )
+            }.onFailure { error ->
+                if (errors.size < 16) errors += "$name: ${error.javaClass.simpleName}: ${error.message.orEmpty().take(160)}"
             }.getOrNull()
-        }
+        }.also { notifyIconReadDiagnostics = errors.toList() }
     }
 
     override fun setNotifyIconPromoted(key: String, value: Int?) {

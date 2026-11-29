@@ -1,0 +1,17 @@
+def register(path,kind):
+    raw=path.read_bytes();digest=hashlib.sha256(raw).hexdigest();artifact_id='sha256-'+digest
+    try:record=registry._read_record_readonly(root/registry.INDEX_RELATIVE/(artifact_id+'.json'))
+    except (OSError,ValueError):record=None
+    if record is not None:
+        if (record.get('platform')!='windows'or record.get('artifactKind')!=kind
+                or record.get('sha256')!=digest or record.get('size')!=len(raw)or record.get('sourceSha')is not None):
+            raise ValueError('existing registered artifact identity conflicts with this exact local payload')
+        for location in record['locations']:
+            if location.get('evidenceClass')!='local-verified':continue
+            existing=registry.verify_artifact_readonly(root,artifact_id,location['locationId'])
+            if existing.get('verification')!='verified':continue
+            if kind=='native-scenario-manifest':
+                bundles.verify_bundle(root,Path(location['localPath']).parent,digest)
+            save('artifact-reuse-'+kind+'.private.json',{'artifactId':artifact_id,'locationId':location['locationId'],'localPath':location['localPath'],'verification':'verified','registeredLocations':len(record['locations']),'newLocationRegistered':False})
+            return artifact_id
+    return registry.register_artifact(root,{'platform':'windows','artifactKind':kind,'localPath':str(path.resolve()),'sha256':digest,'size':len(raw),'evidenceClass':'local-verified'})['artifactId']

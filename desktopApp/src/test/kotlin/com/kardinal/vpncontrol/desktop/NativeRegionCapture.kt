@@ -156,6 +156,15 @@ internal data class TargetRule(
             (titleSuffix == null || window.title.endsWith(titleSuffix)) &&
             (ownerHandle == null || window.ownerHandle == ownerHandle)
 
+    fun mismatchFields(window: NativeWindow): List<String> = buildList {
+        if (handle != null && window.handle != handle) add("handle")
+        if (processId != null && window.processId != processId) add("pid")
+        if (className != null && window.className != className) add("class")
+        if (title != null && window.title != title) add("title")
+        if (titleSuffix != null && !window.title.endsWith(titleSuffix)) add("title-suffix")
+        if (ownerHandle != null && window.ownerHandle != ownerHandle) add("owner")
+    }
+
     fun locator(): String = buildList {
         handle?.let { add("handle=${hexHandle(it)}") }
         processId?.let { add("pid=$it") }
@@ -198,8 +207,10 @@ internal fun awaitTarget(
     require(maxPolls >= 1)
     var last: TargetSelection = TargetSelection.Missing(emptyList())
     var notReady: String? = null
+    var lastCensus = emptyList<NativeWindow>()
     for (poll in 1..maxPolls) {
-        last = selectTarget(census(), rule)
+        lastCensus = census()
+        last = selectTarget(lastCensus, rule)
         notReady = (last as? TargetSelection.Found)?.let { unready(it.window) }
         if (last is TargetSelection.Found && notReady == null) return last.window
         if (poll < maxPolls) pause()
@@ -221,7 +232,20 @@ internal fun awaitTarget(
             RegionCaptureRefusal.TARGET_MISSING,
             "${rule.kind} (${rule.locator()}) matched no visible window after $maxPolls censuses" +
                 outcome.nonPainting.takeIf { it.isNotEmpty() }
-                    ?.joinToString("; ", prefix = "; hidden matches: ") { it.describe() }.orEmpty(),
+                    ?.joinToString("; ", prefix = "; hidden matches: ") { it.describe() }.orEmpty() + run {
+                    val near = lastCensus.filter { window ->
+                        (rule.handle != null && window.handle == rule.handle) ||
+                            (rule.processId != null && window.processId == rule.processId) ||
+                            (rule.className != null && window.className == rule.className) ||
+                            (rule.title != null && window.title == rule.title)
+                    }
+                    "; near-match census (showing ${minOf(32, near.size)} of ${near.size}): " + near.take(32).joinToString("; ") { window ->
+                        "handle=${hexHandle(window.handle)} pid=${window.processId} class='${window.className.take(128)}' " +
+                            "title='${window.title.take(256)}' owner=${hexHandle(window.ownerHandle)} " +
+                            "visible=${window.visible} cloaked=${window.cloaked} minimized=${window.minimized} " +
+                            "bounds=${window.bounds} window_rect=${window.windowRect} mismatches=${rule.mismatchFields(window)}"
+                    }
+                },
         )
     }
 }
@@ -585,7 +609,9 @@ internal data class NotificationArea(
  * area or a chevron the shell does not expose as a window refuses rather than passes, because
  * Shell_NotifyIconGetRect reports the chevron's rectangle for an icon left in the overflow.
  */
-internal fun notifyIconPlacementFailure(icon: RegionRect, area: NotificationArea?): String? = when {
+internal fun notifyIconPlacementFailure(
+    icon: RegionRect, area: NotificationArea?, visibility: VerifiedNotifyIconVisibility? = null,
+): String? = when {
     area == null -> "no visible ${WindowsRegionScenes.TASKBAR_CLASS} holds the icon rect $icon"
     area.overflow.any { it.bounds.intersects(icon) } ->
         "icon rect $icon lies in the overflow flyout ${area.overflow.joinToString("; ") { it.describe() }}"
@@ -593,7 +619,7 @@ internal fun notifyIconPlacementFailure(icon: RegionRect, area: NotificationArea
     area.chevron != null && area.chevron.intersects(icon) -> "icon rect $icon is the overflow chevron ${area.chevron}"
     area.visible == null -> "the visible notification area was not located: ${area.source}"
     !area.visible.contains(icon) -> "icon rect $icon lies outside the visible notification area ${area.visible} (${area.source})"
-    area.chevron == null && !area.excludesChevron ->
+    area.chevron == null && !area.excludesChevron && visibility?.isFor(icon, area) != true ->
         "the overflow chevron was not located, so icon rect $icon in ${area.source} ${area.visible} cannot be told apart from it"
     else -> null
 }

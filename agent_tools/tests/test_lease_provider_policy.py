@@ -81,38 +81,16 @@ class LeaseProviderPolicyTests(unittest.TestCase):
     def test_manifest_delta_is_only_the_reviewed_provider_group(self):
         self.before()
         before = json.loads((FIXTURE/'policy.before.json').read_bytes())
-        actual = self.document()
-        variants = self.group(actual).pop('providerPolicies')
-        # A later reviewed group: the read-only Windows sleep capability route.
-        later = {'readiness-sleep-capability': 'vm_workflow:readiness-status'}
-        self.assertEqual(1, sum(group.get('actions') == later for group in actual['groups']))
-        actual['groups'] = [group for group in actual['groups'] if group.get('actions') != later]
-        # A later reviewed action in an existing original-operation group: the closed Windows UAC decision.
-        owners = [group for group in actual['groups'] if 'windows-uac-decision' in group.get('actions', {})]
-        self.assertEqual(1, len(owners))
-        self.assertEqual('vm_workflow:windows-uac-decision', owners[0]['actions'].pop('windows-uac-decision'))
-        # Its siblings in the same group: the closed review-only capture of the same prompt, and the visual scene's prompt.
-        self.assertEqual('vm_workflow:windows-uac-review', owners[0]['actions'].pop('windows-uac-review'))
-        self.assertEqual('vm_workflow:windows-uac-visual', owners[0]['actions'].pop('windows-uac-visual'))
-        # And the explicit settle of a clone's ordinary desktop before such a review.
-        self.assertEqual('vm_workflow:windows-desktop-settle', owners[0]['actions'].pop('windows-desktop-settle'))
-        # A later reviewed action in the same group: the closed Windows deployment reservation release.
-        owners = [group for group in actual['groups'] if 'windows-vm-deploy-release' in group.get('actions', {})]
-        self.assertEqual(1, len(owners))
-        self.assertEqual('vm_workflow:windows-vm-deploy-status', owners[0]['actions'].pop('windows-vm-deploy-release'))
-        # Later reviewed actions in the original-operation and remote-observation groups: the closed in-guest desktop test.
-        for action in ('windows-desktop-test-start', 'windows-desktop-test-status'):
-            owners = [group for group in actual['groups'] if action in group.get('actions', {})]
-            self.assertEqual(1, len(owners))
-            self.assertEqual('vm_workflow:windows-desktop-test-status', owners[0]['actions'].pop(action))
-        # Later reviewed git_workflow actions of the ci/* pre-merge gate (RELEASE-001): abandon and cleanup.
-        for action, owner in (('abandon', 'git_workflow:checks'), ('cleanup', 'workflow_status:call')):
-            owners = [group for group in actual['groups']
-                      if group.get('surface') == 'git_workflow' and action in group.get('actions', {})]
-            self.assertEqual(1, len(owners))
-            self.assertEqual(owner, owners[0]['actions'].pop(action))
-        self.assertEqual(before, actual)
+        actual_group = self.group(self.document())
+        variants = actual_group.pop('providerPolicies')
+        # This historical regression owns the lease provider group. Later
+        # actions are checked against the complete current catalog separately.
+        self.assertEqual(self.group(before), actual_group)
         self.assertEqual(PROVIDERS, set(variants))
+
+    def test_current_catalog_is_independently_valid_and_exposure_audited(self):
+        self.assertEqual(policy.CATALOG, self.parse(self.document()))
+        self.assertTrue(policy.audit_action_catalog(ROOT)['ok'])
 
     def test_provider_selection_is_immutable_and_unknown_never_inherits_base(self):
         base = policy.action_policy(*KEY)
@@ -177,7 +155,6 @@ class LeaseProviderPolicyTests(unittest.TestCase):
         catalog[KEY] = replace(catalog[KEY], provider_policies=MappingProxyType({}))
         with self.assertRaisesRegex(policy.ActionPolicyError, 'action_provider_policy_audit_failed'):
             policy.audit_action_catalog(ROOT, catalog)
-        self.assertTrue(policy.audit_action_catalog(ROOT)['ok'])
 
     @unittest.skipUnless(__import__('os').name == 'posix', 'real controlled socket/background owner')
     def test_mac_declared_policy_matches_actual_locked_sleeping_facade_with_no_wake(self):

@@ -646,6 +646,7 @@
         "rpm-public-install-collect": "vm_workflow:rpm-public-install-collect",
         "rpm-public-install-status": "vm_workflow:rpm-public-install-status",
         "scenario-collect": "vm_workflow:scenario-collect",
+        "scenario-parked-snapshot": "vm_workflow:scenario-parked-snapshot",
         "scenario-resume": "vm_workflow:scenario-resume",
         "scenario-status": "vm_workflow:scenario-status",
         "windows-cp117-c32-archive-diagnose": "vm_workflow:windows-cp117-c32-archive-diagnose",

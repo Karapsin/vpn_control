@@ -178,25 +178,35 @@ surface's own region (`VISUAL-002`). The decisions live in `NativeRegionCapture.
 | Scene | Target, located by native identity | Image | Canonical placement |
 | --- | --- | --- | --- |
 | `windows-window-frame` | The app's own top-level window (its AWT handle, this process), frame included | DWM extended frame bounds | Visible frame 1000x720 at 140,16 |
-| `windows-open-dialog`, `windows-save-dialog` | The `#32770` dialog of this process with the fixture title, owned by the app window | DWM extended frame bounds | Visible frame 640x460 at 160,60 |
+| `windows-open-dialog`, `windows-save-dialog` | The exact native peer of the test's `FileDialog`, whose Java owner is the app window; same process, `#32770` class and fixture title | DWM extended frame bounds | Visible frame 640x460 at 160,60 |
 | `windows-msi`, `windows-update-installer` | The visible top-level `... Setup` window of the `msiexec` process the test started, once its page offers an enabled Next (not WixUI's PrepareDlg) | DWM extended frame bounds | Moved to 160,60; intrinsic size |
-| `windows-tray-disconnected`, `windows-tray-connected` | The AWT tray popup window, then the notification icon from `Shell_NotifyIconGetRect` (AWT message window and `TrayIcon.id`) | Menu region, 8 px gap, icon rectangle, stacked left-aligned on black | Menu moved to 320,160; icon promoted out of the Windows 11 overflow and verified in the visible notification area, shell-placed |
+| `windows-tray-disconnected`, `windows-tray-connected` | The AWT tray popup window, then the notification icon from `Shell_NotifyIconGetRect` (AWT message window and `TrayIcon.id`) | Menu region, 8 px gap, icon rectangle, stacked left-aligned on black | Menu moved to 320,160; exact owned icon verified in the visible notification area, promoted from overflow when necessary, shell-placed |
 | `windows-uac` | The consent window on the secure desktop, located in the guest by the prompt route | Crop of the retained full VM frame | Placed by Windows |
 
 The tray image is two parts, not their union: the union would take in the taskbar between them,
 other notification icons and possibly the clock.
 
-The icon's promotion fails closed. This process's `NotifyIconSettings` entry (same executable, same
-UID) is set to `IsPromoted` 1 and must read it back; a missing key, an entry that does not appear
-within 20 reads 250 ms apart, or a value that does not read back refuses the scene as
-`tray-icon-not-promoted`, and every value written is restored in every outcome. Because
-`Shell_NotifyIconGetRect` reports the overflow chevron's rectangle for an icon left in the overflow,
-the icon rectangle must then be stable inside the visible notification area, off the chevron and
-outside any open overflow flyout (`NotifyIconOverflowWindow`, `TopLevelWindowForOverflowXamlIsland`):
-when it is located, before the stable-frame loop and before publishing. The visible area is
-`TrayNotifyWnd/SysPager/ToolbarWindow32`, or `TrayNotifyWnd` when its chevron `Button` is located
-too. A shell that exposes neither as a window refuses rather than passes (`tray-icon-not-promoted`,
-whose detail lists the taskbar's child windows).
+File-dialog selection retains the constructed `FileDialog` and waits for that object's native
+peer handle. Its Java owner must be the Compose app window, while its native owner may be the
+JDK's hidden AWT toolkit window. Process, native class, fixture title and required controls are
+still checked on the exact peer. Another same-title dialog cannot substitute for it.
+
+An already visible tray icon can qualify without a registry write. The exact AWT message-window
+handle, icon UID and process generation must agree with `Shell_NotifyIconGetRect`. A read-only
+MSAA observation must identify a visible button with the exact tooltip and physical rectangle,
+under the same Explorer taskbar generation. A chevron, different bounds, unavailable ancestry or
+uncertain helper cleanup holds the scene. The fixed-purpose MSAA helper runs in one owned JVM
+with a finite deadline; an unresolved exit or pipe close retains that original helper and blocks
+a replacement. Transient unavailable evidence is re-observed only within the existing deadline.
+
+When promotion is needed, only this executable's exact UID entry in `NotifyIconSettings` may be
+written. `IsPromoted` 1 must read back, and every written value is restored in every outcome.
+A missing matching entry cannot authorize a different entry or guessed overflow click. Registry
+readiness is bounded by 20 reads 250 ms apart. The icon rectangle must remain stable, visible,
+off any chevron and outside an open overflow flyout (`NotifyIconOverflowWindow`,
+`TopLevelWindowForOverflowXamlIsland`). Native ownership, accessibility visibility and occlusion
+are checked around every captured frame and before publication. Rejected native-window,
+registry and accessibility observations remain in the refusal diagnostics.
 
 Before the first scene the capture turns caret blink, window, menu, tooltip, combo box, list box,
 selection and client-area animations and transparency off, keyboard cues on and the light theme on,

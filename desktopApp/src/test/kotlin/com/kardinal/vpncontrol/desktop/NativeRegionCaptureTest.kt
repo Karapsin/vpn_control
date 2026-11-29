@@ -899,6 +899,183 @@ class NativeRegionCaptureTest {
         minimized: Boolean = false,
     ) = NativeWindow(handle, pid, className, title, true, cloaked, minimized, bounds, windowRect, owner)
 
+    @Test
+    fun missingTargetRetainsBoundedNearMatchNativeIdentity() {
+        val candidates = (1L..33L).map { handle ->
+            nativeWindow(handle, className = "#32770", title = "native-dialog-$handle", owner = 0xB00)
+        }
+        val refusal = assertFailsWith<RegionCaptureRefusedException> {
+            awaitTarget("windows-open-dialog", TargetRule("file-dialog", processId = 100, className = "#32770", ownerHandle = 0x400),
+                1, { candidates }) { }
+        }
+        assertEquals("target-missing", refusal.refusal.reason)
+        assertTrue("near-match census (showing 32 of 33)" in refusal.detail)
+        assertTrue("owner=0xB00 visible=true cloaked=false minimized=false" in refusal.detail)
+        assertTrue("bounds=" in refusal.detail && "window_rect=" in refusal.detail && "mismatches=[owner]" in refusal.detail)
+        assertTrue("native-dialog-32'" in refusal.detail)
+        assertFalse("native-dialog-33'" in refusal.detail)
+    }
+
+    @Test
+    fun exactVisibleNativeIconDoesNotNeedAButtonHwndForTheChevron() {
+        val desktop = FakeDesktop().apply {
+            visibleArea = RegionRect(1014, 752, 1280, 800)
+            areaSource = "TrayNotifyWnd"
+            chevron = null
+            areaExcludesChevron = false
+        }
+        val owned = accessibleDesktop(desktop, uid = 1, rect = RegionRect(1046, 752, 1078, 800))
+        promoteNotifyIcon(owned, "windows-tray-disconnected", 1, maxPolls = 2).use { promotion ->
+            val icon = locateNotifyIcon(owned, "windows-tray-disconnected", 1, promotion, maxPolls = 2)
+            assertEquals(RegionRect(1046, 752, 1078, 800), icon.rect)
+            assertTrue(desktop.notifyIconWrites.isEmpty(), "already visible exact icon needs no preference mutation")
+        }
+    }
+
+    @Test
+    fun exactVisibleOwnedUidDoesNotDependOnAnotherRegistryEntry() {
+        val desktop = FakeDesktop().apply { notifyIconEntryHidden = true }
+        val owned = accessibleDesktop(desktop, uid = 2)
+        promoteNotifyIcon(owned, "windows-tray-connected", 2, maxPolls = 2).use { promotion ->
+            assertTrue(promotion.entries.isEmpty())
+            assertEquals(ICON_RECT, locateNotifyIcon(owned, "windows-tray-connected", 2, promotion, maxPolls = 2).rect)
+        }
+        assertTrue(desktop.notifyIconWrites.isEmpty())
+    }
+
+    @Test
+    fun nativeIconBecomesProvablyVisibleWhileItsRegistryEntryStaysAbsent() {
+        val desktop = FakeDesktop().apply { notifyIconEntryHidden = true }
+        val qualified = accessibleDesktop(desktop, uid = 2)
+        val source = qualified as NotificationIconVisibilitySource
+        val budgets = mutableListOf<Long>()
+        val transitioning = object : RegionDesktop by qualified, NotificationIconVisibilitySource {
+            override fun readNotifyIconVisibility(uid: Int, timeoutMillis: Long): NotifyIconVisibilityRead {
+                budgets += timeoutMillis
+                return if (budgets.size == 1) NotifyIconVisibilityRead(diagnostics = "owned icon has not painted yet")
+                else source.readNotifyIconVisibility(uid, timeoutMillis)
+            }
+        }
+        promoteNotifyIcon(transitioning, "windows-tray-connected", 2, maxPolls = 2).use { promotion ->
+            assertTrue(promotion.entries.isEmpty())
+            assertEquals(ICON_RECT, checkNotNull(promotion.visibility).binding.rect)
+        }
+        assertEquals(2, budgets.size)
+        assertTrue(budgets.all { it in 1L..5_000L }, "every native helper is bounded by the remaining original budget")
+        assertTrue(desktop.notifyIconWrites.isEmpty())
+    }
+
+    @Test
+    fun nativeApiRectangleNamingTheChevronNeverProvesAnOwnedIcon() {
+        val desktop = FakeDesktop().apply { notifyIconEntryHidden = true }
+        val owned = accessibleDesktop(desktop, uid = 2) { it.copy(accessibleName = "Hidden icon menu") }
+        val refusal = assertFailsWith<RegionCaptureRefusedException> {
+            promoteNotifyIcon(owned, "windows-tray-connected", 2, maxPolls = 2)
+        }
+        assertEquals("tray-icon-not-promoted", refusal.refusal.reason)
+        assertTrue("Hidden icon menu" in refusal.detail)
+        assertTrue(desktop.notifyIconWrites.isEmpty())
+    }
+
+    @Test
+    fun nativeIconProofRejectsWrongOwnerExplorerRoleBoundsAndUnclosedReader() {
+        val desktop = FakeDesktop()
+        val failures: List<(TrayAccessibilityFacts) -> TrayAccessibilityFacts> = listOf(
+            { it.copy(ownerProcess = it.ownerProcess.copy(creationFileTime = 1)) },
+            { it.copy(helperParent = it.helperParent.copy(processId = 999)) },
+            { it.copy(role = 10) },
+            { it.copy(state = 0x8000) },
+            { it.copy(state = 0x10000) },
+            { it.copy(state = 1) },
+            { it.copy(physicalBounds = CHEVRON_RECT) },
+            { it.copy(rootHwnd = 0x999) },
+            { it.copy(ancestry = it.ancestry.map { w -> w.copy(process = w.process.copy(executablePath = JAVA)) }) },
+            { it.copy(helperExited = false) },
+            { it.copy(helperOutputDrained = false) },
+            { it.copy(boundedReadElapsedMillis = 5001) },
+        )
+        failures.forEach { change ->
+            val owned = accessibleDesktop(desktop, uid = 1, change = change) as NotificationIconVisibilitySource
+            assertEquals(null, owned.readNotifyIconVisibility(1).proof)
+        }
+    }
+
+    @Test
+    fun verifiedNativeProofCannotBeBorrowedForAnotherShellUidOrMessageWindow() {
+        val desktop = FakeDesktop()
+        val owned = accessibleDesktop(desktop, uid = 1)
+        val proof = checkNotNull((owned as NotificationIconVisibilitySource).readNotifyIconVisibility(1).proof)
+        val native = owned.notifyIcon(1)
+        assertTrue(proof.matchesLocation(native, 1))
+        assertFalse(proof.matchesLocation(native, 2))
+        val anotherWindow = NotifyIconLocation(native.rect, JsonObject(native.identity + ("message_window" to kotlinx.serialization.json.JsonPrimitive("0x920"))))
+        assertFalse(proof.matchesLocation(anotherWindow, 1))
+        val anotherBirth = NotifyIconLocation(native.rect, JsonObject(native.identity + ("process_birth" to kotlinx.serialization.json.JsonPrimitive("1"))))
+        assertFalse(proof.matchesLocation(anotherBirth, 1))
+    }
+
+    @Test
+    fun nativeIconIdentityIsCheckedAfterEachActualFrame() {
+        val desktop = FakeDesktop()
+        val owned = accessibleDesktop(desktop, uid = 1) { facts ->
+            if (desktop.captures > 0) facts.copy(accessibleName = "Hidden icon menu") else facts
+        }
+        val output = Files.createTempDirectory("vpn-control-native-icon-binding")
+        try {
+            promoteNotifyIcon(owned, "windows-tray-connected", 1, maxPolls = 2).use { promotion ->
+                val icon = locateNotifyIcon(owned, "windows-tray-connected", 1, promotion, maxPolls = 2)
+                val engine = RegionCaptureEngine(owned, "windows", buildJsonObject { })
+                val refusal = assertFailsWith<RegionCaptureRefusedException> {
+                    engine.capture("windows-tray-connected", output, listOf(icon), 0x33)
+                }
+                assertEquals("tray-icon-not-promoted", refusal.refusal.reason)
+                assertTrue("after-frame" in refusal.detail)
+                assertFalse(Files.exists(output.resolve("windows-tray-connected.png")))
+            }
+        } finally {
+            output.toFile().deleteRecursively()
+        }
+    }
+
+    /** Native-equivalent facts; symbolic handles/births are not observations from the failed runner. */
+    private fun accessibleDesktop(
+        desktop: FakeDesktop,
+        uid: Int,
+        rect: RegionRect = ICON_RECT,
+        change: (TrayAccessibilityFacts) -> TrayAccessibilityFacts = { it },
+    ): RegionDesktop {
+        if (desktop.windows.none { it.handle == 0x33L }) {
+            desktop.windows += nativeWindow(0x33, pid = 9, className = WindowsRegionScenes.TASKBAR_CLASS,
+                title = "taskbar", bounds = RegionRect(0, 752, 1280, 800))
+        }
+        val owner = TrayAccessibilityProcess(100, 134000000000000000, JAVA)
+        val explorer = TrayAccessibilityProcess(9, 133000000000000000, "C:\\Windows\\explorer.exe")
+        val location = NotifyIconLocation(rect, buildJsonObject {
+            put("kind", "notification-icon"); put("locator", "Shell_NotifyIconGetRect")
+            put("process_id", owner.processId); put("process_birth", owner.creationFileTime.toString())
+            put("message_window", "0x919"); put("uid", uid)
+        })
+        return object : RegionDesktop by desktop, NotificationIconVisibilitySource {
+            override fun notifyIcon(asked: Int): NotifyIconLocation = if (asked == uid) location else NotifyIconLocation(null, location.identity)
+            override fun readNotifyIconVisibility(asked: Int, timeoutMillis: Long): NotifyIconVisibilityRead {
+                if (asked != uid) return NotifyIconVisibilityRead(diagnostics = "another native UID")
+                val taskbar = checkNotNull(desktop.notificationArea()).taskbar
+                val facts = TrayAccessibilityFacts(
+                    accessibleName = "VPN Control", role = 43, state = 0, physicalBounds = rect,
+                    nativeHwnd = 0x441, rootHwnd = taskbar.handle, processId = explorer.processId,
+                    ancestry = listOf(TrayAccessibilityWindow(0x441, taskbar.handle, "TrayNotifyWnd", explorer),
+                        TrayAccessibilityWindow(taskbar.handle, 0, WindowsRegionScenes.TASKBAR_CLASS, explorer)),
+                    ownerProcess = owner, helperProcess = TrayAccessibilityProcess(101, 134000000000000001, JAVA),
+                    helperParent = owner, childId = 1, nativeReadElapsedMillis = 1, boundedReadElapsedMillis = 2,
+                    diagnostics = emptyList(), helperExited = true, helperOutputDrained = true, helperTimeoutMillis = 5000,
+                )
+                return VerifiedNotifyIconVisibility.verify(
+                    NotifyIconCaptureBinding(owner, 0x919, uid, "VPN Control", rect, taskbar, explorer.executablePath), change(facts),
+                )
+            }
+        }
+    }
+
     /**
      * A 1280x800 desktop whose taskbar clock and desktop shortcut label change on every capture,
      * with a wallpaper gradient and a target window that the capture must find, place and isolate.

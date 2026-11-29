@@ -1940,7 +1940,7 @@ class TunGrantDecisionTests(FamilyDriverBase):
         self.ssh.lost = {"read-decision"}
         result = self.executor().status(self.operation)
         self.assertEqual(("unknown", "terminal_collection_unverified"), (result["state"], result["reason"]))
-        self.assertEqual(0, self.ssh.pulls, "nothing is pulled for a run that stays unsettled")
+        self.assertEqual(1, self.ssh.pulls, "original custody is retained even while acceptance stays unsettled")
         self.assertEqual("approve-refused:instance_uac_prompt_age", self.executor().status(self.operation)["scenarioEvidence"]["windows"]["uacDecision"])
 
     def test_a_refused_decision_never_completes_a_pass(self):

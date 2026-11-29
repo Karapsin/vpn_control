@@ -119,11 +119,12 @@ class ScenarioPlan:
     bundle_hash: str
     artifact_ids: Mapping[str, str]
     correlation_id: str
+    bundle_manifest_location_id: str | None = None
 
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any]) -> "ScenarioPlan":
         required = {"scenarioId", "host", "environment", "bundleHash", "artifactIds", "correlationId"}
-        if not isinstance(value, Mapping) or set(value) != required:
+        if not isinstance(value, Mapping) or set(value) not in (required, required | {"bundleManifestLocationId"}):
             raise ScenarioExecutionError("Scenario request must contain exactly scenarioId, host, environment, bundleHash, artifactIds and correlationId.")
         strings = {key: value[key] for key in required - {"artifactIds"}}
         for key, item in strings.items():
@@ -141,11 +142,20 @@ class ScenarioPlan:
             if not isinstance(key, str) or not _TOKEN.fullmatch(key) or not isinstance(item, str) or not _ARTIFACT_ID.fullmatch(item):
                 raise ScenarioExecutionError("Scenario request artifactIds must map safe names to canonical sha256 IDs.")
             normalized[key] = item
-        return cls(value["scenarioId"], value["host"], value["environment"], value["bundleHash"], dict(sorted(normalized.items())), value["correlationId"])
+        location = value.get("bundleManifestLocationId")
+        if "bundleManifestLocationId" in value:
+            if (value["scenarioId"] not in WINDOWS_SCENARIOS or type(location) is not str
+                    or re.fullmatch(r"location-[0-9a-f]{64}", location) is None
+                    or normalized.get("bundleManifest") != "sha256-" + value["bundleHash"]):
+                raise ScenarioExecutionError("Scenario bundle manifest location binding is invalid.")
+        return cls(value["scenarioId"], value["host"], value["environment"], value["bundleHash"],
+                   dict(sorted(normalized.items())), value["correlationId"], location)
 
     def as_dict(self) -> dict[str, Any]:
         return {"scenarioId": self.scenario_id, "host": self.host, "environment": self.environment,
-                "bundleHash": self.bundle_hash, "artifactIds": dict(self.artifact_ids), "correlationId": self.correlation_id}
+                "bundleHash": self.bundle_hash, "artifactIds": dict(self.artifact_ids), "correlationId": self.correlation_id,
+                **({"bundleManifestLocationId": self.bundle_manifest_location_id}
+                   if self.bundle_manifest_location_id is not None else {})}
 
 
 @dataclass(frozen=True)
@@ -481,6 +491,8 @@ class ScenarioExecutor:
         expected = {"scenarioId": plan.scenario_id, "host": plan.host, "environment": plan.environment,
                     "bundleHash": plan.bundle_hash, "correlationId": plan.correlation_id, "jobId": identity.job_id,
                     "pid": identity.pid, "startTicks": identity.start_ticks}
+        if plan.bundle_manifest_location_id is not None:
+            expected["bundleManifestLocationId"] = plan.bundle_manifest_location_id
         if set(receipt) != {*expected, "artifactIds", "exitCode"} or any(receipt.get(key) != item for key, item in expected.items()):
             return False
         if receipt.get("artifactIds") != dict(plan.artifact_ids):
@@ -690,6 +702,8 @@ class ScenarioExecutor:
             "environment": plan["environment"], "bundleHash": plan["bundleHash"],
             "artifactIds": plan["artifactIds"], "correlationId": plan["correlationId"],
             "state": record["state"], "reason": record.get("lastReason", "unknown")}
+        if "bundleManifestLocationId" in plan:
+            result["bundleManifestLocationId"] = plan["bundleManifestLocationId"]
         if record.get("identity") is not None:
             result["jobIdentity"] = record["identity"]
         if "exitCode" in record:

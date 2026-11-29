@@ -1,0 +1,46 @@
+def _decision_joined(self, config: Any, plan: native_scenario_execution.ScenarioPlan, summary: dict[str, Any],
+                         receipt: Mapping[str, Any]) -> bool:
+        """A passed deny row, or a passed TUN grant, joins its decision's input terminal: input-ack-only, its own answer,
+        the prompt closed. So does a grant that failed only by the product's CANCELLED of its request.
+
+        An expired prompt ends as the same public CANCELLED as Esc, so the receipt alone cannot tell a deny from no answer.
+        A grant's receipt proves the approved broker ran as the approving administrator, but not who typed the
+        credential: the join names the reviewed decision as the one approval. A grant's prompt that expired because the
+        decision never typed ends in that same CANCELLED, a known end the driver exits 1 with: its failure is the
+        product's only after a typed approval closed the prompt. A decision whose every attempt refused before any input
+        is a known end too: the run is collected failed and names that refusal, which the matrix reads as
+        approval-unanswered and never counts. Without either it stays unsettled, as a deny row's pass does, rather than
+        stand as a failure of the product. Any other failure needs no join.
+        """
+        row = _row(plan.scenario_id)
+        uac = row.get("uac") or {}
+        grant = uac.get("decision") == "approve" and row.get("approveJoin") is True
+        tun = receipt.get("tun") if isinstance(receipt.get("tun"), Mapping) else {}
+        cancelled = grant and summary["result"] == "failed" and tun.get("knownEnd") == "cancelled"
+        # An update grant that failed: its prompt may have expired unanswered too. It is collected as before unless the
+        # decision's host folder proves a refusal before any input; only a read that failed is read again.
+        update = _update_grant(row) and summary["result"] == "failed"
+        if not (uac.get("decision") == "deny" or grant or update) or (summary["result"] != "passed" and not (cancelled or update)):
+            return True
+        decision = str(uuid.uuid5(uuid.UUID(plan.correlation_id), "windows-uac-decision"))
+        root = _binding(self.root, plan)["spec"]["root"]
+        with self._admitted(config, plan, _READ_ADMISSION_SECONDS + _OBSERVE_SECONDS):
+            reply = self._send(config, plan.host, _py(_READ_DECISION, root, decision), seconds=_OBSERVE_SECONDS, plan=plan,
+                               label="read-decision")
+        if update and reply is None:
+            return False
+        value = reply.get("value") if isinstance(reply, Mapping) and reply.get("state") == "read" else None
+        joined = (isinstance(value, Mapping) and set(value) == _DECISION_FIELDS and value["state"] == "input-ack-only"
+                  and value["operationId"] == decision and value["decision"] == uac["decision"] and value["prompt"] == uac["prompt"]
+                  and value["promptClosed"] is True and value["approvalSucceeded"] is False and value["productOutcomeProved"] is False
+                  and value["replayAllowed"] is False and type(value["attempt"]) is int)
+        if joined:
+            summary["windows"]["uacDecision"] = uac["decision"] + "-acknowledged-prompt-closed"
+            return True
+        # Its CANCELLED after a decision that refused before any input (native c7b6562a) is a known end of the decision:
+        # collected failed and naming that refusal, which the matrix never counts (approval-unanswered). A pass and a deny
+        # row never join a refusal: nothing typed proves either.
+        if (cancelled or update) and _refused_before_input(reply):
+            summary["windows"]["uacDecision"] = "approve-refused:" + reply["reason"]
+            return True
+        return update

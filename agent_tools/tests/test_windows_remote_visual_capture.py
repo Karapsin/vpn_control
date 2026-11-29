@@ -3,6 +3,7 @@ import base64,contextlib,copy,hashlib,io,json,os,shlex,shutil,subprocess,sys,tem
 from pathlib import Path
 from unittest import mock
 from PIL import Image
+from agent_tools.tests.test_windows_uac_visual_bounds import model_pair,BINDING
 from scripts import capture_visual_windows_remote as subject
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
 from scripts import visual_platform,visual_target
@@ -90,7 +91,9 @@ class VisualPairFixture(Fixture):
         self.intent.update(spec=self.spec,setup=self.setup,callerSha256=self.sha(source));self.put(self.intent_path,self.intent)
         self.directory=root/'.runtime/windows-uac-visual'/self.visual_operation
         self.put(self.directory/'intent.json',{'operationId':self.visual_operation,'deploymentId':self.deployment,'host':'fixture','replayAllowed':False})
-        for module in (visual,visual.uac):self.put(root/'agent_tools'/Path(module.__file__).name,Path(module.__file__).read_bytes(),private=False)
+        for module in (visual,visual.uac,visual.bounds):self.put(root/'agent_tools'/Path(module.__file__).name,Path(module.__file__).read_bytes(),private=False)
+        self.put(root/'agent_tools/windows_uac_visual_bounds.cs',visual.bounds.LAUNCHER.encode('ascii'),private=False)
+        self.put(root/'agent_tools/windows_uac_visual_bounds_bootstrap.ps1',visual.bounds.BOOTSTRAP.encode('ascii'),private=False)
         for step in ('raise','cancel'):
             source=visual.program(self.binding,'uac-visual-'+step,self.visual_operation)
             self.put(self.directory/(step+'.py'),source)
@@ -101,7 +104,7 @@ class VisualPairFixture(Fixture):
         image=Image.new('RGB',(1280,800),(18,37,63));image.paste((220,220,220),(206,106,434,294));image.paste((20,20,20),(220,120,400,138))
         self.raw=b'P6\n1280 800\n255\n'+image.tobytes()
         self.region=visual._uac_visual_region(self.consent,1280,800)
-        self.capture={'region':self.region,'consent':{key:self.consent[key]for key in ('pid','birth','sessionId')},'attempts':2,'framesSha256':[self.sha(self.raw)]*2}
+        self.capture={'region':self.region,'consent':{key:self.consent[key]for key in ('pid','birth','sessionId')},'attempts':2,'framesSha256':[self.sha(self.raw)]*2,'collectorReceipts':model_pair(self.deployment,{**BINDING,'sessionId':1},self.consent)}
         common={'operationId':self.visual_operation,'deploymentId':self.deployment,'replayAllowed':False}
         self.raised={'state':'visual-prompt-raised','step':'raise','promptOpen':True,'promptAnswered':False,'pointerParked':True,
                      'consentAgeSeconds':3,'frameSha256':self.sha(self.raw),'capture':self.capture,**common}

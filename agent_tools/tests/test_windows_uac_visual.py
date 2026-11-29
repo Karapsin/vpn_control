@@ -30,6 +30,7 @@ from agent_tools.tests.test_native_vm_spec import request as vm_request
 from agent_tools.tests.test_windows_idle_receipt_classes import Receipts, current_source
 from agent_tools.tests.test_windows_scenario_host_job import POWERSHELL
 from agent_tools.windows_vm_instance import console_key_plan
+from agent_tools.tests.test_windows_uac_visual_bounds import model_receipt,model_pair,payload,CHILD_SHA,CONTROLLER_SHA
 
 try:
     from agent_tools import windows_uac_visual as visual
@@ -140,6 +141,11 @@ class Console:
         return {}
 
     def script(self, label, source):
+        if label.startswith('bounds-'):
+            self.labels.append('bounds-reader')
+            packet=payload(source)
+            index=sum(name=='bounds-reader'for name in self.labels)
+            return model_receipt(packet['expected'],packet['nonce'],self.consent.get('windows',[]),index)
         self.labels.append(label.rsplit("-", 1)[0])
         if label.startswith("login-session"):
             return {"machine": MACHINE.upper(), "boot": "2026-11-07T00:00:00.0000000Z", "console": 1, "expectedSid": "S-1-5-21-1-2-3-1000",
@@ -198,7 +204,8 @@ class FlowBase(unittest.TestCase):
                   "UAC_GATE_SECONDS": uac.GATE_SECONDS, "UAC_PROMPT_AGE": uac.PROMPT_AGE_SECONDS, "UAC_CLOSE_WAIT": uac.CLOSE_WAIT_MILLISECONDS,
                   "UAC_VISUAL_CLOSE_ROUNDS": visual.CLOSE_ROUNDS, "UAC_VISUAL_KEYS": [list(codes) for codes in console_key_plan(visual.COMMAND)],
                   "UAC_VISUAL_PARK_STEPS": visual.PARK_STEPS, "UAC_VISUAL_PARK_DELTA": visual.PARK_DELTA, "UAC_REVIEW_SETTLE": uac.REVIEW_SETTLE_SECONDS,
-                  "UAC_VISUAL_STEP": step}
+                  "UAC_VISUAL_STEP": step,"UAC_NATIVE_WINDOW":visual._NATIVE_WINDOW,
+                  "UAC_BOUNDS_CHILD_SHA":CHILD_SHA,"UAC_BOUNDS_CONTROLLER_SHA":CONTROLLER_SHA}
 
         def sleep(seconds):
             self.clock[0] += seconds
@@ -251,7 +258,7 @@ class RaiseTests(FlowBase):
         for name in ("visual.intent.json", "pointer.intent.json", "keys.intent.json", "keys.terminal.json", "raise.terminal.json"):
             self.assertIn("windows-uac/" + OPERATION + "/" + name, files)
         self.assertNotIn("windows-uac/" + OPERATION + "/cancel.intent.json", files)
-        self.assertEqual({"login-session", "login-admission"}, set(console.labels), "every guest program is a read-only class")
+        self.assertEqual({"login-session", "login-admission", "bounds-reader"}, set(console.labels), "every guest program is a read-only class")
 
     def test_the_journals_precede_the_pointer_and_the_first_key(self):
         seen = {}
@@ -378,8 +385,8 @@ class NativeRegionCaptureTests(FlowBase):
         original=self.console.script
         def script(label,source):
             value=original(label,source)
-            if label.startswith('login-admission')and value.get('consents'):
-                value['consents'][0]['windows'][0]['occluded']=True
+            if label.startswith('bounds-'):
+                value['windows'][0]['occluded']=True
             return value
         self.console.script=script
         value=self.run_step('raise')
@@ -391,8 +398,8 @@ class NativeRegionCaptureTests(FlowBase):
         original=self.console.script
         def script(label,source):
             value=original(label,source)
-            if label.startswith('login-admission')and value.get('consents'):
-                value['consents'][0]['windows']=[]
+            if label.startswith('bounds-'):
+                value['windows']=[]
             return value
         self.console.script=script
         refused=self.run_step('raise');self.assertEqual('instance_uac_visual_bounds_unavailable',refused['reason'])
@@ -447,16 +454,18 @@ class CancelTests(FlowBase):
     def test_cancel_sends_one_esc_to_that_prompt_proves_it_closed_and_closes_the_fence(self):
         self.raised()
         typed = len(self.console.keys)
+        readers=self.console.labels.count("bounds-reader")
         burned = {}
         self.console.on_key = lambda codes: burned.setdefault("files", self.tree())
         closed = self.run_step("cancel")
         self.assertEqual(("visual-prompt-closed", True, True, False), (closed["state"], closed["promptClosed"], closed["escSent"], closed["approvalSucceeded"]))
         self.assertEqual([("esc",)], self.console.keys[typed:], "one Esc and nothing else")
+        self.assertEqual(readers,self.console.labels.count("bounds-reader"),"cancel never launches a helper")
         self.assertIn("windows-uac/" + OPERATION + "/cancel.intent.json", burned["files"], "burned before the key")
         self.assertEqual(visual.PARK_STEPS, len(self.console.pointer), "cancel never moves the pointer")
         self.assertEqual((1, []), self.classified(), "the fence is closed")
         self.assertEqual({"exited": True, "exitcode": 0}, json.loads((self.root / ("direct-guest-" + OPERATION + ".terminal.json")).read_text()))
-        self.assertEqual({"login-session", "login-admission", "login-after"}, set(self.console.labels))
+        self.assertEqual({"login-session", "login-admission", "login-after", "bounds-reader"}, set(self.console.labels))
         self.assertEqual(closed, self.run_step("cancel"), "a repeat reads the same terminal")
         self.assertEqual(typed + 1, len(self.console.keys))
 
@@ -834,7 +843,7 @@ class LocalNativePairTests(LocalBase):
                         'rect':[206,106,434,294],'bounds':'dwm-extended-frame','dpi':'per-monitor-v2','collectorSessionId':1,'occluded':False}]}
         raw=frame('prompt');digest=hashlib.sha256(raw).hexdigest()
         capture={'region':visual._uac_visual_region(consent,WIDTH,HEIGHT),'consent':{k:consent[k]for k in ('pid','birth','sessionId')},
-                 'attempts':2,'framesSha256':[digest,digest]}
+                 'attempts':2,'framesSha256':[digest,digest],'collectorReceipts':model_pair(MACHINE,BINDING,consent)}
         return raised_terminal(consent=consent,frameSha256=digest,capture=capture,
                                captureFrames=[base64.b64encode(zlib.compress(raw)).decode()]*2)
     def test_full_pair_is_kept_before_raised_record_without_exporting_payload(self):

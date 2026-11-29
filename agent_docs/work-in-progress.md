@@ -4,6 +4,89 @@ This section is the one current parity ledger. Everything below it is retained
 history. Scope is Windows, the user's last parity decision (2026-10-19). Linux,
 Android and macOS native and visual work stay deferred and open, never passed.
 
+## Current checkpoint (2026-11-30)
+
+Checkpoint `79ed0026` passed all five required exact-SHA development workflows
+and was delivered to `origin/dev`. Fast Checks passed its one failed-job
+retry after the original logs recorded Maven Central HTTP 429 responses. The
+managed gate advanced `dev` without a release action. Final acceptance and the
+complete managed pre-push on final contents remain open.
+
+Both original SSH channels (`10c9` and `ee4a2885`) are positively ENDED. A
+separately identified channel passed normal admission, and all three owned
+Windows fixtures passed current identity and reservation checks. The selected
+SSH master remains alive until every operator releases it. No host or gateway
+VPN interruption is authorized.
+
+ND4 has a verified S_D6 discovery install and a reviewed broker profile. Its
+resources-grant operation received a closed input acknowledgement and observed
+traffic and exact OFF, then parked after cache publication. The local observer
+ended naturally at the collector deadline; guest cleanup and case acceptance
+remain unproved. The earlier bootstrap review is effect-closed but remains UNKNOWN because it has no DENY
+input acknowledgement. Stage-squat and sibling-grant await the current original.
+
+NE6 passed ordinary-user and distinct-administrator qualification. The new
+same-source base-2.2.15/target-2.3.3 MSI pair was collected, verified and frozen
+as discovery set `artifact-set-a1800882` after the exact `dev` gate. Target
+installation, canonical old-baseline reset and a fresh second-administrator
+update still require native receipts.
+
+NF5 completed protected sign-in and namespace enrollment. Its natural lease
+expiry passed. A later keep-awake check observed sleeping while the same lease
+was active. That exact lease was cancelled and reached terminal/restored state.
+The original cause remains unknown: there was no display-at-arming witness. A
+fresh guarded wake/pre-arm-display/acquire flow held display readiness through
+346 seconds, then cancelled the same owner to terminal/restored state. The
+unchanged keeper needs no cadence or API change. Counter, qualification reboot,
+aliases and product reboot pairs remain open. The 37 login producer pins stay
+frozen in bytes and file generations; none of this checkpoint's paths overlaps
+them.
+
+The tray, file-dialog and consent-session bounds fixes are integrated for
+component validation. Integrated test compilation passed; all 57 focused
+desktop tests passed. The focused Python run passed 101 tests and skipped eight
+Windows-only cases. Private UAC review found and fixed compiler job-ownership,
+late deadline, resource-custody and machine-UUID checks; the Windows C#/PowerShell
+controls and real Session-0 capture remain required. The hosted discovery run's
+57 scenes were individually inspected, but its four refusals and missing
+provenance prevent acceptance. Intended app changes explain grouped baseline
+drift; no baseline is accepted from that failed partial run.
+
+This integration bucket contains independently reviewed visual locators and
+consent-session collection, the immutable registered bundle-location option,
+original receipt/ZIP custody, one bounded historical parked-file observer and
+portable causal caller regressions. They share a source checkpoint so native
+operators can release their physical-source holds once before resuming. The
+coordinator owns the shared dispatch, policy, dependency and documentation files;
+workers wrote only their private candidates. Product runtime defaults and shared
+UI behavior are unchanged.
+
+The new byte-authenticated helper resources and causal evidence also have narrow
+Git attributes. A real Windows-style checkout produced 15 mismatches on the
+preserved old attributes; the fixed checkout routine passes with both Windows
+and Unix settings. Actual fixture bytes are preserved.
+
+The new `scenario-parked-snapshot` action reads only original `f4971a13` after
+published-source and normal transport admission. It cannot reopen an uncertain
+read or prove guest liveness, cleanup or acceptance. The original park reason
+still needs the published native read. Routine tests preserve original/draft
+RED and fixed GREEN; the old operation is never promoted to a pass by a diagnostic.
+
+UAC visual capacity is held: four fixtures are running. NG5's original timed-out
+idle observation was recovered at measured normal QoS; its guest facts are
+historical. Eight unclassified probe receipts map to five retained
+`desktop-settled` operations, but their remote probe ACKs/terminals are unverified.
+The frozen controller cannot treat them as idle without a separately reviewed
+source change. Its old collection lease also has device-ID drift. No fixture was
+stopped, released or repurposed, and no fifth slot was allocated. NF5 cannot be
+stopped and normally restarted as the same disk through the current public API;
+a qualified successor would need its own enrollment proof.
+
+The five Windows requirements remain open. Discovery must close before the
+final source/package freeze, every direct row and required real MCP twin, the
+full ordinary Windows desktop suite, all 58 eligible visual reviews and the 16
+Windows document cases. Linux, Android and macOS native acceptance stays deferred.
+
 ## Resumption (2026-11-29)
 
 Continue Windows installed-package GUI/CLI parity in the recovery checkout. The

@@ -230,17 +230,29 @@ class DesktopNativeVisualCaptureTest {
         }
     }
 
-    private fun captureWindowsFileDialog(region: WindowsRegion, sceneId: String, owner: ComposeWindow, title: String, output: Path) {
+    private fun captureWindowsFileDialog(
+        region: WindowsRegion,
+        sceneId: String,
+        dialog: FileDialog,
+        owner: ComposeWindow,
+        title: String,
+        output: Path,
+    ) = region.engine.keepingRefusedMoment {
+        // OpenJDK uses its hidden toolkit window as OPENFILENAME.hwndOwner (6488834),
+        // rather than the Java owner HWND. JAWT reads this exact FileDialog peer's HWND,
+        // which its native WM_INITDIALOG hook stores in WFileDialogPeer.setHWnd.
+        val rule = awaitWindowsFileDialogTargetRule(
+            sceneId = sceneId,
+            processId = region.desktop.processId,
+            title = title,
+            javaOwnerMatches = dialog.owner === owner,
+            readHandle = { awtHandle(dialog) },
+            pause = { region.desktop.pause(250) },
+        )
         val part = region.engine.placeWindow(
             sceneId,
             "file-dialog",
-            TargetRule(
-                "file-dialog",
-                processId = region.desktop.processId,
-                className = WindowsRegionScenes.FILE_DIALOG_CLASS,
-                title = title,
-                ownerHandle = awtHandle(owner),
-            ),
+            rule,
             WindowsRegionScenes.fileDialog,
             region.desktop::moveForeign,
         )
@@ -393,29 +405,27 @@ class DesktopNativeVisualCaptureTest {
         fixtureRoot.toFile().deleteRecursively()
         Files.createDirectories(fixtureDirectory)
         val title = if (save) "Export VPN Control diagnostics" else "Import VPN Control configuration"
+        val dialog = onEventThread {
+            FileDialog(window, title, if (save) FileDialog.SAVE else FileDialog.LOAD).apply {
+                directory = fixtureDirectory.toString()
+                if (save) file = "vpn-control-diagnostics.txt"
+            }
+        }
         val completed = CountDownLatch(1)
         val thread = Thread({
             try {
-                FileDialog(
-                    window,
-                    title,
-                    if (save) FileDialog.SAVE else FileDialog.LOAD,
-                ).apply {
-                    directory = fixtureDirectory.toString()
-                    if (save) file = "vpn-control-diagnostics.txt"
-                    isVisible = true
-                }
+                dialog.isVisible = true
             } finally {
                 completed.countDown()
             }
         }, "vpn-control-native-file-dialog")
         thread.isDaemon = true
         thread.start()
-        val dialog = waitForWindow<FileDialog>()
         try {
+            waitForVisibleWindow(dialog)
             activateWindow(dialog)
             if (region != null) {
-                captureWindowsFileDialog(region, output.fileName.toString().removeSuffix(".png"), window, title, output.parent)
+                captureWindowsFileDialog(region, output.fileName.toString().removeSuffix(".png"), dialog, window, title, output.parent)
             } else {
                 captureVisibleSurface(output, bounds)
             }

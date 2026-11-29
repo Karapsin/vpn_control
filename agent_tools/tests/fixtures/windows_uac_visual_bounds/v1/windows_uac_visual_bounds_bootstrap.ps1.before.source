@@ -1,0 +1,71 @@
+# Reflection.Emit declares P/Invoke only; it starts no compiler. The compiler's
+# PowerShell and any csc descendants belong to their own suspended-bound job.
+function CompileOwned($directory,$controllerSource,$exe){
+ $name=New-Object Reflection.AssemblyName 'VpnVisualBootstrap'
+ $assembly=[AppDomain]::CurrentDomain.DefineDynamicAssembly($name,[Reflection.Emit.AssemblyBuilderAccess]::Run)
+ $module=$assembly.DefineDynamicModule('Native');$type=$module.DefineType('VpnVisualBootstrap',[Reflection.TypeAttributes]'Public,Sealed,Abstract')
+ function Export($name,$dll,$return,$parameters){
+  $method=$type.DefinePInvokeMethod($name,$dll,[Reflection.MethodAttributes]'Public,Static,PinvokeImpl',[Reflection.CallingConventions]::Standard,$return,[Type[]]$parameters,[Runtime.InteropServices.CallingConvention]::Winapi,[Runtime.InteropServices.CharSet]::Unicode)
+  $method.SetImplementationFlags([Reflection.MethodImplAttributes]::PreserveSig)
+ }
+ Export 'CreateJobObjectW' 'kernel32.dll' ([IntPtr]) @([IntPtr],[string])
+ Export 'SetInformationJobObject' 'kernel32.dll' ([bool]) @([IntPtr],[int],[IntPtr],[uint32])
+ Export 'QueryInformationJobObject' 'kernel32.dll' ([bool]) @([IntPtr],[int],[IntPtr],[uint32],[IntPtr])
+ Export 'AssignProcessToJobObject' 'kernel32.dll' ([bool]) @([IntPtr],[IntPtr])
+ Export 'IsProcessInJob' 'kernel32.dll' ([bool]) @([IntPtr],[IntPtr],[bool].MakeByRefType())
+ Export 'CreateProcessW' 'kernel32.dll' ([bool]) @([string],[Text.StringBuilder],[IntPtr],[IntPtr],[bool],[uint32],[IntPtr],[string],[IntPtr],[IntPtr])
+ Export 'ResumeThread' 'kernel32.dll' ([uint32]) @([IntPtr])
+ Export 'WaitForSingleObject' 'kernel32.dll' ([uint32]) @([IntPtr],[uint32])
+ Export 'GetExitCodeProcess' 'kernel32.dll' ([bool]) @([IntPtr],[uint32].MakeByRefType())
+ Export 'TerminateProcess' 'kernel32.dll' ([bool]) @([IntPtr],[uint32])
+ Export 'TerminateJobObject' 'kernel32.dll' ([bool]) @([IntPtr],[uint32])
+ Export 'CloseHandle' 'kernel32.dll' ([bool]) @([IntPtr])
+ [void]$type.CreateType()
+ $compileSource=Join-Path $directory 'compile.ps1';$dll=Join-Path $directory 'launcher.dll'
+ SaveNew $compileSource '$ErrorActionPreference="Stop";Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot "launcher.source"))) -OutputAssembly (Join-Path $PSScriptRoot "launcher.dll") -OutputType Library -ErrorAction Stop'
+ Secure $compileSource $false
+ $pins=@();$job=[IntPtr]::Zero;$process=[IntPtr]::Zero;$thread=[IntPtr]::Zero;$allocations=@();$complete=$false;$empty=$false;$clean=$true
+ try {
+  foreach($path in @($compileSource,$controllerSource,$exe)){$pins+=New-Object IO.FileStream ($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)}
+  $job=[VpnVisualBootstrap]::CreateJobObjectW([IntPtr]::Zero,$null);Need ($job -ne [IntPtr]::Zero) 'compiler_job'
+  $limitSize=if([IntPtr]::Size -eq 8){144}else{112};$limit=[Runtime.InteropServices.Marshal]::AllocHGlobal($limitSize);$allocations+=$limit
+  for($i=0;$i -lt $limitSize;$i++){[Runtime.InteropServices.Marshal]::WriteByte($limit,$i,0)}
+  [Runtime.InteropServices.Marshal]::WriteInt32($limit,16,0x2000)
+  Need ([VpnVisualBootstrap]::SetInformationJobObject($job,9,$limit,$limitSize)) 'compiler_job_limits'
+  $siSize=if([IntPtr]::Size -eq 8){104}else{68};$piSize=[IntPtr]::Size*2+8
+  $si=[Runtime.InteropServices.Marshal]::AllocHGlobal($siSize);$pi=[Runtime.InteropServices.Marshal]::AllocHGlobal($piSize);$allocations+=$si;$allocations+=$pi
+  for($i=0;$i -lt $siSize;$i++){[Runtime.InteropServices.Marshal]::WriteByte($si,$i,0)};for($i=0;$i -lt $piSize;$i++){[Runtime.InteropServices.Marshal]::WriteByte($pi,$i,0)}
+  [Runtime.InteropServices.Marshal]::WriteInt32($si,0,$siSize)
+  $command=New-Object Text.StringBuilder ('"'+$exe+'" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$compileSource+'"')
+  Need ([VpnVisualBootstrap]::CreateProcessW($exe,$command,[IntPtr]::Zero,[IntPtr]::Zero,$false,0x08000004,[IntPtr]::Zero,$directory,$si,$pi)) 'compiler_create_unknown'
+  $process=[Runtime.InteropServices.Marshal]::ReadIntPtr($pi,0);$thread=[Runtime.InteropServices.Marshal]::ReadIntPtr($pi,[IntPtr]::Size);$childPid=[Runtime.InteropServices.Marshal]::ReadInt32($pi,[IntPtr]::Size*2)
+  # Bind this generation before resume. No inherited handles or standard streams.
+  $child=Get-CimInstance Win32_Process -Filter ('ProcessId='+$childPid) -OperationTimeoutSec 3
+  $childBirth=Birth (Get-Process -Id $childPid);$owner=Invoke-CimMethod -InputObject $child -MethodName GetOwnerSid -OperationTimeoutSec 3
+  Need ($childBirth -cmatch '^[1-9][0-9]{0,19}$' -and $child.ParentProcessId -eq $PID -and $child.ExecutablePath -ieq $exe -and $child.SessionId -eq (Get-Process -Id $PID).SessionId -and $owner.ReturnValue -eq 0 -and $owner.Sid -ceq 'S-1-5-18') 'compiler_identity'
+  Need ([VpnVisualBootstrap]::AssignProcessToJobObject($job,$process)) 'compiler_assign_unknown'
+  $inside=$false;Need ([VpnVisualBootstrap]::IsProcessInJob($process,$job,[ref]$inside) -and $inside) 'compiler_job_binding'
+  Need ([VpnVisualBootstrap]::ResumeThread($thread) -eq 1) 'compiler_resume_unknown'
+  $watch=[Diagnostics.Stopwatch]::StartNew()
+  while([VpnVisualBootstrap]::WaitForSingleObject($process,0) -ne 0){Need ($watch.ElapsedMilliseconds -lt 15000) 'compiler_deadline';if(Test-Path -LiteralPath $dll){Need ((Get-Item -LiteralPath $dll).Length -le 8388608) 'compiler_overflow'};Start-Sleep -Milliseconds 20}
+  $exitCode=[uint32]0;Need ([VpnVisualBootstrap]::GetExitCodeProcess($process,[ref]$exitCode) -and $exitCode -eq 0) 'compiler_exit'
+  $complete=$true
+ } finally {
+  if(-not $complete -and $process -ne [IntPtr]::Zero){
+   if([VpnVisualBootstrap]::WaitForSingleObject($process,0) -ne 0){if(-not [VpnVisualBootstrap]::TerminateProcess($process,0xe002)){$clean=$false};if([VpnVisualBootstrap]::WaitForSingleObject($process,2000) -ne 0){$clean=$false}}
+  }
+  if(-not $complete -and $job -ne [IntPtr]::Zero){if(-not [VpnVisualBootstrap]::TerminateJobObject($job,0xe002)){$clean=$false}}
+  if($job -ne [IntPtr]::Zero){
+   $account=[Runtime.InteropServices.Marshal]::AllocHGlobal(48);$allocations+=$account;$watch=[Diagnostics.Stopwatch]::StartNew()
+   do {if(-not [VpnVisualBootstrap]::QueryInformationJobObject($job,1,$account,48,[IntPtr]::Zero)){break};if([Runtime.InteropServices.Marshal]::ReadInt32($account,40) -eq 0){$empty=$true;break};Start-Sleep -Milliseconds 20}while($watch.ElapsedMilliseconds -lt 2000)
+  }
+  foreach($handle in @($thread,$process,$job)){if($handle -ne [IntPtr]::Zero -and -not [VpnVisualBootstrap]::CloseHandle($handle)){$clean=$false}}
+  foreach($allocation in $allocations){[Runtime.InteropServices.Marshal]::FreeHGlobal($allocation)};foreach($pin in $pins){$pin.Dispose()}
+ }
+ Need ($complete -and $empty -and $clean) 'compiler_cleanup_unknown'
+ Need (Test-Path -LiteralPath $dll) 'compiler_output'
+ $item=Get-Item -LiteralPath $dll -Force;Need (-not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $item.Length -gt 0 -and $item.Length -le 8388608) 'compiler_output_bound'
+ Secure $dll $false
+ $file=New-Object IO.FileStream ($dll,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+ try {$bytes=New-Object byte[] ([int]$file.Length);Need ($file.Read($bytes,0,$bytes.Length) -eq $bytes.Length) 'compiler_partial_output';[void][Reflection.Assembly]::Load($bytes)}finally{$file.Dispose()}
+}

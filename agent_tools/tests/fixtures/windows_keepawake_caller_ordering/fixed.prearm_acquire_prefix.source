@@ -1,0 +1,2 @@
+assert pre.display=='ready'and pre.ordinary_session=='ready'
+value=client.submit(leaseop,900,deadline=time.monotonic()+240)

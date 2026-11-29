@@ -1,0 +1,125 @@
+{
+  "fragments": [
+    {
+      "astSpans": [
+        {
+          "column": 8,
+          "endColumn": 66,
+          "endLine": 204,
+          "line": 204
+        },
+        {
+          "column": 8,
+          "endColumn": 61,
+          "endLine": 205,
+          "line": 205
+        },
+        {
+          "column": 62,
+          "endColumn": 112,
+          "endLine": 205,
+          "line": 205
+        },
+        {
+          "column": 113,
+          "endColumn": 153,
+          "endLine": 205,
+          "line": 205
+        },
+        {
+          "column": 8,
+          "endColumn": 25,
+          "endLine": 206,
+          "line": 206
+        },
+        {
+          "column": 26,
+          "endColumn": 43,
+          "endLine": 206,
+          "line": 206
+        },
+        {
+          "column": 44,
+          "endColumn": 77,
+          "endLine": 206,
+          "line": 206
+        },
+        {
+          "column": 78,
+          "endColumn": 111,
+          "endLine": 206,
+          "line": 206
+        },
+        {
+          "column": 8,
+          "endColumn": 108,
+          "endLine": 207,
+          "line": 207
+        },
+        {
+          "column": 8,
+          "endColumn": 69,
+          "endLine": 208,
+          "line": 208
+        }
+      ],
+      "bytes": 472,
+      "file": "before.acquire_prefix.source",
+      "projection": "exact AST statements joined with LF; private literals excluded by selection",
+      "sha256": "b693ef1dda192d66262f80b556146317ce440a0b9bee3f9d7d74b33bdfd05ab5",
+      "wholePrivateCallerSha256": "e2aa8d7d4f8257a7db347c8736f7f3453f24ce074881cd728b5621f82571b0b0"
+    },
+    {
+      "astSpans": [
+        {
+          "column": 48,
+          "endColumn": 135,
+          "endLine": 251,
+          "line": 251
+        }
+      ],
+      "bytes": 88,
+      "file": "fixed.wake_frontier.source",
+      "projection": "exact AST statements joined with LF; private literals excluded by selection",
+      "sha256": "0304ab5b87e4299fede62a7ad39979cefe748f99646ef385f8652b286b9c4643",
+      "wholePrivateCallerSha256": "210a5ea3156a47425d67c579dc0a0b1e2b8f5bccdc9d62920b59360cac4ba26f"
+    },
+    {
+      "astSpans": [
+        {
+          "column": 12,
+          "endColumn": 72,
+          "endLine": 260,
+          "line": 260
+        },
+        {
+          "column": 57,
+          "endColumn": 119,
+          "endLine": 261,
+          "line": 261
+        }
+      ],
+      "bytes": 124,
+      "file": "fixed.prearm_acquire_prefix.source",
+      "projection": "exact AST statements joined with LF; private literals excluded by selection",
+      "sha256": "a3d7ec8e5270c4772a0029b5f1d0925641c935e85abd98e39cc9cc4dde2a51ab",
+      "wholePrivateCallerSha256": "210a5ea3156a47425d67c579dc0a0b1e2b8f5bccdc9d62920b59360cac4ba26f"
+    }
+  ],
+  "publicOrigins": [
+    {
+      "path": "agent_tools/readiness_windows.py",
+      "sha256": "c4a09dab2f22f8b7945ff4988541967b1833267fbdbb0a886eba1f9bf120cd72"
+    },
+    {
+      "path": "agent_tools/ssh_transport.py",
+      "sha256": "f17402098a85adecc4981a95c844d457847c02dc1e0cc589e36f892bf0a0d182"
+    },
+    {
+      "path": "agent_tools/readiness_windows_leases.py",
+      "sha256": "f333486cbf799a7540d59c9ad8f9eb5c6e3189882460177876b9bb91fd95768c"
+    }
+  ],
+  "scope": "caller ordering/gating only; no Windows power semantics, no historical OS cause, no native acceptance",
+  "sourceSha": "79ed00265c90285500e874b28190427cb53d458a"
+}

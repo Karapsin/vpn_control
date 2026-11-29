@@ -1,0 +1,2 @@
+if mode=='review'and not native._reviewed_profile(root,machine,'vpn-broker'):
+        raise ValueError('broker profile must exist before a timed review-and-deny run; bootstrap capture requires separate reconciliation')

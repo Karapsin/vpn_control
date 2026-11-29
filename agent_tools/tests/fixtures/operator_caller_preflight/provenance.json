@@ -1,0 +1,341 @@
+{
+  "extraction": "ast.get_source_segment, selected nodes in source order, joined by LF; no substitutions",
+  "fragments": [
+    {
+      "file": "initializer.registration_before.source",
+      "fragmentSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "nodes": [],
+      "origin": "registration_before",
+      "selector": "top-level import time and assignment targets registration/windows/readiness",
+      "wholeSourceSha256": "2aa7dc91cc68967f9ba0d20862e0a3f7b914bf3139c14139ed1518e5a231d661"
+    },
+    {
+      "file": "initializer.timer_before.source",
+      "fragmentSha256": "cd1d213d815b65e5182ee8d1fe0c237a717365665ae45aecf12b71f931c0ca4c",
+      "nodes": [
+        {
+          "column": 0,
+          "endColumn": 95,
+          "endLine": 62,
+          "kind": "Assign",
+          "line": 62,
+          "sourceSha256": "c075e9a09a30a9c995f18b47a8b6f8cac578bedf7d6bd08cb8f90492c7d32b11"
+        },
+        {
+          "column": 0,
+          "endColumn": 77,
+          "endLine": 63,
+          "kind": "Assign",
+          "line": 63,
+          "sourceSha256": "3242e4c5ef163cb1f95980090caf90e7050755f66b8e9f808b53629c1f961f59"
+        },
+        {
+          "column": 0,
+          "endColumn": 71,
+          "endLine": 65,
+          "kind": "Assign",
+          "line": 65,
+          "sourceSha256": "7724d3b31bfbd7e3e357875d910eec186027c2f9d54217b7521be8a57720efe3"
+        }
+      ],
+      "origin": "timer_before",
+      "selector": "top-level import time and assignment targets registration/windows/readiness",
+      "wholeSourceSha256": "e816cf570a12afe8b9d5dc6ada7f52d63151b7948793e0d686275ec805b38a4a"
+    },
+    {
+      "file": "initializer.fixed.source",
+      "fragmentSha256": "3a00c11596ee73eb8840997944af0760c601a47d863b171338482c86995022a5",
+      "nodes": [
+        {
+          "column": 0,
+          "endColumn": 11,
+          "endLine": 11,
+          "kind": "Import",
+          "line": 11,
+          "sourceSha256": "4f9b8491ba4deee622e6c29ca383c71279fa604b7aff389b0bf5ba279f4453c3"
+        },
+        {
+          "column": 0,
+          "endColumn": 95,
+          "endLine": 63,
+          "kind": "Assign",
+          "line": 63,
+          "sourceSha256": "c075e9a09a30a9c995f18b47a8b6f8cac578bedf7d6bd08cb8f90492c7d32b11"
+        },
+        {
+          "column": 0,
+          "endColumn": 77,
+          "endLine": 64,
+          "kind": "Assign",
+          "line": 64,
+          "sourceSha256": "3242e4c5ef163cb1f95980090caf90e7050755f66b8e9f808b53629c1f961f59"
+        },
+        {
+          "column": 0,
+          "endColumn": 71,
+          "endLine": 66,
+          "kind": "Assign",
+          "line": 66,
+          "sourceSha256": "7724d3b31bfbd7e3e357875d910eec186027c2f9d54217b7521be8a57720efe3"
+        }
+      ],
+      "origin": "fixed",
+      "selector": "top-level import time and assignment targets registration/windows/readiness",
+      "wholeSourceSha256": "62ed6857c25ce544a7ee6d014c15f2573c7415990da0c9ce5140d6c9088b6cb3"
+    },
+    {
+      "file": "observation_frontier.source",
+      "fragmentSha256": "6a9c9828b81081b5a9326531124bd77b8b02a5a6bd4fbfc58e023d512c32e3a5",
+      "nodes": [
+        {
+          "column": 4,
+          "endColumn": 59,
+          "endLine": 130,
+          "kind": "Assign",
+          "line": 130,
+          "sourceSha256": "0e1f93ca1e533ae2a959e1154717bc955dfca8fffbbd7d6bb397a367ef895137"
+        },
+        {
+          "column": 4,
+          "endColumn": 96,
+          "endLine": 131,
+          "kind": "Assign",
+          "line": 131,
+          "sourceSha256": "d2da72459d6c742144c7aecabd9c2db093e21ead822f9fedb34c0a10a1f49816"
+        },
+        {
+          "column": 4,
+          "endColumn": 114,
+          "endLine": 132,
+          "kind": "Assign",
+          "line": 132,
+          "sourceSha256": "ee91ebb205a30f8d2a5d87bb03ce5a15efd1eb53dd04c2f39b203ccbafece455"
+        }
+      ],
+      "origin": "fixed",
+      "selector": "assignments calling registration.original_binding/windows.WindowsBackend/backend.observe",
+      "wholeSourceSha256": "62ed6857c25ce544a7ee6d014c15f2573c7415990da0c9ce5140d6c9088b6cb3"
+    },
+    {
+      "file": "profile_guard.before.source",
+      "fragmentSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "nodes": [],
+      "origin": "profile_before",
+      "selector": "If requiring native._reviewed_profile before timed review (absent)",
+      "wholeSourceSha256": "2b1b4f250e9fe88e8bfc04bf2804f42c7fa81ba37729492728ca18dab1e2dd6a"
+    },
+    {
+      "file": "profile_guard.after.source",
+      "fragmentSha256": "982a5b0ca08e97360b0166f8d6f1232c811263dc33cba0e4fcc058e3bea20af2",
+      "nodes": [
+        {
+          "column": 4,
+          "endColumn": 140,
+          "endLine": 126,
+          "kind": "If",
+          "line": 125,
+          "sourceSha256": "434386f4b8aee2cf54493a858050eff4872294a62f1bea2184a79bda94a727d3"
+        }
+      ],
+      "origin": "fixed",
+      "selector": "If requiring native._reviewed_profile before timed review",
+      "wholeSourceSha256": "62ed6857c25ce544a7ee6d014c15f2573c7415990da0c9ce5140d6c9088b6cb3"
+    },
+    {
+      "file": "profile_action.source",
+      "fragmentSha256": "749972ed7f947d030a0f87936d113b6bde339ddab943556d73cc22d95aca3ede",
+      "nodes": [
+        {
+          "column": 28,
+          "endColumn": 71,
+          "endLine": 138,
+          "kind": "Assign",
+          "line": 138,
+          "sourceSha256": "baf07a685c2a323e88b33ca0f1e4d3267ccce09f0c4b6e69dbeb69c673795bb6"
+        }
+      ],
+      "origin": "profile_before",
+      "selector": "assignment closed=uac.execute(root,inputs,direct=True)",
+      "wholeSourceSha256": "2b1b4f250e9fe88e8bfc04bf2804f42c7fa81ba37729492728ca18dab1e2dd6a"
+    },
+    {
+      "file": "register.before.source",
+      "fragmentSha256": "78e115a5338be894d76c4fa2d2a1c21f55561948d929b810ce084d3a909d258a",
+      "nodes": [
+        {
+          "column": 0,
+          "endColumn": 222,
+          "endLine": 95,
+          "kind": "FunctionDef",
+          "line": 93,
+          "sourceSha256": "f8de801d9a10d300d188d6146832c9bb4faa090b0c57d26c9dad61569b8d16cc"
+        }
+      ],
+      "origin": "registry_before",
+      "selector": "FunctionDef register",
+      "wholeSourceSha256": "1827bcefbe2ac0c9073eda0442c625bf7400ee2e7ebf8358e04a10a32b9915ad"
+    },
+    {
+      "file": "register.after.source",
+      "fragmentSha256": "61fb06ce1ea818d88e6a960ae70073ee4c8a5a4499fb36bb391334ddfe4df056",
+      "nodes": [
+        {
+          "column": 0,
+          "endColumn": 197,
+          "endLine": 109,
+          "kind": "FunctionDef",
+          "line": 93,
+          "sourceSha256": "eb42e15d40b29bcec4f217359519ac0fc5568deb5b0b15fe03c120772026dc6a"
+        }
+      ],
+      "origin": "fixed",
+      "selector": "FunctionDef register",
+      "wholeSourceSha256": "62ed6857c25ce544a7ee6d014c15f2573c7415990da0c9ce5140d6c9088b6cb3"
+    },
+    {
+      "file": "profile_review_action.source",
+      "fragmentSha256": "1bab28c2f22d8ea7292b9944fa606bdc32c94bbd2223daf5d82b91e2c11c6f60",
+      "nodes": [
+        {
+          "column": 24,
+          "endColumn": 124,
+          "endLine": 135,
+          "kind": "Assign",
+          "line": 135,
+          "sourceSha256": "ce1f4d3565dd8e682d1da72b0d39135adc31d1fa9fd7732f348fc2f1a44254dd"
+        }
+      ],
+      "origin": "profile_before",
+      "selector": "original first answer=uac.review(...) if mode review else uac.execute(...)",
+      "wholeSourceSha256": "2b1b4f250e9fe88e8bfc04bf2804f42c7fa81ba37729492728ca18dab1e2dd6a"
+    },
+    {
+      "file": "nf5.initializer.before.source",
+      "fragmentSha256": "6ee2506b949e1d6b436dffd909f4369cb34a318218d32084f1b409318746fa39",
+      "nodes": [
+        {
+          "endLine": 56,
+          "kind": "Assign",
+          "line": 56,
+          "sourceSha256": "361e9667cbcb1973945efd9f79dac484f78e9c739c77bc0b7fdb760916699e95"
+        },
+        {
+          "endLine": 57,
+          "kind": "Assign",
+          "line": 57,
+          "sourceSha256": "67784b7e26c94795f9d0a50ee3b8941cfe3e89ae865927965a9eaeddbd3eac07"
+        },
+        {
+          "endLine": 58,
+          "kind": "Assign",
+          "line": 58,
+          "sourceSha256": "295ffcc8d1dc26ea5ac12c4e2f97018c5cf706c72ee4546373547518f4080c21"
+        },
+        {
+          "endLine": 59,
+          "kind": "Assign",
+          "line": 59,
+          "sourceSha256": "46f0078f14fa2341280e8c83cf4f8e847556bc1934ffbb3fc00f7d5dbb358bbc"
+        },
+        {
+          "endLine": 60,
+          "kind": "Assign",
+          "line": 60,
+          "sourceSha256": "8f4a7e5b5c2c0695f3c8e4ed43b701a915ee3a1a132e39437f0407da53a8fa85"
+        }
+      ],
+      "origin": "nf5_before",
+      "packetSha256": "025562d6c118755608ad15e64417079941c2a351f365653486caa112430a1ee6",
+      "selector": "exact sanitized AST statements from hash-bound NF5 packet, source order, LF join; no substitutions",
+      "wholeSourceSha256": "545eb6841f821d420ead4929c13be58ba716133ccee1f25e7247ea6bc7ef0ff3"
+    },
+    {
+      "file": "nf5.initializer.fixed.source",
+      "fragmentSha256": "9670bce3cb85eb8d24bb3e3c8d8d96eba9b470f88291a946beaeaa4b41aad18d",
+      "nodes": [
+        {
+          "endLine": 56,
+          "kind": "Assign",
+          "line": 56,
+          "sourceSha256": "361e9667cbcb1973945efd9f79dac484f78e9c739c77bc0b7fdb760916699e95"
+        },
+        {
+          "endLine": 57,
+          "kind": "Assign",
+          "line": 57,
+          "sourceSha256": "67784b7e26c94795f9d0a50ee3b8941cfe3e89ae865927965a9eaeddbd3eac07"
+        },
+        {
+          "endLine": 58,
+          "kind": "Assign",
+          "line": 58,
+          "sourceSha256": "295ffcc8d1dc26ea5ac12c4e2f97018c5cf706c72ee4546373547518f4080c21"
+        },
+        {
+          "endLine": 59,
+          "kind": "Assign",
+          "line": 59,
+          "sourceSha256": "46f0078f14fa2341280e8c83cf4f8e847556bc1934ffbb3fc00f7d5dbb358bbc"
+        },
+        {
+          "endLine": 60,
+          "kind": "Assign",
+          "line": 60,
+          "sourceSha256": "8f4a7e5b5c2c0695f3c8e4ed43b701a915ee3a1a132e39437f0407da53a8fa85"
+        },
+        {
+          "endLine": 62,
+          "kind": "Assign",
+          "line": 62,
+          "sourceSha256": "f05a375ca5b5de375fb50eaa891dcd7ba7c8e857bfd34ecc2c30805a7da03716"
+        },
+        {
+          "endLine": 63,
+          "kind": "Assign",
+          "line": 63,
+          "sourceSha256": "c075e9a09a30a9c995f18b47a8b6f8cac578bedf7d6bd08cb8f90492c7d32b11"
+        },
+        {
+          "endLine": 64,
+          "kind": "Assign",
+          "line": 64,
+          "sourceSha256": "3242e4c5ef163cb1f95980090caf90e7050755f66b8e9f808b53629c1f961f59"
+        },
+        {
+          "endLine": 65,
+          "kind": "Assign",
+          "line": 65,
+          "sourceSha256": "1bc9362a602e69a11806d05f011c4afdfbfb2b27ee9dbba4bb6b55162d587849"
+        },
+        {
+          "endLine": 66,
+          "kind": "Assign",
+          "line": 66,
+          "sourceSha256": "7724d3b31bfbd7e3e357875d910eec186027c2f9d54217b7521be8a57720efe3"
+        }
+      ],
+      "origin": "nf5_fixed",
+      "packetSha256": "025562d6c118755608ad15e64417079941c2a351f365653486caa112430a1ee6",
+      "selector": "exact sanitized AST statements from hash-bound NF5 packet, source order, LF join; no substitutions",
+      "wholeSourceSha256": "e2aa8d7d4f8257a7db347c8736f7f3453f24ce074881cd728b5621f82571b0b0"
+    },
+    {
+      "file": "nf5.binding_frontier.source",
+      "fragmentSha256": "cf33ac2f90bfba77ad4893afe9259d7c20693a5245c39b3b8e9987a33c3002ce",
+      "nodes": [
+        {
+          "endLine": 94,
+          "kind": "Assign",
+          "line": 94,
+          "sourceSha256": "dafb20a0188b697da49f50a3303f5cb80beb29ad61c57ac16ed2bc8489a6688b"
+        }
+      ],
+      "origin": "nf5_before",
+      "packetSha256": "025562d6c118755608ad15e64417079941c2a351f365653486caa112430a1ee6",
+      "selector": "exact sanitized AST statements from hash-bound NF5 packet, source order, LF join; no substitutions",
+      "wholeSourceSha256": "545eb6841f821d420ead4929c13be58ba716133ccee1f25e7247ea6bc7ef0ff3"
+    }
+  ],
+  "schemaVersion": 1,
+  "scope": "Local caller regression only; all native or transport staging frontiers denied. No private originals, account identities, paths, credentials, or native authority are part of these fixtures."
+}
