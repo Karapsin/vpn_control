@@ -253,21 +253,75 @@ class DurableTransportTest(unittest.TestCase):
         self.assertEqual(json.loads((held / 'unknown.json').read_text()), {'state': 'unknown'})
 
     def test_actual_client_raw_name_replacement_refuses_but_original_fd_has_prefix(self):
-        client, evidence = self.client("import os,time;os.write(1,b'PUBLIC_PREFIX');time.sleep(.3)")
-        path = evidence / 'transport.stdout.private'
-        held = evidence / 'original-transport.stdout.private'
-        path.rename(held)
-        path.write_bytes(b'FOREIGN')
-        path.chmod(0o600)
-        with self.assertRaises(transport.ClientUnknown) as caught:
-            client.observe(.08)
-        self.assertIs(caught.exception.handle, client)
-        self.assertEqual(held.read_bytes(), b'PUBLIC_PREFIX')
-        self.assertEqual(path.read_bytes(), b'FOREIGN')
-        self.assertIsNone(client.child.poll())
-        trace = json.loads(next(evidence.glob('transport-*.json')).read_text())
-        self.assertEqual(trace['rawSha256'], hashlib.sha256(b'PUBLIC_PREFIX').hexdigest())
-        self.assertFalse(trace['clientTerminatedForBound'])
+        ready = self.root / 'raw-name-prefix-ready'
+        release = self.root / 'raw-name-child-release'
+        code = ("import os,time;from pathlib import Path;os.write(1,b'PUBLIC_PREFIX');"
+                "Path(" + repr(str(ready)) + ").touch();gate=Path(" + repr(str(release)) + ")\n"
+                "while not gate.exists():time.sleep(.01)\n")
+        client, evidence = self.client(code)
+        self.addCleanup(release.touch)
+        self.await_file(ready)  # The actual prefix exists and this original is held until release.
+        try:
+            path = evidence / 'transport.stdout.private'
+            held = evidence / 'original-transport.stdout.private'
+            path.rename(held)
+            path.write_bytes(b'FOREIGN')
+            path.chmod(0o600)
+            with self.assertRaises(transport.ClientUnknown) as caught:
+                client.observe(.08)
+            self.assertIs(caught.exception.handle, client)
+            self.assertEqual(held.read_bytes(), b'PUBLIC_PREFIX')
+            self.assertEqual(path.read_bytes(), b'FOREIGN')
+            self.assertIsNone(client.child.poll())
+            trace = json.loads(next(evidence.glob('transport-*.json')).read_text())
+            self.assertEqual(trace['rawSha256'], hashlib.sha256(b'PUBLIC_PREFIX').hexdigest())
+            self.assertFalse(trace['clientTerminatedForBound'])
+        finally:
+            release.touch()
+        self.assertEqual(client.child.wait(timeout=2), 0)
+
+    def test_preserved_raw_replacement_case_assumes_elapsed_child_lifetime(self):
+        import types
+        folder = Path(__file__).parent / 'fixtures/ci_temporal_guards'
+        path = folder / 'test_windows_parallel_vm_prepare_transport.py.before.source'
+        raw = path.read_bytes()
+        self.assertEqual(json.loads((folder / 'provenance.json').read_bytes())['files'][path.name],
+                         hashlib.sha256(raw).hexdigest())
+        old = types.ModuleType('agent_tools.tests._raw_lifetime_before')
+        old.__file__ = str(path);old.__package__ = 'agent_tools.tests'
+        exec(compile(raw, str(path), 'exec', dont_inherit=True), old.__dict__)
+        original = self.client
+        def exited_before_observation(code):
+            client, evidence = original(code)
+            observe = client.observe
+            def after_actual_exit(seconds):
+                self.assertEqual(client.child.wait(timeout=3), 0)
+                return observe(seconds)
+            client.observe = after_actual_exit
+            return client, evidence
+        self.client = exited_before_observation
+        try:
+            with self.assertRaisesRegex(AssertionError, '0 is not None'):
+                old.DurableTransportTest.test_actual_client_raw_name_replacement_refuses_but_original_fd_has_prefix(self)
+        finally:
+            self.client = original
+        # Hold the repaired original past the old 0.3s lifetime. The actual
+        # READY/release handshake, not elapsed time, owns its exit phase.
+        def held_past_old_lifetime(code):
+            client, evidence = original(code)
+            observe = client.observe
+            def while_explicitly_held(seconds):
+                self.assertTrue((self.root / 'raw-name-prefix-ready').exists())
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    client.child.wait(timeout=.4)
+                return observe(seconds)
+            client.observe = while_explicitly_held
+            return client, evidence
+        self.client = held_past_old_lifetime
+        try:
+            DurableTransportTest.test_actual_client_raw_name_replacement_refuses_but_original_fd_has_prefix(self)
+        finally:
+            self.client = original
 
     def test_actual_post_child_namespace_refusal_keeps_same_original_raw_and_unknown(self):
         program = self.program(extra='import time;time.sleep(.12)')

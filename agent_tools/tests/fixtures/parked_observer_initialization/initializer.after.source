@@ -1,0 +1,2 @@
+direct = loader.Adapter(ROOT / 'agent_tools', 'ssh_direct_nested_channel', session=source)
+registration = loader.Adapter(ROOT / 'agent_tools', 'readiness_windows_registration', session=source)

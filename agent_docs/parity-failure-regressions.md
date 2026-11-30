@@ -4796,6 +4796,28 @@ The native rerun reached the original authority guard. The gateway's public
 trust data changed after the original was selected, which requires fresh
 authority evidence before native end can be proved.
 
+### Windows capture and controlled CI follow-up (2026-11-30)
+
+Checkpoint `3ec74e0e` failed Windows Desktop Package run `46325352611`,
+Fast Checks run `46325352570`, and hosted Windows capture `46325556007`.
+Their original logs, exact source beforeimages and private diagnostic receipts
+remain retained. No failed checkpoint or partial capture is accepted by these
+component repairs.
+
+| Failure type | Causal coverage and remaining native gate |
+| --- | --- |
+| A DIRECT caller accessed an instrumented `Guard` before importing the bootstrap's source-verifying dependency | `test_parked_observer_initialization` executes the exact failed and fixed caller fragments through real `SourceSession` adapters. The original import order raises `windows_bootstrap_durable_source_unresolved`; eager registration is GREEN without constructing a guard or contacting Windows. The corrected original historical read and real cached MCP call both closed successfully. The original VPN case remains UNKNOWN. |
+| PowerShell 5.1 rejected unused C# restore locals before the UAC controller could run | `test_windows_uac_visual_bounds` retains the exact full `3ec74e0e` compiler beforeimage and requires its observed warning-as-error RED, followed by strict current full-source compile GREEN. The historical deadline witness retains its immutable full v1 source and executes that exact Controller declaration in current compilation support; compiler failure cannot masquerade as its behavioral RED. The next Windows job must run all eight compiler/controller/bootstrap methods with no skips. Real Session-0 capture remains open. |
+| The native visual task resolved its test classpath while Gradle was still configuring projects | `scripts/test_windows_native_visual_gradle_configuration.py` runs real Gradle against the authentic beforeimage and current isolated build inputs. The original fails with the observed `projectsEvaluated` context error; deferring the same property expression to `doFirst` passes the graph check. Fast Checks and managed pre-push run this causal regression; Windows package and capture jobs check the real graph before expensive work. The original hosted run retained only 50 app frames; all seven native scenes still require execution. |
+| Directory-custody and live-child assertions shared unrelated short fixture clocks | The two `ci_temporal_guards` beforeimages reproduce the actual `-9 != 1` and `0 is not None` failures. Only the custody case keeps the receiver's unmodified production clock; timeout-specific probes keep their artificial short budget. The transport case uses READY/release and proves the original stays alive past its old elapsed lifetime, then exits naturally. Both repaired modules pass 80 tests without skips. Production clocks and custody oracles are unchanged. |
+| A controlled RFB peer expired before observer startup; a longer peer lifetime then exposed missing close acknowledgement | The precredential fixture shares its existing case deadline with its owned peer. The helper's close oracle requires its listener and thread to close. The preserved prototype supplies the actual macOS cleanup RED, and current cleanup must pass on POSIX. Functional per-event cases use their case budget; the explicit short deadline test and all event-count oracles remain intact. Original CI rerun is still required, and this local loopback coverage does not establish macOS product acceptance. |
+
+The new historical diagnostics provide visibility only. The original TUN
+closing census did not retain its failed values, so metadata-retention source
+analysis does not establish input cleanup or authorize another native case.
+Final delivery still requires the fixed-source native reruns, complete final
+pre-push and all five exact-SHA development workflows.
+
 ## Historical coverage rule
 
 All older unresolved keeper/source/installer/resource/SSH/visual/protocol proposals

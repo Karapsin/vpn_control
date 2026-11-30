@@ -1,0 +1,80 @@
+{
+  "extraction": "ast.get_source_segment selected original nodes, source order, LF join; no substitutions",
+  "fragments": [
+    {
+      "file": "initializer.before.source",
+      "fragmentSha256": "cebcf9d38c4eef5a9322e485eb7b363d05e6abea5b02ed219f0a821b034453f6",
+      "nodes": [
+        {
+          "column": 4,
+          "endColumn": 94,
+          "endLine": 107,
+          "kind": "Assign",
+          "line": 107,
+          "sourceSha256": "fd576d6ea57a0c7dd185fc65cea2c59ac22e43522921379f2a60d702f8a1b585"
+        }
+      ],
+      "selector": "direct Adapter assignment before missing eager registration dependency",
+      "wholeSourceSha256": "1b0e4a6465b9925be4e5f047ccdf6e0c226fe4ab84703444ecca99f76a425a43"
+    },
+    {
+      "file": "initializer.after.source",
+      "fragmentSha256": "cdf7918c98da3d6a7b64e9135539721f5e8aef4ba9ab55c62b12dc2811b39ef3",
+      "nodes": [
+        {
+          "column": 4,
+          "endColumn": 94,
+          "endLine": 108,
+          "kind": "Assign",
+          "line": 108,
+          "sourceSha256": "fd576d6ea57a0c7dd185fc65cea2c59ac22e43522921379f2a60d702f8a1b585"
+        },
+        {
+          "column": 4,
+          "endColumn": 105,
+          "endLine": 110,
+          "kind": "Assign",
+          "line": 110,
+          "sourceSha256": "3540fbbd589286052e742332453e693651f88b5e190aa2812084e88260093402"
+        }
+      ],
+      "selector": "direct then eager registration Adapter assignments",
+      "wholeSourceSha256": "7f55bf1c74556bd2ae5fdfa5d8b982c4f50e285a1e557eb9eb1153163cca7270"
+    },
+    {
+      "file": "late-registration.source",
+      "fragmentSha256": "0f578b0ab73822eb7a8ba3c65a28803e5efbff5b9d63838958029d144447d272",
+      "nodes": [
+        {
+          "column": 4,
+          "endColumn": 105,
+          "endLine": 110,
+          "kind": "Assign",
+          "line": 110,
+          "sourceSha256": "3540fbbd589286052e742332453e693651f88b5e190aa2812084e88260093402"
+        }
+      ],
+      "selector": "real public registration Adapter import used as exact late dependency frontier",
+      "wholeSourceSha256": "7f55bf1c74556bd2ae5fdfa5d8b982c4f50e285a1e557eb9eb1153163cca7270"
+    },
+    {
+      "file": "guard-callee.source",
+      "fragmentSha256": "93cef206f7825758ef064629679da9e260fd079aaff6f766f5c6f873269855e4",
+      "nodes": [
+        {
+          "column": 18,
+          "endColumn": 30,
+          "endLine": 137,
+          "kind": "Attribute",
+          "line": 137,
+          "sourceSha256": "fa461c0517e053dfa5727d41703231da9713ea30bc581432e09d8d793957eec3"
+        }
+      ],
+      "selector": "Guard call callee only; property instrumentation is identical, constructor never called",
+      "wholeSourceSha256": "1b0e4a6465b9925be4e5f047ccdf6e0c226fe4ab84703444ecca99f76a425a43"
+    }
+  ],
+  "schemaVersion": 1,
+  "scope": "actual public Adapter/SourceSession property-instrumentation and registration import ordering; no private metadata, original IDs, paths, credentials or native authority",
+  "sourceSha": "3ec74e0e2a2e681b2afda005a6a28e164505877a"
+}

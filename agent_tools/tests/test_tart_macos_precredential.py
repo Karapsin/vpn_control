@@ -49,7 +49,10 @@ class Checks(unittest.TestCase):
   pins={p:hashlib.sha256(p.read_bytes()).hexdigest()for p in sourcepaths};scope={}
   with tempfile.TemporaryDirectory(prefix='precredential-controlled-')as temporary,ExitStack()as held:
    root=Path(temporary).resolve();root.chmod(0o700);credential=root/'controlled-vnc-input';credential.write_bytes(b'controlled-public-fixture');credential.chmod(0o600);holder=R.HeldArtifact(credential);held.callback(holder.close)
-   endpoint=RfbEndpoint(size=(3,1),rejected=fault=='auth',malformed='count'if fault=='capture'else None);held.callback(endpoint.close)
+   # One existing case deadline owns both observer startup and its real RFB peer.
+   # The peer must not expire an unrelated two-second accept window during startup.
+   case_deadline=time.monotonic()+30
+   endpoint=RfbEndpoint(size=(3,1),rejected=fault=='auth',malformed='count'if fault=='capture'else None,case_deadline=case_deadline);held.callback(endpoint.close)
    source_file=root/'controlled-public-source.py';source_file.write_bytes(b'# controlled public source\n');source_file.chmod(0o600);source=R.PublicProof(source_file,{'generation':list(P._generation(source_file.stat())),'sha256':hashlib.sha256(source_file.read_bytes()).hexdigest()});held.callback(source.close);injected={'value':False}
    actor={'pid':os.getpid(),'birth':GUEST_ACTOR_BIRTH};operation='44444444-4444-4444-8444-444444444444'
    class Custody:
@@ -87,7 +90,7 @@ class Checks(unittest.TestCase):
     if fault=='benchmark':code+=" if counter>=100:obs['console']['locked']=False\n"
     code+=' print(json.dumps({"protocol":'+repr(U.stream.PROTOCOL)+',"state":"observed","counter":counter,"nonce":nonce,"observation":obs}),flush=True)\n'
     child=real_popen([sys.executable,'-I','-B','-c',code],**kw);children.append((child,J._birth(child.pid)));return child
-   scope={'U':U,'V':V,'Q':Q,'P':P,'MAT':MAT,'J':J,'backend':backend,'c':c,'expected':expected,'deadline':time.monotonic()+30,'physical':physical,'capture_out':directory,'args':SimpleNamespace(operation_id=operation),'native_record':native_record,'source_closure':lambda:{'controlled':'public sources'},'folder':root,'save':save,'baseline':baseline,'profile':profile,'time':time,'os':os,'json':json,'observations':[]}
+   scope={'U':U,'V':V,'Q':Q,'P':P,'MAT':MAT,'J':J,'backend':backend,'c':c,'expected':expected,'deadline':case_deadline,'physical':physical,'capture_out':directory,'args':SimpleNamespace(operation_id=operation),'native_record':native_record,'source_closure':lambda:{'controlled':'public sources'},'folder':root,'save':save,'baseline':baseline,'profile':profile,'time':time,'os':os,'json':json,'observations':[]}
    try:
     with mock.patch.object(U.subprocess,'Popen',launch):
      with ExitStack()as stack:
@@ -128,4 +131,23 @@ class Checks(unittest.TestCase):
  def test_old_recipient_guard_masked_new_has_exact_owned_code(self):
   old=self.run_case(False,'recipient');self.assertEqual(old['failureClass'],'MacBlocked',old);self.assertIsNone(old['diagnostic'],old)
   new=self.run_case(True,'recipient');self.assertEqual(diagnosed(new,'code'),'public_recipient_changed',new);self.assertEqual(diagnosed(new,'failureClass'),'PublicGuard',new)
+ def test_delayed_observer_startup_preserves_owned_rfb_peer_and_recipient_guard(self):
+  real_endpoint=RfbEndpoint;real_observer=U.SessionObserver;peers=[];scheduled=[]
+  def endpoint(*args,**kwargs):
+   peer=real_endpoint(*args,**kwargs);peers.append(peer);return peer
+  def delayed_observer(*args,**kwargs):
+   observer=real_observer(*args,**kwargs)
+   # The legacy accept window actually expires while the observer is ready.
+   # This is a controlled scheduling hold, not a replacement observer or RFB API.
+   peer=peers[-1];peer.thread.join(2.25)
+   scheduled.append({'peer_alive_after_legacy_window':peer.thread.is_alive(),'observer_ready':observer.process.poll()is None})
+   return observer
+  with mock.patch(__name__+'.RfbEndpoint',side_effect=endpoint),mock.patch.object(U,'SessionObserver',side_effect=delayed_observer):
+   value=self.run_case(True,'recipient')
+  self.assertEqual(diagnosed(value,'code'),'public_recipient_changed',value)
+  self.assertEqual(diagnosed(value,'failureClass'),'PublicGuard',value)
+  self.assertEqual([{'peer_alive_after_legacy_window':True,'observer_ready':True}],scheduled)
+  self.assertFalse(value['observerLeakedBeforeHarnessCleanup'])
+  for peer in peers:
+   self.assertFalse(peer.thread.is_alive());self.assertEqual(-1,peer.listener.fileno())
 if __name__=='__main__':unittest.main(verbosity=2)

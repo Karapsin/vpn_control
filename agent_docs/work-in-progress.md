@@ -12,6 +12,15 @@ retry after the original logs recorded Maven Central HTTP 429 responses. The
 managed gate advanced `dev` without a release action. Final acceptance and the
 complete managed pre-push on final contents remain open.
 
+Discovery checkpoint `3ec74e0e` was published on its CI branch. Android, Linux
+and macOS packages passed, but Windows and Fast Checks failed, so it was not
+delivered to `origin/dev`. Original logs and source beforeimages are retained.
+Windows PowerShell 5.1 rejected two unused C# restore locals. Three controlled
+transport tests also exposed short fixture-clock assumptions. A separate hosted
+capture stopped during eager Gradle classpath resolution before its native
+scenes. These repairs keep production timeouts and source guards intact; the
+next exact-SHA Windows and development CI gates remain required.
+
 Both original SSH channels (`10c9` and `ee4a2885`) are positively ENDED. A
 separately identified channel passed normal admission, and all three owned
 Windows fixtures passed current identity and reservation checks. The selected
@@ -25,11 +34,22 @@ ended naturally at the collector deadline; guest cleanup and case acceptance
 remain unproved. The earlier bootstrap review is effect-closed but remains UNKNOWN because it has no DENY
 input acknowledgement. Stage-squat and sibling-grant await the current original.
 
+The one bounded original park-file read completed, followed by a real MCP call
+that returned the same cached bytes without another guest read. The park is
+`dedicated-tun-scoped-state-left-behind`, the final four-way cleanup census
+predicate. Its actual census values were not retained. Source analysis finds
+that successful mutable cleanup retains stage metadata while the old oracle
+compares all stage names, but this does not prove native input cleanup. The
+original outcome remains UNKNOWN. A separate fixed-event diagnostic is private
+and held; it has no cleanup, replay or case-acceptance authority.
+
 NE6 passed ordinary-user and distinct-administrator qualification. The new
 same-source base-2.2.15/target-2.3.3 MSI pair was collected, verified and frozen
-as discovery set `artifact-set-a1800882` after the exact `dev` gate. Target
-installation, canonical old-baseline reset and a fresh second-administrator
-update still require native receipts.
+as discovery set `artifact-set-a1800882` after the exact `dev` gate. Its new
+target install passed and fully collected its receipt: version 2.3.3, 209 files,
+tree `52aa4b64`. The canonical old-baseline reset and a fresh second-administrator
+update still require native receipts. The operator paused after the target
+readback with no active task or source session.
 
 NF5 completed protected sign-in and namespace enrollment. Its natural lease
 expiry passed. A later keep-awake check observed sleeping while the same lease
@@ -37,7 +57,9 @@ was active. That exact lease was cancelled and reached terminal/restored state.
 The original cause remains unknown: there was no display-at-arming witness. A
 fresh guarded wake/pre-arm-display/acquire flow held display readiness through
 346 seconds, then cancelled the same owner to terminal/restored state. The
-unchanged keeper needs no cadence or API change. Counter, qualification reboot,
+unchanged keeper needs no cadence or API change. The 80-value counter passed
+through the original and a genuinely fresh client, and all seven full-idle
+visibility domains passed. The operator paused before qualification reboot;
 aliases and product reboot pairs remain open. The 37 login producer pins stay
 frozen in bytes and file generations; none of this checkpoint's paths overlaps
 them.
@@ -47,10 +69,18 @@ component validation. Integrated test compilation passed; all 57 focused
 desktop tests passed. The focused Python run passed 101 tests and skipped eight
 Windows-only cases. Private UAC review found and fixed compiler job-ownership,
 late deadline, resource-custody and machine-UUID checks; the Windows C#/PowerShell
-controls and real Session-0 capture remain required. The hosted discovery run's
+controls and real Session-0 capture remain required. The next Windows job must
+execute all eight compiler/controller/bootstrap controls without skips. The
+hosted discovery run's
 57 scenes were individually inspected, but its four refusals and missing
 provenance prevent acceptance. Intended app changes explain grouped baseline
 drift; no baseline is accepted from that failed partial run.
+
+The later `3ec74e0e` hosted run retained 50 app frames, no native frames and no
+provenance stamp. Its actual Gradle configuration failure reproduces locally;
+deferring the unchanged classpath property to task execution passes the same
+graph check. The routine keeps the authentic beforeimage. File-dialog and tray
+native acceptance still require the original hosted rerun after publication.
 
 This integration bucket contains independently reviewed visual locators and
 consent-session collection, the immutable registered bundle-location option,
@@ -68,8 +98,8 @@ and Unix settings. Actual fixture bytes are preserved.
 
 The new `scenario-parked-snapshot` action reads only original `f4971a13` after
 published-source and normal transport admission. It cannot reopen an uncertain
-read or prove guest liveness, cleanup or acceptance. The original park reason
-still needs the published native read. Routine tests preserve original/draft
+read or prove guest liveness, cleanup or acceptance. Its published DIRECT read
+and matching cached MCP result are retained. Routine tests preserve original/draft
 RED and fixed GREEN; the old operation is never promoted to a pass by a diagnostic.
 
 UAC visual capacity is held: four fixtures are running. NG5's original timed-out

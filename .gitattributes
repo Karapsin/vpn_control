@@ -298,3 +298,8 @@ scripts/capture_visual_windows_qemu.py -text
 /agent_tools/tests/fixtures/windows_status_caller_credential/** -text
 /agent_tools/tests/fixtures/windows_uac_visual_bounds/** -text
 /agent_tools/tests/fixtures/windows_parity_checkout_bytes/** -text
+/agent_tools/tests/fixtures/parked_observer_initialization/** -text
+/agent_tools/tests/fixtures/ci_temporal_guards/provenance.json -text
+
+# Exact Gradle configuration failure beforeimage, hashed by its causal check.
+/scripts/tests/fixtures/windows_native_visual_gradle_classpath/** -text

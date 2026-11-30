@@ -248,7 +248,7 @@ namespace VpnVisualBounds {
   public bool Restore() {
    if(restored)return true;bool ok=true;
    for(int index=previous.Count-1;index>=0;index--) {
-    var prior=previous[index];Native.TokenPrivileges ignored;uint count;Native.SetLastError(0);
+    var prior=previous[index];Native.SetLastError(0);
     if(!Native.RestoreTokenPrivileges(systemToken,false,ref prior,0,IntPtr.Zero,IntPtr.Zero)||Marshal.GetLastWin32Error()!=0)ok=false;
    }
    if(ok){previous.Clear();restored=true;}return ok;

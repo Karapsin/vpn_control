@@ -46,6 +46,7 @@ GRADLE_PYTHON = frozenset((
     "scripts/run_android_instrumented_tests.py",
     "scripts/test_android_instrumentation_signatures.py",
     "scripts/test_desktop_sdk_independence.py",
+    "scripts/test_windows_native_visual_gradle_configuration.py",
     "scripts/test_gradle_configuration_cache.py",
     "scripts/test_windows_packaging_graph.py",
 ))

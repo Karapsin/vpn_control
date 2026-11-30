@@ -1,0 +1,76 @@
+def run(self):
+        try:
+            self.connection, _ = self.listener.accept()
+            self.connection.settimeout(self.remaining())
+            sock = self.connection
+            if self.stall:
+                self.closed.wait(2)
+                return
+            self.send(sock, self.version)
+            if self.version != b"RFB 003.008\n":
+                return
+            self.requests.append(self.read(sock, 12))
+            self.send(sock, bytes([len(self.methods)]) + self.methods)
+            if 2 not in self.methods:
+                return
+            self.requests.append(self.read(sock, 1))
+            self.send(sock, bytes(range(16)))
+            self.responses.append(self.read(sock, 16))
+            if self.rejected:
+                self.send(sock, b"\0\0\0\x01" + struct.pack(">I", len(self.name)) + self.name)
+                return
+            self.send(sock, b"\0\0\0\0")
+            self.requests.append(self.read(sock, 1))
+            self.send(sock, struct.pack(">HH", *self.size) + b"\0" * 16 + struct.pack(">I", len(self.name)) + self.name)
+            if max(self.size) > 4096 or self.size[0] * self.size[1] > 4_194_304 or len(self.name) > 4096:
+                return
+            self.requests.append(self.read(sock, 20))
+            encoding_header = self.read(sock, 4)
+            encoding_count = struct.unpack(">H", encoding_header[2:])[0]
+            if encoding_header[:2] != b"\x02\x00" or not 1 <= encoding_count <= 16:
+                return
+            encoding_body = self.read(sock, encoding_count * 4)
+            self.requests.append(encoding_header + encoding_body)
+            self.negotiated_encodings = struct.unpack(">" + "i" * encoding_count, encoding_body)
+            if self.require_resize and -223 not in self.negotiated_encodings:
+                return
+            while not self.closed.is_set():
+                kind = self.read(sock, 1)[0]
+                if kind == 3:
+                    self.requests.append(bytes([kind]) + self.read(sock, 9))
+                    self.updates += 1
+                    if self.malformed in {"resize", "resize-overflow", "resize-not-last", "resize-loop"} and (self.updates == 1 or self.malformed == "resize-loop"):
+                        width = 5000 if self.malformed == "resize-overflow" else 3 if self.malformed == "resize" else 2
+                        count = 2 if self.malformed == "resize-not-last" else 1
+                        self.send(sock, struct.pack(">BBH", 0, 0, count) + struct.pack(">HHHHi", 0, 0, width, 1, -223))
+                        if self.malformed == "resize":
+                            self.size = (width, 1)
+                    elif self.malformed == "count":
+                        self.send(sock, b"\0\0\xff\xff")
+                    elif self.malformed == "rectangle":
+                        self.send(sock, b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 3, 1, 0))
+                    elif self.malformed == "encoding":
+                        self.send(sock, b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 2, 1, 16))
+                    elif self.malformed == "incomplete":
+                        self.send(sock, b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 1, 1, 0) + b"\0\0\xff\0")
+                    elif self.malformed == "truncated":
+                        self.send(sock, b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 2, 1, 0) + b"\0")
+                        return
+                    else:
+                        pixels = b"\0\0\xff\0\0\xff\0\0" + (b"\xff\0\0\0" if self.size == (3, 1) else b"")
+                        self.send(sock, b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, *self.size, 0) + pixels)
+                elif kind == 4:
+                    data = self.read(sock, 7)
+                    if self.receipt_probe and not self.receipt_probe():
+                        self.missing_receipt = True
+                    self.events.append(("key", data[0], struct.unpack(">I", data[3:])[0]))
+                elif kind == 5:
+                    self.events.append(("mouse", *struct.unpack(">BHH", self.read(sock, 5))))
+                else:
+                    return
+        except (EOFError, OSError):
+            pass
+        finally:
+            if self.connection:
+                self.connection.close()
+            self.listener.close()

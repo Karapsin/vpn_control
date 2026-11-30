@@ -69,9 +69,14 @@ print(json.dumps({'imported':True,'reason':reason},sort_keys=True))
         self.assertEqual("", result.stderr)
 
 
-def read(sock, size):
+def read(sock, size, *, deadline=None):
     result = bytearray()
     while len(result) < size:
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("controlled RFB case deadline")
+            sock.settimeout(remaining)
         block = sock.recv(size - len(result))
         if not block:
             raise EOFError()
@@ -82,11 +87,12 @@ def read(sock, size):
 class RfbEndpoint:
     """Finite real-socket fixture, including the complete authentication caller."""
     def __init__(self, *, version=b"RFB 003.008\n", methods=b"\x02", rejected=False,
-                 size=(2, 1), name=b"owned fixture", malformed=None, stall=False, require_resize=False):
+                 size=(2, 1), name=b"owned fixture", malformed=None, stall=False, require_resize=False, case_deadline=None):
+        self.case_deadline = case_deadline
         self.listener = socket.socket()
         self.listener.bind(("127.0.0.1", 0))
         self.listener.listen(1)
-        self.listener.settimeout(2)
+        self.listener.settimeout(self.remaining())
         self.port = self.listener.getsockname()[1]
         self.version, self.methods, self.rejected = version, methods, rejected
         self.size, self.name, self.malformed, self.stall = size, name, malformed, stall
@@ -101,74 +107,104 @@ class RfbEndpoint:
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
 
+    def remaining(self):
+        if self.case_deadline is None:
+            return 2
+        remaining = self.case_deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("controlled RFB case deadline")
+        return remaining
+
+    def read(self, sock, size):
+        return read(sock, size, deadline=self.case_deadline)
+
+    def send(self, sock, data):
+        sock.settimeout(self.remaining())
+        sock.sendall(data)
+
     def run(self):
         try:
-            self.connection, _ = self.listener.accept()
-            self.connection.settimeout(2)
+            # Poll only our stop event while preserving the same finite accept
+            # deadline. Closing a listener in another thread need not wake a
+            # timeout-based accept on macOS.
+            accept_deadline = self.case_deadline if self.case_deadline is not None else time.monotonic() + 2
+            while not self.closed.is_set():
+                remaining = accept_deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("controlled RFB accept deadline")
+                self.listener.settimeout(min(.05, remaining))
+                try:
+                    self.connection, _ = self.listener.accept()
+                    break
+                except socket.timeout:
+                    continue
+            if self.closed.is_set():
+                return
+            self.connection.settimeout(self.remaining())
             sock = self.connection
             if self.stall:
                 self.closed.wait(2)
                 return
-            sock.sendall(self.version)
+            self.send(sock, self.version)
             if self.version != b"RFB 003.008\n":
                 return
-            self.requests.append(read(sock, 12))
-            sock.sendall(bytes([len(self.methods)]) + self.methods)
+            self.requests.append(self.read(sock, 12))
+            self.send(sock, bytes([len(self.methods)]) + self.methods)
             if 2 not in self.methods:
                 return
-            self.requests.append(read(sock, 1))
-            sock.sendall(bytes(range(16)))
-            self.responses.append(read(sock, 16))
+            self.requests.append(self.read(sock, 1))
+            self.send(sock, bytes(range(16)))
+            self.responses.append(self.read(sock, 16))
             if self.rejected:
-                sock.sendall(b"\0\0\0\x01" + struct.pack(">I", len(self.name)) + self.name)
+                self.send(sock, b"\0\0\0\x01" + struct.pack(">I", len(self.name)) + self.name)
                 return
-            sock.sendall(b"\0\0\0\0")
-            self.requests.append(read(sock, 1))
-            sock.sendall(struct.pack(">HH", *self.size) + b"\0" * 16 + struct.pack(">I", len(self.name)) + self.name)
+            self.send(sock, b"\0\0\0\0")
+            self.requests.append(self.read(sock, 1))
+            self.send(sock, struct.pack(">HH", *self.size) + b"\0" * 16 + struct.pack(">I", len(self.name)) + self.name)
             if max(self.size) > 4096 or self.size[0] * self.size[1] > 4_194_304 or len(self.name) > 4096:
                 return
-            self.requests.append(read(sock, 20))
-            encoding_header = read(sock, 4)
+            self.requests.append(self.read(sock, 20))
+            encoding_header = self.read(sock, 4)
             encoding_count = struct.unpack(">H", encoding_header[2:])[0]
             if encoding_header[:2] != b"\x02\x00" or not 1 <= encoding_count <= 16:
                 return
-            encoding_body = read(sock, encoding_count * 4)
+            encoding_body = self.read(sock, encoding_count * 4)
             self.requests.append(encoding_header + encoding_body)
             self.negotiated_encodings = struct.unpack(">" + "i" * encoding_count, encoding_body)
             if self.require_resize and -223 not in self.negotiated_encodings:
                 return
             while not self.closed.is_set():
-                kind = read(sock, 1)[0]
+                kind = self.read(sock, 1)[0]
                 if kind == 3:
-                    self.requests.append(bytes([kind]) + read(sock, 9))
+                    self.requests.append(bytes([kind]) + self.read(sock, 9))
                     self.updates += 1
                     if self.malformed in {"resize", "resize-overflow", "resize-not-last", "resize-loop"} and (self.updates == 1 or self.malformed == "resize-loop"):
                         width = 5000 if self.malformed == "resize-overflow" else 3 if self.malformed == "resize" else 2
                         count = 2 if self.malformed == "resize-not-last" else 1
-                        sock.sendall(struct.pack(">BBH", 0, 0, count) + struct.pack(">HHHHi", 0, 0, width, 1, -223))
+                        self.send(sock, struct.pack(">BBH", 0, 0, count) + struct.pack(">HHHHi", 0, 0, width, 1, -223))
                         if self.malformed == "resize":
                             self.size = (width, 1)
                     elif self.malformed == "count":
-                        sock.sendall(b"\0\0\xff\xff")
+                        self.send(sock, b"\0\0\xff\xff")
                     elif self.malformed == "rectangle":
-                        sock.sendall(b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 3, 1, 0))
+                        self.send(sock, b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 3, 1, 0))
                     elif self.malformed == "encoding":
-                        sock.sendall(b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 2, 1, 16))
+                        self.send(sock, b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 2, 1, 16))
                     elif self.malformed == "incomplete":
-                        sock.sendall(b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 1, 1, 0) + b"\0\0\xff\0")
+                        self.send(sock, b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 1, 1, 0) + b"\0\0\xff\0")
                     elif self.malformed == "truncated":
-                        sock.sendall(b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 2, 1, 0) + b"\0")
+                        self.send(sock, b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, 2, 1, 0) + b"\0")
                         return
                     else:
                         pixels = b"\0\0\xff\0\0\xff\0\0" + (b"\xff\0\0\0" if self.size == (3, 1) else b"")
-                        sock.sendall(b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, *self.size, 0) + pixels)
+                        self.send(sock, b"\0\0\0\x01" + struct.pack(">HHHHi", 0, 0, *self.size, 0) + pixels)
                 elif kind == 4:
-                    data = read(sock, 7)
+                    data = self.read(sock, 7)
                     if self.receipt_probe and not self.receipt_probe():
                         self.missing_receipt = True
                     self.events.append(("key", data[0], struct.unpack(">I", data[3:])[0]))
                 elif kind == 5:
-                    self.events.append(("mouse", *struct.unpack(">BHH", read(sock, 5))))
+                    self.events.append(("mouse", *struct.unpack(">BHH", self.read(sock, 5))))
                 else:
                     return
         except (EOFError, OSError):
@@ -176,6 +212,7 @@ class RfbEndpoint:
         finally:
             if self.connection:
                 self.connection.close()
+            self.listener.close()
 
     def wait_events(self, count):
         deadline = time.monotonic() + 1
@@ -190,8 +227,89 @@ class RfbEndpoint:
                 self.connection.shutdown(socket.SHUT_RDWR)
             except OSError:
                 pass
+        try:
+            self.listener.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
         self.listener.close()
         self.thread.join(2.1)
+        if self.thread.is_alive():
+            raise AssertionError("controlled RFB peer did not acknowledge close")
+
+
+@unittest.skipUnless(os.name == "posix", "real POSIX owned peer and socket lifecycle")
+class CaseDeadlinePeerTests(unittest.TestCase):
+    def probe(self, before):
+        root = Path(__file__).resolve().parents[2]
+        fixture = Path(__file__).parent / "fixtures/tart_vnc_case_accept.before.source"
+        import hashlib
+        self.assertEqual("8c46cf0f929bbd88de5ac439130a31d5deeba166d23f31592516d8341040d2e0", hashlib.sha256(fixture.read_bytes()).hexdigest())
+        code = r'''import dis,json,socket,sys,threading,time
+from pathlib import Path
+sys.path.insert(0,ROOT)
+from agent_tools.tests import test_readiness_tart_vnc as helper
+if BEFORE:
+    scope=dict(vars(helper));exec(compile(Path(FIXTURE).read_bytes(),FIXTURE,'exec'),scope)
+    helper.RfbEndpoint.run=scope['run']
+accepting=threading.Event();actual_socket=socket.socket
+class ObservedSocket:
+    def __init__(self,raw):self.raw=raw
+    def __getattr__(self,name):return getattr(self.raw,name)
+    def accept(self):
+        accepting.set()
+        return self.raw.accept()
+socket.socket=lambda *a,**kw:ObservedSocket(actual_socket(*a,**kw))
+peer=helper.RfbEndpoint(case_deadline=time.monotonic()+30)
+problem=None;close_error=None;accept_frame_witness=False
+try:
+    assert accepting.wait(2),'owned_peer_never_reached_real_accept'
+    # Observe the owned thread inside the actual stdlib _accept call. The
+    # notification above alone is only a pre-call scheduling checkpoint.
+    accept_code=actual_socket.accept.__code__
+    instructions=list(dis.get_instructions(accept_code))
+    call=next(i for i,x in enumerate(instructions) if x.opname.startswith('CALL'))
+    call_start=instructions[call].offset;call_end=instructions[call+1].offset
+    phase_deadline=time.monotonic()+2;poll=threading.Event()
+    while time.monotonic()<phase_deadline and not accept_frame_witness:
+        frame=sys._current_frames().get(peer.thread.ident)
+        while frame is not None:
+            if frame.f_code is accept_code and call_start<=frame.f_lasti<call_end:
+                accept_frame_witness=True;break
+            frame=frame.f_back
+        if not accept_frame_witness:poll.wait(.001)
+    assert accept_frame_witness,'owned_peer_accept_phase_unobserved'
+except BaseException as error:problem=error
+finally:
+    try:peer.close()
+    except BaseException as error:close_error=type(error).__name__
+result={'ownedAcceptFrameWitness':accept_frame_witness,'threadClosed':not peer.thread.is_alive(),
+        'listenerClosed':peer.listener.fileno()==-1,'stopRequested':peer.closed.is_set(),
+        'closeError':close_error,'nativeEndpoints':False}
+print(json.dumps(result,sort_keys=True),flush=True)
+if problem is not None:raise problem
+assert close_error is None and result['threadClosed'] and result['listenerClosed'] and result['stopRequested'],'owned_peer_close_not_acknowledged'
+'''
+        code = "ROOT="+repr(str(root))+"\nFIXTURE="+repr(str(fixture))+"\nBEFORE="+repr(before)+"\n"+code
+        return subprocess.run([sys.executable,"-I","-B","-c",code],stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                              text=True,timeout=10)
+
+    def test_case_deadline_peer_actual_prototype_red_and_interruptible_close_green(self):
+        # The preserved failure is macOS timed-accept shutdown behavior. Other
+        # kernels may close that prototype correctly; do not invent a RED there.
+        if sys.platform == "darwin":
+            before=self.probe(True)
+            self.assertNotEqual(0,before.returncode,before.stdout)
+            self.assertIn("owned_peer_close_not_acknowledged",before.stderr)
+            previous=json.loads(before.stdout)
+            self.assertEqual("AssertionError",previous['closeError'],previous)
+            self.assertFalse(previous['threadClosed'],previous)
+            self.assertTrue(previous['listenerClosed'] and previous['stopRequested'] and previous['ownedAcceptFrameWitness'],previous)
+        current=self.probe(False)
+        self.assertEqual(0,current.returncode,current.stderr)
+        value=json.loads(current.stdout)
+        self.assertTrue(value['threadClosed'] and value['listenerClosed'] and value['stopRequested'] and value['ownedAcceptFrameWitness'],value)
+        self.assertIsNone(value['closeError'],value)
+        self.assertEqual("",current.stderr)
 
 
 @unittest.skipUnless(os.name == "posix", "protected FD and private journal custody")

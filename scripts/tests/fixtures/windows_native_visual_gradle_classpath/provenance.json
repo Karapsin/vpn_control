@@ -1,0 +1,10 @@
+{
+  "sourceSha": "3ec74e0e2a2e681b2afda005a6a28e164505877a",
+  "sourcePath": "desktopApp/build.gradle.kts",
+  "sha256": "844613fc62ed44e71a941fed840e727a7ac1f34857e01f576e4696e563f4add5",
+  "hostedRunId": 46325556007,
+  "hostedJobId": 141543393665,
+  "failureEvidence": "Original immutable run log/artifact retained outside Git under build/visual-discovery/3ec74e0e2a2e",
+  "failure": "Eager nativeVisualCapture test runtime classpath resolves shared Android plugin during task configuration, where projectsEvaluated registration is not allowed.",
+  "localProof": "Same real Gradle dry-run: unchanged exact owner source fails same projectsEvaluated/current-context oracle; deferred property passes. No native capture/test actions executed."
+}

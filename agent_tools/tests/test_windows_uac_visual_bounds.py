@@ -28,10 +28,57 @@ def payload(source):
     if found is None:raise AssertionError('fixed payload absent')
     return json.loads(base64.b64decode(found[1]))
 
+def _controller_span(raw):
+    """Exact declaration bytes, with unique known member boundaries, not a logic rewrite."""
+    start=b' public static class Controller {'
+    end=b' [StructLayout(LayoutKind.Sequential)] public struct FileIdentity {'
+    positions=[];offset=0
+    for line in raw.splitlines(keepends=True):
+        positions.append((offset,line.rstrip(b'\r\n')));offset+=len(line)
+    first=[p for p,line in positions if line==start];last=[p for p,line in positions if line==end]
+    if len(first)!=1 or len(last)!=1 or first[0]>=last[0]:raise ValueError('controller_declaration_boundary')
+    return first[0],last[0]
+
+
+def _deadline_before_launcher(current):
+    """Run the exact old Controller in the current warning-clean supporting container.
+
+    Full v1 stays immutable. Its unrelated unused Live locals prevent PS5.1 from
+    compiling any class. Only its Controller is the deadline regression's subject;
+    current Target/Receipt/IBoundary and inert boundary provide compilation support.
+    No warning suppression, declaration rename or Controller instruction is used.
+    """
+    path=Path(__file__).parent/'fixtures/windows_uac_visual_bounds/v1/windows_uac_visual_bounds.cs.before.source'
+    before=path.read_bytes()
+    if hashlib.sha256(before).hexdigest()!='b76d9fb534d3ad6e21177f9398acb993d3446d6cae2ff2bcda1d7b193b66e41a':raise ValueError('deadline_beforeimage_changed')
+    a,b=_controller_span(before);old=before[a:b];container=current.encode('ascii');x,y=_controller_span(container)
+    result=container[:x]+old+container[y:];i,j=_controller_span(result)
+    if result[i:j]!=old:raise ValueError('deadline_before_declaration_changed')
+    return result.decode('ascii')
+
+
 class BoundsAdmissionTests(unittest.TestCase):
     def setUp(self):
         self.expected=bounds.expected_tuple(MACHINE,BINDING,CONSENT);self.value=model_receipt(self.expected,'1'*64,[WINDOW])
     def read(self,value=None):return bounds.bounds_read(self.expected,'1'*64,self.value if value is None else value,CHILD_SHA,CONTROLLER_SHA)
+    def test_deadline_before_controller_bytes_and_supporting_container_provenance(self):
+        current=bounds.LAUNCHER;hybrid=_deadline_before_launcher(current)
+        metadata=json.loads((Path(__file__).parent/'fixtures/windows_uac_visual_bounds/ci-46325352611/provenance.json').read_text())
+        compile_before=(Path(__file__).parent/'fixtures/windows_uac_visual_bounds/ci-46325352611/windows_uac_visual_bounds.cs.before.source').read_bytes()
+        self.assertEqual('3ec74e0e2a2e681b2afda005a6a28e164505877a',metadata['sourceSha'])
+        self.assertEqual('358afc6146972111ef4d088920a6adab19918d71382ae93ec3b5ffa11ef159dc',metadata['sha256'])
+        self.assertEqual(metadata['sha256'],hashlib.sha256(compile_before).hexdigest());self.assertEqual(metadata['bytes'],len(compile_before))
+        before=(Path(__file__).parent/'fixtures/windows_uac_visual_bounds/v1/windows_uac_visual_bounds.cs.before.source').read_bytes()
+        a,b=_controller_span(before);x,y=_controller_span(hybrid.encode('ascii'))
+        self.assertEqual(before[a:b],hybrid.encode('ascii')[x:y])
+        c,d=_controller_span(current.encode('ascii'))
+        self.assertEqual(current.encode('ascii')[:c],hybrid.encode('ascii')[:x]);self.assertEqual(current.encode('ascii')[d:],hybrid.encode('ascii')[y:])
+        for bad in (b'not a declaration',before+before):
+            with self.assertRaises(ValueError):_controller_span(bad)
+        # Current file may have CRLF on Windows; the exact old declaration stays LF.
+        crlf=_deadline_before_launcher(current.replace('\r\n','\n').replace('\n','\r\n')).encode('ascii');x,y=_controller_span(crlf)
+        self.assertEqual(before[a:b],crlf[x:y])
+
     def test_target_is_qualified_session_seven_without_new_public_inputs(self):
         self.assertEqual(7,self.expected['qualifiedSessionId']);self.assertEqual(self.expected,payload(bounds.bounds_source(self.expected,'1'*64,visual._NATIVE_WINDOW))['expected'])
         self.assertEqual({'deploymentId','operationId','step'},visual.INPUT_FIELDS);self.assertEqual([WINDOW],self.read()[0])
@@ -165,6 +212,20 @@ namespace VpnVisualBounds {
 '''
 @unittest.skipUnless(os.name=='nt'and shutil.which('powershell.exe'),'requires authorized Windows CI PowerShell/C# compiler; no compiler here')
 class CompiledControllerTests(unittest.TestCase):
+    def test_exact_published_before_compiler_warning_red_current_full_source_green(self):
+        path=Path(__file__).parent/'fixtures/windows_uac_visual_bounds/ci-46325352611/windows_uac_visual_bounds.cs.before.source'
+        before=path.read_bytes()
+        self.assertEqual('358afc6146972111ef4d088920a6adab19918d71382ae93ec3b5ffa11ef159dc',hashlib.sha256(before).hexdigest())
+        def compile_only(raw):
+            script="$ErrorActionPreference='Stop';if($PSVersionTable.PSEdition -ne 'Desktop' -or $PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1){throw 'PowerShell 5.1 required'};Add-Type -TypeDefinition ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('"+base64.b64encode(raw).decode()+"')))"
+            with tempfile.TemporaryDirectory()as directory:
+                file=Path(directory)/'compile.ps1';file.write_text(script,encoding='utf-8')
+                return subprocess.run(['powershell.exe','-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(file)],capture_output=True,text=True,timeout=30)
+        red=compile_only(before)
+        self.assertNotEqual(0,red.returncode);self.assertRegex(red.stderr,r'(?is)(?:CS0168|Warning as Error).*ignored.*declared but never used')
+        green=compile_only(bounds.LAUNCHER.encode('ascii'))
+        self.assertEqual(0,green.returncode,green.stderr[-8000:]);self.assertEqual('',green.stderr.strip())
+
     def test_generated_parent_child_status_and_bootstrap_parse(self):
         expected=bounds.expected_tuple(MACHINE,BINDING,CONSENT)
         sources=[bounds.bounds_source(expected,'1'*64,visual._NATIVE_WINDOW),
@@ -190,11 +251,15 @@ $results=@(foreach($case in $cases){
 [Console]::WriteLine(($results|ConvertTo-Json -Compress))
 '''
         launcher=bounds.LAUNCHER
-        if os.environ.get('VPN_UAC_BOUNDS_V1_DEADLINE')=='1':launcher=(Path(__file__).parent/'fixtures/windows_uac_visual_bounds/v1/windows_uac_visual_bounds.cs.before.source').read_text(encoding='ascii')
+        if os.environ.get('VPN_UAC_BOUNDS_V1_DEADLINE')=='1':launcher=_deadline_before_launcher(launcher)
         script=script.replace('__SOURCE__',base64.b64encode((launcher+FAKE).encode()).decode())
         with tempfile.TemporaryDirectory()as directory:
             path=Path(directory)/'inert.ps1';path.write_text(script,encoding='utf-8');result=subprocess.run(['powershell.exe','-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(path)],capture_output=True,text=True,timeout=60)
         self.assertEqual(0,result.returncode,result.stderr[-8000:]);rows=json.loads(result.stdout)
+        if os.environ.get('VPN_UAC_BOUNDS_V1_DEADLINE')=='1':
+            import sys
+            observed={row['case']:row['state']for row in rows if row['case']in ('created_late','bound_late','exited_expired','cleanup_expired')}
+            print('UAC_DEADLINE_BEFORE_OBSERVED='+json.dumps({'launcherSha256':hashlib.sha256(launcher.encode('ascii')).hexdigest(),'states':observed},sort_keys=True),file=sys.stderr)
         self.assertEqual('collected',rows[0]['state']);self.assertEqual(7,rows[0]['session']);self.assertEqual(0,rows[0]['active']);self.assertLess(rows[0]['calls'].index('prepare,'),rows[0]['calls'].index('create,'));self.assertLess(rows[0]['calls'].index('bind,'),rows[0]['calls'].index('resume,'))
         for row in rows[1:]:
             with self.subTest(case=row['case']):self.assertEqual('unknown',row['state'])
@@ -206,6 +271,11 @@ $results=@(foreach($case in $cases){
         import sys
         command=[sys.executable,'-m','unittest',__name__+'.CompiledControllerTests.test_actual_controller_binds_before_resume_and_holds_uncertainty']
         result=subprocess.run(command,env={**os.environ,'VPN_UAC_BOUNDS_V1_DEADLINE':'1'},capture_output=True,text=True,timeout=90)
-        self.assertNotEqual(0,result.returncode);self.assertIn('collected',result.stderr);self.assertIn('Ran 1 test',result.stderr)
+        self.assertNotEqual(0,result.returncode);self.assertIn('Ran 1 test',result.stderr)
+        self.assertNotIn('AddTypeCompilerError',result.stderr);self.assertNotIn('Warning as Error',result.stderr)
+        found=re.search(r'^UAC_DEADLINE_BEFORE_OBSERVED=(\{[^\n]+\})$',result.stderr,re.M)
+        self.assertIsNotNone(found,result.stderr[-8000:]);witness=json.loads(found[1])
+        self.assertEqual(hashlib.sha256(_deadline_before_launcher(bounds.LAUNCHER).encode('ascii')).hexdigest(),witness['launcherSha256'])
+        self.assertEqual({case:'collected'for case in ('created_late','bound_late','exited_expired','cleanup_expired')},witness['states'])
 
 if __name__=='__main__':unittest.main()

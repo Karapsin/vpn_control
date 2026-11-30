@@ -1,0 +1,12 @@
+{
+  "sourceSha": "3ec74e0e2a2e681b2afda005a6a28e164505877a",
+  "path": "agent_tools/windows_uac_visual_bounds.cs",
+  "sha256": "358afc6146972111ef4d088920a6adab19918d71382ae93ec3b5ffa11ef159dc",
+  "bytes": 23635,
+  "originalWorkflowRun": 46325352611,
+  "originalJob": 141542770234,
+  "originalStep": 11,
+  "originalFailure": "PowerShell 5.1 Add-Type promotes CS0168 unused ignored/count locals to error before Controller can run.",
+  "originalRawLogSha256": "07b52a6087cd0865d8c3f4f8ce7ce20956640f9e82982a9012f60eca4fff313f",
+  "nativeEffects": "None; CI compiles controlled source, no native exports called."
+}

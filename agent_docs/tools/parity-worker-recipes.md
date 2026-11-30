@@ -830,6 +830,16 @@ the CLI fallback when a long-running MCP server has an older action inventory.
 The MCP dispatcher rejects a directly selected native adapter whose source
 file changed after that server process started and points to the fresh-process
 fallback, so that adapter cannot silently apply pre-edit admission rules.
+
+For a physical Windows DIRECT caller, load the real
+`readiness_windows_registration` adapter in its `SourceSession` before the first
+access to `ssh_direct_nested_channel.Guard`. That access instruments the class;
+the bootstrap import verifies its pristine callables. Reversing those steps
+correctly refuses with `windows_bootstrap_durable_source_unresolved`. Keep both
+guards. `test_parked_observer_initialization` preserves the actual failed caller
+fragments and exercises both orders without constructing a guard or contacting
+the fixture.
+
 `android-package-install-reconcile` accepts only `installCorrelationId`,
 `currentReadbackCorrelationId`, `expectedCurrentOwner` and
 `expectedCurrentRevision`. It releases a historical device lease only after

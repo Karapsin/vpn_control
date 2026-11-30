@@ -229,6 +229,12 @@ jobs:
             $scenes = python -c 'from scripts.visual_platform import capture_plan; print(",".join(capture_plan("windows")["routes"]["hosted"]))'
           }
           "VISUAL_SCENES=$scenes" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Verify native visual Gradle configuration
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        shell: pwsh
+        run: .\gradlew.bat --console=plain :desktopApp:nativeVisualCapture --dry-run
+
       - name: Capture repeatable Windows scenes
         shell: pwsh
         run: ./scripts/capture_visual_desktop.ps1 -Platform windows -Output build/visual-actual/windows -Scenes $env:VISUAL_SCENES

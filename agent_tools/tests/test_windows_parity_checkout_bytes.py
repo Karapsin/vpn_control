@@ -17,7 +17,8 @@ DIRECTORIES = (
     "windows_deny_collection_custody", "windows_fixture_recipe_binding",
     "windows_keepawake_caller_ordering", "windows_parked_snapshot",
     "windows_status_caller_credential", "windows_uac_visual_bounds",
-    "windows_parity_checkout_bytes",
+    "windows_parity_checkout_bytes", "parked_observer_initialization",
+    "ci_temporal_guards",
 )
 
 

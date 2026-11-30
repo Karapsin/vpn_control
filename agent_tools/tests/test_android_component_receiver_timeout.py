@@ -7,7 +7,7 @@ from pathlib import Path
 from agent_tools.tests.fixtures import android_component_receiver_timeout as fixture
 SHA=fixture.ORIGIN_RECEIVER_SHA256
 class ReceiverTimeout(unittest.TestCase):
- def exercise(self,child,payload=b'nonsecret-fixture-source',receiver_source=None):
+ def exercise(self,child,payload=b'nonsecret-fixture-source',receiver_source=None,*,shrink_collection_deadline=True):
   raw=fixture.REMOTE_SOURCE.encode();self.assertEqual(hashlib.sha256(raw).hexdigest(),SHA);tree=ast.parse(raw if receiver_source is None else receiver_source)
   assignments={'EXPECTED_BYTES':len(payload),'EXPECTED_SHA':hashlib.sha256(payload).hexdigest(),'ROOT_BOOT':'unused-local-fixture'}
   counts={name:0 for name in assignments};popen=0;deadline=0;principal=0
@@ -19,7 +19,8 @@ class ReceiverTimeout(unittest.TestCase):
    if isinstance(node,ast.Call)and isinstance(node.func,ast.Attribute)and isinstance(node.func.value,ast.Name)and node.func.value.id=='subprocess'and node.func.attr=='Popen':
     self.assertEqual([ast.literal_eval(x)for x in node.args[0].elts[:-1]],['/usr/bin/sudo','-S','-p','','--','/usr/bin/python3','-I','-B','-c']);node.args[0]=ast.parse(repr([sys.executable,'-I','-B','-c',child]),mode='eval').body;popen+=1
    if isinstance(node,ast.Assign)and len(node.targets)==1 and isinstance(node.targets[0],ast.Name)and node.targets[0].id=='deadline'and isinstance(node.value,ast.BinOp)and isinstance(node.value.right,ast.Constant)and node.value.right.value==2400:
-    node.value.right=ast.Constant(.2);deadline+=1
+    if shrink_collection_deadline:node.value.right=ast.Constant(.2)
+    deadline+=1
   self.assertEqual(counts,{name:1 for name in assignments});self.assertEqual((popen,deadline,principal),(1,1,5));ast.fix_missing_locations(tree)
   result=subprocess.run([sys.executable,'-I','-B','-c',ast.unparse(tree)],input=b'nonsecret-password-fixture\n'+payload,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=3)
   self.assertEqual(result.returncode,0,result.stderr.decode());self.receiver_stdout=result.stdout;self.receiver_stderr=result.stderr
@@ -149,9 +150,32 @@ class DurableRootOutput(unittest.TestCase):
   with tempfile.TemporaryDirectory()as temp:
    root=Path(temp);correlation=str(uuid.uuid4());directory=root/('android-component-carrier-raw-'+correlation);moved=root/'preserved-original'
    code="print('ORIGINAL-NONSECRET',flush=True);__import__('os').rename("+repr(str(directory))+","+repr(str(moved))+");__import__('os').mkdir("+repr(str(directory))+",0o700);print('FOREIGN-MUST-NOT-WRITE',flush=True)"
-   payload=code.encode();terminal,streams=self.exercise(self.root_child(payload,self.retained_root(root,correlation)),payload)
+   payload=code.encode()
+   # This is directory custody, not the diagnostic's artificial 0.2s timeout.
+   # Keep the actual receiver clock; the enclosing local 3s watchdog is unchanged.
+   terminal,streams=self.exercise(self.root_child(payload,self.retained_root(root,correlation)),payload,shrink_collection_deadline=False)
    self.assertEqual(terminal['returncode'],1);self.assertIn(b'carrier_raw_directory_changed',streams[b'err']);self.assertEqual(list(directory.iterdir()),[])
    chunks=self.retained_chunks(moved);self.assertEqual(b''.join(raw for role,raw in chunks if role=='stdout'),b'ORIGINAL-NONSECRET\n');self.assertNotIn(b'FOREIGN-MUST-NOT-WRITE',streams[b'out'])
+ def test_preserved_directory_custody_case_is_not_an_artificial_timeout_race(self):
+  import types
+  folder=Path(__file__).parent/'fixtures/ci_temporal_guards';path=folder/'test_android_component_receiver_timeout.py.before.source'
+  raw=path.read_bytes();self.assertEqual(json.loads((folder/'provenance.json').read_bytes())['files'][path.name],hashlib.sha256(raw).hexdigest())
+  old=types.ModuleType('agent_tools.tests._receiver_deadline_before');old.__file__=str(path);old.__package__='agent_tools.tests'
+  exec(compile(raw,str(path),'exec',dont_inherit=True),old.__dict__)
+  original=self.root_child
+  # A controlled real startup pause crosses only the old artificial budget.
+  # No clock is mocked and the outer watchdog and actual receiver are unchanged.
+  self.root_child=lambda *args,**kwargs:"import time;time.sleep(.3);"+original(*args,**kwargs)
+  try:
+   exercise=self.exercise
+   self.exercise=lambda *args,**kwargs:old.ReceiverTimeout.exercise(self,*args,**kwargs)
+   try:
+    with self.assertRaisesRegex(AssertionError,'-9 != 1'):
+     old.DurableRootOutput.test_directory_exchange_refuses_and_preserves_both_locations(self)
+   finally:self.exercise=exercise
+   DurableRootOutput.test_directory_exchange_refuses_and_preserves_both_locations(self)
+  finally:self.root_child=original
+
  def test_same_owned_directory_is_create_only(self):
   with tempfile.TemporaryDirectory()as temp:
    root=Path(temp);correlation=str(uuid.uuid4());directory=root/('android-component-carrier-raw-'+correlation);directory.mkdir(mode=0o700);sentinel=directory/'foreign';sentinel.write_bytes(b'PRESERVED-NONSECRET')

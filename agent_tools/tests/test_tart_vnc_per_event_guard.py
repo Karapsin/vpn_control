@@ -39,9 +39,10 @@ def fd(body):
 
 @unittest.skipUnless(os.name=='posix','protected FD/journal source protocol requires POSIX')
 class PerEvent(unittest.TestCase):
-    def run_session(self,module,*,text=b'Aa',stop_after=None,raise_initial=False,native_fail=False,public=False,budget=.5,slow_guard=False):
+    def run_session(self,module,*,text=b'Aa',stop_after=None,raise_initial=False,native_fail=False,public=False,budget=None,slow_guard=False):
         with tempfile.TemporaryDirectory(dir=Path(tempfile.gettempdir()).resolve()) as td:
-            root=Path(td);root.chmod(0o700);endpoint=RfbEndpoint();op=str(uuid4());journal=module.SecretInputJournal(root,str(uuid4()))
+            root=Path(td);root.chmod(0o700);case_deadline=time.monotonic()+30
+            endpoint=RfbEndpoint(case_deadline=case_deadline);op=str(uuid4());journal=module.SecretInputJournal(root,str(uuid4()))
             counts={'extra':0,'native':0};changed=False;result=None;reason=None;trace='';session=None
             def probe():
                 nonlocal changed
@@ -60,7 +61,10 @@ class PerEvent(unittest.TestCase):
                 if slow_guard and counts['extra']==2:time.sleep(budget+.05)
             try:
                 with fd(b'rfb-only-fixture') as auth:
-                    with module.ProtectedVncSession(port=endpoint.port,credential_fd=auth,guard=native,timeout=budget) as session:
+                    # Functional transcript cases use their owned case deadline. Explicit
+                    # deadline cases keep their caller-supplied budget and real clock.
+                    timeout=budget if budget is not None else case_deadline-time.monotonic()
+                    with module.ProtectedVncSession(port=endpoint.port,credential_fd=auth,guard=native,timeout=timeout) as session:
                         if public:
                             session.type_public(text.decode('ascii'));result='public'
                         else:
@@ -129,6 +133,27 @@ class PerEvent(unittest.TestCase):
         self.assertEqual(new['events'],old['events'])
         self.assertEqual(new['counts']['extra'],0);self.assertEqual(new['receipts'],[])
         self.assertEqual(new['rfbAuthResponseBytes'],16)
+
+    def test_functional_event_oracle_survives_controlled_extra_guard_scheduling(self):
+        import threading
+        from unittest import mock
+        actual_check=NEW.ProtectedVncSession._check
+        scheduled=[]
+        def checkpoint(session,additional=None):
+            actual_check(session,additional)
+            if additional is not None and not scheduled:
+                scheduled.append('first-real-extra-guard')
+                release=threading.Event();timer=threading.Timer(.6,release.set);timer.start()
+                try:self.assertTrue(release.wait(3),'controlled guard scheduling did not release')
+                finally:
+                    timer.cancel();timer.join(1);self.assertFalse(timer.is_alive())
+        with mock.patch.object(NEW.ProtectedVncSession,'_check',checkpoint):
+            result=self.run_session(NEW,text=b'A!')
+        self.assertEqual(['first-real-extra-guard'],scheduled)
+        self.assertIsNone(result['reason'],result)
+        self.assertEqual(8,len(result['events']),result)
+        self.assertEqual(9,result['counts']['extra'],result)
+        self.assertIsNotNone(result['result'],result)
 
     def test_guard_cost_consumes_original_group_deadline_not_a_fresh_per_event_budget(self):
         start=time.monotonic();result=self.run_session(NEW,text=b'a',budget=.25,slow_guard=True)

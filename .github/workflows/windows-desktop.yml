@@ -300,7 +300,13 @@ jobs:
         timeout-minutes: 3
         shell: pwsh
         run: |
-          python -c "import unittest; suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in ('agent_tools.tests.test_windows_uac_visual_bounds.CompiledControllerTests', 'agent_tools.tests.test_windows_uac_visual_powershell.PowerShellBootstrapTests')); result=unittest.TextTestRunner(verbosity=2).run(suite); raise SystemExit(0 if result.testsRun == 7 and not result.skipped and result.wasSuccessful() else 1)"
+          python -c "import unittest; suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in ('agent_tools.tests.test_windows_uac_visual_bounds.CompiledControllerTests', 'agent_tools.tests.test_windows_uac_visual_powershell.PowerShellBootstrapTests')); result=unittest.TextTestRunner(verbosity=2).run(suite); raise SystemExit(0 if result.testsRun == 8 and not result.skipped and result.wasSuccessful() else 1)"
+
+      - name: Verify native visual Gradle configuration
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        shell: pwsh
+        run: .\gradlew.bat --console=plain :desktopApp:nativeVisualCapture --dry-run
 
       - name: Build Windows packages
         id: build-windows-packages
