@@ -196,20 +196,20 @@
       "sha256": "1b62f857e627770be43057749f527128f573b89885590310ad51d95443c0b928"
     },
     "agent_tools/windows_tun_native_observer.py": {
-      "bytes": 19423,
+      "bytes": 38433,
       "currentRoleAdjustment": "Remove exactly one extra EOF newline from the canonical current observer role; complete AST unchanged. originalPath/originalSourceSha256 retain the source-exact historical origin.",
       "originalPath": "/Users/karapsin_de/projects/vpn_control/.runtime/windows-parity-20261019/windows-product-runner/windows-lifecycle-private-preparation-v2/tun_native_observer.py",
       "originalSourceBytes": 12820,
       "originalSourceSha256": "ec5256d42208585695e1566df5697c8c4c010631258876e08a1ea61874172de1",
-      "sha256": "5b64377c177bad09bbb1becf66a7b907797267111afe95534c1a465ca1a95828"
+      "sha256": "08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9"
     },
     "agent_tools/windows_tun_stages.py": {
-      "bytes": 69809,
+      "bytes": 90225,
       "currentRoleAdjustment": "Finish waits 300 s, past the prompt's lifetime, and a known CANCELLED on a grant is a known failure. On the scenario route every input is the job's own: the frame handoff is gone, uacDecisionId is windows-uac-decision's one decision for this operation, and a closing census and a direct sampler are added. A final refusal of the request, a final code the variant does not expect or a cancelled grant is a known end that settles the lease for its closing census, and a denial must keep pending B selected. A grant asks the driver's handoff for its collector's ready record only after the product's own OK, and its machine records join the row's source, which the driver keeps on the lease. A reserved row's request refused before the product's correlation journal, with A, pending B and the census as before, is a known end too. While finish waits, a read-only preparation watch records the approved broker, its stage, its child and the launch's redacted VPN config; an unexpected terminal first publishes the product's own diagnostics and its known end names the diagnosis, and a commit-failure row that ended before its commit with A, pending B and the census as before is a known end. The diagnostics report is read as a raw stdout export without --json, which the product's parser refuses with --output -. A final refusal of the request, a final code no step expects, a reserved row's end before its correlation journal (watched while the case waits) and a reserved case's park while its outcome is open publish the same product diagnostics first. Before any change, a row that expects a prompt refuses while the Start menu, search, another shell surface or a console outside its owner chain holds the ordinary desktop foreground, and records the holder on the prompt event. The sibling-grant case shares the scoped restart grant's identity and runtime stop checks. originalPath/originalSourceSha256 retain the source-exact historical copy.",
       "originalPath": "/Users/karapsin_de/projects/vpn_control/.runtime/windows-parity-20261019/windows-product-runner/windows-lifecycle-private-preparation-v3/tun_stages.py",
       "originalSourceBytes": 15407,
       "originalSourceSha256": "aca0ca635e813b57b3c1047ad32dc619bf059c5909b50145078d379b32c93a9a",
-      "sha256": "83df0af1b909b77f765dbfc81dd77e5ae166b98d0dce92cfec2549512cfc1e82"
+      "sha256": "8009986eb7f3e87dccdffea4829e40daab42bf16974b2ee2f709d74844a4f581"
     }
   },
   "schemaVersion": 1,

@@ -32,7 +32,7 @@ else:
 
 
 # Equal to the planner's tables; regenerated after every leaf edit.
-_POSTBOOT_ENTRY_SOURCES = {'sourceRoles': {'sha256': '20935673ed2dcc58c6a2214136dda371782a76e4084b46fa611088fafd7c601b', 'sizeBytes': 6945}, 'postbootAction': {'sha256': 'fc4bb5c44e34fba4239c4798462d650492be224d644491836af9c6e6ebd97b5f', 'sizeBytes': 32173}, 'prebootAction': {'sha256': '6c6e73890c0502ef983ea9155087a98f3c3a643f116d2ae813c05b7b2f17d18e', 'sizeBytes': 9455}, 'startupCollector': {'sha256': '3f8f198fde10df843c69a2c1ead1beb05ed59f4d26c097dece6448f5f40d1723', 'sizeBytes': 2875}}
+_POSTBOOT_ENTRY_SOURCES = {'sourceRoles': {'sha256': '20935673ed2dcc58c6a2214136dda371782a76e4084b46fa611088fafd7c601b', 'sizeBytes': 6945}, 'postbootAction': {'sha256': '058a8353b0e2199ab27bf30aeae7a12f57b49ce02731fd236f99d22ee19fd441', 'sizeBytes': 50137}, 'prebootAction': {'sha256': 'a408e59ece60cd4d301417ee820d6148a8d199f7b6d4f9b4616155472a5c4ef4', 'sizeBytes': 10128}, 'startupCollector': {'sha256': '3f8f198fde10df843c69a2c1ead1beb05ed59f4d26c097dece6448f5f40d1723', 'sizeBytes': 2875}}
 _POSTBOOT_ACTION_PHASES = {"windows-preboot-reboot": "preboot-reboot", "windows-postboot-final": "postboot-final"}
 
 DOCUMENT_RESPONSIVE_CASE = (
@@ -1123,7 +1123,7 @@ class Owner:
         if action in {"windows-public-update", "windows-proxy-lifecycle"}:
             driver_path = str(Path(__file__).with_name("windows_ordinary_dedicated_driver.py"))
             pin = self.by_path[str(absolute(driver_path)).casefold()]
-            require(pin.record["sha256"] == "963c9db7a264e86724541844ee9cc36a370ef124b622d338c2f991e9537d125c",
+            require(pin.record["sha256"] == '4225c4707bc853c5c384433879d118be0008db3c20f3eb30dbd717784aa8ef18',
                     "held-fixed-dedicated-driver-source")
             driver = self.module(driver_path, "_owned_fixed_dedicated_driver")
             return driver.run(self, action)

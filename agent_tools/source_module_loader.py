@@ -123,6 +123,7 @@ class SourceSession:
         if type(entry)is not str or not entry.isidentifier():raise ValueError('adapter_module_name')
         self.directory=Path(directory).absolute();self.expected_sources=_expected_sources(self.directory,expected_sources);self.prefix='_vpn_source_'+uuid.uuid4().hex
         self.cache={};self.closed=False;self.finder=None;self.held=None;self.instrumented=set();self.original_sys_path=tuple(sys.path)
+        self._plan_resources=[];self._plan_resource_ids=set();self._plan_hooks=[]
         package=types.ModuleType(self.prefix);package.__path__=[];sys.modules[self.prefix]=package
         scripts=types.ModuleType(self.prefix+'._scripts');scripts.__path__=[];sys.modules[scripts.__name__]=scripts
         try:
@@ -208,7 +209,9 @@ class SourceSession:
                         digest=owner.expected_sources[str(path)]
                     raw=owner.held.read(str(path),digest);owner.cache[module.__name__]=(str(path),raw)
                     module.__file__=str(path);module.__builtins__={**vars(builtins),'__import__':importing}
-                    owner.guard();exec(compile(raw,str(path),'exec',dont_inherit=True),module.__dict__);owner.guard()
+                    owner.guard();exec(compile(raw,str(path),'exec',dont_inherit=True),module.__dict__)
+                    if leaf=='ssh_automatic_program':owner._install_plan_owner(module)
+                    owner.guard()
             class Finder(importlib.abc.MetaPathFinder):
                 def find_spec(self,name,path=None,target=None):
                     if name.startswith(owner.prefix+'.'):
@@ -304,16 +307,77 @@ class SourceSession:
             if inspect.isfunction(value):setattr(cls,name,self.wrap(value,cleanup=name in ('close','__exit__','__aexit__','__del__'),destructor=name=='__del__'))
             elif isinstance(value,(staticmethod,classmethod)):setattr(cls,name,type(value)(self.wrap(value.__func__)))
             elif isinstance(value,property):setattr(cls,name,property(*(self.wrap(f) if f else None for f in (value.fget,value.fset,value.fdel)),doc=value.__doc__))
+    def _install_plan_owner(self,module):
+        # This hook is installed only into this request's exact automatic binder.
+        name=self.prefix+'.ssh_automatic_program'
+        if module.__name__!=name or sys.modules.get(name)is not module or name not in self.cache or any(item[0]is module for item in self._plan_hooks):
+            raise ValueError('source_saved_plan_module')
+        def register(helper,resources):
+            frame=sys._getframe(1)
+            path,raw=self.cache[name];compiled=compile(raw,path,'exec',dont_inherit=True)
+            code=next((item for item in compiled.co_consts if type(item)is types.CodeType and item.co_name=='bind'),None)
+            if (frame.f_globals is not vars(module) or frame.f_code!=code or type(resources)is not tuple
+                    or len(resources)!=2 or any(frame.f_locals.get(key)is not resource for key,resource in zip(('custody','key_custody'),resources))
+                    or frame.f_locals.get('helper')is not helper):
+                raise ValueError('source_saved_plan_registration')
+            self.guard()
+            helper_path=self.directory/'private_config_custody.py'
+            if type(helper)is not types.ModuleType or str(getattr(helper,'__file__',''))!=str(helper_path):raise ValueError('source_saved_plan_helper')
+            digest=next((ast.literal_eval(node.value)for node in ast.parse(raw).body if isinstance(node,ast.Assign)and any(isinstance(target,ast.Name)and target.id=='_PRIVATE_CONFIG_SHA'for target in node.targets)),None)
+            if module._PRIVATE_CONFIG_SHA!=digest:raise ValueError('source_saved_plan_helper')
+            body=self.held.read(str(helper_path),digest)
+            expected=compile(body,str(helper_path),'exec',dont_inherit=True)
+            if getattr(helper,'_EXECUTING_CODE',None)!=expected:raise ValueError('source_saved_plan_helper')
+            cls=helper.PrivateConfigCustody
+            class_code=next((item for item in expected.co_consts if type(item)is types.CodeType and item.co_name=='PrivateConfigCustody'),None)
+            close_code=next((item for item in class_code.co_consts if type(item)is types.CodeType and item.co_name=='close'),None)if class_code is not None else None
+            init=cls.__dict__.get('__init__')
+            init_code=next((item for item in class_code.co_consts if type(item)is types.CodeType and item.co_name=='__init__'),None)if class_code is not None else None
+            if (type(cls)is not type or cls.__bases__!=(object,) or cls.__module__!=helper.__name__
+                    or cls.__new__ is not object.__new__ or cls.__getattribute__ is not object.__getattribute__
+                    or type(init)is not types.FunctionType or init.__globals__ is not vars(helper) or init.__code__!=init_code):
+                raise ValueError('source_saved_plan_owner')
+            close=cls.__dict__.get('close')
+            if (type(close)is not types.FunctionType or close.__globals__ is not vars(helper)
+                    or close.__code__!=close_code or any(type(owner)is not cls for owner in resources)):
+                raise ValueError('source_saved_plan_owner')
+            # No plan, runtime, subprocess or arbitrary .close capability is enrolled.
+            # Store only canonical private-snapshot disposal before the binder returns.
+            for resource in resources:
+                if id(resource)not in self._plan_resource_ids:
+                    self._plan_resource_ids.add(id(resource))
+                    disposal=types.FunctionType(close_code,{'__builtins__':vars(builtins),'os':os},'source_owned_private_snapshot_close')
+                    self._plan_resources.append((resource,disposal))
+        module.__source_plan_resources__=register
+        self._plan_hooks.append((module,register,register.__code__,register.__globals__,tuple(cell.cell_contents for cell in register.__closure__ or ())))
+
     def guard(self):
         if self.closed:raise ValueError('closed_adapter_source')
         self.held.finish();self.held.final_identity_pass()
+        if any(getattr(module,'__source_plan_resources__',None)is not hook or hook.__code__ is not code or hook.__globals__ is not namespace
+               or len(hook.__closure__ or ())!=len(cells) or any(cell.cell_contents is not expected for cell,expected in zip(hook.__closure__ or (),cells))
+               for module,hook,code,namespace,cells in self._plan_hooks):
+            raise ValueError('source_saved_plan_hook_changed')
     def close(self):
         if not self.closed:
-            self.closed=True
+            self.closed=True;errors=[]
+            # Disposal does not revalidate or dispatch: only the explicitly
+            # registered local private snapshots are released, even on drift.
+            while self._plan_resources:
+                resource,close=self._plan_resources.pop()
+                try:close(resource)
+                except BaseException as error:errors.append(type(error).__name__)
+            self._plan_resource_ids.clear()
             if self.finder is not None and self.finder in sys.meta_path:sys.meta_path.remove(self.finder)
-            if self.held is not None:self.held.close()
-            for name in list(sys.modules):
-                if name==self.prefix or name.startswith(self.prefix+'.'):sys.modules.pop(name,None)
+            try:
+                if self.held is not None:self.held.close()
+            except BaseException as error:errors.append(type(error).__name__)
+            finally:
+                for name in list(sys.modules):
+                    if name==self.prefix or name.startswith(self.prefix+'.'):sys.modules.pop(name,None)
+            self._plan_hooks.clear()
+            if errors:raise ValueError('source_saved_plan_close_failed')
+
 
 
 class Adapter:

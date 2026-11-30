@@ -13,7 +13,7 @@ from pathlib import PureWindowsPath
 import sys
 import time
 
-PROTOCOL_SHA = '8c3a0b5958bf5360fa0f926e4cc0797bc262a9a43a5caf6d869985b6949e620f'
+PROTOCOL_SHA = '8b691d399f91763794a3a33fe91dbbb868b1b9c6d8649a83fff7c2aeb4896839'
 RECEIPTS_SHA = '5e2e406b82d4a446ab971f27918b3b0f110e67e3eb8cae971b0bfe4256aa71ec'
 INVALID_HANDLE = ctypes.c_void_p(-1).value
 

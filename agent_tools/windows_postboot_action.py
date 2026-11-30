@@ -14,6 +14,345 @@ import math
 import time
 
 
+import ctypes as _off_ctypes
+import hashlib as _off_hashlib
+import json as _off_json
+import math as _off_math
+from pathlib import PureWindowsPath as _OffWindowsPath
+
+_OFF_BOUND = 64 * 1024 * 1024
+_OFF_INVALID = (None, -1, (1 << 64) - 1)
+_OFF_NAMES = (("primary", "workspace.json"), ("recovery", "workspace-recovery.json"))
+_OFF_EPOCH_MILLIS = 11644473600000
+
+
+def _off_need(value, reason):
+    if not value:
+        raise ValueError(reason)
+
+
+def _off_last_error():
+    # Immediately after a failed CreateFileW; Native uses WinDLL(use_last_error=True).
+    return _off_ctypes.get_last_error()
+
+
+def _off_primitive(value):
+    return not isinstance(value, (dict, list))
+
+
+def _off_workspace_shape(root):
+    """Readability-shape projection of the actual Kotlin decodeWorkspace accesses.
+
+    This is an admissibility projection, not an unreadability oracle: Kotlin skips
+    some fallback fields conditionally. A false result must refuse the observation,
+    never fall back to an older candidate. Unknown fields are ignored by the loader.
+    This is not a new product decoder.
+    """
+    def scalars(obj, keys):
+        return all(key not in obj or _off_primitive(obj[key]) for key in keys.split())
+
+    def arrays(obj, keys):
+        return all(key not in obj or (type(obj[key]) is list and all(_off_primitive(v) for v in obj[key]))
+                   for key in keys.split())
+
+    def maps(obj, keys):
+        return all(key not in obj or (type(obj[key]) is dict and all(_off_primitive(v) for v in obj[key].values()))
+                   for key in keys.split())
+
+    if not scalars(root, "resume_connection_on_launch"):
+        return False
+    if "persisted_state" in root and type(root["persisted_state"]) is not dict:
+        return False
+    persisted = root.get("persisted_state", {})
+    for key in ("validation_settings", "routing_rules", "home_ssh_route"):
+        if key in persisted and type(persisted[key]) is not dict:
+            return False
+    if not scalars(persisted, """app_language subscription_hwid profile_url active_subscription_id
+        profile_source_mode app_mode subscription_refresh_policy find_best_after_subscription_refresh
+        subscription_refresh_custom_hours dns_mode custom_dns_endpoint custom_dns legacy_custom_dns_address
+        use_custom_dns selected_profile_name selected_profile_server selected_profile_raw_link
+        selected_profile_json selected_profile_source_url last_benchmark_summary runtime_config_json
+        status_message is_vpn_running session_stats_enabled live_traffic_stats_enabled profile_totals_enabled
+        latency_history_enabled connection_log_enabled connection_test_tools_enabled session_started_at_epoch_millis
+        session_stopped_at_epoch_millis session_start_rx_bytes session_start_tx_bytes successful_starts
+        successful_stops profile_traffic_totals_json latency_history_json connection_log_json"""):
+        return False
+    if not arrays(persisted, "profile_history saved_locations current_locations"):
+        return False
+    if not maps(persisted, "profile_history_names location_benchmark_details"):
+        return False
+    validation = persisted.get("validation_settings", {})
+    if not scalars(validation, "test_url secondary_url primary_url batch_size subscription_refresh_concurrency retry_count active_verification_window_size"):
+        return False
+    routing = persisted.get("routing_rules", {})
+    if not scalars(routing, "ignore_rules block_quic_udp_443") or not arrays(routing, "proxy_packages bypass_packages direct_domain_suffixes"):
+        return False
+    ssh = persisted.get("home_ssh_route", {})
+    if not scalars(ssh, "enabled host port user relay_port credential_version") or not arrays(ssh, "host_keys"):
+        return False
+    for container, key, scalar_keys, array_keys in (
+        (persisted, "subscriptions", "id url custom_name last_refreshed_at_epoch_millis last_refresh_status", "cached_locations"),
+        (root, "locations", "index source_url raw_link name server details benchmark_detail auto_selectable is_valid is_selected", ""),
+    ):
+        if key not in container:
+            continue
+        if type(container[key]) is not list:
+            return False
+        # Kotlin mapNotNull skips non-object records, including arrays.
+        for item in container[key]:
+            if type(item) is dict and (not scalars(item, scalar_keys) or not arrays(item, array_keys)):
+                return False
+    # StatsCodec catches the inner array parse only. Accesses in its subsequent
+    # map can still throw, so a primitive outer string alone is not readability.
+    for key, scalar_keys in (
+        ("profile_traffic_totals_json", "profile_key profile_name source_url rx_bytes tx_bytes last_updated_at_epoch_millis"),
+        ("latency_history_json", "id profile_name detail primary_status secondary_status primary_total_ms secondary_total_ms created_at_epoch_millis"),
+        ("connection_log_json", "id message created_at_epoch_millis"),
+    ):
+        value = persisted.get(key)
+        if value is None or value == "" or type(value) is not str:
+            continue  # Primitive content cannot become an array; parse is caught.
+        def unique(pairs):
+            result = {}
+            for field, item in pairs:
+                if field in result:
+                    raise ValueError("ambiguous-stats")
+                result[field] = item
+            return result
+        def constant(_):
+            raise ValueError("ambiguous-stats")
+        try:
+            values = _off_json.loads(value, object_pairs_hook=unique, parse_constant=constant)
+        except (ValueError, RecursionError):
+            return False
+        if type(values) is list and any(type(item) is dict and not scalars(item, scalar_keys) for item in values):
+            return False
+    return True
+
+
+def _off_decode_candidate(raw):
+    """Finite proven-unreadable/readable shapes; ambiguous JSON refuses the oracle."""
+    try:
+        text = raw.decode("utf-8", errors="strict")
+    except UnicodeError:
+        return "unreadable", "invalid-utf8", None, False, None, None
+    # BOM acceptance and duplicate-key semantics are not guessed across parsers.
+    _off_need(not text.startswith("\ufeff"), "off-intent-decoder-ambiguity")
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            _off_need(key not in result, "off-intent-decoder-ambiguity")
+            result[key] = value
+        return result
+    def constant(_):
+        raise ValueError("off-intent-decoder-ambiguity")
+    try:
+        root = _off_json.loads(text, object_pairs_hook=unique, parse_constant=constant)
+    except _off_json.JSONDecodeError:
+        # Do not infer Kotlin parser behavior from Python syntax rejection.
+        raise ValueError("off-intent-decoder-ambiguity") from None
+    except (ValueError, RecursionError):
+        raise ValueError("off-intent-decoder-ambiguity") from None
+    if type(root) is not dict:
+        return "unreadable", "workspace-root-not-object", None, False, None, None
+    if "format" in root and (type(root["format"]) is not int or root["format"] != 1):
+        return "unreadable", "unsupported-format", None, False, None, None
+    # Infinite float conversion can differ from Kotlin's retained primitive text.
+    def finite(value):
+        if type(value) is float:
+            return _off_math.isfinite(value)
+        if type(value) is list:
+            return all(finite(v) for v in value)
+        if type(value) is dict:
+            return all(finite(v) for v in value.values())
+        return True
+    try:
+        _off_need(finite(root), "off-intent-decoder-ambiguity")
+    except RecursionError:
+        raise ValueError("off-intent-decoder-ambiguity") from None
+    persisted = root.get("persisted_state", {})
+    # Conservative admission: no shape mismatch becomes an unreadability claim.
+    # Conditional accesses and embedded codecs must never manufacture fallback.
+    _off_need(_off_workspace_shape(root), "off-intent-decoder-ambiguity")
+    def boolean(value, default=False):
+        if value is True or value == "true":
+            return True
+        if value is False or value == "false":
+            return False
+        return default
+    if "is_vpn_running" not in persisted:
+        persisted_running, persisted_source = False, "missing-default"
+    elif type(persisted["is_vpn_running"]) is bool:
+        persisted_running, persisted_source = persisted["is_vpn_running"], "boolean"
+    elif persisted["is_vpn_running"] in ("true", "false"):
+        persisted_running = persisted["is_vpn_running"] == "true"
+        persisted_source = "boolean-string"
+    else:
+        # Kotlin falls back for other primitive values, but that is not an
+        # unambiguous owned-fixture persisted OFF record.
+        raise ValueError("off-intent-decoder-ambiguity")
+    resume = boolean(root.get("resume_connection_on_launch"), persisted_running)
+    explicit_false = root.get("resume_connection_on_launch") is False
+    return "readable", "supported-loader-shape", resume, explicit_false, persisted_running, persisted_source
+
+
+def observe_off_intent(owner, workspace, prefix):
+    """Observe the current newest-readable persisted flag without changing product state.
+
+    Both filenames and the workspace directory are held and reopened, and present
+    bytes are re-read. Uncertain IO, content/name races, ambiguous decoding, missing
+    candidates, or a selected flag not explicitly Boolean false cannot establish OFF.
+    """
+    workspace = str(workspace)
+    _off_need(workspace == owner.request["workspace"] and str(_OffWindowsPath(workspace)) == workspace
+              and _OffWindowsPath(workspace).is_absolute(), "off-intent-owned-workspace")
+    _off_need(type(prefix) is str and 0 < len(prefix) <= 100, "off-intent-event-prefix")
+    owner.guard()
+    held = []
+    if not hasattr(owner, "postboot_workspace_handles"):
+        owner.postboot_workspace_handles = []
+    if not hasattr(owner, "postboot_workspace_close_generations"):
+        owner.postboot_workspace_close_generations = []
+    registry = owner.postboot_workspace_handles
+    generations = owner.postboot_workspace_close_generations
+    evidence = {"schemaVersion": 2, "workspace": workspace, "opens": [], "reads": [], "candidates": []}
+
+    def close(handle):
+        generation = next((row for row in held if row["handle"] == handle), None)
+        _off_need(generation is not None and not generation["closeAttempted"],
+                  "off-intent-observer-close-replay-refused")
+        # Burn this owned generation before entering the OS. A false return or
+        # exception never grants a retry, even when the OS may have closed it.
+        generation["closeAttempted"] = True
+        generation["outcome"] = "unknown"
+        _off_need(bool(owner.native.k.CloseHandle(handle)), "off-intent-observer-close-unknown")
+        generation["closed"] = True
+        generation["outcome"] = "closed"
+        registry.remove(handle)
+        held.remove(generation)
+
+    def opened(path, *, absent=False):
+        handle = owner.native.k.CreateFileW(path, 0x80020000, 7, None, 3, 0x02200000, None)
+        error = _off_last_error() if handle in _OFF_INVALID else None
+        evidence["opens"].append({"name": "directory" if path == workspace else _OffWindowsPath(path).name,
+                                  "opened": handle not in _OFF_INVALID, "openError": error})
+        if handle in _OFF_INVALID:
+            _off_need(absent and error in (2, 3), "off-intent-native-open-unavailable")
+            return None, error
+        # Known successful close removes the active record. Numeric reuse is a
+        # new generation with its own fresh attempt state, not an integer set.
+        generation = {"generation": len(generations) + 1, "handle": handle,
+                      "closeAttempted": False, "closed": False, "outcome": "not-attempted"}
+        generations.append(generation)
+        held.append(generation)
+        registry.append(handle)
+        return handle, None
+
+    def file_record(handle, label):
+        before = owner.native.identity(handle)
+        read_evidence = {"label": label, "nativeIdentity": before}
+        evidence["reads"].append(read_evidence)
+        _off_need(type(before) is dict and type(before.get("sizeBytes")) is int
+                  and 0 <= before["sizeBytes"] <= _OFF_BOUND, "off-intent-workspace-bound")
+        ticks = before.get("lastWriteFileTime")
+        _off_need(type(ticks) is str and ticks.isascii() and ticks.isdecimal()
+                  and str(int(ticks)) == ticks and 0 <= int(ticks) < 1 << 64, "off-intent-native-modified-time")
+        raw = bytearray()
+        try:
+            for block in owner.native.read_blocks(handle):
+                raw.extend(block)
+                _off_need(len(raw) <= _OFF_BOUND, "off-intent-workspace-bound")
+            _off_need(len(raw) == before["sizeBytes"] and owner.native.identity(handle) == before,
+                      "off-intent-held-file-changed")
+            record = {"sizeBytes": len(raw), "sha256": _off_hashlib.sha256(raw).hexdigest(),
+                      "nativeIdentity": before, "lastWriteMillis": int(ticks) // 10000 - _OFF_EPOCH_MILLIS}
+            read_evidence.update(sizeBytes=record["sizeBytes"], sha256=record["sha256"])
+            return record, bytes(raw)
+        finally:
+            raw[:] = b"\0" * len(raw)
+
+    result = None
+    try:
+        directory, _ = opened(workspace)
+        directory_identity = owner.native.identity(directory, directory=True)
+        evidence["workspaceNativeIdentity"] = directory_identity
+        _off_need(owner.native.security(directory)["ownerSid"] == owner.request["context"]["ordinarySid"],
+                  "off-intent-workspace-owner")
+        rows, originals, decodes = evidence["candidates"], {}, {}
+        for name, leaf in _OFF_NAMES:
+            handle, error = opened(str(_OffWindowsPath(workspace) / leaf), absent=True)
+            if handle is None:
+                rows.append({"name": name, "state": "absent", "nativeAbsence": {"openError": error, "reobserved": False}})
+                continue
+            record, raw = file_record(handle, name + "-initial")
+            state, reason, resume, explicit_false, persisted_running, persisted_source = _off_decode_candidate(raw)
+            rows.append({"name": name, "state": state, **record, "readabilityReason": reason})
+            originals[name] = (handle, record)
+            decodes[name] = (resume, explicit_false, persisted_running, persisted_source)
+            del raw
+        # Reopen both exact names. A handle to old bytes does not prove that a name
+        # still names them, and a once-absent recovery may have been published.
+        for row, (_, leaf) in zip(rows, _OFF_NAMES):
+            probe, error = opened(str(_OffWindowsPath(workspace) / leaf), absent=True)
+            if row["state"] == "absent":
+                _off_need(probe is None, "off-intent-candidate-name-changed")
+                row["nativeAbsence"]["reobserved"] = True
+            else:
+                _off_need(probe is not None, "off-intent-candidate-name-changed")
+                again, raw = file_record(probe, row["name"] + "-reobserved")
+                _off_need(again == originals[row["name"]][1], "off-intent-candidate-name-changed")
+                del raw
+                close(probe)
+                _off_need(owner.native.identity(originals[row["name"]][0]) == row["nativeIdentity"],
+                          "off-intent-held-file-changed")
+        directory_probe, _ = opened(workspace)
+        _off_need(owner.native.identity(directory_probe, directory=True) == directory_identity
+                  == owner.native.identity(directory, directory=True), "off-intent-workspace-name-changed")
+        close(directory_probe)
+        readable = [row for row in rows if row["state"] == "readable"]
+        _off_need(bool(readable), "off-intent-no-readable-candidate")
+        # Python's stable sort retains primary first on millisecond ties, exactly
+        # as listOf(primary,recovery).sortedByDescending in the Kotlin loader.
+        selected = sorted(readable, key=lambda row: row["lastWriteMillis"], reverse=True)[0]
+        resume, explicit_false, persisted_running, persisted_source = decodes[selected["name"]]
+        evidence.update(selectedCandidate=selected["name"], selectedDecodedResumeConnectionOnLaunch=resume,
+                        selectedExplicitBooleanFalse=explicit_false,
+                        selectedPersistedIsVpnRunning=persisted_running,
+                        selectedPersistedIsVpnRunningSource=persisted_source)
+        _off_need(resume is False and explicit_false, "off-intent-selected-not-explicit-false")
+        _off_need(persisted_running is False, "off-intent-persisted-running-not-false")
+        owner.guard()
+        selected_evidence = {key: selected[key] for key in
+                            ("name", "sizeBytes", "sha256", "nativeIdentity", "lastWriteMillis")}
+        selected_evidence.update(resumeConnectionOnLaunch=False, persistedIsVpnRunning=False,
+                                 persistedIsVpnRunningSource=persisted_source)
+        result = {"schemaVersion": 2, "workspace": workspace, "resumeConnectionOnLaunch": False,
+                  "persistedIsVpnRunning": False, "selectedCandidate": selected_evidence, "candidates": rows}
+    except BaseException as error:
+        reason = str(error)
+        if not (0 < len(reason) <= 100 and all(c in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in reason)):
+            reason = "off-intent-observation-unavailable"
+        owner.event(prefix + "-observation-refused", {**evidence, "reason": reason,
+                    "offIntentClaimed": False, "cleanupPending": True})
+        raise
+    finally:
+        close_failed = False
+        for generation in tuple(reversed(held)):
+            if generation["closeAttempted"]:
+                close_failed = close_failed or not generation["closed"]
+                continue
+            try:
+                close(generation["handle"])
+            except BaseException:
+                close_failed = True
+        if close_failed:
+            # Retain failed handles in the owner registry; never certify cleanup.
+            owner.park("off-intent-observer-close-unknown-no-replay")
+    owner.guard()
+    owner.event(prefix, result)
+    return result
+
+
 def need(ok,code):
     if not ok:raise ValueError(code)
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -314,21 +653,11 @@ def durable_off(owner,workspace,identity,prefix):
     need(closing['data']['runtimeRunning'] is False and all(closing['data'][k] is None for k in
         ('runtimeId','runtimeStartedAt','activeLocationId','activeMode')) and closing['restartRequired'] is False,
         'postboot-explicit-off-state')
-    # Product data remains mutable. Read via native shared read/write/delete
-    # observer; never install an immutable source pin on workspace.json.
-    handle=owner.native.k.CreateFileW(str(PureWindowsPath(workspace)/'workspace.json'),0x80020000,7,None,3,0x02200000,None)
-    if not hasattr(owner,'postboot_workspace_handles'):owner.postboot_workspace_handles=[]
-    owner.postboot_workspace_handles.append(handle)
-    need(handle not in (None,-1,(1<<64)-1),'postboot-durable-workspace-native-open')
-    identity_open=owner.native.identity(handle);raw=bytearray()
-    for block in owner.native.read_blocks(handle):
-        raw.extend(block);need(len(raw)<=64*1024*1024,'postboot-durable-workspace-bound')
-    need(owner.native.identity(handle)==identity_open and json.loads(raw)['resume_connection_on_launch'] is False,
-         'postboot-durable-explicit-off-intent')
-    owner.event(prefix,{'off':off,'closing':closing,'workspaceSizeBytes':len(raw),'workspaceSha256':sha(raw)})
-    need(bool(owner.native.k.CloseHandle(handle)),'known-durable-workspace-observer-close')
-    owner.postboot_workspace_handles.remove(handle)
-    return off,closing,bytes(raw)
+    # Read both mutable loader candidates, without another product mutation.
+    intent=observe_off_intent(owner,workspace,prefix+'-persisted')
+    owner.event(prefix,{'off':off,'closing':closing,'persistedIntent':intent})
+    return off,closing,intent
+
 
 
 def quit_and_wait(owner,workspace,identity,leases,label):
@@ -381,6 +710,7 @@ def _run_postboot(owner,config,source_roles):
          and checkpoint['workspace']==workspace and checkpoint['machineGuid'].casefold()==ctx['machineGuid'].casefold()
          and checkpoint['ordinarySid']==ctx['ordinarySid'] and int(ctx['bootFileTimeUtc'])>int(checkpoint['oldBootFileTimeUtc']),
          'same-original-reboot-checkpoint-new-native-owner')
+    need(checkpoint.get('schemaVersion')==(4 if scenario=='explicit-off' else 3),'original-reboot-checkpoint-schema')
     held,actors,native,windows=startup_before_query(owner,lease,observer,life,running)
     version_probe(owner,workspace)
     snapshot=auto.collect(owner,config['autostartInputs'])
@@ -392,7 +722,12 @@ def _run_postboot(owner,config,source_roles):
     identity=first['controllerId'];state={'workspace':workspace,'identity':identity}
     location=auto.location_name(owner,state,first)
     gui={**held['gui'].expected,'elevated':0}
-    join=auto.qualify_new_boot(checkpoint,snapshot,owner.request,first,gui,location)
+    off_configuration=None
+    if scenario=='explicit-off':
+        intent=observe_off_intent(owner,workspace,'postboot-startup-off-intent-observed')
+        off_configuration=auto.selected_configuration(owner,state,first)
+        off_configuration.update(resumeConnectionOnLaunch=intent['resumeConnectionOnLaunch'],persistedIntent=intent)
+    join=auto.qualify_new_boot(checkpoint,snapshot,owner.request,first,gui,location,off_configuration)
     owner.event('whole-postboot-startup-observed',{'join':join,'snapshot':snapshot,'statusChild':status_child.ordinal,
         'status':first,'nativeActors':actors,'autostartTaskHistoryAndTrayMembershipComplete':False})
     verify_gui(owner,workspace,identity,held['gui'],windows)

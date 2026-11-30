@@ -11,7 +11,7 @@ EMPTY_SHA256 = hashlib.sha256(b'').hexdigest()
 RECEIPTS_SHA = '5e2e406b82d4a446ab971f27918b3b0f110e67e3eb8cae971b0bfe4256aa71ec'
 COLLECTORS = {
     'update': '900b0b571e5445f5679dad4dd6152373833949a99fe7fc2a746d975fd4419a74',
-    'tun': '5b64377c177bad09bbb1becf66a7b907797267111afe95534c1a465ca1a95828',
+    'tun': '08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9',
 }
 INPUT_FIELDS = frozenset(('schemaVersion', 'collectorOperationId', 'collectorRoot', 'scope', 'stage',
     'sourceSha', 'systemContractSourceSha256', 'systemWorkerSourceSha256', 'collectorSourceSha256', 'receiptsPath'))

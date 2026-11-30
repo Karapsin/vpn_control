@@ -48,6 +48,8 @@ def inputs(scope='update',with_hold=False):
     modules={key:{'path':r'C:\CollectorSources'+'\\'+('hold_protocol' if key=='holdProtocol' else key)+'.py','sha256':value}
         for key,value in {**C.FIXED,'collector':C.COLLECTORS[scope],'contract':W.CONTRACT_SHA,'worker':W.WORKER_SHA}.items()}
     py=r'C:\AdmittedPython';names=sorted(C.PYTHON_REQUIRED)
+    if scope=='tun':
+        modules['audit']={'path':r'C:\CollectorSources\windows_tun_stages.py','sha256':C.TUN_AUDIT_SHA}
     files=[pin(r['path'],r['sha256']) for r in modules.values()]+[pin(str(PureWindowsPath(py)/n)) for n in names]
     directories={root,py}
     for p in [root,root+'\\collector-request.json',*[x['path'] for x in files]]:

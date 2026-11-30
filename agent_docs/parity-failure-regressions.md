@@ -9,6 +9,120 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Current regression inputs and historical control cohorts (2026-11-30)
+
+The first complete integrated pre-push retained all failures before edits. Six
+collector current-source bindings and two lifecycle production pins still named
+the former runtime; their source-admission guards correctly refused it. TUN
+fixture requests also needed the accepted audit module role. Only current
+binding data and that fixture input changed: historical beforeimages, causal
+oracles, closed schemas and production guards remain. The five affected Windows
+modules pass 74 tests without skips. Full managed failed-first remains required.
+
+The current automatic binder now holds the private helper before capsule
+creation. An old missing-helper control mixed with that current binder therefore
+refused before demonstrating its historical vulnerability. An isolated,
+authenticated cc2873b5 test cohort retains the complete old control, and the
+current generation-refusal assertions remain unchanged. The preserved mixed
+consumer errors; the repaired private consumer and its complete ten-test module
+pass with observed child, FD and namespace closure. This is a test-cohort repair,
+not a production guard regression or native qualification update. Authentic
+checkout bytes, no-fallback controls, integration and managed checks are separate
+gates.
+
+Two Mac ACL fixture commands reached their existing waits during the same
+desktop run. Original XML, commands and unfixed tests are retained. All 17 tests
+in the two unchanged classes passed in a subsequent single-use Gradle run with
+owned-child closure. The original host delay remains unexplained; the focused
+rerun does not replace the required full managed Gradle rerun.
+
+### Guarded saved plans outlived their source request (2026-11-30)
+
+The original NG5 reader's fixed program was not submitted: its instrumented
+carrier conflicted with the durable metadata callable guard. The reviewed
+two-namespace composition retains both strict guards. Its actual stock cleanup
+controls then exposed two further local failures: source drift at the bound
+carrier constructor or saved-plan getter could prevent the plan from returning,
+leaving 24 private snapshot FDs after SourceSession closure in each case.
+Original complete sources, scripts, failures and consumed purposes are retained.
+
+SourceSession now registers only its exact automatic binder's canonical config
+and key snapshots before either guarded return boundary. Registrar code, globals,
+closure and snapshot constructor/disposal are source-authenticated. Teardown uses
+held canonical snapshot-close code, with no arbitrary runtime/process .close
+discovery. The actual two same-consumer REDs become zero-leak GREEN; fourteen
+ownership controls, eight namespace controls and the discovered 17-case public
+routine pass privately, including its bounded always-run RED gate.
+`test_source_saved_plan_lifecycle` is enrolled with its finite 26-source fixture.
+Physical new-source reader qualification and original host reads remain separate;
+remote UNKNOWN, current idle and retirement cannot be inferred.
+
+### Reboot configuration, persisted intent and one-attempt cleanup (2026-11-30)
+
+Actual old pure task ownership accepted a limited any-user logon trigger. The
+same three counterexamples fail on the complete preserved helper; twelve fixed
+controls require the ordinary SID while preserving the legacy highest fixture.
+The corrected World uses the actual public index/name/id-or-null producer shape.
+Whole old pre/post consumers miss selection, configured-mode and persisted-OFF
+refusals. New schema4 explicit-off checkpoints join one controller/revision,
+compare selected names across owners, and nest schema2 evidence of both false
+persisted flags before cleanup.
+
+Held primary/recovery reads model the actual newest-readable Kotlin loader.
+Conditional fields, nested stats and effective resume-or-running flags exposed
+separate source-derived false-fallback/false-OFF controls. Ambiguity now holds;
+it cannot choose an older false record. Thirteen unchanged actual Kotlin loader
+tests pass, with all original 2/3/3/5 RED groups preserved in routine reader tests.
+
+Review also found an early probe CloseHandle failure retried in finally. The
+actual old 52a9 consumer fails four one-attempt oracles. Per-open generation
+records now burn the attempt before the syscall, retain unknown outcomes without
+retry, close other unattempted handles, and permit fresh numeric reuse only after
+known success. Actual inlined nine close and 46 reader tests pass; the combined
+private batch executes 254 passes and ten PowerShell skips. Per-user, whole-off,
+reader and close regressions run in ordinary agent checks. These controlled IO
+peers are not Windows API or native reboot acceptance; original native pairs and
+new genuine source qualification remain required.
+
+### Proven storage admission rejection and a parser-invalid probe (2026-11-30)
+
+CLI-007 now distinguishes a fully proven process-admission security rejection
+from generic unavailability. Historical NE3 5c54358f remains UNKNOWN with retained
+resources; the old parking-to-known-failure repair is historical evidence only.
+The new branch requires the exact local no-owner envelope, four distinct request
+UUIDs and identical harmless probes before/during/after the unchanged counterfeit,
+empty helper census, unchanged installed/controller state, no updates.install and
+identity-checked removal plus full closure. Owner UNAVAILABLE, unknown delivery,
+unexplained probes, drift and incomplete cleanup still do not pass. Hostile
+storage can block new processes; no availability remediation is claimed.
+
+Actual Kotlin tests caught the former revision-status probe parsing invalid
+before normal admission. The valid desktop interactive-status probe reaches
+normal admission, then returns local UNSUPPORTED before owner/input/start access.
+Three actual Kotlin controls pass, and thirteen authenticated old S_B source
+blobs confirm that ordering for the baseline package. The complete old consumer
+fails the same desired security oracle; the correction passes. Final private
+Python checks execute 231 passes with five explicit OS skips. The new routine and
+driver structured-proof checks are integrated; a fresh complete native row on
+the new pair is still mandatory. No old UNKNOWN is promoted.
+
+### Qualified component data becomes actual runtime regression input (2026-11-30)
+
+Exact `43650f6d` Windows job141712344628 passed both Core-parent controls and all
+four TUN qualification controls, including real old/fixed progress and genuine
+error rejection. Its complete log is preserved with SHA88b1ad70 and the joined
+component receipt14cb76ce. The production transition consciously retires the
+temporary BEFORE-only guards. Routine GREEN reads actual runtime bindings; a
+full production reversion must fail even with saved proposed data unchanged.
+Historical qualifiers remain authenticated data, never a fallback.
+
+TUN stage accounting retains the original census conjuncts and requires fresh
+independent native scope/stage identity and closed audit receipts. Query budget
+and context checks precede every native read; known unwind remains unconditional.
+Original f497 cannot gain its missing independent binding retrospectively. The
+normal native full-idle, resources-grant and stage-squat scenarios still require
+new current-source qualification and complete passes.
+
 ### Ordinary Windows qualifier emitted first-use progress on stderr (2026-11-30)
 
 The exact `8b5b56dc` Windows job failed two native qualification methods (eleven

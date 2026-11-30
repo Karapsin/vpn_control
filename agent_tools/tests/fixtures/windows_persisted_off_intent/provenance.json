@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "classification": "static persisted-intent reader corrections; no native failure/proof; declared native IO peers only",
+  "sources": {
+    "before/windows_postboot_action.before.source": {
+      "sha256": "fc4bb5c44e34fba4239c4798462d650492be224d644491836af9c6e6ebd97b5f",
+      "sizeBytes": 32173
+    },
+    "before/reader-shape.before.source": {
+      "sha256": "5c8017fd8a3843e2126ff025142b0294ae04d935e20736736577e1a1646179ae",
+      "sizeBytes": 14590
+    },
+    "before/stats-shape.before.source": {
+      "sha256": "cb89b2f4095755989ff813718f1226a4b316fbeb24d8c7d3ab14c545887d91a6",
+      "sizeBytes": 15423
+    },
+    "before/effective-off.before.source": {
+      "sha256": "6d65b0a759f3de6fd7c0e4119b5e2d6559966f0acf860c35a727ab7469a69bad",
+      "sizeBytes": 16214
+    }
+  },
+  "currentRuntime": "agent_tools/windows_postboot_action.py; actual inlined schema2 observer, no standalone current policy"
+}

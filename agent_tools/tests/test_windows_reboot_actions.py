@@ -27,6 +27,7 @@ from agent_tools import windows_postboot_source_roles as source_roles
 from agent_tools import windows_preboot_action as preboot
 from agent_tools import windows_scenario_host_job as job
 from agent_tools.tests import product_link_schemes as product_links
+from agent_tools.tests.workspace_reader_peer import WorkspaceReaderPeer, entry, BASE_TICKS
 
 SID = "S-1-5-21-1-2-3-1000"
 GUI = r"C:\Users\recovery\AppData\Local\vpn-control\vpn-control.exe"
@@ -239,9 +240,10 @@ class World:
         self.clock = None
         self.locations, self.revision, self.settings = [], 0, {"autostart": False}
         self.next_pid, self.visible, self.last_run = 500, True, None
+        self.selected_name, self.configured_mode = None, "vpn"
         # Each task's principal user and logon trigger as Task Scheduler exports them, and the guest's LookupAccountName
         # of an account name. The planter registers schtasks /SC ONLOGON's trigger: any user, explicitly enabled.
-        self.principal_user, self.trigger = {"highest": SID, "limited": SID}, {"highest": ANY_USER_TRIGGER, "limited": ANY_USER_TRIGGER}
+        self.principal_user, self.trigger = {"highest": SID, "limited": SID}, {"highest": ANY_USER_TRIGGER, "limited": OWN_SID_TRIGGER}
         self.accounts = {}
         # The guest's AccessCheck of the ordinary token against the task's descriptor: the planted creator-owned FA.
         self.granted = FILE_ALL_ACCESS
@@ -252,9 +254,25 @@ class World:
                            "requestId": "request-" + str(len(self.trace)), "configurationRevision": self.revision, "restartRequired": False,
                            "operationId": None, "data": data or {}})
 
+    def persist(self):
+        peer = getattr(self.owner, 'workspace_peer', None)
+        if peer is None:
+            return
+        self.persistence_sequence = getattr(self, 'persistence_sequence', 0) + 1
+        raw = json.dumps({'format': 1, 'persisted_state': {'is_vpn_running': self.running},
+                          'locations': [], 'resume_connection_on_launch': self.intent}).encode()
+        peer.files['primary'] = entry(raw, ticks=BASE_TICKS+self.persistence_sequence*10000, index=10+self.persistence_sequence)
+
+    def visible_locations(self):
+        # Reviewed actual additive Kotlin producer: index/name plus owner-local id or null.
+        return [{"index": i+1, "name": row["name"], "id": "location-"+str(self.controller)+"-"+str(i)}
+                for i,row in enumerate(self.locations)]
+
     def status(self):
-        active = self.locations[0]["id"] if self.running else None
-        return {"runtimeRunning": self.running, "activeMode": "proxy-only" if self.running else None, "activeLocationId": active,
+        selected = next((row["id"] for row in self.visible_locations() if row["name"] == self.selected_name), None)
+        active = selected if self.running else None
+        return {"runtimeRunning": self.running, "selectedLocationId": selected, "configuredMode": self.configured_mode,
+                "activeMode": "proxy-only" if self.running else None, "activeLocationId": active,
                 "runtimeId": "runtime" if self.running else None, "runtimeStartedAt": "now" if self.running else None}
 
     def spawn(self, image, argv, parent, pid=None, born=None):
@@ -362,13 +380,17 @@ class World:
             if tail == ["status"]:
                 body = self.status()
             elif tail[:2] == ["locations", "list"]:
-                body = {"locations": list(self.locations)}
+                body = {"locations": self.visible_locations()}
             elif tail[:3] == ["locations", "add", "--input"]:
                 # LocationConfigs.parseLocationInput: a link ProxyLinkParser does not dispatch is INVALID_ARGUMENT.
                 link = Path(tail[3]).read_text(encoding="utf-8").strip()
                 if not product_links.dispatched(link):
                     return child.end(1, self.envelope(code="INVALID_ARGUMENT"))
                 self.locations.append({"id": "location-" + self.controller, "name": link.rsplit("#", 1)[1].replace("%20", " ")})
+            elif tail[:2] == ["locations", "select"]:
+                self.selected_name = tail[2]
+            elif tail[:3] == ["settings", "set", "mode"]:
+                self.configured_mode = tail[3]
             elif tail[:2] == ["settings", "set"] and tail[2] == "autostart":
                 self.task = "limited" if tail[3] == "true" else "absent"
             elif tail == ["on"]:
@@ -383,6 +405,8 @@ class World:
                 answer = self.envelope(body)  # The owner answers, then exits.
                 self.quit()
                 return child.end(0, answer)
+            if tail == ['on'] or tail == ['off'] or tail[:2] in (['locations','add'],['locations','select'],['settings','set']):
+                self.persist()
             return child.end(0, self.envelope(body))
         script = argv[6] if len(argv) > 6 else ""
         if script.endswith("snapshotScript.data"):
@@ -498,6 +522,10 @@ class Owner:
         # One declared private file answers both reads: the product endpoint and workspace.json.
         self.native.read_blocks = lambda handle: iter([json.dumps({"schemaVersion": 1, "controllerId": self.world.controller, "port": 41000,
                                                                    "resume_connection_on_launch": False}).encode()])
+        self.native_fallback = self.native
+        self.workspace_peer = WorkspaceReaderPeer(workspace, SID)
+        self.native = self.workspace_peer.attach(self.native_fallback)
+        self.world.persist()
 
     def guard(self):
         pass
@@ -555,6 +583,14 @@ class Clock:
 class WorldCase(unittest.TestCase):
     def setUp(self):
         clock = self.clock = Clock()
+        # Native last-error and path syntax are explicit portability seams only.
+        # All held-file/name/readability/loader-order predicates remain real.
+        if hasattr(postboot, '_OffWindowsPath'):
+            patcher=mock.patch.object(postboot, '_OffWindowsPath', Path)
+            patcher.start();self.addCleanup(patcher.stop)
+        if hasattr(postboot, '_off_last_error'):
+            patcher=mock.patch.object(postboot, '_off_last_error', lambda: self.current_workspace_peer.get_last_error())
+            patcher.start();self.addCleanup(patcher.stop)
         for module in (preboot, postboot):
             patcher = mock.patch.object(module, "time", clock)
             patcher.start()
@@ -571,6 +607,7 @@ class WorldCase(unittest.TestCase):
         owner = Owner(directory.name, scenario, "preboot-reboot")
         owner.modules = fakes(owner)
         owner.world.clock = self.clock
+        self.current_workspace_peer = owner.workspace_peer
         return owner
 
     def after_reboot(self, scenario, **shape):
@@ -585,6 +622,9 @@ class WorldCase(unittest.TestCase):
         owner = Owner(before.root, scenario, "postboot-final")
         owner.modules, owner.world = fakes(owner), before.world
         owner.world.owner, owner.native.world = owner, owner.world
+        owner.native_fallback.world = owner.world
+        owner.workspace_peer.files = dict(before.workspace_peer.files)
+        self.current_workspace_peer = owner.workspace_peer
         owner.request["context"] = dict(before.request["context"], bootFileTimeUtc=str(int(BOOT) + 600000000))
         owner.world.processes.clear()
         owner.world.controller = None
@@ -1153,7 +1193,7 @@ class DeclarationTests(unittest.TestCase):
         snapshot["qualifiedOwnership"] = "limited"
         checkpoint = {"kind": "owned-reboot-checkpoint", "machineGuid": snapshot["machineGuid"], "deploymentId": "d", "oldBootFileTimeUtc": BOOT,
                       "oldBootIdentifier": snapshot["bootIdentifier"], "ordinarySid": SID, "workspace": r"C:\w", "task": snapshot["task"],
-                      "oldControllerId": "old", "scenario": "explicit-off", "operationId": "op", "guiPath": GUI, "activeLocationName": None, "activeMode": None}
+                      "oldControllerId": "old", "scenario": "autostart-migration", "operationId": "op", "guiPath": GUI, "activeLocationName": None, "activeMode": None}
         context = {"machineGuid": snapshot["machineGuid"], "deploymentId": "d", "bootIdentifier": snapshot["bootIdentifier"], "ordinarySid": SID,
                    "ordinarySessionId": 2, "bootFileTimeUtc": str(int(BOOT) + 1)}
         gui = {"sid": SID, "sessionId": 2, "elevated": 0, "creationFileTime": int(BOOT) + 2, "image": GUI}
@@ -1778,14 +1818,14 @@ class TriggerAccountTests(WorldCase):
         snapshot = world.snapshot(types.SimpleNamespace(pid=2, birth="2"))
         snapshot["qualifiedOwnership"] = "limited"
         checkpoint = {"kind": "owned-reboot-checkpoint", "machineGuid": snapshot["machineGuid"], "deploymentId": "d", "oldBootFileTimeUtc": BOOT,
-                      "ordinarySid": SID, "workspace": r"C:\w", "task": checkpoint_task, "oldControllerId": "old", "scenario": "explicit-off",
+                      "ordinarySid": SID, "workspace": r"C:\w", "task": checkpoint_task, "oldControllerId": "old", "scenario": "autostart-migration",
                       "operationId": "op", "guiPath": GUI, "activeLocationName": None, "activeMode": None}
         context = {"machineGuid": snapshot["machineGuid"], "deploymentId": "d", "bootIdentifier": snapshot["bootIdentifier"], "ordinarySid": SID,
                    "ordinarySessionId": 2, "bootFileTimeUtc": str(int(BOOT) + 1)}
         gui = {"sid": SID, "sessionId": 2, "elevated": 0, "creationFileTime": int(BOOT) + 2, "image": GUI}
         status = {"code": "OK", "final": True, "controllerId": "new", "data": {"runtimeRunning": False}}
         new_owner = {"context": context, "workspace": r"C:\w"}
-        self.assertEqual("explicit-off", autostart.qualify_new_boot(checkpoint, snapshot, new_owner, status, gui, None)["scenario"])
+        self.assertEqual("autostart-migration", autostart.qualify_new_boot(checkpoint, snapshot, new_owner, status, gui, None)["scenario"])
         snapshot["task"]["accounts"] = [{"name": ACCOUNT, "sid": OTHER_SID}]
         with self.assertRaisesRegex(AssertionError, "^same-ordinary-autostart-registration-after-reboot$"):
             autostart.qualify_new_boot(checkpoint, snapshot, new_owner, status, gui, None)
@@ -1880,7 +1920,8 @@ class TriggerAccountTests(WorldCase):
         # The whole preboot over that trigger shape migrates, and so does the postboot.
         for scenario in sorted(autostart.SCENARIOS):
             with self.subTest(scenario=scenario):
-                owner = self.after_reboot(scenario, trigger={"highest": "<LogonTrigger />", "limited": "<LogonTrigger />"})
+                owner = self.after_reboot(scenario, trigger={"highest": "<LogonTrigger />",
+                    "limited": "<LogonTrigger><UserId>" + SID + "</UserId></LogonTrigger>"})
                 self.assertEqual(0, postboot.run_postboot(owner, owner.config, source_roles))
         # A present Enabled keeps its own text: an explicit false is a disabled trigger, and a task with one is never owned.
         disabled = native["task"]["xml"].replace("<LogonTrigger />", "<LogonTrigger><Enabled>false</Enabled></LogonTrigger>")
@@ -1977,12 +2018,12 @@ class PerUserMigrationTests(WorldCase):
 
     def test_only_the_narrowing_to_the_run_as_users_own_sid_is_accepted(self):
         legacy = self.task(ANY_USER_TRIGGER)
-        for after in (self.limited(OWN_SID_TRIGGER), self.limited(NAMED_TRIGGER, accounts={ACCOUNT: SID}),
-                      self.limited(ANY_USER_TRIGGER)):
+        for after in (self.limited(OWN_SID_TRIGGER), self.limited(NAMED_TRIGGER, accounts={ACCOUNT: SID})):
             with self.subTest(after=after["xml"]):
                 autostart.require_migration_preserves(legacy, after)
         other_trigger = "<LogonTrigger><Enabled>true</Enabled><UserId>" + OTHER_SID + "</UserId></LogonTrigger>"
         refused = {
+            "not narrowed from any user": (legacy, self.limited(ANY_USER_TRIGGER)),
             "narrowed to another SID": (legacy, self.limited(other_trigger)),
             "narrowed to a name of another SID": (legacy, self.limited(NAMED_TRIGGER, accounts={ACCOUNT: OTHER_SID})),
             "widened to any user": (self.task(OWN_SID_TRIGGER), self.limited(ANY_USER_TRIGGER)),

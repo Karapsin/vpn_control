@@ -216,8 +216,13 @@ function Test-RecoveryInstalledDefender([object]$p,[object]$native) {
   $name=[string]$p.Name;$candidateId=[UInt32]$p.ProcessId
   if($name -eq 'MsMpEng.exe'){$serviceName='WinDefend';$ownerSid='S-1-5-18'}
   elseif($name -eq 'NisSrv.exe'){$serviceName='WdNisSvc';$ownerSid='S-1-5-19'}
+  elseif($name -eq 'MpDefenderCoreService.exe'){$serviceName='MDCoreSvc';$ownerSid='S-1-5-18'}
   else{return $false}
   $image=$env:ProgramFiles+'\Windows Defender\'+$name
+  if($name -eq 'MpDefenderCoreService.exe'){
+   $image=[string]$native.image;$platform='^'+[regex]::Escape($env:ProgramData+'\Microsoft\Windows Defender\Platform\')+'[0-9.]+-[0-9]+\\MpDefenderCoreService\.exe$'
+   if($image -notmatch $platform){return $false}
+  }
   $creation=if($null -eq $p.CreationDate){''}else{$p.CreationDate.ToUniversalTime().ToFileTimeUtc().ToString()}
   if($candidateId -eq 0 -or $native.pid -ne $candidateId -or [UInt32]$p.SessionId -ne 0 -or $native.protection -ne 3 -or -not [RecoveryProcessIdentity]::Image($native,$name,$creation) -or -not [string]::Equals($native.image,$image,[StringComparison]::OrdinalIgnoreCase) -or -not (Test-RecoveryMicrosoftSignature $image)){return $false}
   $owner=Invoke-CimMethod -InputObject $p -MethodName GetOwnerSid -ErrorAction Stop
@@ -249,6 +254,12 @@ function Test-RecoveryDefenderPlatformHost([object]$p,[object]$native) {
   if(-not $RecoveryRoleProcessMap.ContainsKey($parentId)){return $false}
   $parent=$RecoveryRoleProcessMap[$parentId];$parentNative=[RecoveryProcessIdentity]::Read($parentId)
   $parentCreation=if($null -eq $parent.CreationDate){''}else{$parent.CreationDate.ToUniversalTime().ToFileTimeUtc().ToString()}
+  if($parent.Name -eq 'MpDefenderCoreService.exe'){
+   if([UInt32]$parent.SessionId -ne 0 -or $parentNative.protection -ne 3 -or -not [RecoveryProcessIdentity]::Image($parentNative,'MpDefenderCoreService.exe',$parentCreation) -or [string]$parentNative.image -notmatch ($platform+'MpDefenderCoreService\.exe$') -or [UInt64]$parentNative.birth -gt [UInt64]$native.birth -or -not (Test-RecoveryMicrosoftSignature $parentNative.image) -or -not (Test-RecoveryInstalledDefender $parent $parentNative)){return $false}
+   $creation=if($null -eq $p.CreationDate){''}else{$p.CreationDate.ToUniversalTime().ToFileTimeUtc().ToString()}
+   $fresh=[RecoveryProcessIdentity]::Read($candidateId)
+   return [bool]([RecoveryProcessIdentity]::Image($fresh,'DefenderAiPlatformHost.exe',$creation) -and $fresh.birth -eq $native.birth -and $fresh.protection -eq 3 -and [string]::Equals($fresh.image,$native.image,[StringComparison]::OrdinalIgnoreCase))
+  }
   return [bool]($parent.Name -eq 'MsMpEng.exe' -and [UInt32]$parent.SessionId -eq 0 -and $parentNative.protection -eq 3 -and [RecoveryProcessIdentity]::Image($parentNative,'MsMpEng.exe',$parentCreation) -and [string]$parentNative.image -match ($platform+'MsMpEng\.exe$') -and [UInt64]$parentNative.birth -le [UInt64]$native.birth -and (Test-RecoveryMicrosoftSignature $parentNative.image))
  }catch{return $false}
 }

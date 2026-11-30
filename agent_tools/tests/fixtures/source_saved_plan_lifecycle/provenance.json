@@ -1,0 +1,27 @@
+{
+  "files": {
+    "automatic": {
+      "bytes": 43965,
+      "file": "automatic.before.source",
+      "sha256": "d4248dac720e01e5bd69253ff2765c600c005f49d69b08fcccd1609648ea711a",
+      "target": "ssh_automatic_program.py"
+    },
+    "config": {
+      "bytes": 4881,
+      "file": "config.before.source",
+      "sha256": "efc4b40e1f455444bd80ad3bbb5cb8753cad1d4cf737853010f1bccea32ea040",
+      "target": "private_config_custody.py"
+    },
+    "loader": {
+      "bytes": 23689,
+      "file": "loader.before.source",
+      "sha256": "7af8264432912a8b3c3c875989efff547928d9f58fcb183315b4c1c0975991b2",
+      "target": "source_module_loader.py"
+    }
+  },
+  "kind": "public-source-beforeimages-only",
+  "privacy": "public source bytes only; no route/operation/guest/operator/credential evidence",
+  "purpose": "actual stock saved-plan cleanup before/after same-consumer regression",
+  "schemaVersion": 1,
+  "sourceCommit": "8b5b56dc3bd1213d59930036c57d8020e32d125c"
+}

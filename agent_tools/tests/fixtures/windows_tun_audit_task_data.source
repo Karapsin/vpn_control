@@ -1,0 +1,65 @@
+def pin(path, *, directory=False, size=1, digest="0" * 64):
+    # Synthetic pure-planner inputs only. No native admission/capability is minted.
+    identity = {"volumeSerial": 1, "fileIndex": 2, "attributes": 16 if directory else 128}
+    if not directory:
+        identity.update(sizeBytes=size, links=1, creationFileTime="134368653065000000",
+                        lastWriteFileTime="134368653065000000")
+    result = {"path": str(path), "nativeIdentity": identity,
+              "security": {"ownerSid": "S-1-5-18", "sddl": "O:SYD:P(A;;FA;;;SY)"}}
+    if not directory:
+        result["sha256"] = digest
+        if str(path) in {task.PS, r"C:\Windows\System32\msiexec.exe"}:
+            trustee = "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464"
+            result["security"] = {"ownerSid": trustee,
+                "sddl": "O:" + trustee + "D:P(A;;FA;;;" + trustee + ")(A;;FRFX;;;BU)"}
+    return result
+
+
+def synthetic_request():
+    operation = "2c731e91-c158-4e8a-b779-54076ce85229"
+    profile = PureWindowsPath(r"C:\Users\winparityUser")
+    local = profile / "AppData" / "Local"
+    root = local / ("VpnControlOrdinary-" + operation)
+    source = PureWindowsPath(r"C:\ProgramData") / ("VpnControlOrdinarySource-" + operation)
+    python = local / "Programs" / "Python313"
+    context = {"deploymentId": "d493a373-1d2c-4ab0-bfd4-e93575019dce",
+        "ordinarySid": "S-1-5-21-4099058025-2437077614-260217637-1001", "ordinarySessionId": 2,
+        "profileRoot": str(profile), "localAppData": str(local),
+        "machineGuid": "7b109066-c50e-4138-8969-f83555499b60",
+        "bootIdentifier": "11111111-2222-4333-8444-555555555555",
+        "bootFileTimeUtc": "134368653065000000"}
+    inventory = task.source_inventory()
+    ps = inventory["agent_tools/windows_ordinary_task_owner.ps1"]
+    py = inventory["agent_tools/windows_ordinary_process_owner.py"]
+    source_pin = pin(source / "windows_ordinary_task_owner.ps1", size=ps["sizeBytes"], digest=ps["sha256"])
+    worker_pin = pin(source / "windows_ordinary_process_owner.py", size=py["sizeBytes"], digest=py["sha256"])
+    files = [source_pin, worker_pin, pin(task.PS),
+             *(pin(python / PureWindowsPath(name)) for name in sorted(task.PYTHON_REQUIRED_FILES)),
+             pin(source / "qualification space 東京.ps1"),
+             pin(r"C:\Windows\System32\msiexec.exe"),
+             pin(source / "baseline.msi", size=131228020,
+                 digest="8167212cb412c0e0d1c3ad1d60f12fdbc5477043725fd35484bdf6b46db25fb6")]
+    directories = sorted({root, *(parent for item in files for parent in PureWindowsPath(item["path"]).parents)}, key=str)
+    common = task.common_request(context, operation, str(root), files,
+        [pin(directory, directory=True) for directory in directories],
+        [{"role": "python-runtime", "root": str(python), "files": sorted(task.PYTHON_REQUIRED_FILES)}],
+        python_runtime={"root": str(python), "interpreterPath": str(python / "python.exe"),
+                        "version": "3.13.15", "architecture": "amd64"})
+    return common, source_pin, worker_pin
+
+
+def request(self, action="windows-public-update"):
+    common, _, worker = synthetic_request(); source = PureWindowsPath(worker["path"]).parent
+    case_name, case_sha = task.DEDICATED_CASES[action]
+    driver_path = ROOT / "agent_tools/windows_ordinary_dedicated_driver.py"
+    extra = [pin(source / "VPN.exe"), pin(source / case_name, digest=case_sha),
+        pin(source / "admitted-harness.py"), pin(source / "windows_ordinary_dedicated_driver.py",
+            size=driver_path.stat().st_size, digest=hashlib.sha256(driver_path.read_bytes()).hexdigest())]
+    common["filePins"] += extra
+    directories = {PureWindowsPath(item["path"]) for item in common["directoryPins"]}
+    directories.update(parent for item in common["filePins"] for parent in PureWindowsPath(item["path"]).parents)
+    common["directoryPins"] = [pin(directory, directory=True) for directory in sorted(directories, key=str)]
+    args = {"cliPath": extra[0]["path"], "workspace": str(PureWindowsPath(common["operationRoot"]) / "workspace"),
+        "productVersion": "2.2.14", "casesPath": extra[1]["path"], "harnessPath": extra[2]["path"]}
+    return common, args
+

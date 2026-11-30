@@ -5,6 +5,10 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 
 ## Unreleased
 
+- Keep Windows causal fixtures and historical SSH controls bound to their authentic source cohorts.
+
+## 2.3.4 - 2026-11-30
+
 - Keep authenticated SSH keeper bundles within the argument limit and preserve frozen controller test pins.
 - Harden Windows parity fixture status, UAC capture and exact VPN child cleanup.
 - Recover SSH channel ends across gateway reboots and validate fresh-channel socket tables before launch.
@@ -14,6 +18,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Improve Windows tray capture identity and regression coverage.
 - Improve Windows tray capture continuity and preserve UAC review diagnostics.
 - Fix Windows qualification and protected test fixtures; expose location inspection IDs.
+- Harden Windows fixture ownership, VPN audit cleanup, and reboot/update acceptance.
 
 ## 2.3.3 - 2026-11-20
 

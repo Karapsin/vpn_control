@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "files": {
+    "update_cases.before.source": {
+      "path": "agent_tools/windows_public_updater/update_cases.py",
+      "sha256": "1b96532346ee2b8023922d865ef70fca67e9a063abde6e79a9d923937d47d807",
+      "bytes": 80302,
+      "sourceSha": "43650f6d2ec481070cb3718891b21ade1f819109"
+    }
+  },
+  "nativeOrigin": {
+    "operationId": "5c54358f-5161-44b2-a360-4902cb3d0219",
+    "receiptSha256": "b14ee0d62d4c15d97325e5a39163a734eb3ba4d3e5c88ba6f8039e6a00f9f3a2",
+    "zipSha256": "343ea83a2068d16b203c9f9f93b6392c9134244d14dcda52d8ce27c9dbf957cf",
+    "outcome": "UNKNOWN retained unchanged; new regression preserves current known-FAIL consumer, not native replay"
+  },
+  "scope": "Declared CLI/filesystem/collector peers execute complete actual Python consumer; Kotlin probe semantics controlled separately; native rerun remains required"
+}

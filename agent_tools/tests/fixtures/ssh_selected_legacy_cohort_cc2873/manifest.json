@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 1,
+  "kind": "authentic-published-historical-test-cohort",
+  "commit": "cc2873b5ed0ada7b09c24e854539c85660a627c2",
+  "rootTree": "e399d44d02e04cb3c6a7fc484e68365d2313a88f",
+  "agentToolsTree": "e89fa83f3c7c9799182f5aa10ce7434f27143afb",
+  "purpose": "Execute unchanged historical selected-program helper generation control in isolated local source tree; current generation/callback refusal remains separate.600d is historical before fixture, not published production owner.",
+  "closureSelection": "Immediate top-level/conditional local source imports of exact historical test plus explicit SourceSession entry/channel/lazy-helper roles; test-only source-data closure. Completeness requires actual same-method execution after batch release.",
+  "files": [
+    {
+      "sourcePath": "agent_tools/android_qualified_cli_observation.py",
+      "fixturePath": "files/agent_tools/android_qualified_cli_observation.py.source",
+      "sha256": "6a2cdec7f26258a75d394a91f03114b4ae72141f2625b27427d61a96b1a3ca28",
+      "bytes": 19949,
+      "gitBlobSha1": "5d22649b49aec79ba78b13f295f66158ad31225f"
+    },
+    {
+      "sourcePath": "agent_tools/check_output_retention.py",
+      "fixturePath": "files/agent_tools/check_output_retention.py.source",
+      "sha256": "223b5e01b4b7901ff760660d820f7033994f0856865d8323b4e28418610289d2",
+      "bytes": 9573,
+      "gitBlobSha1": "9b1fb9de117e4eafc5c491a957eb210b1c72caaf"
+    },
+    {
+      "sourcePath": "agent_tools/durable_remote_job.py",
+      "fixturePath": "files/agent_tools/durable_remote_job.py.source",
+      "sha256": "f3b4707528c16f176b80781dd86208c324c1e10d6eb2c14451dcf4be08d0e734",
+      "bytes": 21808,
+      "gitBlobSha1": "50833c7d0fffbacb31c34d3264807e5969678c5e"
+    },
+    {
+      "sourcePath": "agent_tools/native_review_source_closure.py",
+      "fixturePath": "files/agent_tools/native_review_source_closure.py.source",
+      "sha256": "0fac471b05e0e784913f5508a5d90b279fbc48c96751b83082d1f9c14cef95ae",
+      "bytes": 13191,
+      "gitBlobSha1": "d3f697df22db0ad923f062496bb707530371c0f5"
+    },
+    {
+      "sourcePath": "agent_tools/private_config_custody.py",
+      "fixturePath": "files/agent_tools/private_config_custody.py.source",
+      "sha256": "efc4b40e1f455444bd80ad3bbb5cb8753cad1d4cf737853010f1bccea32ea040",
+      "bytes": 4881,
+      "gitBlobSha1": "53d4e6fcf4fa5369b2f09a073be982701a4d457e"
+    },
+    {
+      "sourcePath": "agent_tools/private_inventory_lock.py",
+      "fixturePath": "files/agent_tools/private_inventory_lock.py.source",
+      "sha256": "0ef6e2dda29a396a201368e1c3bce2ad52c441a3c9cc8647d8cadce198b73d42",
+      "bytes": 13004,
+      "gitBlobSha1": "9a2f9c2e64aaf80b96c53b7fda582292152925b8"
+    },
+    {
+      "sourcePath": "agent_tools/readiness.py",
+      "fixturePath": "files/agent_tools/readiness.py.source",
+      "sha256": "eda12770d2141a1933159d0151eb8e512effb04663e6475a29dca90ea0a39a23",
+      "bytes": 42612,
+      "gitBlobSha1": "cdac7a225dbc419fb0ec17e795b199485b548f82"
+    },
+    {
+      "sourcePath": "agent_tools/readiness_nested_channel.py",
+      "fixturePath": "files/agent_tools/readiness_nested_channel.py.source",
+      "sha256": "dc86319f0af7be503f713b4e1ba7f5602a09cd5d7bb4553c40491061b51c6a4e",
+      "bytes": 23730,
+      "gitBlobSha1": "8d6b310796481790f4c3c0e4b3d26badbf2ea303"
+    },
+    {
+      "sourcePath": "agent_tools/readiness_nested_membership.py",
+      "fixturePath": "files/agent_tools/readiness_nested_membership.py.source",
+      "sha256": "66e186810185c629cc246349fbd19581c0dfcdc600367af6ddbebb5266cb1c4c",
+      "bytes": 3274,
+      "gitBlobSha1": "6ad3112a8309956b58e854d624da08ec206fcbaa"
+    },
+    {
+      "sourcePath": "agent_tools/readiness_ssh_master.py",
+      "fixturePath": "files/agent_tools/readiness_ssh_master.py.source",
+      "sha256": "ee9fbb43f5413dd2b63d33d5c0db604694fa0c47ab9c13288bac689e00f91a29",
+      "bytes": 25753,
+      "gitBlobSha1": "b575650fe3e2d8577b310700a4e526484b554350"
+    },
+    {
+      "sourcePath": "agent_tools/readiness_transport.py",
+      "fixturePath": "files/agent_tools/readiness_transport.py.source",
+      "sha256": "536fc249b93620f4c23b548b98cc947d8914a38b2ab1b5cad915bd450377aba1",
+      "bytes": 31862,
+      "gitBlobSha1": "188b164df694408db9951b7b4cf37960a69940a5"
+    },
+    {
+      "sourcePath": "agent_tools/source_module_loader.py",
+      "fixturePath": "files/agent_tools/source_module_loader.py.source",
+      "sha256": "7af8264432912a8b3c3c875989efff547928d9f58fcb183315b4c1c0975991b2",
+      "bytes": 23689,
+      "gitBlobSha1": "b48f3437b81cfe706a9776b031e46bff7e5f7a19"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_automatic_program.py",
+      "fixturePath": "files/agent_tools/ssh_automatic_program.py.source",
+      "sha256": "6add7cba90f5e92be5ee128b5781c90270ec904e5549b93b3346318b1508e558",
+      "bytes": 43786,
+      "gitBlobSha1": "1e30d7b9d97a2dfeb6d3ae9398a7c47da80f1f3b"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_channel_inventory_diagnostics.py",
+      "fixturePath": "files/agent_tools/ssh_channel_inventory_diagnostics.py.source",
+      "sha256": "9152ea074b39f89c2fae4f0c8b02246c5e264abcc10d08c7bc4d27c2c1012c35",
+      "bytes": 5621,
+      "gitBlobSha1": "94e60d0bb20b513f1468a4226465038d8ecde703"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_channel_keeper.py",
+      "fixturePath": "files/agent_tools/ssh_channel_keeper.py.source",
+      "sha256": "7689ebc8f2b8c534e9bcc31f1ccb70f5bfbdd1c5b0299a7ace429061a0e59eb0",
+      "bytes": 7047,
+      "gitBlobSha1": "66a35ad4a723ae13c650871774d403615e520ea8"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_channel_keeper_entry.py",
+      "fixturePath": "files/agent_tools/ssh_channel_keeper_entry.py.source",
+      "sha256": "829d7a6da119e5520319629dd0c89d0136d15c360cba4b67aaaeecabe4b27251",
+      "bytes": 16891,
+      "gitBlobSha1": "230b750a1686de5b109f8c060a3a46bab5860a7b"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_channel_selection.py",
+      "fixturePath": "files/agent_tools/ssh_channel_selection.py.source",
+      "sha256": "80c205532abe222a9ad9ef8785a6655445067db694c137200e0e2986222dc4a3",
+      "bytes": 11061,
+      "gitBlobSha1": "72f69d1ed8db43bd1dd33d7660fd5653b7be70df"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_connection_recovery.py",
+      "fixturePath": "files/agent_tools/ssh_connection_recovery.py.source",
+      "sha256": "5937d793033d4478c401e561d7fd52696b63f2b97b23d01e143e60daacf2337f",
+      "bytes": 28880,
+      "gitBlobSha1": "5c1e83b94cffb8460a0a996bfd2e7d2d76fb1197"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_connection_session.py",
+      "fixturePath": "files/agent_tools/ssh_connection_session.py.source",
+      "sha256": "dd0273609c7537237c159f82cf318745e27e4952ec784c63d251760b38adb887",
+      "bytes": 22046,
+      "gitBlobSha1": "a4f78f7f6d2ae8f59baa62ab0b70d47cefc1cda7"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_direct_nested_channel.py",
+      "fixturePath": "files/agent_tools/ssh_direct_nested_channel.py.source",
+      "sha256": "0e1aa290112a6555c1c0e1b52cbdb076159dd243c5ac3d97b618a787e8a25d95",
+      "bytes": 12913,
+      "gitBlobSha1": "f28af3089bec3c1c264a3279de8936c0e6e24e7f"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_fresh_nested_channel.py",
+      "fixturePath": "files/agent_tools/ssh_fresh_nested_channel.py.source",
+      "sha256": "7ee3b0c7586db1c4eea23e0204982b9dfdc566e8f6f1263bb8f923b3ebacc898",
+      "bytes": 106954,
+      "gitBlobSha1": "bdeed16db095d2c9c4137514141d82c028e05fcb"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_nested_socket_noninteractive_observation.py",
+      "fixturePath": "files/agent_tools/ssh_nested_socket_noninteractive_observation.py.source",
+      "sha256": "3ca002e128e0b887db78f39881955de6581d1d01f5dae2d8e34ba0ddbbde08f9",
+      "bytes": 9594,
+      "gitBlobSha1": "ff6dd2f7251fc0b02c8dc547546e785dc8f1edf9"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_nested_socket_owned_home_observation.py",
+      "fixturePath": "files/agent_tools/ssh_nested_socket_owned_home_observation.py.source",
+      "sha256": "9e595d01d4cccc319ed573788ced30ba168a49fe69e2217d50668278c5cde91f",
+      "bytes": 6835,
+      "gitBlobSha1": "84c68b29cd4483560d194feccbbfc60656df7fdd"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_nested_socket_retirement.py",
+      "fixturePath": "files/agent_tools/ssh_nested_socket_retirement.py.source",
+      "sha256": "356985224da09aa4306e0c018b5afd92a86f018312df34bc68685d7da6188731",
+      "bytes": 17214,
+      "gitBlobSha1": "4be9a99e0ec510de20a094c91179f75bc46e1abe"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_nested_socket_route_diagnostic.py",
+      "fixturePath": "files/agent_tools/ssh_nested_socket_route_diagnostic.py.source",
+      "sha256": "d23217e1c64f3fd74fb049a721945885acabb3e82774a2eeb3ee32870d736160",
+      "bytes": 8462,
+      "gitBlobSha1": "ba1e2668c394257fa8324284ac5693f513e39e00"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_privileged_program.py",
+      "fixturePath": "files/agent_tools/ssh_privileged_program.py.source",
+      "sha256": "d52e7e725ff4f4c5d6fa94a0e8fb33d0accb247949eec9daf721c5d21c160f04",
+      "bytes": 10810,
+      "gitBlobSha1": "b8e8839e13cd03c0e6c813f46bf2b3329b5ab140"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_program_execution.py",
+      "fixturePath": "files/agent_tools/ssh_program_execution.py.source",
+      "sha256": "9855b31735ecce6535e362b1b2a50bf194c297dac8cb7ad81d3cc7bc6c01033a",
+      "bytes": 80344,
+      "gitBlobSha1": "46180bb66f4d0613c05c0f9f7b92401e97b32c9e"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_program_execution_remote.py",
+      "fixturePath": "files/agent_tools/ssh_program_execution_remote.py.source",
+      "sha256": "b4bb3a52a0d4aa0c425bfe94043d704bfba428ad6f781e12bbdea8f1db9a38f1",
+      "bytes": 12155,
+      "gitBlobSha1": "02ecc3d8ae20aba2f1ddbcb4b7a8ce3c68c20a09"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_recovery_adoption.py",
+      "fixturePath": "files/agent_tools/ssh_recovery_adoption.py.source",
+      "sha256": "cb07b4c3ea864adb3f18a2509a19d6844c60ef0f61b500d58c9fe5c8c41d1775",
+      "bytes": 14459,
+      "gitBlobSha1": "1d94c95967395e46070bfcdc68c1c0a5264cea04"
+    },
+    {
+      "sourcePath": "agent_tools/ssh_transport.py",
+      "fixturePath": "files/agent_tools/ssh_transport.py.source",
+      "sha256": "257e53420212d6c7f4476e5caa5d9cc766b852c218cae19cdc32587b619a9ce8",
+      "bytes": 69048,
+      "gitBlobSha1": "74ffe13391350fe4abb7a0b3af20c3a672d34dda"
+    },
+    {
+      "sourcePath": "agent_tools/tests/__init__.py",
+      "fixturePath": "files/agent_tools/tests/__init__.py.source",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gitBlobSha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "sourcePath": "agent_tools/tests/fixtures/program_selected_source/provenance.json",
+      "fixturePath": "files/agent_tools/tests/fixtures/program_selected_source/provenance.json.source",
+      "sha256": "6579afdf9b8995d9d6de38f0e3790ac02e2ae05e2f0f851998243ef85e443514",
+      "bytes": 1030,
+      "gitBlobSha1": "9a3404031c1d60db8b2b4fae842b505fb970845c"
+    },
+    {
+      "sourcePath": "agent_tools/tests/fixtures/program_selected_source/ssh_program_execution.py.source",
+      "fixturePath": "files/agent_tools/tests/fixtures/program_selected_source/ssh_program_execution.py.source.source",
+      "sha256": "b58ef1a95cb093da721863c1805bdcacfebb11ce13c2882bb7367c4718d9ea49",
+      "bytes": 32966,
+      "gitBlobSha1": "da76d8b2e6626dafeb0d0fc2725120780e4c8c37"
+    },
+    {
+      "sourcePath": "agent_tools/tests/fixtures/ssh_generated_dependency_closure_before/provenance.json",
+      "fixturePath": "files/agent_tools/tests/fixtures/ssh_generated_dependency_closure_before/provenance.json.source",
+      "sha256": "13a806d155093e1ff1b432fb681a6cfc918ca883687e40301b5d12426b7da677",
+      "bytes": 1368,
+      "gitBlobSha1": "f29d714eb89c5986545575c3ee0f3bc484561111"
+    },
+    {
+      "sourcePath": "agent_tools/tests/fixtures/ssh_generated_dependency_closure_before/selected_program.before.source",
+      "fixturePath": "files/agent_tools/tests/fixtures/ssh_generated_dependency_closure_before/selected_program.before.source.source",
+      "sha256": "ec44f28b9747abe1415777e8494bc6798a0695ed77218190cd6d0a73f941d718",
+      "bytes": 26736,
+      "gitBlobSha1": "ac02016212002021f48420f2efa25e682ce3c2fa"
+    },
+    {
+      "sourcePath": "agent_tools/tests/fixtures/ssh_program_private_custody/provenance.json",
+      "fixturePath": "files/agent_tools/tests/fixtures/ssh_program_private_custody/provenance.json.source",
+      "sha256": "1b74be1cbf4a8ab6ee8b4e41fd12417bfb7b7a3e0bffd2e8704f5accd22d6410",
+      "bytes": 414,
+      "gitBlobSha1": "c471d9c43eff2eaecad0ded749096a85f6b54bd8"
+    },
+    {
+      "sourcePath": "agent_tools/tests/fixtures/ssh_program_private_custody/ssh_program_execution.py.before.source",
+      "fixturePath": "files/agent_tools/tests/fixtures/ssh_program_private_custody/ssh_program_execution.py.before.source.source",
+      "sha256": "600d0d4776155f1b58248e377e89465ce5cc9ca87c6d229be432df4608529174",
+      "bytes": 72475,
+      "gitBlobSha1": "32299ba188ac573a7d8ef02598d702247ff339a2"
+    },
+    {
+      "sourcePath": "agent_tools/tests/test_ssh_connection_session.py",
+      "fixturePath": "files/agent_tools/tests/test_ssh_connection_session.py.source",
+      "sha256": "7f16e3fd7961fefdbe082c666224ca40feab1f7d011a05cd1dc92e407f276cd2",
+      "bytes": 20653,
+      "gitBlobSha1": "e9631ea1c3d7ee31f4b65e614b23c69bd2c7b9a5"
+    },
+    {
+      "sourcePath": "agent_tools/tests/test_ssh_fresh_nested_channel.py",
+      "fixturePath": "files/agent_tools/tests/test_ssh_fresh_nested_channel.py.source",
+      "sha256": "c0248aa9b54efddb2c668627508d042cc39b6e9f67c27ca029f12ed2707a957d",
+      "bytes": 82413,
+      "gitBlobSha1": "3fc572a2035b7e57a727dd7f01a2dd21c4bfb628"
+    },
+    {
+      "sourcePath": "agent_tools/tests/test_ssh_program_selected_source.py",
+      "fixturePath": "files/agent_tools/tests/test_ssh_program_selected_source.py.source",
+      "sha256": "de756b1830ff6692d0a0a835004a2f4d2326b5381eeaf79ff003e5df45921063",
+      "bytes": 31732,
+      "gitBlobSha1": "e7e2ec54e0f89a850863452d7597e38e9349f61e"
+    }
+  ]
+}

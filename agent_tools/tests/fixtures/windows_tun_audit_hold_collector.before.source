@@ -1,0 +1,26 @@
+COLLECTORS = {
+    'update': '900b0b571e5445f5679dad4dd6152373833949a99fe7fc2a746d975fd4419a74',
+    'tun': '5b64377c177bad09bbb1becf66a7b907797267111afe95534c1a465ca1a95828',
+}
+
+
+def validate_inputs(value, *, ordinary_task_operation_id=None, program_data=None):
+    require(type(value) is dict and set(value) == INPUT_FIELDS and type(value['schemaVersion']) is int
+        and value['schemaVersion'] == 1, 'hold-closed-input-schema')
+    operation = guid(value['collectorOperationId']); root = path(value['collectorRoot'])
+    require(root.name == 'system-collector-' + operation and root.parent.name.startswith('VpnControlOrdinaryTask-'),
+        'hold-fixed-system-root')
+    guid(root.parent.name.removeprefix('VpnControlOrdinaryTask-'))
+    require(root.parent.parent.name.casefold() == 'programdata', 'hold-programdata-root')
+    if program_data is not None:
+        require(root.parent.parent == path(program_data), 'hold-actual-programdata-root')
+    if ordinary_task_operation_id is not None:
+        guid(ordinary_task_operation_id)
+    _stage(value['scope'], value['stage'])
+    require(type(value['sourceSha']) is str and re.fullmatch('[a-f0-9]{40}', value['sourceSha']), 'hold-source-sha')
+    for key in ('systemContractSourceSha256', 'systemWorkerSourceSha256', 'collectorSourceSha256'):
+        sha(value[key])
+    require(value['collectorSourceSha256'] == COLLECTORS[value['scope']], 'hold-fixed-collector-source')
+    path(value['receiptsPath'])
+    return value
+

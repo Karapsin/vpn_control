@@ -305,6 +305,10 @@ def bind(config, host, timeout_seconds, command, ssh_binary, nested_ssh_binary, 
         if not isinstance(outer.identity_file,Path):
             raise AutomaticProgramError('automatic_program_local_route_files')
         key_custody=helper.PrivateConfigCustody(outer.identity_file)
+        # The source request owns these two local snapshots before any wrapped
+        # PlannedArgv/BoundInlineArgv constructor or external return can refuse.
+        register=globals().get('__source_plan_resources__')
+        if register is not None:register(helper,(custody,key_custody))
         prefix, raw, arguments = _program(tuple(command))
         correlation = uuid.uuid4().hex
         _preflight(config, host, timeout_seconds, prefix, arguments, len(raw), _sha(raw),

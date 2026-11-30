@@ -1,0 +1,14 @@
+def closing(owner, lease, observer):
+    """Read after the public off: no broker, no runtime this row started, no new private stage, no TUN route.
+
+    Once per settled lease: a denial, a known end such as a cancelled grant, a fault variant's own recovery, or a
+    grant after its exact off.
+    """
+    require(lease in owner.tun_operation_leases and settled(lease) and not lease.get('closed'),'scoped-tun-closing-once')
+    found=census(lease['inputs'],observer)
+    baseline=lease['baseline']
+    require(found['brokers']==[] and found['routes']==[] and set(found['runtimes'])<=set(baseline['runtimes'])
+            and found['stages']==baseline['stages'],'scoped-tun-scoped-state-left-behind')
+    lease['closed']=True
+    owner.event('scoped-tun-closing-census',{'baseline':baseline,'closing':found,'replayAllowed':False})
+    return found

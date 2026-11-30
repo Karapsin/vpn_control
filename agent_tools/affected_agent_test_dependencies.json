@@ -106,7 +106,7 @@
       ]
     },
     "agent_tools/source_module_loader.py": {
-      "reason": "Private captured-source namespace preserves the existing agent_tools/scripts resolver scopes. Reviewed generator-contextmanager capability admits only original owned function/generator code and held globals/source, revalidates before and after enter/exit and always cleans original generator; no arbitrary foreign capability is adopted. Private captured-source namespace and scoped import_module resolver. Ordinary stdlib dotted imports first import the requested module before refreshing the importlib view; all actual repository imports remain covered. Fixed closure bootstrap now establishes bounded physical POSIX/Windows custody before executing its bytes; existing supported agent_tools/scripts package scopes are unchanged. Optional expected-source manifests are a supplied exact path/digest capability checked before any imported code executes; default import authority and package scopes are unchanged.",
+      "reason": "Private captured-source namespace preserves the existing agent_tools/scripts resolver scopes. Reviewed generator-contextmanager capability admits only original owned function/generator code and held globals/source, revalidates before and after enter/exit and always cleans original generator; no arbitrary foreign capability is adopted. Private captured-source namespace and scoped import_module resolver. Ordinary stdlib dotted imports first import the requested module before refreshing the importlib view; all actual repository imports remain covered. Fixed closure bootstrap now establishes bounded physical POSIX/Windows custody before executing its bytes; existing supported agent_tools/scripts package scopes are unchanged. Optional expected-source manifests are a supplied exact path/digest capability checked before any imported code executes; default import authority and package scopes are unchanged. This request additionally owns only the canonical configuration/key snapshots explicitly registered by its exact source-bound automatic binder before any wrappable plan constructor/return. Registrar code/closure and helper constructor/disposal code are authenticated from held source; source close replays only that finite private-snapshot disposal, never discovers arbitrary source objects or stops runtime/process owners. Import resolver scopes stay unchanged.",
       "scopes": []
     },
     "agent_tools/ssh_acceptance_observation_routes.py": {
@@ -8762,7 +8762,7 @@
       ]
     },
     "agent_tools/tests/test_ssh_program_selected_source.py": {
-      "reason": "Retain existing exact source/archive scope. New literal authenticated600d owner beforeimage is the sole replacement in the copied current SourceSession closure; independent loader path remains source_module_loader.py. No public module/namespace discovery. Exact genuine selected-route policy and owned source trees consume the finite observed production SourceSession closure, the original full before owner/provenance, and the explicit local channel/test-discovery helpers. Saved bootstrap, actual source generations/selection admission and real program/descendant EOF are unchanged; synthetic native master facts are the declared boundary. Temporary copied trees are supplied owned data, never repository directory authority. Fresh blocked-pwd discovery reads only the named current test modules. Read-only private-capture forwarding controls consume the same existing current provider/selection/transport owners and synthetic capture objects, with no extra source or operation authority.",
+      "reason": "Retain existing exact source/archive scope. New literal authenticated600d owner beforeimage is the sole replacement in the copied current SourceSession closure; independent loader path remains source_module_loader.py. No public module/namespace discovery. Exact genuine selected-route policy and owned source trees consume the finite observed production SourceSession closure, the original full before owner/provenance, and the explicit local channel/test-discovery helpers. Saved bootstrap, actual source generations/selection admission and real program/descendant EOF are unchanged; synthetic native master facts are the declared boundary. Temporary copied trees are supplied owned data, never repository directory authority. Fresh blocked-pwd discovery reads only the named current test modules. Read-only private-capture forwarding controls consume the same existing current provider/selection/transport owners and synthetic capture objects, with no extra source or operation authority. Historical helper-replacement negative control now executes exact authenticated cc2873 test cohort in isolated owned local subprocess. Every materialized source byte is a literal manifest-pinned Git-independent fixture; actual published historical child/terminal assertions and current stronger original-source refusal remain intact. No native route/VM authority or current source guard is replaced.",
       "scopes": [
         "agent_tools/ssh_program_execution.py",
         "agent_tools/source_module_loader.py",
@@ -8798,7 +8798,48 @@
         "agent_tools/tests/test_ssh_fresh_nested_channel.py",
         "agent_tools/tests/test_ssh_connection_session.py",
         "agent_tools/tests/test_ssh_program_execution.py",
-        "agent_tools/tests/test_ssh_saved_program_force.py"
+        "agent_tools/tests/test_ssh_saved_program_force.py",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/manifest.json",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/android_qualified_cli_observation.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/check_output_retention.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/durable_remote_job.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/native_review_source_closure.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/private_config_custody.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/private_inventory_lock.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/readiness.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/readiness_nested_channel.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/readiness_nested_membership.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/readiness_ssh_master.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/readiness_transport.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/source_module_loader.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_automatic_program.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_channel_inventory_diagnostics.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_channel_keeper.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_channel_keeper_entry.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_channel_selection.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_connection_recovery.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_connection_session.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_direct_nested_channel.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_fresh_nested_channel.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_nested_socket_noninteractive_observation.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_nested_socket_owned_home_observation.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_nested_socket_retirement.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_nested_socket_route_diagnostic.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_privileged_program.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_program_execution.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_program_execution_remote.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_recovery_adoption.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/ssh_transport.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/tests/__init__.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/tests/fixtures/program_selected_source/provenance.json.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/tests/fixtures/program_selected_source/ssh_program_execution.py.source.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/tests/fixtures/ssh_generated_dependency_closure_before/provenance.json.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/tests/fixtures/ssh_generated_dependency_closure_before/selected_program.before.source.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/tests/fixtures/ssh_program_private_custody/provenance.json.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/tests/fixtures/ssh_program_private_custody/ssh_program_execution.py.before.source.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/tests/test_ssh_connection_session.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/tests/test_ssh_fresh_nested_channel.py.source",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/files/agent_tools/tests/test_ssh_program_selected_source.py.source"
       ]
     },
     "agent_tools/tests/test_ssh_proxy_high_descriptors.py": {
@@ -9786,7 +9827,7 @@
       ]
     },
     "agent_tools/tests/test_windows_defender_core_parent.py": {
-      "reason": "Ordinary hosted Windows unit qualification uses authenticated old/proposed-fixed whole source literals as fixture DATA only. Exact existing controlled OS-boundary C# model/census/42-case/legacy harness and normal tempfile+PowerShell runner are retained; production policy is not modified. Portable real Git old-attributes RED/current-folder-policy GREEN protects these exact five fixture inputs. Missing parent service/signature/owner/grandparent facts remain synthetic. Temporary qualification gate authenticates actual complete production module before fixture GREEN/PS emission; actual captured V1/current consumer source-admission oracle uses only owned local before-module copy and changed-file DATA, never executes the proposed-fixed module. Future production integration must switch GREEN to actual processes._ROLES and consciously remove/change this guard.",
+      "reason": "Functional Defender regression GREEN consumes actual loaded readiness_windows_processes._ROLES after source/binding consistency check; no saved fixed-data fallback. Exact controlled-native C#/whole census/42 mismatches/legacy remain. Original and qualification sources are authenticated historical data; portable actual-role scope refuses complete production reversion with fixed fixture unchanged. Historical V1/V2 qualifier source-admission controls remain explicitly historical.",
       "scopes": [
         ".gitattributes",
         "agent_tools/tests/fixtures/windows_defender_core_parent/processes.before.source",
@@ -9794,7 +9835,8 @@
         "agent_tools/tests/fixtures/windows_defender_core_parent/native-observed.json",
         "agent_tools/tests/fixtures/windows_defender_core_parent/provenance.json",
         "agent_tools/tests/fixtures/windows_defender_core_parent/attributes.before",
-        "agent_tools/tests/fixtures/windows_defender_core_parent/qualification.before.source"
+        "agent_tools/tests/fixtures/windows_defender_core_parent/qualification.before.source",
+        "agent_tools/tests/fixtures/windows_defender_core_parent/qualification.v2.source"
       ]
     },
     "agent_tools/tests/test_windows_detach_reflection.py": {
@@ -10624,7 +10666,7 @@
       ]
     },
     "agent_tools/tests/test_windows_parity_checkout_bytes.py": {
-      "reason": "Real Git add/checkout-index with Windows and Unix autocrlf settings verifies exact authenticated resource and causal evidence bytes; an unprotected control proves conversion still occurs. The preserved old attributes fail the same oracle; the original15 byte mismatches remain recorded. Only these fixed new helper/fixture inputs are read; no native execution or arbitrary source selection.",
+      "reason": "Real Git add/checkout-index with Windows and Unix autocrlf settings verifies exact authenticated resource and causal evidence bytes; an unprotected control proves conversion still occurs. The preserved old attributes fail the same oracle; the original15 byte mismatches remain recorded. Only these fixed new helper/fixture inputs are read; no native execution or arbitrary source selection. Authentic historical cc2873 helper-control manifest and source DATA participate in the real Git autocrlf checkout-byte oracle.",
       "scopes": [
         ".gitattributes",
         "agent_tools/tests/fixtures/ci_temporal_guards/",
@@ -10650,7 +10692,8 @@
         "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/traylifecyclereplay/WindowsTrayReplayProduction.kt",
         "desktopApp/src/test/resources/windows-tray-replay-custody.json",
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/",
-        "agent_tools/tests/fixtures/ssh_bootstrap_command/"
+        "agent_tools/tests/fixtures/ssh_bootstrap_command/",
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/"
       ]
     },
     "agent_tools/tests/test_windows_powershell_environment.py": {
@@ -10701,6 +10744,13 @@
         "agent_tools/tests/fixtures/windows_preexec_composite/idle.before.source",
         "agent_tools/tests/fixtures/windows_preexec_composite/main.before.source",
         "agent_tools/tests/fixtures/windows_preexec_composite/remote.before.source"
+      ]
+    },
+    "agent_tools/tests/test_windows_protected_storage_admission.py": {
+      "reason": "Executes the complete preserved known-failure and current protected-storage consumer against the same exact security-refusal oracle, with real driver and terminal-producer negatives. The old native UNKNOWN remains unchanged; actual Kotlin probe semantics and a new native row are separate gates.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_protected_storage_admission/update_cases.before.source",
+        "agent_tools/tests/fixtures/windows_protected_storage_admission/provenance.json"
       ]
     },
     "agent_tools/tests/test_windows_public_compile_causals.py": {
@@ -10924,7 +10974,9 @@
         "scripts/windows_broker_fixture_observer.py",
         "agent_tools/tests/fixtures/windows_system_collector/oracle_interpreter_guard.py",
         "agent_tools/tests/fixtures/windows_system_collector/oracle-cleanup.before.source",
-        "agent_tools/tests/fixtures/windows_system_collector/oracle-cleanup.provenance.json"
+        "agent_tools/tests/fixtures/windows_system_collector/oracle-cleanup.provenance.json",
+        "agent_tools/windows_tun_stages.py",
+        "agent_tools/windows_tun_native_observer.py"
       ]
     },
     "agent_tools/tests/test_windows_system_collector_owner_source.py": {
@@ -10982,7 +11034,9 @@
         "scripts/windows_broker_fixture_observer.py",
         "agent_tools/tests/fixtures/windows_system_collector/oracle_interpreter_guard.py",
         "agent_tools/tests/fixtures/windows_system_collector/oracle-cleanup.before.source",
-        "agent_tools/tests/fixtures/windows_system_collector/oracle-cleanup.provenance.json"
+        "agent_tools/tests/fixtures/windows_system_collector/oracle-cleanup.provenance.json",
+        "agent_tools/windows_tun_stages.py",
+        "agent_tools/windows_tun_native_observer.py"
       ]
     },
     "agent_tools/tests/test_windows_system_image_inquiry.py": {
@@ -11013,7 +11067,7 @@
       ]
     },
     "agent_tools/tests/test_windows_tun_terminal_audit_hosted_qualification.py": {
-      "reason": "TEMPORARY test-only BEFORE_SHA-only qualification. Exact proposed native/PS fixture DATA is reachable only while actual production hashes equal preserved BEFORE; changed production refuses with no fallback. Ordinary own files/default non-SYSTEM identity and actual PS count fragments only. No product-policy weakening, native admission, SYSTEM helper or original fixture access. Root must remove/switch this temporary module to actual-runtime-only after qualification; never retain BEFORE/fixed fallback. Scoped child-only progress suppression before unchanged EncodedCommand payload; authentic failed runner fixture executes only real ordinary Windows native Write-Progress RED/fixed GREEN plus genuine stderr/error refusals. No stderr filtering/ignoring, transport change, SYSTEM helper, original fixture or fake Windows.",
+      "reason": "Conscious functional transition to ACTUAL-runtime-only exact observer/template source. Green OS cases execute only current production bytes; saved proposed/before DATA is consumed solely by owned-filesystem rollback/corrupt-DATA causal controls and genuine old PS RED framing. Full production rollback and unknown source refuse even saved fixture DATA exists. No runtime fallback, privileged helper, original fixture/admission, production policy applied to ordinary test files or TerminalAuditProof. Existing default non-SYSTEM hosted unit executor and bounded own-file native OS seams unchanged. Same child-only progress prefix/strict stderr gate and authentic ordinary Windows progress/error causal controls as the temporary phase.",
       "scopes": [
         "agent_tools/windows_tun_native_observer.py",
         "agent_tools/windows_system_collector/system_bootstrap_template.ps1",
@@ -11021,7 +11075,7 @@
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/native-observer.before.source",
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/bootstrap.proposed.ps1",
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/bootstrap.before.ps1",
-        "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/qualification-permanent-fallback.before.source",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/qualification-temporary-phase.before.source",
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/powershell-progress.before.source"
       ]
     },
@@ -11343,6 +11397,162 @@
         "scripts/fixture_environment.py",
         "scripts/native_fixture_storage.py",
         "scripts/test_qualified_fixture_reservations.py"
+      ]
+    },
+    "agent_tools/tests/fixtures/source_saved_plan_lifecycle/automatic.before.source": {
+      "reason": "Complete exact original public automatic binder participates in same owned stock return-boundary counterfactual; local fake key/config only.",
+      "scopes": [
+        "agent_tools/readiness.py",
+        "agent_tools/ssh_transport.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/private_config_custody.py",
+        "agent_tools/tests/fixtures/source_saved_plan_lifecycle/"
+      ]
+    },
+    "agent_tools/tests/fixtures/source_saved_plan_lifecycle/config.before.source": {
+      "reason": "Exact original public private-file snapshot implementation is the original helper digest partner for the before binder, only synthetic local bytes.",
+      "scopes": []
+    },
+    "agent_tools/tests/fixtures/source_saved_plan_lifecycle/loader.before.source": {
+      "reason": "Complete exact original public loader runs only against the explicit26-file owned source fixture, never Root or arbitrary modules.",
+      "scopes": [
+        "agent_tools/check_output_retention.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/private_config_custody.py",
+        "agent_tools/private_inventory_lock.py",
+        "agent_tools/readiness.py",
+        "agent_tools/readiness_nested_channel.py",
+        "agent_tools/readiness_nested_membership.py",
+        "agent_tools/readiness_ssh_master.py",
+        "agent_tools/readiness_transport.py",
+        "agent_tools/source_module_loader.py",
+        "agent_tools/ssh_automatic_program.py",
+        "agent_tools/ssh_channel_inventory_diagnostics.py",
+        "agent_tools/ssh_channel_keeper.py",
+        "agent_tools/ssh_channel_keeper_entry.py",
+        "agent_tools/ssh_channel_selection.py",
+        "agent_tools/ssh_connection_recovery.py",
+        "agent_tools/ssh_connection_session.py",
+        "agent_tools/ssh_direct_nested_channel.py",
+        "agent_tools/ssh_dispatch_admission.py",
+        "agent_tools/ssh_fresh_nested_channel.py",
+        "agent_tools/ssh_nested_socket_noninteractive_observation.py",
+        "agent_tools/ssh_nested_socket_owned_home_observation.py",
+        "agent_tools/ssh_nested_socket_retirement.py",
+        "agent_tools/ssh_nested_socket_route_diagnostic.py",
+        "agent_tools/ssh_recovery_adoption.py",
+        "agent_tools/ssh_transport.py"
+      ]
+    },
+    "agent_tools/tests/test_source_saved_plan_lifecycle.py": {
+      "reason": "Owned finite26-source stock build/SourceSession/Adapter/admission composition and private-snapshot lifecycle. Exact authenticated public beforeimages are compiled only in owned trees. Same two positive no-FD-leak oracles prove old RED in an always-run bounded subprocess and current GREEN; registrar foreign/same-class-unrelated/code-tamper/idempotence controls remain local-only. No network/native/real route/credential evidence. POSIX capability skip precedes OS-specific APIs.",
+      "scopes": [
+        "agent_tools/check_output_retention.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/private_config_custody.py",
+        "agent_tools/private_inventory_lock.py",
+        "agent_tools/readiness.py",
+        "agent_tools/readiness_nested_channel.py",
+        "agent_tools/readiness_nested_membership.py",
+        "agent_tools/readiness_ssh_master.py",
+        "agent_tools/readiness_transport.py",
+        "agent_tools/source_module_loader.py",
+        "agent_tools/ssh_automatic_program.py",
+        "agent_tools/ssh_channel_inventory_diagnostics.py",
+        "agent_tools/ssh_channel_keeper.py",
+        "agent_tools/ssh_channel_keeper_entry.py",
+        "agent_tools/ssh_channel_selection.py",
+        "agent_tools/ssh_connection_recovery.py",
+        "agent_tools/ssh_connection_session.py",
+        "agent_tools/ssh_direct_nested_channel.py",
+        "agent_tools/ssh_dispatch_admission.py",
+        "agent_tools/ssh_fresh_nested_channel.py",
+        "agent_tools/ssh_nested_socket_noninteractive_observation.py",
+        "agent_tools/ssh_nested_socket_owned_home_observation.py",
+        "agent_tools/ssh_nested_socket_retirement.py",
+        "agent_tools/ssh_nested_socket_route_diagnostic.py",
+        "agent_tools/ssh_recovery_adoption.py",
+        "agent_tools/ssh_transport.py",
+        "agent_tools/tests/fixtures/source_saved_plan_lifecycle/"
+      ]
+    },
+    "agent_tools/tests/test_windows_tun_terminal_audit.py": {
+      "reason": "Finite physical loader paths for actual preserved/fixed closing consumers, pure audit parser, protected off-record guard, closed TUN role contract, actual ctypes reader with inert low-level kernel peer, and source-only PS template shape. No native qualification/admission is fabricated.",
+      "scopes": [
+        "agent_tools/windows_tun_stages.py",
+        "agent_tools/windows_tun_native_observer.py",
+        "agent_tools/windows_public_updater/update_receipts.py",
+        "agent_tools/windows_system_collector/collector_contract.py",
+        "agent_tools/windows_system_collector/system_bootstrap_template.ps1",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_closing.before.source",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_legacy-off.before.source",
+        "agent_tools/windows_ordinary_dedicated_driver.py",
+        "agent_tools/windows_lifecycle_runtime_stages.py",
+        "scripts/windows_broker_fixture_observer.py",
+        "agent_tools/tests/fixtures/windows_tun_audit_driver_pins.before.source",
+        "agent_tools/tests/fixtures/windows_tun_audit_query_guard.before.source",
+        "agent_tools/windows_ordinary_task.py",
+        "agent_tools/windows_ordinary_process_owner.py",
+        "agent_tools/windows_ordinary_task_owner.ps1",
+        "agent_tools/windows_system_collector/caller_hold.py",
+        "agent_tools/windows_system_collector/hold_protocol.py",
+        "agent_tools/tests/fixtures/windows_tun_audit_task_driver.before.source",
+        "agent_tools/tests/fixtures/windows_tun_audit_task_data.source",
+        "agent_tools/tests/fixtures/windows_tun_audit_hold_collector.before.source",
+        "agent_tools/windows_system_collector/system_collector_worker.py",
+        "agent_tools/windows_system_collector/collector_wrapper.py"
+      ]
+    },
+    "agent_tools/tests/test_windows_tun_terminal_audit_windows.py": {
+      "reason": "Ordinary hosted Windows unit OS qualification. Loads exact sibling observer class on only own temp files; finite old/current PS scope-count fragments execute only inert DATA before denied continuation. No SYSTEM launcher, product stage/actor/controller, fake collector admission or TerminalAuditProof. Non-Windows skips are not native GREEN.",
+      "scopes": [
+        "agent_tools/windows_tun_native_observer.py",
+        "agent_tools/windows_system_collector/system_bootstrap_template.ps1",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_bootstrap.before.ps1",
+        "agent_tools/windows_ordinary_process_owner.py",
+        "agent_tools/windows_ordinary_dedicated_driver.py",
+        "agent_tools/tests/fixtures/windows_tun_audit_owner_dispatch.before.source"
+      ]
+    },
+    "agent_tools/windows_tun_native_observer.py": {
+      "reason": "Only the closed TUN audit role for the already bundled exact windows_tun_stages source is loaded through real source-held Owner.module. Ready scope/actor/binding and fixed two audit child reads provide data; no new launcher, arbitrary source/path, actor adoption or cleanup action. UPDATE does not acquire this role.",
+      "scopes": [
+        "agent_tools/windows_tun_stages.py"
+      ]
+    },
+    "agent_tools/tests/test_windows_explicit_off_configuration.py": {
+      "reason": "Real pre/post/autostart consumers execute over reviewed public Kotlin id/null row shape and declared native IO peers; complete authenticated V2 and flag-only combined beforeimages prove missing-refusal RED in routine checks. No guest/sourceguard/SourceSession or transport is constructed.",
+      "scopes": [
+        "agent_tools/windows_autostart_reboot.py",
+        "agent_tools/windows_preboot_action.py",
+        "agent_tools/windows_postboot_action.py",
+        "agent_tools/tests/test_windows_reboot_actions.py",
+        "agent_tools/tests/workspace_reader_peer.py",
+        "agent_tools/tests/fixtures/windows_explicit_off_configuration/"
+      ]
+    },
+    "agent_tools/tests/test_windows_persisted_off_intent.py": {
+      "reason": "Routine GREEN imports the actual inlined persisted-OFF observer, never a saved current policy. Complete authenticated original/shape/stats/effective-flag sources execute actual causal RED with declared native IO only; Kotlin-loader parity remains separate proof.",
+      "scopes": [
+        "agent_tools/windows_postboot_action.py",
+        "agent_tools/tests/workspace_reader_peer.py",
+        "agent_tools/tests/fixtures/windows_persisted_off_intent/"
+      ]
+    },
+    "agent_tools/tests/test_windows_workspace_close_once.py": {
+      "reason": "Actual inlined reader executes per-owned-generation one-attempt close oracles under declared native IO. Exact52a9 complete beforeimage demonstrates actual early-probe double-close RED; known-success numeric reuse and uncertain throw-after remain guarded. No native/SourceSession or sourceguard constructed.",
+      "scopes": [
+        "agent_tools/windows_postboot_action.py",
+        "agent_tools/tests/workspace_reader_peer.py",
+        "agent_tools/tests/fixtures/windows_persisted_off_intent/close-once/"
+      ]
+    },
+    "agent_tools/tests/test_windows_autostart_per_user_trigger.py": {
+      "reason": "Actual pure autostart consumer plus exact complete original helper beforeimage prove per-user logon trigger and migration refusals. Synthetic collector-shaped records only; no scheduler, source session, transport or power. The accepted V2 prerequisite is integrated with the combined reboot oracle.",
+      "scopes": [
+        "agent_tools/windows_autostart_reboot.py",
+        "agent_tools/tests/fixtures/windows_autostart_per_user_trigger/reboot.before.source",
+        "agent_tools/tests/fixtures/windows_autostart_per_user_trigger/provenance.json"
       ]
     }
   },

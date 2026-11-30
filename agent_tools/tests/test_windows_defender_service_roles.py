@@ -133,7 +133,7 @@ class NativeWindowsDefenderServiceTests(unittest.TestCase):
         self.assertEqual(12, json.loads(result.stdout.decode('utf-8-sig'))['negativeCount'])
 
 
-    def test_actual_platform_core_parent_before_RED_saved_fixed_GREEN_and_mismatches(self):
+    def test_actual_platform_core_parent_before_RED_actual_runtime_GREEN_and_mismatches(self):
         from agent_tools.tests.test_windows_defender_core_parent import run_windows_core_replay
         run_windows_core_replay(self)
 

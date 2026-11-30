@@ -16,7 +16,8 @@ resources-grant (custom location ``Owned resources``):
   bytes as captured. The original then changes to reject the sampler's address, and the direct sampler still passes
   through the TUN. The broker's single-instance pipe refuses a second client of the same user (ERROR_PIPE_BUSY) and
   a same-name instance (ERROR_ACCESS_DENIED);
-  after the off: the cache file is published back to the user's path (the closing census shows the stage removed).
+  after the off: the cache file is published back to the user's path; the exact closed audit-only stage may remain
+  only after the ordinary stages validate its authenticated native ready/off metadata proof.
 ssh-grant (Owned B with the SSH chain of CONFIG-004 through the in-guest relay of windows_ssh_relay_fixture):
   the managed key reaches the broker inline (the stage's ssh outbound holds a ``private_key`` whose public half is the
   imported key's, and no ``private_key_path``) while the persisted runtime config keeps ``private_key_path`` and never gains

@@ -58,10 +58,10 @@ COPY_LOCK_DIAGNOSTIC = {"version": 1, "stage": "INVENTORY", "kind": "OTHER"}
 # definite RUNTIME_FAILED or PERMISSION_DENIED; any other definite answer is this row's known failure.
 COUNTERFEIT_REFUSALS = ("OUTCOME_UNKNOWN", "RUNTIME_FAILED", "PERMISSION_DENIED")
 # The product may refuse the root earlier, at process admission (5c54358f): Main.kt runs DesktopWindowsProcessAdmission
-# before it parses any command or reaches any owner, DesktopWindowsInstallAdmission pins the product's machine root and
+# after pure parsing but before owner/bootstrap work; DesktopWindowsInstallAdmission pins the machine root and
 # WindowsInstallTrust refuses a user-owned one, and the new CLI process prints this local envelope (desktopCliJsonFailure,
 # exit 2) with a fresh request id. While the root stands, every new product process answers so, the case's own calls
-# included. It is not one of the refusals above, so a proven one is this row's known failure.
+# included. It is accepted only by the distinct causal probe/unchanged-state proof, never by the owner-code whitelist.
 ADMISSION_REFUSAL = {"schemaVersion": 1, "controllerId": None, "ok": False, "code": "UNAVAILABLE", "message": "UNAVAILABLE",
                      "messageKey": None, "messageArgs": [], "final": True, "operationId": None, "configurationRevision": 0,
                      "restartRequired": False, "data": {}, "warnings": ["OWNER_METADATA_UNAVAILABLE"]}
@@ -634,29 +634,59 @@ def _reply_code(result):
     return code if type(code) is str and re.fullmatch(r"[A-Z][A-Z_]{1,63}", code) else None
 
 
-def admission_refusal(result):
-    """True only for a completed CLI call that printed the product's process-admission refusal (ADMISSION_REFUSAL)."""
+def exact_local_failure(result, code):
+    """Only the product's exact local, final, no-owner failure envelope; never a delivered/unknown reply."""
+    if code not in {"UNAVAILABLE", "UNSUPPORTED"}:
+        return False
     try:
         value = json.loads(result.stdout)
     except ValueError:
         return False
-    if (result.returncode != 2 or result.stderr != "" or type(value) is not dict
-            or set(value) != set(ADMISSION_REFUSAL) | {"requestId"} or type(value["requestId"]) is not str):
+    expected = {**ADMISSION_REFUSAL, "code": code, "message": code}
+    if (result.returncode != (2 if code == "UNAVAILABLE" else 1) or result.stderr != ""
+            or len(result.stdout.encode("utf-8")) > 4096 or type(value) is not dict
+            or set(value) != set(expected) | {"requestId"} or type(value["requestId"]) is not str):
         return False
     try:
         canonical = str(uuid.UUID(value["requestId"])) == value["requestId"]
     except ValueError:
         return False
-    return canonical and all(type(value[key]) is type(expected) and value[key] == expected
-                             for key, expected in ADMISSION_REFUSAL.items())
+    return canonical and all(type(value[key]) is type(wanted) and value[key] == wanted
+                             for key, wanted in expected.items())
+
+
+def admission_refusal(result):
+    return exact_local_failure(result, "UNAVAILABLE")
+
+
+def counterfeit_admission_probe(owner, receipts, before, stage):
+    """The identical harmless normal-admission path: interactive status is locally UNSUPPORTED before owner access.
+
+    The shared parser accepts this flag; DesktopWindowsControlOnlyStartup excludes interactive commands. DesktopCli
+    rejects it before building/submitting a request. Main admits after pure parsing and before owner/bootstrap work.
+    """
+    require(stage in {"before", "during", "after"}, "counterfeit-probe-stage")
+    arguments = ["--json", "--controller-id", before["controllerId"], "--interactive", "status"]
+    result = owner.invoke(Path(owner.request["workspace"]), *arguments)
+    code = "UNAVAILABLE" if stage == "during" else "UNSUPPORTED"
+    if not exact_local_failure(result, code):
+        reason = "counterfeit-local-refusal-unexplained" if stage == "during" else "counterfeit-" + stage + "-probe-unexplained"
+        owner.park(reason, {"exitCode": result.returncode, "code": _reply_code(result)})
+    reply = json.loads(result.stdout)
+    value = {"stage": stage, "arguments": arguments, "code": code, "exitCode": result.returncode,
+             "requestId": reply["requestId"]}
+    receipts.preserve(owner, "update-counterfeit-probe-" + stage + ".json", {"probe": value, "reply": reply})
+    owner.event("update-counterfeit-admission-probe", value)
+    return value
 
 
 def settle_counterfeit(owner, inputs, modules, counterfeit, fault, result, *, before, serve, gui, lease, fixture, native):
     """protected-storage-rejected once its approved install returned: end known with proof, or park.
 
-    Passed (0): the original controller refused (COUNTERFEIT_REFUSALS). Failed (1): any other definite answer from it,
-    an expired prompt's CANCELLED among them, or the product's process-admission refusal (ADMISSION_REFUSAL), which no
-    owner saw. Every end needs: SYSTEM's terminal-actors, which the job serves only once no process of the installed
+    Passed (0): the original controller refused (COUNTERFEIT_REFUSALS), or the distinct exact process-admission
+    refusal is proven by identical local probes before/during/after the counterfeit and the unchanged base/owner.
+    Failed (1): any other definite answer from the controller, an expired prompt's CANCELLED among them.
+    Every end needs SYSTEM's terminal-actors, which the job serves only once no process of the installed
     helper image is left, seeing the root and canary exactly as at fault-ready; this case's own view of them unchanged,
     the root holding the canary alone; for the admission refusal, a probe on the install's own admission path, which an
     admitted CLI answers itself without any owner, refused the same way; then the counterfeit removed by its own handles
@@ -686,15 +716,22 @@ def settle_counterfeit(owner, inputs, modules, counterfeit, fault, result, *, be
     require(view == {"root": counterfeit["root"], "canary": counterfeit["canary"], "canarySha256": counterfeit["binding"]["canary"]["sha256"],
                      "names": [COUNTERFEIT_CANARY]}, "counterfeit-root-changed")
     if admission:
-        # The install's admission path (a revision guard keeps it off the control-only one), on a read that an admitted
-        # CLI refuses itself (UNSUPPORTED) before reaching any owner. Refused the same way with the very root the
+        # The install's normal admission path (interactive keeps it off the control-only one), on a read that an
+        # admitted CLI refuses itself (UNSUPPORTED) before reaching any owner. Refused the same way with the very root the
         # install met, unchanged since before that CLI started, it shows the install never passed admission.
-        probe = owner.invoke(workspace, "--json", "--controller-id", identity, "--if-revision", str(before["configurationRevision"]), "status")
-        if not admission_refusal(probe):
-            owner.park("counterfeit-local-refusal-unexplained", {"exitCode": probe.returncode, "code": _reply_code(probe)})
+        probe_before = counterfeit["probeBefore"]
+        probe_during = counterfeit_admission_probe(owner, receipts, before, "during")
+        require(probe_during["arguments"] == probe_before["arguments"], "counterfeit-probe-path-changed")
+        require(len({reply["requestId"], probe_before["requestId"], probe_during["requestId"]}) == 3,
+                "counterfeit-probe-request-reused")
         owner.event("update-counterfeit-admission-refusal-reproduced", {"code": "UNAVAILABLE", "ownerReached": False,
             "replayAllowed": False})
     remove_counterfeit(owner, counterfeit, native)
+    if admission:
+        probe_after = counterfeit_admission_probe(owner, receipts, before, "after")
+        require(probe_after["arguments"] == probe_before["arguments"]
+                and len({reply["requestId"], *(probe["requestId"] for probe in (probe_before, probe_during, probe_after))}) == 4,
+                "counterfeit-probe-path-or-request-changed")
     invariant_status(before, public(owner, workspace, identity, "status"))
     if admission:
         listed = public(owner, workspace, identity, "operations", "list")
@@ -705,11 +742,21 @@ def settle_counterfeit(owner, inputs, modules, counterfeit, fault, result, *, be
     receipts.installed_registration(inputs["baseRegistration"], owner.native)
     for pin in lease.files:
         pin.digest()
+    admission_proof = None
+    if admission:
+        version = owner.child("counterfeit-base-public-version", [owner.request["cliPath"], "--version"]).completed()
+        require(version.returncode == 0 and version.stderr == "" and version.stdout.strip() == inputs["baseVersion"],
+                "counterfeit-base-public-version")
+        admission_proof = {"schemaVersion": 1, "installRequestId": reply["requestId"],
+            "probes": [probe_before, probe_during, probe_after], "baseVersion": inputs["baseVersion"],
+            "baseRegistrationAndFilesVerified": True, "noInstallOperation": True}
     close_disconnected(owner, workspace, identity, serve, gui)
     fixture.close_known(all_update_operations_terminal=True)
-    outcome = 0 if not admission and code in COUNTERFEIT_REFUSALS else 1
+    outcome = 0 if admission_proof is not None or not admission and code in COUNTERFEIT_REFUSALS else 1
     owner.update_counterfeit_settled = {"variant": "protected-storage-rejected", "result": outcome, "code": code,
         "answeredBy": answered_by, "operationId": reply.get("operationId"), "systemUnchanged": True, "rootRemoved": True}
+    if admission_proof is not None:
+        owner.update_counterfeit_settled["processAdmissionRefusal"] = admission_proof
     owner.event("update-counterfeit-settled", {**owner.update_counterfeit_settled, "knownFailure": outcome == 1,
         "replayAllowed": False})
     return outcome
@@ -875,7 +922,9 @@ def _run_update(owner, harness):
         # Planted last before the install: every public call before it ran against a machine without the root. Its
         # binding was checked with the inputs, before any effect.
         counterfeit_native = CounterfeitNative()
+        probe_before = counterfeit_admission_probe(owner, receipts, before, "before")
         counterfeit = plant_counterfeit_root(owner, inputs, receipts, counterfeit_native)
+        counterfeit["probeBefore"] = probe_before
     if variant in {"protected-storage-rejected", "native-install-failed", "participating-copy-lock"}:
         fault = native_evidence(owner, inputs, modules, "fault-ready")
         require(fault.get("kind") == variant and fault.get("binding") == inputs["faultInputs"], "actual-finite-fault-preparation")

@@ -119,6 +119,9 @@ def require_migration_preserves(before_task, after_task):
     """
     # A user written as a name on one side and a SID on the other is the same user.
     before_fields, after_fields = identity_fields(before_task), identity_fields(after_task)
+    require(SID_FORM.match(after_fields["principalUser"])
+            and after_fields["triggerUser"] == after_fields["principalUser"],
+            "migration-preserves-action-trigger-principal")
     before_fields["runLevel"] = after_fields["runLevel"]
     run_as = before_fields["principalUser"]
     if before_fields["triggerUser"] == "" and SID_FORM.match(run_as) and after_fields["triggerUser"] == run_as:
@@ -149,6 +152,8 @@ def ownership(snapshot, gui, workspace, sid):
             and fields["actionsContext"] == fields["principalId"] != "", "exact-owned-startup-task")
     # Exported XML omits RunLevel for the limited default; only HighestAvailable elevates.
     require(fields["runLevel"] in {"", "LeastPrivilege", "HighestAvailable"}, "task-run-level")
+    require(fields["runLevel"] == "HighestAvailable" or fields["triggerUser"] == sid,
+            "limited-task-requires-per-user-logon-trigger")
     return "highest" if fields["runLevel"] == "HighestAvailable" else "limited"
 
 
@@ -273,6 +278,65 @@ def location_name(owner, state, status):
     return names[0]
 
 
+def selected_configuration(owner, state, status):
+    """One public controller/revision; compare uniquely matched names across boots."""
+    identity, revision = state['identity'], status.get('configurationRevision')
+    require(status.get('code') == 'OK' and status.get('final') is True
+            and status.get('controllerId') == identity and type(revision) is int and revision >= 0,
+            'off-selected-status-envelope')
+    data, selected = status['data'], status['data'].get('selectedLocationId')
+    require(type(selected) is str and 0 < len(selected) <= 512
+            and data.get('configuredMode') in {'vpn', 'proxy-only'}, 'off-selected-configuration-present')
+    listed, closing = public(owner, state, 'locations', 'list'), public(owner, state, 'status')
+    require(all(value.get('controllerId') == identity and value.get('configurationRevision') == revision
+                and type(value.get('configurationRevision')) is int for value in (listed, closing))
+            and closing['data'].get('selectedLocationId') == selected
+            and closing['data'].get('configuredMode') == data['configuredMode']
+            and closing['data'].get('runtimeRunning') is False
+            and closing.get('restartRequired') is False
+            and all(key in closing['data'] and closing['data'][key] is None for key in
+                    ('runtimeId', 'runtimeStartedAt', 'activeLocationId', 'activeMode')),
+            'off-selected-same-controller-revision')
+    rows = listed['data'].get('locations')
+    require(type(rows) is list and len(rows) <= 4096 and all(type(row) is dict for row in rows), 'off-selected-list-shape')
+    matched = [row for row in rows if row.get('id') == selected]
+    require(len(matched) == 1 and type(matched[0].get('name')) is str
+            and 0 < len(matched[0]['name']) <= 512, 'off-selected-unique-id-name')
+    return {'schemaVersion': 1, 'controllerId': identity, 'configurationRevision': revision,
+            'selectedLocationId': selected, 'selectedLocationName': matched[0]['name'], 'configuredMode': data['configuredMode']}
+
+
+def require_off_configuration(value, status, workspace):
+    require(type(value) is dict and set(value) == {'schemaVersion', 'controllerId', 'configurationRevision',
+            'selectedLocationId', 'selectedLocationName', 'configuredMode', 'resumeConnectionOnLaunch', 'persistedIntent'}
+            and type(value['schemaVersion']) is int and value['schemaVersion'] == 1, 'explicit-off-configuration-schema')
+    intent = value['persistedIntent']
+    require(value['controllerId'] == status['controllerId'] and type(value['configurationRevision']) is int
+            and type(status.get('configurationRevision')) is int
+            and value['configurationRevision'] == status.get('configurationRevision')
+            and type(value['selectedLocationId']) is str and value['selectedLocationId']
+            and value['selectedLocationId'] == status['data'].get('selectedLocationId')
+            and type(value['selectedLocationName']) is str and 0 < len(value['selectedLocationName']) <= 512
+            and value['configuredMode'] == status['data'].get('configuredMode') == 'proxy-only'
+            and value['resumeConnectionOnLaunch'] is False and type(intent) is dict
+            and type(intent.get('schemaVersion')) is int and intent['schemaVersion'] == 2 and intent.get('workspace') == str(workspace)
+            and intent.get('resumeConnectionOnLaunch') is False
+            and intent.get('persistedIsVpnRunning') is False, 'explicit-off-selected-mode-and-persisted-intent')
+    selected = intent.get('selectedCandidate')
+    require(type(selected) is dict and selected.get('name') in {'primary', 'recovery'}
+            and selected.get('resumeConnectionOnLaunch') is False
+            and selected.get('persistedIsVpnRunning') is False
+            and selected.get('persistedIsVpnRunningSource') in {'boolean', 'boolean-string', 'missing-default'}
+            and type(selected.get('nativeIdentity')) is dict and selected['nativeIdentity']
+            and type(selected.get('sha256')) is str and re.fullmatch('[0-9a-f]{64}', selected['sha256']) is not None
+            and type(selected.get('sizeBytes')) is int and 0 <= selected['sizeBytes'] <= 64 * 1024 * 1024,
+            'explicit-off-selected-persisted-source')
+    require(status['data']['runtimeRunning'] is False and status.get('restartRequired') is False
+            and all(key in status['data'] and status['data'][key] is None for key in ('runtimeId', 'runtimeStartedAt', 'activeLocationId', 'activeMode')),
+            'explicit-off-no-active-runtime')
+    return value
+
+
 def product_rows(actors):
     """The declared product generations a reboot may find running: exact facts only.
 
@@ -293,7 +357,7 @@ def product_rows(actors):
     return rows
 
 
-def prepare_reboot_checkpoint(owner, inputs, scenario, status, actors, location):
+def prepare_reboot_checkpoint(owner, inputs, scenario, status, actors, location, off_configuration=None):
     """After the product's own autostart start: what the new boot is compared with.
 
     The running app is no child of this owner; its exact generations are declared so
@@ -317,12 +381,18 @@ def prepare_reboot_checkpoint(owner, inputs, scenario, status, actors, location)
         "workspace": inputs["workspace"], "guiPath": inputs["guiPath"], "oldControllerId": status["controllerId"],
         "activeLocationName": location, "activeMode": status["data"].get("activeMode"), "task": snapshot["task"],
         "status": status, "declaredProduct": product_rows(actors), "replayAllowed": False}
+    if scenario == "explicit-off":
+        require_off_configuration(off_configuration, status, inputs["workspace"])
+        require(off_configuration["selectedLocationName"] == "Owned Reboot", "preboot-owned-off-selection")
+        checkpoint.update(schemaVersion=4, offConfiguration=off_configuration)
+    else:
+        require(off_configuration is None, "off-configuration-only-for-explicit-off")
     owner.autostart_reboot_checkpoint = checkpoint
     owner.event("reboot-checkpoint", checkpoint)
     return checkpoint
 
 
-def qualify_new_boot(checkpoint, new_snapshot, new_owner, new_status, gui_actor, new_location):
+def qualify_new_boot(checkpoint, new_snapshot, new_owner, new_status, gui_actor, new_location, new_off_configuration=None):
     """Pure finite join; actual native owners/actors are collected outside this join.
 
     This returns an observation join, never complete native acceptance. It cannot
@@ -348,6 +418,14 @@ def qualify_new_boot(checkpoint, new_snapshot, new_owner, new_status, gui_actor,
     running = checkpoint["scenario"] == "reconnect"
     require(checkpoint["scenario"] in SCENARIOS and new_status["data"]["runtimeRunning"] is running,
             "reconnect-or-explicit-off-preserved")
+    if checkpoint["scenario"] == "explicit-off":
+        require(checkpoint.get("schemaVersion") == 4, "explicit-off-checkpoint-schema")
+        prior = require_off_configuration(checkpoint.get("offConfiguration"), checkpoint["status"], checkpoint["workspace"])
+        current = require_off_configuration(new_off_configuration, new_status, checkpoint["workspace"])
+        require(current["selectedLocationName"] == prior["selectedLocationName"]
+                and current["configuredMode"] == prior["configuredMode"], "explicit-off-selected-configuration-preserved")
+    else:
+        require(new_off_configuration is None, "off-configuration-only-for-explicit-off")
     if running:
         require(new_location == checkpoint["activeLocationName"] and type(new_location) is str
                 and new_status["data"]["activeMode"] == checkpoint["activeMode"],
@@ -356,7 +434,7 @@ def qualify_new_boot(checkpoint, new_snapshot, new_owner, new_status, gui_actor,
             and gui_actor["elevated"] == 0 and gui_actor["creationFileTime"] > int(context["bootFileTimeUtc"])
             and ntpath.normcase(gui_actor["image"]) == ntpath.normcase(checkpoint["guiPath"]),
             "ordinary-new-boot-gui-actor")
-    return {"schemaVersion": 3, "kind": "new-boot-autostart-observation-join", "scenario": checkpoint["scenario"],
+    return {"schemaVersion": 4 if checkpoint["scenario"] == "explicit-off" else 3, "kind": "new-boot-autostart-observation-join", "scenario": checkpoint["scenario"],
         "checkpointOperationId": checkpoint["operationId"], "newBootFileTimeUtc": context["bootFileTimeUtc"],
         "newControllerId": new_status["controllerId"], "acceptanceComplete": False,
         "requiredNativeRemainder": ["actual-tray-before-hidden-or-visible-fallback", "direct-then-matching-mcp"]}

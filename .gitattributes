@@ -328,3 +328,22 @@ scripts/capture_visual_windows_qemu.py -text
 
 # Authenticated safe SSH bootstrap command fragments.
 /agent_tools/tests/fixtures/ssh_bootstrap_command/** -text
+
+# Source-owned cleanup and reboot/refusal regressions authenticate these bytes.
+/agent_tools/tests/fixtures/source_saved_plan_lifecycle/*.before.source -text
+/agent_tools/tests/fixtures/source_saved_plan_lifecycle/provenance.json -text
+/agent_tools/tests/fixtures/windows_autostart_per_user_trigger/** -text
+/agent_tools/tests/fixtures/windows_explicit_off_configuration/** -text
+/agent_tools/tests/fixtures/windows_persisted_off_intent/** -text
+/agent_tools/tests/fixtures/windows_protected_storage_admission/** -text
+/agent_tools/tests/fixtures/windows_tun_terminal_audit_bootstrap.before.ps1 -text
+
+# These authenticated source excerpts retain their original terminal separators.
+# Keep every other whitespace check enabled and leave the specimen bytes intact.
+/agent_tools/tests/fixtures/windows_tun_audit_driver_pins.before.source whitespace=-blank-at-eof
+/agent_tools/tests/fixtures/windows_tun_audit_hold_collector.before.source whitespace=-blank-at-eof
+/agent_tools/tests/fixtures/windows_tun_audit_query_guard.before.source whitespace=-blank-at-eof
+/agent_tools/tests/fixtures/windows_tun_audit_task_data.source whitespace=-blank-at-eof
+/agent_tools/tests/fixtures/windows_tun_audit_task_driver.before.source whitespace=-blank-at-eof
+
+/agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/manifest.json -text

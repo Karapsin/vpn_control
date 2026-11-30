@@ -1,4 +1,4 @@
-"""TEMPORARY BEFORE-only hosted qualification on own unit files and inert DATA.
+"""Actual-runtime-only hosted component tests on own unit files and inert DATA.
 
 No SYSTEM launch, product stage, actor, controller, collector admission or
 TerminalAuditProof is created. This cannot qualify the composed product scenario.
@@ -36,13 +36,9 @@ def qualified_native_bytes():
     production = ROOT / 'windows_tun_native_observer.py'
     actual = production.read_bytes()
     actual_sha = hashlib.sha256(actual).hexdigest()
-    if actual_sha != BEFORE_NATIVE_SHA:
-        raise AssertionError('production native source changed; temporary BEFORE-only qualification refuses changed production; no fallback')
-    path = FIXTURES / 'native-observer.proposed.source'
-    raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != EXPECTED_NATIVE_SHA:
-        raise AssertionError('reviewed proposed native DATA changed')
-    return path, raw, actual_sha
+    if actual_sha != EXPECTED_NATIVE_SHA:
+        raise AssertionError('actual production native source differs; fixture fallback forbidden')
+    return production, actual, actual_sha
 
 
 def load_native():
@@ -55,14 +51,10 @@ def load_native():
 
 def qualified_template_bytes():
     production = ROOT / 'windows_system_collector/system_bootstrap_template.ps1'
-    raw = production.read_bytes()
-    actual_sha = hashlib.sha256(raw).hexdigest()
-    if actual_sha != EXPECTED_OLD_BOOTSTRAP_SHA:
-        raise AssertionError('production template changed; temporary BEFORE-only qualification refuses changed production; no fallback')
-    raw = (FIXTURES / 'bootstrap.proposed.ps1').read_bytes()
-    if hashlib.sha256(raw).hexdigest() != EXPECTED_BOOTSTRAP_SHA:
-        raise AssertionError('reviewed proposed template DATA changed')
-    return raw
+    actual = production.read_bytes()
+    if hashlib.sha256(actual).hexdigest() != EXPECTED_BOOTSTRAP_SHA:
+        raise AssertionError('actual production template differs; fixture fallback forbidden')
+    return actual
 
 
 ORIGINAL_POWERSHELL_HELPER_SHA = 'b1359c53e5be08de9cb36c87065ca9b08303e929210741fc4725f5f1e33d8b1b'
@@ -91,41 +83,68 @@ def powershell(script):
     return json.loads(result.stdout.decode('utf-8-sig').strip())
 
 
-class TemporaryQualifierRuntimeGuardTests(unittest.TestCase):
-    def test_actual_physical_before_only_guard_and_changed_runtime_refusal(self):
-        # Owned filesystem counterfactual only; never reads or modifies real canonical runtime here.
-        global ROOT
-        saved = ROOT
-        old = globals().copy()
-        before = FIXTURES / 'qualification-permanent-fallback.before.source'
-        exec(compile(before.read_bytes(), str(before), 'exec'), old)
-        with tempfile.TemporaryDirectory(prefix='vc-qualification-source-guard-') as folder:
-            ROOT = Path(folder)
+class ActualRuntimeSourceGuardTests(unittest.TestCase):
+    def test_conscious_actual_runtime_switch_and_full_reversion_refusal(self):
+        # Owned filesystem counterfactual; never reads or modifies actual canonical runtime here.
+        global ROOT, FIXTURES
+        saved_root, saved_fixtures = ROOT, FIXTURES
+        history = FIXTURES / 'qualification-temporary-phase.before.source'
+        temporary_phase = globals().copy()
+        exec(compile(history.read_bytes(), str(history), 'exec'), temporary_phase)
+        native = (FIXTURES / 'native-observer.proposed.source').read_bytes()
+        native_before = (FIXTURES / 'native-observer.before.source').read_bytes()
+        template = (FIXTURES / 'bootstrap.proposed.ps1').read_bytes()
+        template_before = (FIXTURES / 'bootstrap.before.ps1').read_bytes()
+        self.assertEqual(hashlib.sha256(native).hexdigest(), EXPECTED_NATIVE_SHA)
+        self.assertEqual(hashlib.sha256(native_before).hexdigest(), BEFORE_NATIVE_SHA)
+        self.assertEqual(hashlib.sha256(template).hexdigest(), EXPECTED_BOOTSTRAP_SHA)
+        self.assertEqual(hashlib.sha256(template_before).hexdigest(), EXPECTED_OLD_BOOTSTRAP_SHA)
+        with tempfile.TemporaryDirectory(prefix='vc-actual-runtime-transition-') as folder:
+            ROOT = Path(folder) / 'production'
+            FIXTURES = Path(folder) / 'saved-fixture-data'
+            ROOT.mkdir(); FIXTURES.mkdir()
             production = ROOT / 'windows_tun_native_observer.py'
             templates = ROOT / 'windows_system_collector'
             templates.mkdir()
-            template = templates / 'system_bootstrap_template.ps1'
+            production_template = templates / 'system_bootstrap_template.ps1'
+            (FIXTURES / 'native-observer.proposed.source').write_bytes(native)
+            (FIXTURES / 'bootstrap.proposed.ps1').write_bytes(template)
+            temporary_phase['ROOT'], temporary_phase['FIXTURES'] = ROOT, FIXTURES
             try:
-                production.write_bytes((FIXTURES / 'native-observer.before.source').read_bytes())
-                template.write_bytes((FIXTURES / 'bootstrap.before.ps1').read_bytes())
-                self.assertEqual(hashlib.sha256(qualified_native_bytes()[1]).hexdigest(), EXPECTED_NATIVE_SHA)
-                self.assertEqual(hashlib.sha256(qualified_template_bytes()).hexdigest(), EXPECTED_BOOTSTRAP_SHA)
-                # The original perpetual branch accepted changed proposed production, permitting fixture use
-                # again on rollback. The temporary qualifier deliberately refuses ANY production switch.
-                production.write_bytes((FIXTURES / 'native-observer.proposed.source').read_bytes())
-                template.write_bytes((FIXTURES / 'bootstrap.proposed.ps1').read_bytes())
-                old['ROOT'] = ROOT
-                self.assertEqual(hashlib.sha256(old['qualified_native_bytes']()[1]).hexdigest(), EXPECTED_NATIVE_SHA)
-                self.assertEqual(hashlib.sha256(old['qualified_template_bytes']()).hexdigest(), EXPECTED_BOOTSTRAP_SHA)
-                with self.assertRaisesRegex(AssertionError, 'temporary BEFORE-only qualification refuses changed production'):
-                    qualified_native_bytes()
-                with self.assertRaisesRegex(AssertionError, 'temporary BEFORE-only qualification refuses changed production'):
-                    qualified_template_bytes()
-                production.write_bytes(b'unknown current runtime')
-                with self.assertRaisesRegex(AssertionError, 'temporary BEFORE-only qualification refuses changed production'):
-                    qualified_native_bytes()
+                production.write_bytes(native)
+                production_template.write_bytes(template)
+                # The consciously retired BEFORE-only phase refuses integrated production.
+                for getter in ('qualified_native_bytes', 'qualified_template_bytes'):
+                    with self.assertRaisesRegex(AssertionError, 'temporary BEFORE-only qualification refuses changed production'):
+                        temporary_phase[getter]()
+                path, raw, digest = qualified_native_bytes()
+                self.assertEqual(path, production)
+                self.assertEqual(raw, production.read_bytes())
+                self.assertEqual(digest, EXPECTED_NATIVE_SHA)
+                self.assertEqual(Path(load_native().__file__), production)
+                self.assertEqual(qualified_template_bytes(), production_template.read_bytes())
+                # Saved DATA must never provide the integrated runtime, even when present and correct.
+                production.write_bytes(native_before)
+                production_template.write_bytes(template_before)
+                self.assertEqual(hashlib.sha256(temporary_phase['qualified_native_bytes']()[1]).hexdigest(), EXPECTED_NATIVE_SHA)
+                self.assertEqual(hashlib.sha256(temporary_phase['qualified_template_bytes']()).hexdigest(), EXPECTED_BOOTSTRAP_SHA)
+                for getter in (qualified_native_bytes, qualified_template_bytes):
+                    with self.assertRaisesRegex(AssertionError, 'fixture fallback forbidden'):
+                        getter()
+                # Corrupt saved DATA cannot affect valid actual runtime; the new getters never read it.
+                production.write_bytes(native)
+                production_template.write_bytes(template)
+                (FIXTURES / 'native-observer.proposed.source').write_bytes(b'corrupt saved DATA')
+                (FIXTURES / 'bootstrap.proposed.ps1').write_bytes(b'corrupt saved DATA')
+                self.assertEqual(qualified_native_bytes()[1], native)
+                self.assertEqual(qualified_template_bytes(), template)
+                production.write_bytes(b'unknown runtime')
+                production_template.write_bytes(b'unknown template')
+                for getter in (qualified_native_bytes, qualified_template_bytes):
+                    with self.assertRaisesRegex(AssertionError, 'fixture fallback forbidden'):
+                        getter()
             finally:
-                ROOT = saved
+                ROOT, FIXTURES = saved_root, saved_fixtures
 
 
 @unittest.skipUnless(os.name == 'nt' and ctypes.sizeof(ctypes.c_void_p) == 8,

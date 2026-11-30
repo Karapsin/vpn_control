@@ -157,7 +157,7 @@ COLLECTOR_MODULES = {"holdProtocol": "hold_protocol", "taskGuard": "task_guard",
 # A TUN grant's collector: the same chain, with the proxy rows' own observer role and windows_tun_native_observer as its
 # collector. Its one stage, tun, publishes the ready record and, once the broker and its runtime exited after the
 # product's own off, the off record; its close hold is hold_protocol's tun scope, stage off.
-TUN_COLLECTOR_MODULES = {**COLLECTOR_MODULES, "observer": "observer"}
+TUN_COLLECTOR_MODULES = {**COLLECTOR_MODULES, "observer": "observer", "audit": "tun"}
 TUN_STAGE = "tun"
 # The scoped VPN broker of the installed build, which native-helpers.json declares beside the installer helper, and the
 # runtime it stages under ProgramData for its job (windows-vpn-broker.cs: a private vpn-control-vpn-<uuid> folder).

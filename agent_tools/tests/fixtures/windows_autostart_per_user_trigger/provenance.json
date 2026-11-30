@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "classification": "static native-oracle coverage correction; synthetic schema-v4 snapshots; no observed native defect or native proof",
+  "sourcePath": "agent_tools/windows_autostart_reboot.py",
+  "sourceSha256": "05437bfb640a047bf31d26934d0217af2f52185fea7d438221b64876bde470eb",
+  "sourceBytes": 21223,
+  "beforeimagePath": "agent_tools/tests/fixtures/windows_autostart_per_user_trigger/reboot.before.source",
+  "reportedCheckpoint": "e380758b95067653aa414dbdc7d319f0bfe3809d",
+  "causalRegression": "agent_tools/tests/test_windows_autostart_per_user_trigger.py",
+  "scope": "pure real Python consumer; no Windows APIs, native guards, SourceSession, transport or power"
+}

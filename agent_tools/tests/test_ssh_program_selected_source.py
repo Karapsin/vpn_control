@@ -25,6 +25,47 @@ BEFORE = Path(__file__).parent / "fixtures/program_selected_source"
 BEFORE_SHA = "b58ef1a95cb093da721863c1805bdcacfebb11ce13c2882bb7367c4718d9ea49"
 
 
+LEGACY_PRIVATE_HELPER_SHA = "ae885da26a51e0139de4849d5c87876b63fe1771bca3f517351d5bb35a43713c"
+
+def _run_historical_private_helper_control(case):
+    """Run the exact published old-child oracle in its own authenticated cohort."""
+    base = Path(__file__).parent / "fixtures/ssh_selected_legacy_cohort_cc2873"
+    raw = (base / "manifest.json").read_bytes()
+    case.assertEqual(LEGACY_PRIVATE_HELPER_SHA, hashlib.sha256(raw).hexdigest())
+    manifest = json.loads(raw)
+    case.assertEqual(1, manifest["schemaVersion"])
+    case.assertEqual("cc2873b5ed0ada7b09c24e854539c85660a627c2", manifest["commit"])
+    destination = case.root / "historical-private-helper-control"
+    destination.mkdir(mode=0o700)
+    for row in manifest["files"]:
+        body = (base / row["fixturePath"]).read_bytes()
+        case.assertEqual(row["bytes"], len(body), row["sourcePath"])
+        case.assertEqual(row["sha256"], hashlib.sha256(body).hexdigest(), row["sourcePath"])
+        case.assertEqual(row["gitBlobSha1"], hashlib.sha1(
+            b"blob " + str(len(body)).encode() + b"\0" + body).hexdigest(), row["sourcePath"])
+        target = destination / row["sourcePath"]
+        target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        target.write_bytes(body)
+        target.chmod(0o600)
+    script = """import importlib,json,sys,unittest
+sys.path.insert(0,sys.argv[1])
+module=importlib.import_module('agent_tools.tests.test_ssh_program_selected_source')
+name='test_added_private_config_helper_replacement_refuses_before_native_or_program_child'
+result=unittest.TextTestRunner(stream=sys.stderr,verbosity=2).run(
+ unittest.TestSuite([module.SelectedProgramSourceTests(name)]))
+print(json.dumps({'testsRun':result.testsRun,'errors':len(result.errors),
+ 'failures':len(result.failures),'skipped':len(result.skipped),
+ 'successful':result.wasSuccessful()},sort_keys=True))
+raise SystemExit(0 if result.wasSuccessful() else 1)
+"""
+    result = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", script, str(destination)],
+                            cwd=destination, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, timeout=60, check=False)
+    case.assertEqual(0, result.returncode, result.stderr)
+    case.assertEqual({"testsRun": 1, "errors": 0, "failures": 0, "skipped": 0,
+                      "successful": True}, json.loads(result.stdout), result.stderr)
+
+
 class SelectedProgramImportTests(unittest.TestCase):
     def test_fresh_program_test_discovery_without_pwd(self):
         script = '''import importlib.abc,importlib.machinery,importlib.util,sys
@@ -305,35 +346,7 @@ class SelectedProgramSourceTests(unittest.TestCase):
         self.assertEqual(prepared["pointerBody"], prepared["pointer"].read_bytes())
 
     def test_added_private_config_helper_replacement_refuses_before_native_or_program_child(self):
-        # With identical current setup inputs, execute the complete preserved
-        # caller: its capsule omitted the lazy helper's original generation.
-        before = SOURCE_ROOT / 'agent_tools/tests/fixtures/ssh_generated_dependency_closure_before/selected_program.before.source'
-        raw = before.read_bytes()
-        self.assertEqual('ec44f28b9747abe1415777e8494bc6798a0695ed77218190cd6d0a73f941d718', hashlib.sha256(raw).hexdigest())
-        module = types.ModuleType('_selected_capsule_before_' + uuid.uuid4().hex)
-        module.__file__ = __file__
-        exec(compile(raw, str(before), 'exec'), module.__dict__)
-        original = module.SelectedProgramSourceTests('runTest')
-        try:
-            SelectedProgramSourceTests.setUp(original)
-            # This authentic historical caller emits schema1. Retain its whole
-            # contemporaneous owner instead of upgrading old receipts to v2.
-            custody_fixture = SOURCE_ROOT / "agent_tools/tests/fixtures/ssh_program_private_custody"
-            legacy_owner = (custody_fixture / "ssh_program_execution.py.before.source").read_bytes()
-            self.assertEqual(json.loads((custody_fixture / "provenance.json").read_bytes())["beforeSha256"],
-                             hashlib.sha256(legacy_owner).hexdigest())
-            original.sources[Path("agent_tools/ssh_program_execution.py")] = legacy_owner
-            old = original._prepared(False)
-            path = old['sourceRoot'] / 'agent_tools/private_config_custody.py'
-            replacement = path.with_suffix('.replacement')
-            replacement.write_bytes(path.read_bytes())
-            replacement.chmod(0o600)
-            os.replace(replacement, path)
-            original._run(old)
-            self.assertEqual(1, len(original.program_children), 'old fixture failed to detect helper replacement')
-            self.assertEqual('terminal', json.loads((old['directory'] / 'terminal.json').read_bytes())['state'])
-        finally:
-            original.doCleanups()
+        _run_historical_private_helper_control(self)
         prepared = self._prepared(False)
         path = prepared["sourceRoot"] / "agent_tools/private_config_custody.py"
         replacement = path.with_suffix(".replacement")

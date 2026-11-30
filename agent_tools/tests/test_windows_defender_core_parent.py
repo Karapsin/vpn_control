@@ -6,17 +6,16 @@ BEFORE_SHA='6a3e5402ac952f6ed2d9b310cc0aecf9cb9a3c1d39d34c8f2ced16e68ab7767f'
 FIXED_SHA='13ae54fe3f0b507bba488247bfc960bebd43d629801bdc5de9e10c5d35b98ca3'
 FIXTURE=Path(__file__).parent/'fixtures/windows_defender_core_parent'
 
-def qualification_source():
- # TEMPORARY qualification-checkpoint gate. Production integration must use
- # actual processes._ROLES on GREEN and consciously remove/change this gate.
+def runtime_source():
+ # Qualification BEFORE-only hash gate consciously retired for functional CI.
+ # Current source and loaded bindings must agree; actual roles supply GREEN.
  raw=Path(processes.__file__).read_bytes()
- if hashlib.sha256(raw).hexdigest()!=BEFORE_SHA:raise ValueError('defender_core_qualification_production_changed')
  values={n.targets[0].id:ast.literal_eval(n.value)for n in ast.parse(raw).body if isinstance(n,ast.Assign)and getattr(n.targets[0],'id','')in {'NATIVE','_ROLES'}}
- if processes.NATIVE!=values['NATIVE']or processes._ROLES!=values['_ROLES']:raise ValueError('defender_core_qualification_loaded_source_changed')
+ if processes.NATIVE!=values['NATIVE']or processes._ROLES!=values['_ROLES']:raise ValueError('defender_core_loaded_source_changed')
  return raw
 
 def original():
- qualification_source()
+ runtime_source()
  index=json.loads((FIXTURE/'provenance.json').read_bytes());values={}
  for name,row in index['files'].items():
   raw=(FIXTURE/name).read_bytes()
@@ -27,7 +26,7 @@ def original():
   if isinstance(n,ast.Assign)and getattr(n.targets[0],'id','')in {'NATIVE','_ROLES'}:values[n.targets[0].id]=ast.literal_eval(n.value)
  return raw,values
 
-def saved_fixed():
+def proposed_fixed_data():
  # Parse only authenticated literal data; never import/exec the proposed module.
  original()
  raw=(FIXTURE/'processes.proposed-fixed.source').read_bytes()
@@ -103,7 +102,7 @@ function Test-Path { $false }
 NEGATIVES=('child-path','child-protection','child-session','child-birth','child-image-query','child-owner','child-owner-query','child-service','child-unsigned','child-publisher','parent-missing','core-name','core-path','core-version','core-protection','core-session','core-birth','core-younger','core-image-query','core-owner','core-owner-query','core-unsigned','core-publisher','service-missing','service-name','service-stopped','service-pid','service-multiple','service-query','scm-missing','scm-name','scm-path','scm-session','scm-owner','scm-unsigned','scm-publisher','scm-younger','child-closing-birth','child-closing-protection','core-closing-birth','core-closing-image','core-closing-protection')
 
 def harness(roles):
- qualification_source()
+ runtime_source()
  output='[Console]::WriteLine(($result|ConvertTo-Json -Depth 10 -Compress))'
  if idle._OBSERVE.count(output)!=1:raise ValueError('defender_core_census_output_changed')
  text=PREFIX+controlled_native()+roles+'\n'+idle.ALLOWANCE+'\nfunction Census {\n'+idle._OBSERVE.replace(output,'return $result')+'\n}\n'
@@ -118,26 +117,26 @@ if(-not (Decision 'legacy-engine')){throw 'LEGACY_ENGINE_REFUSED'}
 
 class PortableCoreParentEvidenceTests(unittest.TestCase):
  def test_actual_before_native_facts_and_two_function_scope(self):
-  raw,before=original();_,fixed=saved_fixed();observed=json.loads((FIXTURE/'native-observed.json').read_bytes())
+  raw,before=original();_,fixed=proposed_fixed_data();observed=json.loads((FIXTURE/'native-observed.json').read_bytes())
   self.assertEqual(before['NATIVE'],processes.NATIVE)
   self.assertEqual(before['NATIVE'],fixed['NATIVE'])
-  a,b=functions(before['_ROLES']),functions(fixed['_ROLES'])
+  a,b=functions(before['_ROLES']),functions(processes._ROLES)
   self.assertEqual(a.keys(),b.keys());self.assertEqual({'Test-RecoveryInstalledDefender','Test-RecoveryDefenderPlatformHost'},{k for k in a if a[k]!=b[k]})
   self.assertEqual(a['Test-RecoveryMicrosoftSignature'],b['Test-RecoveryMicrosoftSignature'])
   self.assertEqual('MpDefenderCoreService.exe',observed['parentBefore']['cim']['name']);self.assertFalse(observed['canonicalRole']['verdict']);self.assertTrue(observed['unsampled'])
-  self.assertNotIn('MDCoreSvc',before['_ROLES']);self.assertIn('MDCoreSvc',fixed['_ROLES'])
+  self.assertNotIn('MDCoreSvc',before['_ROLES']);self.assertIn('MDCoreSvc',processes._ROLES)
  def test_same_positive_oracle_whole_census_and_os_boundaries_are_emitted(self):
-  _,before=original();_,fixed=saved_fixed()
-  for roles in [before['_ROLES'],fixed['_ROLES']]:
+  _,before=original()
+  for roles in [before['_ROLES'],processes._ROLES]:
    script=harness(roles);self.assertIn("throw 'DEFENDER_CORE_PARENT_REFUSED'",script);self.assertIn('SameBirth(Facts f',script);self.assertIn('SYNTHETIC positives only',script)
   self.assertGreaterEqual(len(NEGATIVES),40)
- def test_actual_V1_changed_runtime_RED_current_refusal_GREEN_and_baseline(self):
+ def test_retained_qualifier_V1_V2_guard_history_and_baseline(self):
   # Replay actual captured V1/current consumers. The production module is an
   # owned local copy of BEFORE; changed source is then written as DATA after
   # loading, never importing/executing the proposed-fixed fixture.
   old_raw=(FIXTURE/'qualification.before.source').read_bytes()
   self.assertEqual('e7642edf6b461bd526916ba2a6367f0379eec14fd58e46df6392e5a0e0cc6d9e',hashlib.sha256(old_raw).hexdigest())
-  current_raw=Path(__file__).read_bytes();before_raw=(FIXTURE/'processes.before.source').read_bytes();changed_raw=(FIXTURE/'processes.proposed-fixed.source').read_bytes()
+  current_raw=(FIXTURE/'qualification.v2.source').read_bytes();self.assertEqual('66db7150c8f8a8b5aa6927d67de451ab30c4b471d0486c4cdf7e3d7a093f9bb2',hashlib.sha256(current_raw).hexdigest());before_raw=(FIXTURE/'processes.before.source').read_bytes();changed_raw=(FIXTURE/'processes.proposed-fixed.source').read_bytes()
   with tempfile.TemporaryDirectory()as directory:
    runtime_path=Path(directory)/'runtime.py';runtime_path.write_bytes(before_raw)
    runtime=types.ModuleType('_owned_before_runtime');runtime.__file__=str(runtime_path)
@@ -158,12 +157,33 @@ class PortableCoreParentEvidenceTests(unittest.TestCase):
    self.assertEqual(baseline[1],emit(consumers[1]))
    runtime._ROLES+='\n# changed loaded role binding\n'
    with self.assertRaisesRegex(ValueError,'defender_core_qualification_loaded_source_changed'):emit(consumers[1])
-   print(json.dumps({'qualificationSourceGuard':'actualV1_RED_currentV2_GREEN','changedRuntimeAcceptedByV1':True,'changedRuntimeRefusedByV2':True,'baselineBeforeSourcePasses':True,'loadedRoleBindingTamperRefused':True,'baselineScriptSha256':hashlib.sha256(baseline[0].encode()).hexdigest(),'proposedModuleExecuted':False,'nativeExecution':False},sort_keys=True))
+   print(json.dumps({'historicalQualificationOnly':True,'qualificationGuardRetiredFromFunctionalPath':True,'qualificationSourceGuard':'actualV1_RED_currentV2_GREEN','changedRuntimeAcceptedByV1':True,'changedRuntimeRefusedByV2':True,'baselineBeforeSourcePasses':True,'loadedRoleBindingTamperRefused':True,'baselineScriptSha256':hashlib.sha256(baseline[0].encode()).hexdigest(),'proposedModuleExecuted':False,'nativeExecution':False},sort_keys=True))
+ def test_actual_runtime_GREEN_and_complete_reversion_refused(self):
+  # The ordinary portable role-scope oracle consumes ACTUAL production bindings.
+  # The retained proposed-fixed fixture remains unchanged during full reversion.
+  raw=Path(processes.__file__).read_bytes();before_raw=(FIXTURE/'processes.before.source').read_bytes();self.assertEqual(FIXED_SHA,hashlib.sha256((FIXTURE/'processes.proposed-fixed.source').read_bytes()).hexdigest())
+  current_raw=Path(__file__).read_bytes();tree=ast.parse(current_raw)
+  runner=next(n for n in tree.body if isinstance(n,ast.FunctionDef)and n.name=='run_windows_core_replay')
+  green=next(n for n in runner.body if isinstance(n,ast.Assign)and getattr(n.targets[0],'id','')=='green')
+  self.assertEqual("harness(processes._ROLES)",ast.unparse(green.value.args[0]))
+  emitted=[]
+  with tempfile.TemporaryDirectory()as directory:
+   for label,runtime_raw in [('actual',raw),('reverted',before_raw)]:
+    path=Path(directory)/(label+'.py');path.write_bytes(runtime_raw)
+    runtime=types.ModuleType('_functional_'+label);runtime.__file__=str(path);exec(compile(runtime_raw,str(path),'exec'),runtime.__dict__)
+    consumer=types.ModuleType('_functional_consumer_'+label);consumer.__file__=__file__;exec(compile(current_raw,__file__,'exec'),consumer.__dict__);consumer.processes=runtime
+    oracle=consumer.PortableCoreParentEvidenceTests('test_actual_before_native_facts_and_two_function_scope')
+    if label=='actual':oracle.test_actual_before_native_facts_and_two_function_scope()
+    else:
+     with self.assertRaises(AssertionError):oracle.test_actual_before_native_facts_and_two_function_scope()
+    script=eval(compile(ast.Expression(green.value.args[0]),'actual native GREEN argument','eval'),consumer.__dict__);emitted.append(hashlib.sha256(script.encode()).hexdigest())
+  self.assertNotEqual(emitted[0],emitted[1]);self.assertEqual('1b801e544a8fcd504fadeb87a6eb2d44441c061b03f11f65e15a09df340efa95',emitted[1])
+  print(json.dumps({'functionalGreenUsesActualRuntimeRoles':True,'fullProductionReversionPortableRefused':True,'savedFixedDataUnchanged':True,'actualGreenScriptSha256':emitted[0],'revertedGreenScriptSha256':emitted[1],'nativeExecution':False},sort_keys=True))
  def test_real_git_checkout_before_RED_current_fixture_bytes_GREEN(self):
   # Same real Git CRLF oracle, with complete original attributes retained.
   original();root=Path(__file__).resolve().parents[2]
   before=(FIXTURE/'attributes.before').read_bytes();current=(root/'.gitattributes').read_bytes()
-  names=['processes.before.source','processes.proposed-fixed.source','native-observed.json','provenance.json','attributes.before','qualification.before.source']
+  names=['processes.before.source','processes.proposed-fixed.source','native-observed.json','provenance.json','attributes.before','qualification.before.source','qualification.v2.source']
   raw={name:(FIXTURE/name).read_bytes()for name in names}
   env={key:value for key,value in os.environ.items()if not key.startswith('GIT_')};env.update(GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull)
   for label,attributes in [('before',before),('current',current)]:
@@ -184,13 +204,13 @@ class PortableCoreParentEvidenceTests(unittest.TestCase):
      for name,value in raw.items():self.assertEqual(value,(family/name).read_bytes())
 
 def run_windows_core_replay(case):
- qualification_source()
+ runtime_source()
  def run_ps(script):
   with tempfile.TemporaryDirectory()as directory:
    path=Path(directory)/'core-parent.ps1';path.write_text(script,encoding='utf-8')
    return subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(path)],capture_output=True,timeout=90)
  _,before=original();red=run_ps(harness(before['_ROLES']));case.assertNotEqual(0,red.returncode);case.assertIn('DEFENDER_CORE_PARENT_REFUSED',(red.stdout+red.stderr).decode(errors='replace'))
- _,fixed=saved_fixed();green=run_ps(harness(fixed['_ROLES']));case.assertEqual(0,green.returncode,(green.stdout+green.stderr).decode(errors='replace'));result=json.loads(green.stdout.decode('utf-8-sig'));case.assertEqual(len(NEGATIVES),result['negativeCount']);case.assertTrue(result['syntheticMissingFacts'])
+ green=run_ps(harness(processes._ROLES));case.assertEqual(0,green.returncode,(green.stdout+green.stderr).decode(errors='replace'));result=json.loads(green.stdout.decode('utf-8-sig'));case.assertEqual(len(NEGATIVES),result['negativeCount']);case.assertTrue(result['syntheticMissingFacts'])
  print(json.dumps({'roleReplay':'strict-mdcore-parent','beforeReturnCode':red.returncode,'beforeOracleMarker':'DEFENDER_CORE_PARENT_REFUSED','beforeStderrSha256':hashlib.sha256(red.stderr).hexdigest(),'fixedReturnCode':green.returncode,'fixedStdoutSha256':hashlib.sha256(green.stdout).hexdigest(),'negativeCount':result['negativeCount'],'missingOsFactsSynthetic':True},sort_keys=True))
 
 if __name__=='__main__':unittest.main()

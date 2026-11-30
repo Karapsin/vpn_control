@@ -1,0 +1,304 @@
+CASE_SHA = {
+    "windows-public-update": "1b96532346ee2b8023922d865ef70fca67e9a063abde6e79a9d923937d47d807",
+    "windows-proxy-lifecycle": "9a965b3db065ca98bdfa8c63cccaa059e676cf53a49c6705cf648e0989a3f987",
+}
+
+
+CASE_NAME = {"windows-public-update": "windows_public_updater/update_cases.py",
+             "windows-proxy-lifecycle": "windows_lifecycle_cases.py"}
+
+
+UPDATE_MODULES = {
+    "receipts": "5e2e406b82d4a446ab971f27918b3b0f110e67e3eb8cae971b0bfe4256aa71ec",
+    "server": "507b8fe1e0c3ca8d8e327f0e49312f6040cfc6577154341dbcc3a21badc86c0e",
+    "fixture_environment": "0a36302028c3dc2605887a73abcd2850afcbaec302e28f2087a303926681b323",
+    "macos_packaging_jdk_preflight": "3e4aa0524cb916c343ce377cb6ca5ab00674d0f6e6981f82ae514f80136cbca5",
+    "prepare_desktop_update_fixture": "8612730c46fff65aad2ee101edf86f7f4afc93550e9eb1340c88fffb5acc175b",
+    "broker_observer": "6d08edf9e57b09e98ce80d414b2ac12da4f39eb82e27cd2a3f06d9f900e04dcb",
+    "lifecycle": CASE_SHA["windows-proxy-lifecycle"],
+    "collector": "900b0b571e5445f5679dad4dd6152373833949a99fe7fc2a746d975fd4419a74",
+}
+
+
+RUNTIME_SHA = "0b6b6c7c4c261a8996c140661b7631fb234115ed215e3d3a4a72fd60e25e676e"
+
+
+FIXTURE_WORKER_SHA = "cc30090de39143e260ad1b5e33aea4c5da0de8557118ec1c3b323ccf14b52c7a"
+
+
+SOCKS_SHA = "50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210"
+
+
+HTTPS_SHA = "e62f262d9703eb63c0eeca9b823eaae9d1a5780aefdedadf8aebe211492651d4"
+
+
+TRAFFIC_SHA = "c37423c7627e6972eff2b7d717904f9b07fdaeb5b1d880d1606559b58d2e2e2d"
+
+
+CALLER_SHA = "d55f932c3e247737b24ededf9c7ab1e5cbe39d43d83f59385b757b1c51d53125"
+
+
+PROTOCOL_SHA = "8c3a0b5958bf5360fa0f926e4cc0797bc262a9a43a5caf6d869985b6949e620f"
+
+
+CONTRACT_SHA='bfc09f0dc5b6b120dbd124efcd4e252bd079a2de34d4e2ec134681250ae5bc35'
+
+
+SYSTEM_WORKER_SHA='4f355cf200d04d3aea48e031e08abd2225c1de471ed95902694ed0a0bf8f1373'
+
+
+NO_SYSTEM = frozenset({"public-ready", "download-cancelled", "checksum-rejected"})
+
+
+FINAL_TERMINAL = frozenset({"uac-denied", "install-cancelled"})
+
+
+FINAL_RETURNED = frozenset({"participating-copy-lock", "native-install-failed", "success-off",
+    "success-reconnect", "success-explicit-off", "different-admin", "wait-client-loss", "installer-wait-client-loss"})
+
+
+PROXY_VARIANTS = frozenset({"gui-pending", "find-best-success",
+    "find-best-verification-failure", "find-best-cancel"})
+
+
+CONFIG_VARIANTS = frozenset({"generated", "custom", "large"})
+
+
+FAILURE_VARIANTS = frozenset({"prepare-failure", "commit-readiness-failure"})
+
+
+BRANCH_VARIANTS = CONFIG_VARIANTS | FAILURE_VARIANTS | {"sibling-off"}
+
+
+TUN_SIBLING_VARIANTS = frozenset({"sibling-grant"})
+
+
+RESERVED_VARIANTS = frozenset({"resources-grant", "ssh-grant", "stage-squat"})
+
+
+TUN_VARIANTS = frozenset({"restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant", "custom-grant",
+                          "large-grant", "vpn-prepare-failure", "vpn-commit-failure"}) | RESERVED_VARIANTS | TUN_SIBLING_VARIANTS
+
+
+TUN_GRANT_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "custom-grant", "large-grant", "resources-grant",
+                                "ssh-grant"}) | TUN_SIBLING_VARIANTS
+
+
+TUN_SAMPLED_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant"}) | TUN_SIBLING_VARIANTS
+
+
+TUN_CONFIG_VARIANTS = frozenset({"generated-grant", "custom-grant", "large-grant"})
+
+
+TUN_BRANCH_VARIANTS = TUN_CONFIG_VARIANTS | {"vpn-prepare-failure", "vpn-commit-failure"}
+
+
+RESERVED_SHA = "62a6e228ea34ff91239b1cc09e05217f85a2542a233fc454460f51acb3f8b82a"
+
+
+RELAY_SHA = "b903710460bf8d5ff28dcccdc9a39eaf0756a3ce0a62a62c474b3b6af1d7c753"  # ssh-grant's in-guest SSH relay
+
+
+TUN_SHA = "83df0af1b909b77f765dbfc81dd77e5ae166b98d0dce92cfec2549512cfc1e82"
+
+
+SAMPLER_SHA = "e2915de32a47f46251e1af807f181950ceb120d2e3d998c8b3c679645553a697"  # A grant's direct TUN sampler
+
+
+TUN_COLLECTOR_SHA='b3e584c1034d24be130c30903024d57bd47980a4e20f337e15a24ea6c6b499a0'  # windows_tun_native_observer: COLLECTORS["tun"]
+
+
+NATIVE_NEED = "update-native-observation-needed"  # The one native-need kind the SYSTEM run reports (windows_scenario_system_run).
+
+
+TUN_EVIDENCE = "tun-evidence-"  # windows_tun_native_observer.publish: its machine records under ProgramData
+
+
+TUN_RECORD_BYTES = 262144
+
+
+BRANCH_SHA = "c7b13b508cd5d89c79c618930d1c9ea288a753e65d8c7c5bd5a472b74944438f"
+
+
+LISTENER_SHA = "1b62f857e627770be43057749f527128f573b89885590310ad51d95443c0b928"
+
+
+SCHEDULED_VARIANTS = frozenset({"scheduled-refresh"})
+
+
+SCHEDULED_SHA = "25aa7f14fdf5928006bf95a3f3fc8cd07e6c6d460ebbe2b44ac7b84fbb3877c2"
+
+
+SCHEDULED_FIELDS = frozenset({"schemaVersion", "guiPath", "trafficWorkerPath", "trafficInputPath", "installedAdmissionArtifactId",
+                              "fixtureAdmissionArtifactId"})
+
+
+NO_TRAY_VARIANTS = frozenset({"no-tray-close"})
+
+
+NO_TRAY_SHA = "89b560bd8be11c4098a627fce00bf9a9f2ecb7a8298c80b2ddcc90bf1970b030"
+
+
+def require(value, reason):
+    if not value:
+        raise ValueError(reason)
+
+
+def held_source(owner, path, expected=None, maximum=1024 * 1024):
+    require(type(path) is str, "dedicated-source-path-type")
+    pin = owner.by_path[str(PureWindowsPath(path)).casefold()]
+    require(not pin.directory and type(pin.record["nativeIdentity"]["sizeBytes"]) is int
+            and 0 < pin.record["nativeIdentity"]["sizeBytes"] <= maximum,
+            "dedicated-source-opening-bound")
+    if expected is not None:
+        require(pin.record["sha256"] == expected, "dedicated-reviewed-source-pin")
+    raw = pin.digest(True, maximum)
+    require(type(raw) is bytes and len(raw) == pin.record["nativeIdentity"]["sizeBytes"]
+            and hashlib.sha256(raw).hexdigest() == pin.record["sha256"],
+            "dedicated-held-source-bytes")
+    return raw
+
+
+def module_roles(owner, paths, expected):
+    require(type(paths) is dict and set(paths) == set(expected), "dedicated-module-role-schema")
+    normalized = [str(PureWindowsPath(value)).casefold() for value in paths.values()
+                  if type(value) is str]
+    require(len(normalized) == len(paths) and len(set(normalized)) == len(paths),
+            "dedicated-distinct-source-roles")
+    for role, source_sha in expected.items():
+        held_source(owner, paths[role], source_sha)
+
+
+def lifecycle_inputs(owner, value):
+    fields = {"schemaVersion", "variant", "sourceSha", "modules", "runtime", "gui"}
+    require(type(value) is dict and type(value.get("variant")) is str
+            and (value["variant"] in PROXY_VARIANTS | BRANCH_VARIANTS | SCHEDULED_VARIANTS | NO_TRAY_VARIANTS
+                 or value["variant"] in TUN_VARIANTS and "tun" in value),
+            "dedicated-finite-proxy-variants-only")
+    branch = value["variant"] in BRANCH_VARIANTS | TUN_SIBLING_VARIANTS
+    tun = value["variant"] in TUN_VARIANTS
+    scheduled = value["variant"] in SCHEDULED_VARIANTS
+    no_tray = value["variant"] in NO_TRAY_VARIANTS
+    extra = (({"branch"} if branch else set()) | ({"tun"} if tun else set())
+             | ({"scheduled"} if scheduled else set()) | ({"noTray"} if no_tray else set()))
+    require(set(value) == fields | extra and type(value["schemaVersion"]) is int and value["schemaVersion"] == 1,
+            "dedicated-proxy-input-schema")
+    # The stages pick restart or find-best, deny or grant, from their own inputs: they must name this variant.
+    require(not tun or type(value["tun"]) is dict and value["tun"].get("variant") == value["variant"],
+            "dedicated-tun-variant-binding")
+    require(type(value["sourceSha"]) is str and re.fullmatch("[a-f0-9]{40}", value["sourceSha"]),
+            "dedicated-lifecycle-source-sha")
+    roles = {"runtime": RUNTIME_SHA, "observer": UPDATE_MODULES["broker_observer"]}
+    if branch:
+        roles["branches"] = BRANCH_SHA
+    if tun:
+        roles["tun"] = TUN_SHA
+    if value["variant"] in TUN_BRANCH_VARIANTS:
+        roles["branches"] = BRANCH_SHA  # The location documents of the proxy rows' branch cases, nothing else of them.
+    if value["variant"] in RESERVED_VARIANTS:
+        roles["reserved"] = RESERVED_SHA
+        if value["variant"] == "ssh-grant":
+            roles["relay"] = RELAY_SHA
+    if scheduled:
+        roles["scheduled"] = SCHEDULED_SHA
+    if no_tray:
+        roles["noTray"] = NO_TRAY_SHA
+    module_roles(owner, value["modules"], roles)
+    runtime_inputs = value["runtime"]
+    require(type(runtime_inputs) is dict and type(runtime_inputs.get("schemaVersion")) is int
+            and runtime_inputs["schemaVersion"] == 1
+            and runtime_inputs.get("operationId") == owner.operation,
+            "dedicated-original-runtime-operation")
+    if tun:
+        # The stages check the rest; these name the same install, context and product config as the runtime's.
+        require(value["tun"].get("installedAdmissionArtifactId") == runtime_inputs.get("installedAdmissionArtifactId")
+                and value["tun"].get("ordinaryContextArtifactId") == runtime_inputs.get("ordinaryContextArtifactId")
+                and type(runtime_inputs.get("workspace")) is str
+                and value["tun"].get("runtimeConfigPath") == str(PureWindowsPath(runtime_inputs["workspace"]) / "runtime-config.json"),
+                "dedicated-tun-same-admission-references")
+        if value["variant"] in TUN_SAMPLED_VARIANTS:
+            # A grant's sampler runs under the pinned interpreter: the reviewed bytes, the bundle's own beside this driver.
+            sampler = value["tun"].get("samplerPath")
+            require(type(sampler) is str and PureWindowsPath(sampler) == PureWindowsPath(__file__).parent / "windows_tun_direct_sampler.py",
+                    "dedicated-tun-sampler-role")
+            held_source(owner, sampler, SAMPLER_SHA)
+    for key, sha in (("fixtureWorkerPath", FIXTURE_WORKER_SHA), ("socksSourcePath", SOCKS_SHA),
+                     ("httpsSourcePath", HTTPS_SHA)):
+        held_source(owner, runtime_inputs[key], sha)
+    gui = value["gui"]
+    if value["variant"] == "gui-pending":
+        fields = {"schemaVersion", "guiPath", "trafficWorkerPath", "trafficInputPath",
+            "installedAdmissionArtifactId", "fixtureAdmissionArtifactId", "sourceArtifactId",
+            "frontendCrashScenario", "trayAdmissionArtifactId"}
+        require(type(gui) is dict and set(gui) == fields and type(gui["schemaVersion"]) is int
+                and gui["schemaVersion"] == 1 and all(gui[name] is not None for name in fields)
+                and gui["installedAdmissionArtifactId"] == runtime_inputs["installedAdmissionArtifactId"]
+                and gui["frontendCrashScenario"] == "exact-owned-original-gui-handle",
+                "dedicated-gui-admission-inputs")
+        held_source(owner, gui["trafficWorkerPath"], TRAFFIC_SHA)
+        for name in ("guiPath", "trafficInputPath"):
+            require(str(PureWindowsPath(gui[name])).casefold() in owner.by_path,
+                    "dedicated-pinned-gui-input")
+    else:
+        require(gui is None, "dedicated-find-best-has-no-gui-input")
+    if scheduled:
+        gui_sibling_inputs(owner, value["scheduled"], runtime_inputs, "scheduled")
+    if no_tray:
+        gui_sibling_inputs(owner, value["noTray"], runtime_inputs, "no-tray")
+    if branch:
+        inputs = value["branch"]
+        names = {"schemaVersion", "fixtureRuntimeToolPath", "runtimeSha256", "listenerScriptPath",
+            "powerShellPath", "trafficWorkerPath", "trafficInputPath",
+            "installedAdmissionArtifactId", "ordinaryContextArtifactId"}
+        require(type(inputs) is dict and set(inputs) == names
+                and type(inputs["schemaVersion"]) is int and inputs["schemaVersion"] == 1
+                and all(type(inputs[name]) is str and inputs[name] for name in names - {"schemaVersion"}),
+                "dedicated-runtime-nine-field-inputs")
+        require(inputs["installedAdmissionArtifactId"] == runtime_inputs["installedAdmissionArtifactId"]
+                and inputs["ordinaryContextArtifactId"] == runtime_inputs["ordinaryContextArtifactId"],
+                "dedicated-runtime-same-admission-references")
+        require(inputs["powerShellPath"] == r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+                and owner.raw_limit >= 8 * 1024 * 1024, "dedicated-runtime-program-and-capture-policy")
+        held_source(owner, inputs["listenerScriptPath"], LISTENER_SHA)
+        held_source(owner, inputs["trafficWorkerPath"], TRAFFIC_SHA)
+        for name in ("fixtureRuntimeToolPath", "powerShellPath", "trafficInputPath"):
+            key = str(PureWindowsPath(inputs[name])).casefold()
+            require(key in owner.by_path and not owner.by_path[key].directory,
+                    "dedicated-runtime-held-program-or-data")
+        tool = owner.by_path[str(PureWindowsPath(inputs["fixtureRuntimeToolPath"])).casefold()]
+        require(re.fullmatch("[a-f0-9]{64}", inputs["runtimeSha256"])
+                and inputs["runtimeSha256"] == runtime_inputs["runtimeSha256"] == tool.record["sha256"]
+                and PureWindowsPath(inputs["fixtureRuntimeToolPath"]).name.casefold() == "sing-box.exe",
+                "dedicated-runtime-bundled-tool-hash")
+    return value
+
+
+
+def tun_hold(owner, inputs, hold_inputs):
+    """A grant's close hold, bound to this driver's pinned SYSTEM chain before any effect, and the receipts module its
+    record handoff reads with. Every other TUN or proxy row has no collector and no hold.
+
+    The grant's collector keeps its broker and runtime handles from its ready record to its off record and then waits
+    for this owner's hold: the owner never ends before that collector, and the collector never outlives the owner.
+    """
+    if inputs["variant"] not in TUN_GRANT_VARIANTS:
+        require(hold_inputs is None, "proxy-has-no-system-collector")
+        return None
+    root = PureWindowsPath(__file__).parent
+    protocol_path = str(root / "windows_system_collector" / "hold_protocol.py")
+    caller_path = str(root / "windows_system_collector" / "caller_hold.py")
+    receipts_path = str(root / "windows_public_updater" / "update_receipts.py")
+    held_source(owner, protocol_path, PROTOCOL_SHA)
+    held_source(owner, caller_path, CALLER_SHA)
+    held_source(owner, receipts_path, UPDATE_MODULES["receipts"])
+    protocol = owner.module(protocol_path, "_owned_dedicated_hold_protocol")
+    protocol.validate_inputs(hold_inputs, ordinary_task_operation_id=owner.operation)
+    require(hold_inputs["scope"] == "tun" and hold_inputs["stage"] == "off" and hold_inputs["sourceSha"] == inputs["sourceSha"]
+            and hold_inputs["systemContractSourceSha256"] == CONTRACT_SHA
+            and hold_inputs["systemWorkerSourceSha256"] == SYSTEM_WORKER_SHA
+            and hold_inputs["collectorSourceSha256"] == TUN_COLLECTOR_SHA == inputs["tun"]["collectorSourceSha256"]
+            and hold_inputs["receiptsPath"] == receipts_path,
+            "dedicated-exact-final-tun-collector-binding")
+    return {"inputs": hold_inputs, "callerPath": caller_path,
+            "receipts": owner.module(receipts_path, "_owned_dedicated_tun_receipts")}
+

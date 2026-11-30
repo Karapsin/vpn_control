@@ -480,9 +480,9 @@ def admission_refusal():
 class CounterfeitCli:
     """The public CLI one update case reaches, answered by its arguments, and the install's own reply.
 
-    refusing() models the product's process admission (Main.kt, DesktopWindowsProcessAdmission): while it is true every
-    new CLI process answers the local UNAVAILABLE before it parses its command or reaches any owner. calls keeps each
-    invocation's own arguments beside whether it was refused so.
+    refusing() models process admission after Main's pure parsing: valid commands answer local UNAVAILABLE while
+    it is true, before any owner access. The legacy revision-guarded status is invalid at that earlier parse boundary.
+    calls keeps each invocation's arguments beside whether process admission refused it.
     """
 
     def __init__(self, controller):
@@ -495,19 +495,25 @@ class CounterfeitCli:
         return subprocess.CompletedProcess([], exit_code, json.dumps(body), "")
 
     def answer(self, arguments):
+        if "--if-revision" in arguments and arguments[-1:] == ["status"]:
+            # With the fixture's --state-dir, Main's pure parser rejects this legacy probe before admission.
+            self.calls.append((list(arguments), False))
+            body = json.loads(NATIVE_ADMISSION_REFUSAL)
+            body.update(code="INVALID_ARGUMENT", message="INVALID_ARGUMENT", requestId=str(uuid.uuid4()))
+            return subprocess.CompletedProcess([], 1, json.dumps(body), "")
         refused = self.refusing()
         self.calls.append((list(arguments), refused))
         if refused:
             return admission_refusal()
-        words = [word for word in arguments if word not in {"--json", "--async"}]
-        guarded = "--if-revision" in words
+        words = [word for word in arguments if word not in {"--json", "--async", "--interactive"}]
+        guarded = "--interactive" in arguments
         while words and words[0] in {"--controller-id", "--if-revision"}:
             words = words[2:]
         self.commands.append(words)
         if words == ["status"] and guarded:
-            # An admitted CLI refuses a revision guard on a read itself (DesktopCli: UNSUPPORTED), before any owner.
+            # DesktopCli rejects an interactive desktop read locally (UNSUPPORTED), before any owner.
             body = json.loads(NATIVE_ADMISSION_REFUSAL)
-            body.update(code="UNSUPPORTED", message="UNSUPPORTED")
+            body.update(code="UNSUPPORTED", message="UNSUPPORTED", requestId=str(uuid.uuid4()))
             return subprocess.CompletedProcess([], 1, json.dumps(body), "")
         if words == ["operations", "list"]:
             return self.envelope(operations=[{"controllerId": self.controller, "id": "bbbbbbbb-0000-4000-8000-000000000002",
@@ -579,7 +585,10 @@ class CounterfeitOwner:
         return self.cli.answer(list(arguments))
 
     def child(self, label, argv, **options):
-        child = CounterfeitChild(self, label, argv, self.cli.install if label == "one-public-update-install" else None)
+        completed = self.cli.install if label == "one-public-update-install" else None
+        if label == "counterfeit-base-public-version":
+            completed = getattr(self, "base_version_result", subprocess.CompletedProcess([], 0, "2.2.15\n", ""))
+        child = CounterfeitChild(self, label, argv, completed)
         self.children.append(child)
         return child
 
@@ -777,7 +786,7 @@ class CounterfeitCaseTests(unittest.TestCase):
         self.assertEqual([], [arguments for arguments, refused in self.owner.cli.calls if refused],
                          "no CLI call while the counterfeit stands: the product admits no new process then")
 
-    def test_the_products_process_admission_refusal_ends_known_with_the_counterfeit_removed(self):
+    def test_the_products_process_admission_refusal_passes_only_with_causal_probes_and_unchanged_base(self):
         """5c54358f: the install CLI never reached the owner. Every new product process pins the product's machine root
         at admission and refuses a user-owned one, so the install answered the local UNAVAILABLE (no controller, no
         operation, OWNER_METADATA_UNAVAILABLE) right after the case asked for the prompt, and no prompt ever came. The
@@ -785,19 +794,27 @@ class CounterfeitCaseTests(unittest.TestCase):
 
         Provable without replay: SYSTEM sees no helper process and the root and canary unchanged; the same admission path
         refuses a probe that, admitted, could reach no owner; only then is the counterfeit removed, after which the
-        original owner answers unchanged and its ledger holds no install. UNAVAILABLE is not a refusal the row accepts,
-        so the row ends a known failure.
+        original owner answers unchanged and its ledger holds no install. The exact local refusal is a distinct
+        security outcome only with identical before/during/after probes, unchanged installed base and known cleanup.
         """
         self.owner.cli.install = subprocess.CompletedProcess([], 2, NATIVE_ADMISSION_REFUSAL, "")
-        self.assertEqual(1, self.run_case())
+        self.assertEqual(0, self.run_case())
         self.assertIsNone(self.owner.parked)
         self.assertEqual({}, self.volume.entries, "the clone keeps nothing of the counterfeit")
-        self.assertEqual({"variant": "protected-storage-rejected", "result": 1, "code": "UNAVAILABLE", "answeredBy": "process-admission",
-                          "operationId": None, "systemUnchanged": True, "rootRemoved": True}, self.owner.update_counterfeit_settled)
+        settled = dict(self.owner.update_counterfeit_settled)
+        proof = settled.pop("processAdmissionRefusal")
+        self.assertEqual({"variant": "protected-storage-rejected", "result": 0, "code": "UNAVAILABLE", "answeredBy": "process-admission",
+                          "operationId": None, "systemUnchanged": True, "rootRemoved": True}, settled)
+        self.assertEqual(["before", "during", "after"], [probe["stage"] for probe in proof["probes"]])
+        self.assertEqual(["UNSUPPORTED", "UNAVAILABLE", "UNSUPPORTED"], [probe["code"] for probe in proof["probes"]])
+        self.assertEqual(1, len({tuple(probe["arguments"]) for probe in proof["probes"]}))
+        self.assertEqual(4, len({proof["installRequestId"], *(probe["requestId"] for probe in proof["probes"])}))
+        self.assertTrue(proof["baseRegistrationAndFilesVerified"] and proof["noInstallOperation"])
+        self.assertEqual("2.2.15", proof["baseVersion"])
         stages = [value["stage"] for kind, value in self.owner.events if kind == "update-native-observation-needed"]
         self.assertEqual(["before-install", "fault-ready", "terminal-actors"], stages)
         refused = [arguments for arguments, refused in self.owner.cli.calls if refused]
-        self.assertEqual([["--json", "--controller-id", "controller-1", "--if-revision", "4", "status"]], refused,
+        self.assertEqual([["--json", "--controller-id", "controller-1", "--interactive", "status"]], refused,
                          "while the counterfeit stands, only the probe that no admitted CLI could send to an owner")
         kinds = self.kinds()
         self.assertLess(kinds.index("update-counterfeit-admission-refusal-reproduced"), kinds.index("update-counterfeit-root-removed"))

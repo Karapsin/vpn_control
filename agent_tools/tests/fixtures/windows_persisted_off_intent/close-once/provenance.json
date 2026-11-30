@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "classification": "private observer cleanup one-attempt correction; synthetic native IO only, no Windows/product failure or native proof",
+  "beforeimage": "before/reader-close-52a9.before.source",
+  "beforeSha256": "52a9b65b25474248509c857b869e90b899403b230b1e3a08dd71ddbe69f3c4ba",
+  "beforeSizeBytes": 17466,
+  "currentRuntime": "agent_tools/windows_postboot_action.py; actual inlined observer only"
+}

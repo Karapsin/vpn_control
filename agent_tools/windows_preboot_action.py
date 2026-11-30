@@ -119,7 +119,10 @@ def _run_preboot(owner,config,source_roles,postboot):
         need(status['data']['runtimeRunning'] is True and status['data']['activeMode']=='proxy-only','actual-preboot-proxy-runtime')
     elif scenario=='explicit-off':
         postboot.public(owner,workspace,identity,'on')
-        postboot.durable_off(owner,workspace,identity,'preboot-explicit-off-observed')
+        _,off_status,_=postboot.durable_off(owner,workspace,identity,'preboot-explicit-off-observed')
+        off_selected=auto.selected_configuration(owner,{'workspace':workspace,'identity':identity},off_status)
+        need(off_selected['selectedLocationName']=='Owned Reboot' and off_selected['configuredMode']=='proxy-only',
+             'preboot-explicit-off-selected-configuration')
     # Graceful quit keeps the remembered on/off intent; this owner then has no live child.
     current,_=postboot.public(owner,workspace,identity,'status')
     need(current['data']['runtimeRunning'] is running,'preboot-remembered-intent-before-quit')
@@ -142,7 +145,12 @@ def _run_preboot(owner,config,source_roles,postboot):
         postboot.traffic(owner,lease,life,branches,held['runtime'].expected,'preboot',source_roles)
     postboot.stop_upstream(owner,upstream)
     for actor in held.values():actor.live()
-    checkpoint=auto.prepare_reboot_checkpoint(owner,inputs,scenario,status,actors,location)
+    off_configuration=None
+    if scenario=='explicit-off':
+        intent=postboot.observe_off_intent(owner,workspace,'preboot-autostart-off-intent-observed')
+        off_configuration=auto.selected_configuration(owner,product,status)
+        off_configuration.update(resumeConnectionOnLaunch=intent['resumeConnectionOnLaunch'],persistedIntent=intent)
+    checkpoint=auto.prepare_reboot_checkpoint(owner,inputs,scenario,status,actors,location,off_configuration)
     owner.preboot_whole_action.update(stage='ready-for-owner-finish',result={'checkpoint':checkpoint['operationId'],
         'declaredProduct':len(checkpoint['declaredProduct']),'appRunningAtFinish':True,'rebootIssued':False})
     owner.event('preboot-action-ready-for-finish',owner.preboot_whole_action['result'])

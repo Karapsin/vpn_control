@@ -1691,20 +1691,23 @@ The case settles the run (`settle_counterfeit`):
   the base registration and every pinned base file are in place; then the serve has
   quit and the fixture is closed. The removal comes before every later CLI call: the
   product admits no new process while a user-owned root stands.
-- Failed (known): any other definite answer from that controller, an expired prompt's
-  CANCELLED among them, after the same proof and closing. Also the product's
-  process-admission refusal (5c54358f): `Main.kt` runs `DesktopWindowsProcessAdmission`
-  before it parses a command or reaches an owner, `DesktopWindowsInstallAdmission`
-  pins the product's machine root and `WindowsInstallTrust` refuses a user-owned one,
-  so the install CLI prints the local `UNAVAILABLE` (no controller or operation,
-  `OWNER_METADATA_UNAVAILABLE`, final, exit 2) and no prompt ever appears. The case
-  takes exactly that envelope (`update_cases.ADMISSION_REFUSAL`), then, after the same
-  SYSTEM and own views, runs one probe on the install's admission path that an admitted
-  CLI refuses itself before any owner (`--if-revision <r> status`, `UNSUPPORTED`). It
-  must be refused the same way. Only then is the counterfeit removed, and the original
-  owner must answer unchanged with no `updates.install` in its `operations list`.
-  `UNAVAILABLE` is not one of the refusals, so the row ends failed; `answeredBy` in the
-  settlement proof says `process-admission`.
+- Passed by proven process admission: the install prints exactly
+  `update_cases.ADMISSION_REFUSAL` (local final UNAVAILABLE, exit 2, no controller or
+  operation, OWNER_METADATA_UNAVAILABLE). The identical harmless
+  `--json --controller-id <observed> --interactive status` probe must return local
+  UNSUPPORTED before planting, the exact admission refusal while the unchanged root
+  stands, and local UNSUPPORTED after identity-checked removal. All four request UUIDs
+  are distinct. Main performs pure argument parsing, then normal Windows process
+  admission before owner contact; DesktopCli rejects this desktop interactive probe
+  before request construction, input or owner startup. The former revision-status
+  probe is parser-invalid before admission and cannot supply this proof. SYSTEM and
+  ordinary views, empty helper census, unchanged base registration/files/version,
+  original owner/configuration/disconnected runtime, no updates.install in its ledger,
+  removal and complete closure are all required. The driver rechecks the structured
+  causal proof. This establishes security refusal, not availability while hostile
+  storage blocks new product processes. Historical 5c54358f remains UNKNOWN.
+- Failed (known): any other definite answer from the original controller, including
+  its UNAVAILABLE or an expired prompt's CANCELLED, after the same proof and closing.
 - Parked, nothing replayed: an accepted install (OK or ACCEPTED), an unreadable reply,
   any other answer without a controller (one that may follow delivery, such as a local
   OUTCOME_UNKNOWN, may leave an install waiting behind a prompt, and removing the root
@@ -2304,10 +2307,12 @@ reviewerAttestation)` turns collected rows into the exact input of
 coordinator's argument. `MATRIX_SCENARIOS` is the one reviewed table, built from
 design.md adapter steps 4-8 with the names the code accepts: all 48 Windows
 scenarios and the 16 Windows document scenarios. A scenario whose design rows are not
-all built, or whose only row declares procedures still to do, maps to `()` and stays
-missing: the TUN fault and config rows (no variant exists), `exact-child-stop` (no grant variant keeps a sibling
-runtime through its off, so its TUN half has no row), and `windows-visual`, which
-no row proves: its producer (`MATRIX_PRODUCERS`,
+all built, or whose native proof has not yet earned a mapping, maps to `()` and
+stays missing. `exact-child-stop` remains unmapped: its sibling-grant recipe and
+routine tests exist, but successful direct proof and its MCP twin remain open.
+The TUN fault and config variants already have recipes and mappings. The three
+`windows-visual` entries intentionally use a separate producer rather than rows:
+its producer (`MATRIX_PRODUCERS`,
 `agent_tools/windows_visual_matrix.py`) makes its observation from the exact-SHA
 visual evidence ([Windows matrix record](../visual-regression.md#windows-matrix-record)),
 and `matrix-observation` refuses it as `windows_matrix_other_producer:<path>`.
@@ -2444,13 +2449,13 @@ the platform and the package source; `environment` is `windows-qemu-<deployment>
 and the row review on stderr, or exits 1 with a finite refusal, including
 `windows_matrix_ledger_unavailable` for a ledger it cannot read and
 `windows_matrix_evidence_unavailable` for evidence it cannot write; record by passing
-the printed object to `matrix-record`. Today no Windows requirement can pass.
-`windows-installer-lifecycle` maps all eight scenarios, but only to update and reboot
-rows. `different-admin` and `protected-storage-rejected` are still refused at
-admission, so `different-approving-admin`, `original-user-worker` and
-`protected-storage-adversarial` cannot pass. Neither can `msi-installer`, whose
-`native-install-failed` is refused too. The other Windows requirements each have an
-unmapped scenario.
+the printed object to `matrix-record`. Evaluate current mapping and admission with
+`sweep-eligibility`; a missing row, artifact, capability or proof still blocks the
+requirement. The installer lifecycle spans update and reboot rows. Different-admin
+needs the actual approving administrator and original-user worker; protected-storage
+needs the complete refusal/cleanup proof above; native-install-failed needs its
+matching fault derivation. Source-only support or a mapped row supplies no native
+pass. Current discovery status and unmapped scenarios belong in the active WIP.
 
 `matrix-status` counts a record only when its `originalSourceSHA`, the package's
 source commit, is the checked-out HEAD, or through an equivalence link to HEAD. A link

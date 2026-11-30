@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "classification": "static native-oracle coverage correction; no observed Windows defect or native proof",
+  "beforeBasis": "accepted per-user trigger V2: helper bd5acf5f...6d06 plus complete unchanged action bodies",
+  "sources": {
+    "windows_autostart_reboot.py": {
+      "path": "agent_tools/windows_autostart_reboot.py",
+      "beforeimage": "windows_autostart_reboot.before.source",
+      "sha256": "bd5acf5f77e7814074f1bd5a6657e0cc995ad69d5292aa7e3d9c04335f756d06",
+      "sizeBytes": 21565
+    },
+    "windows_preboot_action.py": {
+      "path": "agent_tools/windows_preboot_action.py",
+      "beforeimage": "windows_preboot_action.before.source",
+      "sha256": "6c6e73890c0502ef983ea9155087a98f3c3a643f116d2ae813c05b7b2f17d18e",
+      "sizeBytes": 9455
+    },
+    "windows_postboot_action.py": {
+      "path": "agent_tools/windows_postboot_action.py",
+      "beforeimage": "windows_postboot_action.before.source",
+      "sha256": "fc4bb5c44e34fba4239c4798462d650492be224d644491836af9c6e6ebd97b5f",
+      "sizeBytes": 32173
+    }
+  },
+  "apiPrerequisite": "reviewed additive public location-list id|null; separately qualified Kotlin producer; no new Snapshot field"
+}

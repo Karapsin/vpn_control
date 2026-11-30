@@ -5,6 +5,9 @@ collection Owner is a real prerequisite, not minted by this module. Original
 helper/runtime handles remain retained between ready and explicit OFF stages.
 """
 from __future__ import annotations
+import base64
+import struct
+import time
 import ctypes
 import hashlib
 from pathlib import Path, PureWindowsPath
@@ -160,11 +163,224 @@ def validate(request, receipts):
     return request
 
 
+# A private observer inside the already admitted SYSTEM TUN collector; no standalone entry point.
+class _AuditApi:
+    U32=ctypes.c_uint32;P=ctypes.c_void_p
+    class US(ctypes.Structure):_fields_=[('Length',ctypes.c_uint16),('MaximumLength',ctypes.c_uint16),('Buffer',ctypes.c_void_p)]
+    class OA(ctypes.Structure):_fields_=[('Length',ctypes.c_uint32),('RootDirectory',ctypes.c_void_p),('ObjectName',ctypes.c_void_p),('Attributes',ctypes.c_uint32),('SecurityDescriptor',ctypes.c_void_p),('SecurityQualityOfService',ctypes.c_void_p)]
+    class IO(ctypes.Structure):_fields_=[('Status',ctypes.c_void_p),('Information',ctypes.c_size_t)]
+    def __init__(self,owner):
+        require(os.name=='nt'and ctypes.sizeof(ctypes.c_void_p)==8,'tun-audit-windows-amd64')
+        require(callable(getattr(owner,'guard_context',None)),'tun-audit-qualified-context-guard')
+        require(ctypes.sizeof(self.US)==16 and self.US.Buffer.offset==8 and ctypes.sizeof(self.OA)==48
+            and self.OA.RootDirectory.offset==8 and self.OA.ObjectName.offset==16 and self.OA.Attributes.offset==24
+            and self.OA.SecurityDescriptor.offset==32 and self.OA.SecurityQualityOfService.offset==40
+            and ctypes.sizeof(self.IO)==16,'tun-audit-native-abi')
+        self.owner=owner;self.k=ctypes.WinDLL('kernel32',use_last_error=True);self.n=ctypes.WinDLL('ntdll');self.a=ctypes.WinDLL('advapi32',use_last_error=True)
+        p,u=self.P,self.U32;outp=ctypes.POINTER(p)
+        self.k.CreateFileW.argtypes=(ctypes.c_wchar_p,u,u,p,u,u,p);self.k.CreateFileW.restype=p
+        self.k.CloseHandle.argtypes=(p,);self.k.CloseHandle.restype=ctypes.c_int
+        self.k.GetFileInformationByHandle.argtypes=(p,ctypes.POINTER(u));self.k.GetFileInformationByHandle.restype=ctypes.c_int
+        self.k.GetFileInformationByHandleEx.argtypes=(p,ctypes.c_int,p,u);self.k.GetFileInformationByHandleEx.restype=ctypes.c_int
+        self.k.GetFinalPathNameByHandleW.argtypes=(p,ctypes.c_wchar_p,u,u);self.k.GetFinalPathNameByHandleW.restype=u
+        self.k.GetFileType.argtypes=(p,);self.k.GetFileType.restype=u
+        self.k.ReadFile.argtypes=(p,p,u,ctypes.POINTER(u),p);self.k.ReadFile.restype=ctypes.c_int
+        self.k.SetFilePointerEx.argtypes=(p,ctypes.c_int64,ctypes.POINTER(ctypes.c_int64),u);self.k.SetFilePointerEx.restype=ctypes.c_int
+        self.n.NtCreateFile.argtypes=(outp,u,ctypes.POINTER(self.OA),ctypes.POINTER(self.IO),p,u,u,u,u,p,u);self.n.NtCreateFile.restype=ctypes.c_int32
+        self.a.GetSecurityInfo.argtypes=(p,u,u,outp,outp,outp,outp,outp);self.a.GetSecurityInfo.restype=u
+        self.a.ConvertSecurityDescriptorToStringSecurityDescriptorW.argtypes=(p,u,u,outp,ctypes.POINTER(u));self.a.ConvertSecurityDescriptorToStringSecurityDescriptorW.restype=ctypes.c_int
+        self.a.ConvertSidToStringSidW.argtypes=(p,outp);self.a.ConvertSidToStringSidW.restype=ctypes.c_int
+        self.k.LocalFree.argtypes=(p,);self.k.LocalFree.restype=p
+        self.active=[];self.opened=0;self.acks=[];self.uncertain=False;self.free_ok=True;self.end=None
+    def budget(self):
+        require(self.end is None or time.monotonic()<self.end,'tun-audit-deadline')
+        self.owner.guard_context()
+    def own(self,handle,path,directory):
+        require(handle not in (None,0,ctypes.c_void_p(-1).value),'tun-audit-open')
+        value={'handle':handle,'path':str(path),'directory':directory,'active':True};self.active.append(value);self.opened+=1
+        require(self.opened<=24 and sum(x['active']for x in self.active)<=12,'tun-audit-handle-bound');return value
+    def root(self):
+        self.budget();return self.own(self.k.CreateFileW('C:\\',0x120081,7,None,3,0x02200000,None),'C:\\',True)
+    def child(self,parent,name,directory):
+        self.budget();require(type(directory)is bool and any(parent is x and x['active']and x['directory']for x in self.active),'tun-audit-owned-parent')
+        require(type(name)is str and 0<len(name)<=255 and name not in ('.','..')and not any(c in name for c in '\\/:\0'),'tun-audit-one-component')
+        chars=ctypes.create_unicode_buffer(name);s=self.US(len(name)*2,(len(name)+1)*2,ctypes.cast(chars,self.P))
+        attributes=self.OA(ctypes.sizeof(self.OA),parent['handle'],ctypes.cast(ctypes.pointer(s),self.P),0x1040,None,None)
+        h=self.P();io=self.IO();rc=self.n.NtCreateFile(ctypes.byref(h),0x120081 if directory else 0x80120080,ctypes.byref(attributes),ctypes.byref(io),None,0,7,1,0x200020|(1 if directory else 0x40),None,0)
+        value=None
+        if rc>=0 and h.value not in (None,0,ctypes.c_void_p(-1).value):value=self.own(h.value,PureWindowsPath(parent['path'])/name,directory)
+        elif rc>=0 or h.value not in (None,0,ctypes.c_void_p(-1).value):self.uncertain=True
+        require(value is not None,'tun-audit-relative-open');return value
+    def close_one(self,value):
+        require(any(value is x for x in self.active),'tun-audit-close-only-owned')
+        if value['active']:
+            value['active']=False;ok=bool(self.k.CloseHandle(value['handle']));self.acks.append(ok)
+    def close(self):
+        started=time.monotonic()
+        for value in reversed(self.active):self.close_one(value)
+        require(time.monotonic()-started<20,'tun-audit-own-close-deadline')
+        require(not self.uncertain and all(self.acks)and self.free_ok,'tun-audit-own-close-unknown')
+    def free(self,pointer):
+        if pointer.value:
+            ok=not self.k.LocalFree(pointer);self.free_ok&=ok
+            require(ok,'tun-audit-localfree-unknown')
+    def security(self,handle):
+        self.budget()
+        owner,group,dacl,sacl,sd=(self.P()for _ in range(5));text=self.P();sid=self.P();owned=[]
+        try:
+            rc=self.a.GetSecurityInfo(handle,1,5,ctypes.byref(owner),ctypes.byref(group),ctypes.byref(dacl),ctypes.byref(sacl),ctypes.byref(sd))
+            if rc==0 and sd.value:owned.append(sd)
+            elif sd.value:self.free_ok=False
+            require(rc==0 and sd.value,'tun-audit-security')
+            self.budget();count=self.U32();ok=self.a.ConvertSecurityDescriptorToStringSecurityDescriptorW(sd,1,5,ctypes.byref(text),ctypes.byref(count))
+            if ok and text.value:owned.append(text)
+            elif text.value:self.free_ok=False
+            require(ok and text.value and count.value<=2048,'tun-audit-sddl')
+            self.budget();ok=self.a.ConvertSidToStringSidW(owner,ctypes.byref(sid))
+            if ok and sid.value:owned.append(sid)
+            elif sid.value:self.free_ok=False
+            require(ok and sid.value,'tun-audit-owner-sid')
+            return {'ownerSid':ctypes.wstring_at(sid),'sddl':ctypes.wstring_at(text)}
+        finally:
+            failed=False
+            for pointer in reversed(owned):
+                try:self.free(pointer)
+                except BaseException:failed=True
+            require(not failed,'tun-audit-own-allocation-close-unknown')
+    def info(self,value):
+        self.budget()
+        require(any(value is x and x['active']for x in self.active),'tun-audit-query-only-owned')
+        row=(self.U32*13)();require(self.k.GetFileInformationByHandle(value['handle'],row),'tun-audit-file-info');return row
+    def legacy(self,value):
+        self.budget()
+        row=self.info(value);return format(row[7],'08x')+format((row[11]<<32)|row[12],'016x')
+    def snapshot(self,value):
+        self.budget();h=value['handle'];row=self.info(value);directory=value['directory']
+        self.budget();require(self.k.GetFileType(h)==1 and not row[0]&0x400 and bool(row[0]&0x10)==directory and(directory or row[10]==1),'tun-audit-type-links')
+        self.budget();final=ctypes.create_unicode_buffer(1024);n=self.k.GetFinalPathNameByHandleW(h,final,1024,0)
+        require(0<n<1024 and final.value.startswith('\\\\?\\')and final.value[4:].rstrip('\\').casefold()==value['path'].rstrip('\\').casefold(),'tun-audit-canonical-path')
+        self.budget();identity=ctypes.create_string_buffer(24);require(self.k.GetFileInformationByHandleEx(h,18,identity,24),'tun-audit-file-id')
+        return {'path':value['path'],'nativeId':identity.raw.hex(),'creationFileTime':str((row[2]<<32)|row[1]),'lastWriteFileTime':str((row[6]<<32)|row[5]),'attributes':row[0],'sizeBytes':(row[8]<<32)|row[9],'links':row[10],'security':self.security(h)}
+    def inventory(self,stage):
+        rows=[];names=set();total=0;buffer=ctypes.create_string_buffer(4096);done=False
+        for turn in range(16):
+            self.budget();ok=self.k.GetFileInformationByHandleEx(stage['handle'],20 if turn==0 else 19,buffer,4096)
+            if not ok:
+                require(ctypes.get_last_error()==18,'tun-audit-inventory-query');done=True;break
+            raw=buffer.raw;at=0
+            while True:
+                require(at+88<=4096,'tun-audit-directory-row');nxt,length=struct.unpack_from('<I',raw,at)[0],struct.unpack_from('<I',raw,at+60)[0]
+                require(0<length<=510 and length%2==0 and at+88+length<=4096,'tun-audit-directory-name')
+                name=raw[at+88:at+88+length].decode('utf-16-le','strict')
+                require(not any(c in name for c in '\\/:\0'),'tun-audit-directory-component')
+                if name not in ('.','..'):
+                    total+=length;require(len(rows)<256 and total<=2048 and name.casefold()not in names,'tun-audit-directory-cap');names.add(name.casefold())
+                    size=struct.unpack_from('<q',raw,at+40)[0];require(size>=0,'tun-audit-directory-size')
+                    rows.append({'name':name,'fileId':raw[at+72:at+88].hex(),'attributes':struct.unpack_from('<I',raw,at+56)[0],'reparseTag':struct.unpack_from('<I',raw,at+68)[0],'sizeBytes':size,'creationFileTime':str(struct.unpack_from('<Q',raw,at+8)[0]),'lastWriteFileTime':str(struct.unpack_from('<Q',raw,at+24)[0])})
+                if nxt==0:break
+                require(nxt>=88+length and nxt%8==0 and at+nxt<4096,'tun-audit-directory-next');at+=nxt
+        require(done and len(json.dumps(rows,separators=(',',':')).encode())<=4096,'tun-audit-directory-complete-bound')
+        return sorted(rows,key=lambda x:x['name'])
+    def read_equal(self,value,record,cap=8192):
+        opening=self.snapshot(value);record.update(opening=opening,firstBase64='',firstEof=False,secondEof=False,equal=False,secondComparedBytes=0)
+        require(opening['sizeBytes']<=cap,'tun-audit-known-oversize');first=bytearray()
+        for turn in range(2):
+            if turn:
+                self.budget();pos=ctypes.c_int64();require(self.k.SetFilePointerEx(value['handle'],0,ctypes.byref(pos),0)and pos.value==0,'tun-audit-seek')
+            total=0;eof=False
+            for call in range(16):
+                self.budget();buffer=ctypes.create_string_buffer(1024);got=self.U32();ok=self.k.ReadFile(value['handle'],buffer,1024,ctypes.byref(got),None)
+                require(got.value<=1024,'tun-audit-native-read-count');part=buffer.raw[:got.value]
+                if not turn:
+                    if total+len(part)>cap:record.update(overflowOffset=total,overflowChunkBase64=base64.b64encode(part).decode());raise ValueError('tun-audit-read-growth')
+                    first.extend(part);record['firstBase64']=base64.b64encode(first).decode()
+                elif bytes(first[total:total+len(part)])!=part or total+len(part)>len(first):
+                    record.update(changedOffset=total,changedChunkBase64=base64.b64encode(part).decode());raise ValueError('tun-audit-changed-read')
+                else:record['secondComparedBytes']=total+len(part)
+                require(ok,'tun-audit-read-failed')
+                if not part:eof=True;break
+                total+=len(part)
+            record['secondEof'if turn else'firstEof']=eof
+            require(eof and total==opening['sizeBytes'],'tun-audit-full-eof')
+        record.update(equal=True,sha256=hashlib.sha256(first).hexdigest(),closing=self.snapshot(value))
+        require(record['opening']==record['closing'],'tun-audit-read-generation');return bytes(first)
+
+
+class _TerminalAuditCustody:
+    """Fixed two metadata children of this row's already native-verified runtime parent."""
+    def __init__(self,request,owner,pure,stage_observation):
+        self.request,self.owner,self.pure=request,owner,pure;self.api=None;self.ready=None;self.partial={};self.closed=False
+        context=request['context'];stage=PureWindowsPath(request['runtimeImagePath']).parent
+        require(stage.parent==PureWindowsPath(context['programData'])and str(stage.parent).casefold()=='c:\\programdata'and STAGE.fullmatch(stage.name),'tun-audit-admitted-stage')
+        cache=stage_observation['cache']
+        if cache is None or cache.get('enabled')is not True:return
+        cache_path=PureWindowsPath(cache.get('path',''))
+        match=re.fullmatch(r'cache-([a-f0-9-]{36})\.db',cache_path.name)
+        if cache_path.parent!=stage or match is None:return  # No owned mutable metadata stage: old strict census remains.
+        resource=pure._audit_canonical_uuid(match.group(1));workspace=PureWindowsPath(context['workspace'])
+        require(workspace.name=='workspace'and workspace.parent.name=='VpnControlOrdinary-'+request['ordinaryTaskOperationId']
+            and workspace.drive.casefold()=='c:'and len(workspace.parts)==7
+            and tuple(x.casefold()for x in workspace.parts[1:2]+workspace.parts[3:5])==('users','appdata','local')
+            and re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}',workspace.parts[2]),'tun-audit-owned-workspace')
+        owner.guard()
+        self.api=_AuditApi(owner);self.api.end=time.monotonic()+60
+        try:
+            self.root=self.api.root();self.parent=self.api.child(self.root,'ProgramData',True);self.stage=self.api.child(self.parent,stage.name,True)
+            stage_pin=self.api.snapshot(self.stage);pure._audit_security(stage_pin,context['approvingAdminSid'],True)
+            scope_handles=[];parent=self.root
+            try:
+                for name in workspace.parts[1:]:parent=self.api.child(parent,name,True);scope_handles.append(parent)
+                scope=self.api.child(parent,'runtime-resource-scope.json',False);scope_handles.append(scope);scope_record={};self.partial['readyScope']=scope_record
+                raw=self.api.read_equal(scope,scope_record,128)
+                match=re.fullmatch(rb'\{"schemaVersion":1,"scopeId":"([a-f0-9-]{36})"}',raw)
+                require(match is not None and scope_record['opening']['security']['ownerSid']==context['ordinarySid'],'tun-audit-original-scope-record')
+                named_scope=self.api.child(parent,'runtime-resource-scope.json',False);scope_handles.append(named_scope)
+                require(self.api.snapshot(named_scope)==scope_record['opening'],'tun-audit-ready-scope-namespace')
+                scope_id=pure._audit_canonical_uuid(match.group(1).decode())
+                expected={'version':1,'jobId':stage.name.removeprefix('vpn-control-vpn-'),'scopeId':scope_id,'controllerId':request['controllerId'],
+                    'nativeOwner':{'pid':request['ownerActor']['pid'],'creationFileTime':request['ownerActor']['creationFileTime'],'sid':context['ordinarySid']},
+                    'scopeRecord':{'path':str(workspace/'runtime-resource-scope.json'),'parentIdentity':self.api.legacy(parent),'fileIdentity':self.api.legacy(scope),'sizeBytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()},
+                    'resources':[{'id':resource,'kind':'CACHE'}],
+                    'manifestNames':sorted({'sing-box.exe','config.json','received.json','runtime.log','cache.db',cache_path.name,'publication-'+resource+'.journal',
+                        *(PureWindowsPath(x['path']).name for x in stage_observation['ruleSets']if PureWindowsPath(x['path']).parent==stage)})}
+                self.api.budget();pure._audit_expected(expected);self.ready={'schemaVersion':1,'stage':stage_pin,'binding':expected}
+            finally:
+                for value in reversed(scope_handles):self.api.close_one(value)
+            require(all(self.api.acks),'tun-audit-ready-scope-close')
+            self.api.budget();owner.guard()
+        except BaseException as error:
+            try:
+                if self.api:self.api.close()
+            finally:
+                owner.event('tun-terminal-audit-ready-unverified',{'readOnly':True,'state':'unknown',
+                    'partial':self.partial,'reason':str(error)[:120],'replayAllowed':False})
+            raise
+    def finish(self):
+        if self.ready is None:return None
+        self.owner.guard()
+        self.api.end=time.monotonic()+60;started=time.monotonic();r={};self.partial['off']=r
+        try:
+            r.update(schemaVersion=1,openingStage=self.api.snapshot(self.stage),entriesBefore=self.api.inventory(self.stage),files={})
+            handles={name:self.api.child(self.stage,name,False)for name in ('.admission','terminal-resource-receipt')}
+            for name,value in handles.items():
+                item={};r['files'][name]=item;self.api.read_equal(value,item)
+            r.update(closingStage=self.api.snapshot(self.stage),entriesAfter=self.api.inventory(self.stage))
+            # Reopen the absolute named ancestors, not just descendants of a retained old directory.
+            root=self.api.root();parent=self.api.child(root,'ProgramData',True);named=self.api.child(parent,PureWindowsPath(self.stage['path']).name,True)
+            r['namedStage']=self.api.snapshot(named)
+            for name in handles:r['files'][name]['named']=self.api.snapshot(self.api.child(named,name,False))
+            self.api.budget()
+        finally:
+            self.api.close();self.closed=True;r['ownHandlesClosed']=True
+        self.owner.guard();r['elapsedMs']=int((time.monotonic()-started)*1000)
+        return r
+
+
 class TunCustody:
     def __init__(self, request, collection_owner, receipts, observer):
         self.request=validate(request,receipts);self.owner=collection_owner
         self.receipts,self.observer=receipts,observer
-        self.handles=[];self.ready=None;self.off=None;self.closed=False;self.publish_attempted=set()
+        self.handles=[];self.ready=None;self.off=None;self.closed=False;self.publish_attempted=set();self.audit=None
         if not hasattr(collection_owner,'tun_custodies'):collection_owner.tun_custodies=[]
         collection_owner.tun_custodies.append(self)  # Before original native opens.
         source_guard(collection_owner,request)
@@ -206,6 +422,15 @@ class TunCustody:
         finally:config.close()
         # The reserved cases read the broker's protected stage and its pipe only through this record.
         observations['stage']=stage_observation(self.owner,self.receipts,r)
+        cache=observations['stage']['cache']
+        if (cache is not None and cache.get('enabled')is True and
+                re.fullmatch(r'cache-[a-f0-9-]{36}\.db',PureWindowsPath(cache.get('path','')).name)):
+            role=self.owner.request['modules']['audit']
+            require(PureWindowsPath(role['path']).name=='windows_tun_stages.py','tun-audit-fixed-held-module')
+            pure=self.owner.module(role['path'],'_held_tun_audit_'+self.owner.request['operationId'].replace('-',''))
+            self.audit=_TerminalAuditCustody.__new__(_TerminalAuditCustody)
+            _TerminalAuditCustody.__init__(self.audit,r,self.owner,pure,observations['stage'])
+            observations['stage']['terminalAuditExpected']=self.audit.ready
         invocation=helper_invocation(r,helper)
         self.current_live()
         self.ready={**self.identity('ready'),'observations':observations,'helperModules':modules,'helperInvocation':invocation,
@@ -241,8 +466,18 @@ class TunCustody:
         value={**self.identity('off'),'originalProcesses':results,'readOnly':True,
             'publicOffIntentAndTrafficClosureStillRequired':True}
         self.off=value  # Keep proof reachable even if later file publication fails.
-        for _,_,process in reversed(self.handles):process.__exit__(None,None,None)
+        try:
+            for _,_,process in reversed(self.handles):process.__exit__(None,None,None)
+        except BaseException:
+            if self.audit is not None and self.audit.api is not None:self.audit.api.close()
+            raise
         self.closed=True
+        try:
+            value['terminalAudit']=self.audit.finish() if self.audit is not None else None
+        except BaseException as error:
+            self.owner.event('tun-terminal-audit-unverified',{'readOnly':True,'state':'unknown',
+                'partial':getattr(self.audit,'partial',{}),'reason':str(error)[:120],'replayAllowed':False})
+            raise
         source_guard(self.owner,self.request)
         return value
 

@@ -1,0 +1,195 @@
+DEDICATED_DRIVER_SHA = "963c9db7a264e86724541844ee9cc36a370ef124b622d338c2f991e9537d125c"
+
+
+def worker_request(common, action, **inputs):
+    need(type(common) is dict and set(common) in (COMMON_FIELDS, COMMON_FIELDS | {"pythonRuntime"}),
+         "common-request-fields")
+    request = dict(common)
+    files = validate_closure(request)
+    validate_python_runtime(request)
+    if action == "qualification":
+        need(set(inputs) == {"qualificationArgv", "expectedExitCode"}, "qualification-input-schema")
+        need(type(inputs["qualificationArgv"]) is list and 1 <= len(inputs["qualificationArgv"]) <= 128
+             and all(type(arg) is str and "\0" not in arg for arg in inputs["qualificationArgv"])
+             and path(inputs["qualificationArgv"][0]) in files,
+             "qualification-executable-and-argv-pins")
+        need(type(inputs["expectedExitCode"]) is int and 0 <= inputs["expectedExitCode"] <= 255,
+             "qualification-expected-exit")
+    elif action in POSTBOOT_ACTION_PHASES:
+        need(set(inputs) == {"cliPath", "workspace", "productVersion", "postbootAcceptance"},
+             "postboot-worker-input-schema")
+        config = inputs["postbootAcceptance"]
+        need(type(config) is dict and config.get("phase") == POSTBOOT_ACTION_PHASES[action],
+             "same-fixed-postboot-action-phase")
+        extra = set() if action == "windows-preboot-reboot" else {"checkpointPath"}
+        need(set(config) == {"schemaVersion", "phase", "scenario", "sourceRoles", "autostartInputs",
+             "trafficInputPath"} | extra
+             and type(config["schemaVersion"]) is int and config["schemaVersion"] == 1
+             and config["scenario"] in POSTBOOT_SCENARIOS[action]
+             and all(value is not None for value in config.values()), "closed-postboot-config-schema")
+        roles = config["sourceRoles"]
+        need(type(roles) is dict and set(roles) == POSTBOOT_ROLES,
+             "closed-postboot-source-role-map")
+        role_paths = {role: path(value) for role, value in roles.items()}
+        need(len(set(role_paths.values())) == len(role_paths)
+             and set(role_paths.values()) <= files and path(inputs["cliPath"]) in files,
+             "all-distinct-postboot-role-and-cli-native-pins")
+        # The package has no loose runtime: its runtime digest is the installed record beside the GUI.
+        need(role_paths["runtimeAuthority"] == role_paths["gui"].parent.joinpath(*POSTBOOT_RUNTIME_AUTHORITY),
+             "installed-runtime-authority-beside-gui")
+        pins = {path(pin["path"]): pin for pin in request["filePins"]}
+        for role, expected in POSTBOOT_ROLE_HASHES.items():
+            need(pins[role_paths[role]]["sha256"] == expected, "frozen-postboot-role-" + role)
+        auto = config["autostartInputs"]
+        need(type(auto) is dict and set(auto) == {"schemaVersion", "snapshotScriptPath",
+             "powerShellPath", "migrationScriptPath", "startScriptPath", "guiPath", "workspace"}
+             and type(auto["schemaVersion"]) is int and auto["schemaVersion"] == 1,
+             "frozen-autostart-input-schema")
+        for key, role in (("snapshotScriptPath", "snapshotScript"), ("powerShellPath", "powerShell"),
+                          ("migrationScriptPath", "migrationScript"), ("startScriptPath", "startScript"),
+                          ("guiPath", "gui")):
+            need(path(auto[key]) == role_paths[role], "same-autostart-source-role")
+        # No reboot command is a role: readiness-reboot is the only reboot submitter.
+        need(roles["powerShell"] == PS, "fixed-existing-os-command-roles")
+        need(path(config["trafficInputPath"]) in files, "postboot-traffic-initial-data-pin")
+        workspace = path(inputs["workspace"])
+        need(workspace == path(auto["workspace"]), "same-original-postboot-workspace")
+        directories = {path(pin["path"]) for pin in request["directoryPins"]}
+        if action == "windows-preboot-reboot":
+            need(workspace.parent == path(request["operationRoot"]) and workspace not in directories,
+                 "fresh-private-preboot-workspace")
+        else:
+            need(workspace.is_relative_to(path(request["context"]["localAppData"]))
+                 and workspace != path(request["context"]["localAppData"])
+                 and not workspace.is_relative_to(path(request["operationRoot"]))
+                 and workspace in directories and set(workspace.parents) <= directories,
+                 "initial-pinned-persistent-postboot-workspace")
+            need(path(config["checkpointPath"]) in files, "original-preboot-checkpoint-native-pin")
+        need(type(inputs["productVersion"]) is str
+             and re.fullmatch(r"(?:[1-9]|1[0-9])\.(?:[0-9]|1[0-9])\.(?:[0-9]|1[0-9])",
+                              inputs["productVersion"]) and inputs["productVersion"] != "2.2.13",
+             "postboot-current-product-version")
+    elif action in {"msi-install", "msi-reset"}:
+        reset = {"uninstallProductCode", "uninstallLogPath", "uninstallRoot"} if action == "msi-reset" else set()
+        need(set(inputs) == {"msiPath", "installerLogPath"} | reset, "msi-worker-input-schema")
+        need(path(inputs["msiPath"]) in files and path(MSIEXEC) in files, "msi-and-native-installer-pins")
+        logs = [path(inputs[name]) for name in ("installerLogPath", "uninstallLogPath") if name in inputs]
+        need(all(log.parent == path(request["operationRoot"]) for log in logs) and len(set(logs)) == len(logs),
+             "private-msi-log-parent")
+        if reset:
+            # Setup only: the exact registered product code, never a package path or a pattern.
+            need(type(inputs["uninstallProductCode"]) is str and re.fullmatch(
+                r"\{[0-9A-F]{8}-(?:[0-9A-F]{4}-){3}[0-9A-F]{12}\}", inputs["uninstallProductCode"]),
+                "msi-reset-product-code")
+            # The per-user install folder the removal must leave without files; it is only read.
+            folder, local = path(inputs["uninstallRoot"]), path(request["context"]["localAppData"])
+            operation_root = path(request["operationRoot"])
+            need(folder.is_relative_to(local) and folder != local and not folder.is_relative_to(operation_root)
+                 and not operation_root.is_relative_to(folder), "msi-reset-install-root")
+    else:
+        need(action in {"baseline-source-mode", "fixed-source-mode", "disconnected-cli-config",
+                        "streaming-client-interrupt", "document-acceptance", *DEDICATED_CASES}, "worker-action")
+        fields = {"cliPath", "workspace", "productVersion", "casesPath", "harnessPath"}
+        if action == "document-acceptance":
+            fields.add("documentAcceptance")
+            if "responsiveWork" in inputs:
+                fields.add("responsiveWork")
+        need(set(inputs) == fields,
+             "cli-worker-input-schema")
+        need(all(path(inputs[name]) in files for name in ("cliPath", "casesPath", "harnessPath")),
+             "full-cli-and-assertion-source-pins")
+        need(path(inputs["workspace"]).parent == path(request["operationRoot"]), "private-workspace")
+        need(type(inputs["productVersion"]) is str
+             and re.fullmatch(r"(?:[1-9]|1[0-9])\.(?:[0-9]|1[0-9])\.(?:[0-9]|1[0-9])",
+                              inputs["productVersion"]), "product-version")
+        if action == "baseline-source-mode":
+            need(inputs["productVersion"] == "2.2.13", "baseline-artifact-version")
+        if action in {"disconnected-cli-config", "streaming-client-interrupt", "document-acceptance", *DEDICATED_CASES}:
+            need(inputs["productVersion"] != "2.2.13", "expanded-cases-forbidden-on-baseline")
+        if action in DEDICATED_CASES:
+            owner_sha = source_inventory()["agent_tools/windows_ordinary_process_owner.py"]["sha256"]
+            workers = [pin for pin in request["filePins"]
+                       if pin["sha256"] == owner_sha and path(pin["path"]).name == "windows_ordinary_process_owner.py"]
+            need(len(workers) == 1, "dedicated-current-ordinary-owner-source")
+            source_root = path(workers[0]["path"]).parent
+            case_name, case_sha = DEDICATED_CASES[action]
+            case = next(pin for pin in request["filePins"] if path(pin["path"]) == path(inputs["casesPath"]))
+            driver = [pin for pin in request["filePins"]
+                      if path(pin["path"]) == source_root / "windows_ordinary_dedicated_driver.py"]
+            need(path(inputs["casesPath"]) == source_root / case_name and case["sha256"] == case_sha
+                 and len(driver) == 1 and driver[0]["sha256"] == DEDICATED_DRIVER_SHA,
+                 "dedicated-fixed-reviewed-source-roles")
+        if action == "document-acceptance":
+            document = inputs["documentAcceptance"]
+            need(type(document) is dict and set(document) == {"schemaVersion", "clientPath",
+                 "windowsPath", "racePath", "largeRoutingInputPath", "spoolTempParent",
+                 "contexts", "endpointPinBeforeObservation"}, "document-finite-input-schema")
+            need(type(document["schemaVersion"]) is int and document["schemaVersion"] == 1
+                 and document["endpointPinBeforeObservation"] is None,
+                 "document-endpoint-observation-required")
+            contexts = document["contexts"]
+            need(type(contexts) is list and len(contexts) == 52
+                 and all(type(value) is str for value in contexts) and len(set(contexts)) == 52,
+                 "document-reserved-context-schema")
+            need(all(str(uuid.UUID(value)) == value for value in contexts)
+                 and request["operationId"] not in contexts, "document-reserved-canonical-contexts")
+            sources = [path(inputs["casesPath"]), *(path(document[key]) for key in
+                       ("clientPath", "windowsPath", "racePath"))]
+            need(len(set(sources)) == 4 and set(sources) <= files,
+                 "document-distinct-held-module-pins")
+            large = path(document["largeRoutingInputPath"])
+            need(large in files and large not in sources, "document-large-input-pin")
+            size = next(item["nativeIdentity"]["sizeBytes"] for item in request["filePins"]
+                        if path(item["path"]) == large)
+            need(10 * 1024 * 1024 < size <= 64 * 1024 * 1024, "document-large-input-size")
+            temp = path(document["spoolTempParent"])
+            need(temp.parent == path(request["operationRoot"])
+                 and temp != path(inputs["workspace"])
+                 and temp in {path(item["path"]) for item in request["directoryPins"]},
+                 "document-dedicated-temp-directory-pin")
+            if "responsiveWork" not in inputs:
+                case = path(inputs["casesPath"])
+                case_pin = next(pin for pin in request["filePins"] if path(pin["path"]) == case)
+                need(case.name != DOCUMENT_RESPONSIVE_CASE[0]
+                     and case_pin["sha256"] != DOCUMENT_RESPONSIVE_CASE[1],
+                     "responsive-cases-require-responsive-work")
+            if "responsiveWork" in inputs:
+                work = inputs["responsiveWork"]
+                need(type(work) is dict and set(work) == DOCUMENT_RESPONSIVE_FIELDS
+                     and type(work["schemaVersion"]) is int and work["schemaVersion"] == 1,
+                     "responsive-finite-input-schema")
+                work_contexts = work["contexts"]
+                need(type(work_contexts) is list and len(work_contexts) == 2
+                     and all(type(value) is str for value in work_contexts)
+                     and len(set(work_contexts)) == 2
+                     and all(str(uuid.UUID(value)) == value for value in work_contexts)
+                     and not set(work_contexts).intersection(contexts)
+                     and request["operationId"] not in work_contexts,
+                     "responsive-disjoint-canonical-contexts")
+                work_paths = {key: path(work[key]) for key in DOCUMENT_RESPONSIVE_FIELDS
+                              - {"schemaVersion", "contexts"}}
+                other = {*sources, path(inputs["cliPath"]), path(inputs["harnessPath"])}
+                need(len(other) == 6 and len(set(work_paths.values())) == 9
+                     and set(work_paths.values()) <= files
+                     and not set(work_paths.values()).intersection(other),
+                     "responsive-distinct-held-role-paths")
+                need(work_paths["largeRoutingInputPath"] == large,
+                     "responsive-same-document-large-input")
+                pins = {path(pin["path"]): pin for pin in request["filePins"]}
+                case = path(inputs["casesPath"])
+                need(case.name == DOCUMENT_RESPONSIVE_CASE[0]
+                     and pins[case]["sha256"] == DOCUMENT_RESPONSIVE_CASE[1],
+                     "responsive-fixed-document-cases-source")
+                for key, (name, digest) in DOCUMENT_RESPONSIVE_SOURCES.items():
+                    source = work_paths[key]
+                    need(source.name == name and pins[source]["sha256"] == digest,
+                         "responsive-fixed-producer-source-" + key)
+                distinct = {*work_paths.values(), *sources,
+                            path(inputs["cliPath"]), path(inputs["harnessPath"])}
+                identities = [(pins[value]["nativeIdentity"]["volumeSerial"],
+                               pins[value]["nativeIdentity"]["fileIndex"]) for value in distinct]
+                need(len(set(identities)) == len(distinct), "responsive-native-role-alias")
+    request.update(action=action, **inputs)
+    data(request)
+    return request
+

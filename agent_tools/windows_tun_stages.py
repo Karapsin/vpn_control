@@ -7,7 +7,8 @@ decision it waits for is that action's one decision for this operation. A grant 
 needs the TUN SYSTEM collector's ready and off records, which the dedicated driver hands
 over (finish asks for ready only once the product's own operation ended OK); the direct
 sampler runs only between them. The closing census shows the row left no broker, scoped
-runtime, private stage or TUN route behind. From the request until the operation settles
+runtime, unaccounted private stage or TUN route behind. A source-authenticated same-row native off record may
+account for one retained closed audit-only stage; filenames alone never do. From the request until the operation settles
 (a denial, a known end or a grant's exact off) a failure parks the owner; a final refusal
 of the request itself, with nothing changed, is a known end, and so is a reserved row's
 request refused before the product wrote its correlation journal, with nothing changed.
@@ -34,6 +35,9 @@ or another shell surface, or a console that is not of this owner's chain, refuse
 requested), and any other holder is recorded on the prompt event.
 """
 from __future__ import annotations
+import base64
+from pathlib import PureWindowsPath
+import struct
 import hashlib
 import json
 import os
@@ -1013,6 +1017,18 @@ def finish_off(owner,lease,file_record,receipts):
     requested=lease['offRequestedFileTime']
     require(all(type(row['times'].get('exitFileTime')) is int and row['times']['exitFileTime']>requested for row in rows),
             'scoped-tun-original-ended-before-the-off')
+    ready=lease.get('nativeReady')
+    if record.get('terminalAudit')is None:
+        expectation=(ready.get('observations',{}).get('stage',{}).get('terminalAuditExpected')
+                     if type(ready)is dict else None)
+        require(expectation is None,'scoped-tun-required-audit-missing')
+        proof=None  # Legacy nonmutable exact-off never gains a stage exclusion.
+    else:
+        require(ready is not None,'scoped-tun-audit-ready-required')
+        proof=terminal_audit_proof(ready,record)
+    if lease['inputs']['variant']=='resources-grant':
+        require(proof is not None,'scoped-tun-resources-terminal-audit-required')
+    lease['terminalAuditProof']=proof
     lease['offFinished']=True
     # This proves the off ended exactly these two originals after it was asked for. It cannot show the elevated stop
     # spared an unrelated runtime: none runs beside the grant (exact-child-stop stays unmapped for TUN).
@@ -1047,7 +1063,9 @@ def traffic(owner, lease):
 
 
 def closing(owner, lease, observer):
-    """Read after the public off: no broker, no runtime this row started, no new private stage, no TUN route.
+    """Read after the public off: no broker, scoped runtime, unaccounted private stage or TUN route.
+
+    One independently bound closed audit-only stage may remain; all other stage names stay in the census.
 
     Once per settled lease: a denial, a known end such as a cancelled grant, a fault variant's own recovery, or a
     grant after its exact off.
@@ -1055,8 +1073,322 @@ def closing(owner, lease, observer):
     require(lease in owner.tun_operation_leases and settled(lease) and not lease.get('closed'),'scoped-tun-closing-once')
     found=census(lease['inputs'],observer)
     baseline=lease['baseline']
+    found=_terminal_audit_census(found,baseline,lease.get('terminalAuditProof'))
+    if not (found['brokers']==[] and found['routes']==[] and set(found['runtimes'])<=set(baseline['runtimes'])
+            and found['stages']==baseline['stages']):
+        owner.event('scoped-tun-closing-census-failure-observed',{'baseline':baseline,'closing':found,
+            'predicate':'scoped-tun-scoped-state-left-behind','replayAllowed':False})
     require(found['brokers']==[] and found['routes']==[] and set(found['runtimes'])<=set(baseline['runtimes'])
             and found['stages']==baseline['stages'],'scoped-tun-scoped-state-left-behind')
     lease['closed']=True
     owner.event('scoped-tun-closing-census',{'baseline':baseline,'closing':found,'replayAllowed':False})
     return found
+
+
+# Read-only product protocol5 terminal metadata. Its authority is only an authenticated same-row native off record.
+_AUDIT_FILE_CAP=8192
+
+def _audit_need(value, reason):
+    if not value:
+        raise ValueError(reason)
+
+def _audit_canonical_uuid(value):
+    _audit_need(type(value) is str and str(uuid.UUID(value)) == value, 'metadata_uuid')
+    return value
+
+def _audit_name(value):
+    _audit_need(type(value) is str and 0 < len(value) <= 255 and (value not in {'.', '..'}) and (not any((char in value for char in '\\/:'))) and (not value.endswith(('.', ' '))) and (not any((ord(char) < 32 for char in value))), 'metadata_name')
+    return value
+
+class _AuditReader:
+
+    def __init__(self, raw):
+        _audit_need(type(raw) is bytes and 0 < len(raw) <= _AUDIT_FILE_CAP, 'metadata_file_bound')
+        self.raw, self.at = (raw, 0)
+
+    def take(self, size):
+        _audit_need(type(size) is int and 0 <= size <= len(self.raw) - self.at, 'metadata_truncated')
+        value = self.raw[self.at:self.at + size]
+        self.at += size
+        return value
+
+    def i32(self):
+        return struct.unpack('<i', self.take(4))[0]
+
+    def i64(self):
+        return struct.unpack('<q', self.take(8))[0]
+
+    def text(self, maximum, nullable=False):
+        count = self.i32()
+        if count == -1 and nullable:
+            return None
+        _audit_need(0 <= count <= maximum, 'metadata_text_bound')
+        return self.take(count).decode('utf-8', errors='strict')
+
+    def end(self):
+        _audit_need(self.at == len(self.raw), 'metadata_trailing_bytes')
+
+def _audit_target(reader):
+    path = reader.text(1024)
+    parent = reader.text(24)
+    identity = reader.text(24, True)
+    size = reader.i64()
+    digest = reader.text(64, True)
+    p = PureWindowsPath(path)
+    _audit_need(len(path) <= 32767 and re.fullmatch('[A-Za-z]:', p.drive) and (p.root == '\\') and (str(p) == path) and all((part not in {'.', '..'} and (not part.endswith(('.', ' '))) for part in p.parts[1:])), 'metadata_target_path')
+    _audit_need(re.fullmatch('[a-f0-9]{24}', parent) and size >= 0, 'metadata_target_parent')
+    _audit_need(identity is None and size == 0 and (digest is None) or (type(identity) is str and re.fullmatch('[a-f0-9]{24}', identity) and (type(digest) is str) and re.fullmatch('[a-f0-9]{64}', digest)), 'metadata_target_identity')
+    return dict(path=path, parentIdentity=parent, fileIdentity=identity, sizeBytes=size, sha256=digest)
+
+def _audit_binding(raw):
+    reader = _AuditReader(raw)
+    _audit_need(reader.i32() == 1, 'metadata_binding_version')
+    job, scope, controller = (_audit_canonical_uuid(reader.text(36)) for _ in range(3))
+    owner = (reader.i64(), reader.i64(), reader.text(184))
+    proof = _audit_target(reader)
+    count = reader.i32()
+    _audit_need(count == 1, 'metadata_fixed_resource_count')
+    resource_id, kind = (_audit_canonical_uuid(reader.text(36)), reader.text(6))
+    reader.end()
+    return dict(version=1, jobId=job, scopeId=scope, controllerId=controller, nativeOwner=dict(pid=owner[0], creationFileTime=owner[1], sid=owner[2]), scopeRecord=proof, resources=[dict(id=resource_id, kind=kind)])
+
+def _audit_parse_gate(raw):
+    reader = _AuditReader(raw)
+    chain = bytes(32)
+    count = 0
+    closed = False
+    original = False
+    committed = False
+    canonical = None
+    parsed = None
+    while reader.at < len(raw):
+        _audit_need(count < 3, 'metadata_gate_record_count')
+        length = reader.i32()
+        _audit_need(0 < length <= _AUDIT_FILE_CAP - 36, 'metadata_gate_record_bound')
+        payload = reader.take(length)
+        checksum = reader.take(32)
+        _audit_need(hashlib.sha256(chain + payload).digest() == checksum, 'metadata_gate_chain')
+        if count == 0:
+            _audit_need(len(payload) > 2 and payload[0] == 1 and (payload[1] in (0, 1)), 'metadata_gate_initial')
+            canonical = payload[2:]
+            parsed = _audit_binding(canonical)
+            closed = payload[1] == 1
+            original = not closed
+        else:
+            _audit_need(not closed and len(payload) == 1, 'metadata_gate_after_close')
+            if payload == b'\x03':
+                _audit_need(original and (not committed), 'metadata_gate_commit_order')
+                committed = True
+            else:
+                _audit_need(payload == b'\x02', 'metadata_gate_transition')
+                closed = True
+        chain = checksum
+        count += 1
+    reader.end()
+    _audit_need(count > 0, 'metadata_gate_empty')
+    return dict(binding=parsed, canonicalBindingSha256=hashlib.sha256(canonical).hexdigest(), closed=closed, hadOriginalAdmission=original, commitIntended=committed, records=count)
+
+def _audit_parse_manifest(raw, manifest_names):
+    reader = _AuditReader(raw)
+    _audit_need(reader.i32() == 1, 'metadata_manifest_version')
+    count = reader.i32()
+    _audit_need(0 < count <= 256, 'metadata_manifest_count')
+    rows = []
+    previous = None
+    for _ in range(count):
+        item = _audit_name(reader.text(1020))
+        _audit_need(previous is None or previous < item, 'metadata_manifest_order')
+        previous = item
+        present = reader.take(1)[0]
+        _audit_need(present in (0, 1), 'metadata_manifest_presence')
+        size = reader.i64() if present else None
+        digest = reader.take(32).hex() if present else None
+        _audit_need(size is None or size >= 0, 'metadata_manifest_size')
+        rows.append(dict(name=item, present=bool(present), sizeBytes=size, sha256=digest))
+    reader.end()
+    _audit_need({row['name'] for row in rows} == set(manifest_names), 'metadata_original_manifest_names')
+    return rows
+
+def _audit_parse_receipt(raw, gate, expected):
+    reader = _AuditReader(raw)
+    _audit_need(len(raw) >= 77, 'metadata_receipt_bound')
+    payload, checksum = (raw[:-32], raw[-32:])
+    _audit_need(hashlib.sha256(payload).digest() == checksum, 'metadata_receipt_checksum')
+    reader = _AuditReader(payload)
+    _audit_need(reader.i32() == 3, 'metadata_receipt_version')
+    _audit_need(reader.take(32).hex() == gate['canonicalBindingSha256'], 'metadata_receipt_binding_digest')
+    length = reader.i32()
+    _audit_need(0 < length <= _AUDIT_FILE_CAP - 77, 'metadata_receipt_manifest_bound')
+    manifest = _audit_parse_manifest(reader.take(length), expected['manifestNames'])
+    count = reader.i32()
+    _audit_need(count == len(gate['binding']['resources']) == 1, 'metadata_receipt_resource_count')
+    rows = []
+    previous = None
+    for _ in range(count):
+        resource = _audit_canonical_uuid(reader.text(36))
+        disposition = reader.text(32)
+        _audit_need(previous is None or previous < resource, 'metadata_receipt_order')
+        previous = resource
+        _audit_need(resource == expected['resources'][0]['id'] and disposition in {'PUBLISHED'}, 'metadata_receipt_disposition')
+        rows.append(dict(resourceId=resource, disposition=disposition))
+    reader.end()
+    return dict(version=3, manifest=manifest, dispositions=rows, canonicalBindingSha256=gate['canonicalBindingSha256'])
+
+
+def _audit_expected(value):
+    """Expectation was captured independently in the authenticated ready record, never from audit bytes."""
+    fields={'version','jobId','scopeId','controllerId','nativeOwner','scopeRecord','resources','manifestNames'}
+    _audit_need(type(value) is dict and set(value)==fields and type(value['version']) is int and value['version']==1,
+                'audit_expected_fields')
+    for k in ('jobId','scopeId','controllerId'):_audit_canonical_uuid(value[k])
+    actor=value['nativeOwner'];proof=value['scopeRecord']
+    _audit_need(type(actor) is dict and set(actor)=={'pid','creationFileTime','sid'} and type(actor['pid']) is int
+        and 0<actor['pid']<=2**32-1 and type(actor['creationFileTime']) is int and actor['creationFileTime']>0
+        and type(actor['sid']) is str and re.fullmatch(r'S-1-5-21-(?:[0-9]+-){3}[0-9]+',actor['sid']), 'audit_expected_owner')
+    _audit_need(type(proof) is dict and set(proof)=={'path','parentIdentity','fileIdentity','sizeBytes','sha256'}
+        and type(proof['path']) is str and str(PureWindowsPath(proof['path']))==proof['path']
+        and PureWindowsPath(proof['path']).name=='runtime-resource-scope.json'
+        and type(proof['sizeBytes']) is int and 0<proof['sizeBytes']<=128
+        and re.fullmatch('[a-f0-9]{24}',proof['parentIdentity'])and re.fullmatch('[a-f0-9]{24}',proof['fileIdentity'])
+        and re.fullmatch('[a-f0-9]{64}',proof['sha256']), 'audit_expected_scope')
+    resources=value['resources'];names=value['manifestNames']
+    _audit_need(type(resources) is list and len(resources)==1 and type(resources[0]) is dict
+        and set(resources[0])=={'id','kind'} and resources[0]['kind']=='CACHE','audit_expected_one_cache')
+    cache=_audit_canonical_uuid(resources[0]['id'])
+    fixed={'sing-box.exe','config.json','received.json','runtime.log','cache.db','cache-'+cache+'.db','publication-'+cache+'.journal'}
+    _audit_need(type(names) is list and 7<=len(names)<=256 and names==sorted(set(names))and fixed<=set(names)
+        and all(n in fixed or re.fullmatch(r'resource-[0-9a-f-]{36}\.json',n) for n in names),'audit_expected_manifest')
+    for n in names:
+        _audit_name(n)
+        if n not in fixed:_audit_canonical_uuid(n[9:-5])
+    return value
+
+
+def _audit_closed_pair(gate_raw,receipt_raw,expected):
+    expected=_audit_expected(expected);gate=_audit_parse_gate(gate_raw)
+    actual=gate['binding'];joined={k:v for k,v in expected.items()if k!='manifestNames'}
+    # Product treats the canonical absolute Target path case-insensitively.
+    _audit_need(actual['scopeRecord']['path'].casefold()==joined['scopeRecord']['path'].casefold(),'audit_scope_path_join')
+    actual={**actual,'scopeRecord':{**actual['scopeRecord'],'path':joined['scopeRecord']['path']}}
+    _audit_need(actual==joined,'audit_full_independent_binding_join')
+    _audit_need(gate['closed']and gate['hadOriginalAdmission']and gate['commitIntended']and gate['records']==3,
+                'audit_not_committed_original_closed')
+    receipt=_audit_parse_receipt(receipt_raw,gate,expected)
+    return {'binding':actual,'canonicalBindingSha256':gate['canonicalBindingSha256'],'gateRecords':3,'receipt':receipt}
+
+
+def _audit_security(snapshot,admin,stage=False):
+    s=snapshot['security'];_audit_need(type(s) is dict and set(s)=={'ownerSid','sddl'},'audit_security_fields')
+    _audit_need(s['ownerSid']in ({'S-1-5-32-544'}if stage else{'S-1-5-18','S-1-5-32-544',admin}),'audit_security_owner')
+    text=s['sddl'];_audit_need(type(text) is str and len(text)<=2048,'audit_security_bound')
+    head,sep,dacl=text.partition('D:');_audit_need(sep and re.fullmatch(r'O:(?:BA|SY|S-1-5-[0-9-]+)',head),'audit_security_prefix')
+    flags,_,aces=dacl.partition('(');_audit_need(flags in ({'P','PAI'}if stage else{'','AI','P','PAI'}),'audit_security_protection')
+    aces='('+aces;rows=list(re.finditer(r'\(([^()]*)\)',aces))
+    _audit_need(len(rows)==2 and ''.join(x.group(0)for x in rows)==aces,'audit_security_ace_count')
+    principals=set()
+    for row in rows:
+        a=row.group(1).split(';');_audit_need(len(a)==6 and a[0]=='A'and a[2]in {'FA','0x1f01ff'}and not a[3]and not a[4]
+            and a[1]in ({'OICI','CIOI'}if stage else{'','ID'}),'audit_security_ace')
+        principals.add({'SY':'S-1-5-18','BA':'S-1-5-32-544'}.get(a[5],a[5]))
+    _audit_need(principals=={'S-1-5-18','S-1-5-32-544'},'audit_security_principals')
+
+
+def _audit_snapshot(value,path,directory):
+    _audit_need(type(value) is dict and set(value)=={'path','nativeId','creationFileTime','lastWriteFileTime','attributes','sizeBytes','links','security'}
+        and type(value['path']) is str and value['path'].casefold()==str(path).casefold()
+        and type(value['nativeId']) is str and re.fullmatch('[a-f0-9]{48}',value['nativeId'])
+        and type(value['attributes']) is int and 0<=value['attributes']<=2**32-1 and not value['attributes']&0x400
+        and bool(value['attributes']&0x10)==directory and type(value['links']) is int and value['links']>=1
+        and (directory or value['links']==1)and type(value['sizeBytes']) is int and value['sizeBytes']>=0
+        and all(type(value[k])is str and re.fullmatch('[0-9]{1,20}',value[k])and int(value[k])<=2**64-1 for k in ('creationFileTime','lastWriteFileTime')),
+        'audit_native_snapshot')
+    return value
+
+
+def _terminal_audit_data(ready,off):
+    """Pure validation AFTER read_native_record authenticated both records and original off handles."""
+    observation=ready['observations']['stage'];expected_record=observation.get('terminalAuditExpected')
+    audit=off.get('terminalAudit')
+    if expected_record is None:
+        _audit_need(audit is None,'audit_unexpected_without_ready');return None
+    _audit_need(type(expected_record)is dict and set(expected_record)=={'schemaVersion','stage','binding'}
+        and type(expected_record['schemaVersion'])is int and expected_record['schemaVersion']==1,'audit_ready_expectation')
+    expected=_audit_expected(expected_record['binding']);path=PureWindowsPath(observation['path']);name=path.name
+    rows=off.get('originalProcesses')
+    _audit_need(type(rows)is list and len(rows)==2 and all(type(row)is dict and
+        {'role','pid','creationFileTime','originalHandleSignaled'}<=set(row)and
+        row['role']in {'helperActor','runtimeActor'}and type(row['pid'])is int and
+        type(row['creationFileTime'])is int for row in rows),'audit_original_off_actor_fields')
+    actors={row['role']:row for row in rows}
+    _audit_need(set(actors)=={'helperActor','runtimeActor'}and all(
+        actors[role]['pid']==ready['observations'][role]['pid']and
+        actors[role]['creationFileTime']==ready['observations'][role]['creationFileTime']and
+        actors[role]['originalHandleSignaled']is True for role in actors),'audit_same_original_off_actors')
+    _audit_need(name=='vpn-control-vpn-'+expected['jobId']and path.parent==PureWindowsPath(ready['context']['programData'])
+        and expected['controllerId']==ready['controllerId']and expected['nativeOwner']=={
+            'pid':ready['observations']['ownerActor']['pid'],
+            'creationFileTime':ready['observations']['ownerActor']['creationFileTime'],
+            'sid':ready['context']['ordinarySid']}
+        and PureWindowsPath(expected['scopeRecord']['path'])==PureWindowsPath(ready['context']['workspace'])/'runtime-resource-scope.json',
+        'audit_original_ready_binding')
+    _audit_need(type(audit)is dict and set(audit)=={'schemaVersion','openingStage','closingStage','namedStage','files','entriesBefore','entriesAfter','ownHandlesClosed','elapsedMs'}
+        and type(audit['schemaVersion'])is int and audit['schemaVersion']==1 and audit['ownHandlesClosed']is True
+        and type(audit['elapsedMs'])is int and 0<=audit['elapsedMs']<60000,'audit_off_schema')
+    stage=_audit_snapshot(expected_record['stage'],path,True)
+    _audit_security(stage,ready['context']['approvingAdminSid'],True)
+    for key in ('openingStage','closingStage','namedStage'):
+        current=_audit_snapshot(audit[key],path,True)
+        # Directory last-write/size legitimately change when payloads are disposed; native object creation/ID/security may not.
+        _audit_need(all(current[k]==stage[k]for k in ('path','nativeId','creationFileTime','attributes','links','security')),
+                    'audit_stage_original_generation')
+    _audit_need(audit['openingStage']==audit['closingStage']==audit['namedStage'],'audit_stage_changed_during_off_read')
+    names={'.admission','terminal-resource-receipt'};entries=audit['entriesBefore']
+    _audit_need(type(entries)is list and entries==audit['entriesAfter']and len(entries)==2
+        and [v.get('name')for v in entries]==sorted(names),'audit_only_two_metadata_entries')
+    files=audit['files'];_audit_need(type(files)is dict and set(files)==names,'audit_file_roles');decoded={}
+    for entry in entries:
+        _audit_need(type(entry)is dict and set(entry)=={'name','fileId','attributes','reparseTag','sizeBytes','creationFileTime','lastWriteFileTime'},'audit_entry_fields')
+        _audit_need(all(type(entry[k])is int for k in ('attributes','reparseTag','sizeBytes')),'audit_entry_scalar_types')
+        label=entry['name'];item=files[label]
+        _audit_need(type(item)is dict and set(item)=={'opening','closing','named','firstBase64','firstEof','secondEof','equal','secondComparedBytes','sha256'}
+            and item['firstEof']is True and item['secondEof']is True and item['equal']is True,'audit_equal_full_reads')
+        opening=_audit_snapshot(item['opening'],path/label,False);_audit_security(opening,ready['context']['approvingAdminSid'])
+        _audit_need(opening==item['closing']==item['named']and opening['nativeId'][:16]==stage['nativeId'][:16]
+            and entry['fileId']==opening['nativeId'][16:]and entry['reparseTag']==0
+            and all(entry[k]==opening[k]for k in ('attributes','sizeBytes','creationFileTime','lastWriteFileTime')),
+            'audit_entry_native_generation')
+        raw=base64.b64decode(item['firstBase64'],validate=True)
+        _audit_need(0<len(raw)<=_AUDIT_FILE_CAP and len(raw)==opening['sizeBytes']==item['secondComparedBytes']
+            and type(item['secondComparedBytes'])is int and hashlib.sha256(raw).hexdigest()==item['sha256'],'audit_raw_digest')
+        decoded[label]=raw
+    pair=_audit_closed_pair(decoded['.admission'],decoded['terminal-resource-receipt'],expected)
+    return {'stageName':name,'stageNativeId':stage['nativeId'],'canonicalBindingSha256':pair['canonicalBindingSha256'],
+            'rawStagePath':str(path),'metadataOnly':True,'binding':pair['binding']}
+
+
+class _TerminalAuditProof(tuple):
+    """Internal immutable result of complete pure validation; a dict/boolean cannot exclude a stage."""
+    __slots__=()
+    def __new__(cls,ready,off):
+        data=_terminal_audit_data(ready,off)
+        _audit_need(data is not None,'audit_no_mutable_proof')
+        raw=json.dumps(data,sort_keys=True,separators=(',',':')).encode()
+        return tuple.__new__(cls,(raw,))
+    def value(self):return json.loads(self[0])
+
+
+def terminal_audit_proof(ready,off):
+    if ready['observations']['stage'].get('terminalAuditExpected')is None:
+        _terminal_audit_data(ready,off)  # Reject an unexpected off proof even without a ready expectation.
+        return None
+    return _TerminalAuditProof(ready,off)
+
+
+def _terminal_audit_census(found,baseline,proof):
+    """Never ignore a name without finish_off's independently validated same-row native proof."""
+    if proof is None:return found
+    _audit_need(type(proof)is _TerminalAuditProof,'audit_census_requires_validated_proof')
+    value=proof.value()
+    _audit_need(value['stageName']not in baseline['stages'],'audit_stage_was_in_baseline')
+    return {**found,'rawStages':list(found['stages']),'terminalAuditStage':value['stageName'],
+            'stages':[n for n in found['stages']if n!=value['stageName']]}

@@ -2,136 +2,197 @@
 
 This is the current parity ledger. Everything below Resumption is retained
 history. Scope remains Windows; other-platform native and visual acceptance is
-deferred and open. No release is authorized.
+deferred and open. No release or host/gateway VPN interruption is authorized.
 
-## Current checkpoint (2026-11-30)
+## Functional integration batch (2026-11-30)
 
-`79ed0026` is the last source delivered to `origin/dev` with all five required
-exact-SHA workflows successful. Discovery checkpoint `e380758b` also passed all
-five on its CI branch. The later `8b5b56dc` checkpoint is published only on its
-CI branch: Android, Linux and macOS passed, while Fast Checks and Windows failed.
-It must not advance `dev`. Final native acceptance, managed pre-push on final
-contents and exact-SHA delivery remain open.
+At the start of this batch, `79ed0026` was the last source delivered to
+`origin/dev`. The later `43650f6d` checkpoint passed all five exact-SHA required
+workflows on its CI branch; it has not been gated into dev. Its local affected
+run passed 757 tests with 17 platform skips, no failures/errors. All four original
+failed Fast Checks passed locally. The full Gradle command passed, including a
+fresh desktop suite of 1,542 tests with 129 platform skips. These are checkpoint
+results, not the final managed pre-push or native acceptance receipts.
 
-The corrected qualification batch completed 3,174 cases: 3,006 passes, 168
-platform skips and no failures. Twelve integrated tray suites passed 92 tests
-without skips. These focused results do not replace the final managed receipt.
-The complete original CI failure logs are retained under
-`.runtime/windows-parity-20261107/codex/proceed/ci-8b-new-failures-v1/` and the
-Windows qualifier's separate original-failure directory.
+The complete `43650f6d` Windows job and causal output are retained in
+`.runtime/windows-parity-20261107/codex/proceed/checkpoint9-integration/native-qualification/`.
+Actual Windows executed both Defender Core before/fix controls and all four TUN
+qualification methods successfully: owned-file APIs, genuine old progress RED and
+fixed GREEN, genuine error rejection, and old/fixed PowerShell count scopes.
+The former `8b5b56dc` PowerShell first-use progress and POSIX umask fixture
+failures are repaired and the exact required workflows now pass. Maven Central
+429 failures also cleared in this new run. No historical failure is relabelled.
 
-The Windows qualifier failed before its API/PowerShell assertions because
-PowerShell 5.1 returned zero with first-use progress CLIXML on stderr. The
-reviewed correction suppresses progress generation only in that child, before
-the unchanged EncodedCommand payload; strict stderr and error rejection remain.
-Routine Windows controls execute the authentic old helper against real progress
-for RED, the same payload against the correction for GREEN, and genuine stderr,
-Write-Error and throw refusals. Actual Windows execution and the original two
-qualification methods must pass on the next published candidate.
+The coordinator owns this intentional multi-bucket batch: runtime classifiers,
+source-loader lifetime, TUN audit accounting, protected-storage/reboot oracles,
+precise dependencies/attributes, product contracts and delivery metadata. All
+private source reviews and original failure evidence are preserved. Shared task,
+owner and dedicated-driver hashes are composed as individual entries; no worker
+map replaces another packet's changes. Run focused checks, then complete affected
+checks and the mandatory final-content pre-push. The normal tenth-note version
+roll produced 2.3.4; no forced release or publisher is authorized.
 
-Fast Checks reproduced one error and one failure in the retained status-caller
-fixture under POSIX umask 022. Recursive mkdir created its intermediate journal
-group at 0755; production correctly refused it. The test now creates its owned
-group explicitly at 0700. Actual original-source RED and six-test GREEN under
-both 022 and 077 are retained, including unchanged production rejection of 0777.
-The Gradle failures show Maven Central HTTP 429 during dependency resolution,
-with configuration probes subsequently timing out. No product defect or timeout
-policy change is inferred. All failed checks require a new successful CI run.
+The first integrated managed pre-push completed all 19 independent checks before
+edits resumed. Its two affected groups ran 7,612 cases: six lifecycle test methods
+failed with 18 failure events including subtests, and four errors covered three
+collector imports and one SSH historical control. Six current collector bindings,
+the TUN-only fixture audit role and two lifecycle source pins needed renewal.
+Authentic historical fixtures and their assertions remain unchanged. The five
+corrected Windows modules pass 74 tests with no skips; this focused result does
+not replace the recorded managed failed-first and final pre-push gates.
 
-Both original SSH channels are positively ENDED. The separately admitted `a68b`
-channel stays selected; retained-catalog admission authenticates its original
-source capsule and live receipt, with no reconnect or selection change. No host
-or gateway VPN interruption is authorized. All 37 enrollment files retain their
-frozen bytes and generations. A policy change must establish genuinely new
-source-bound qualifications and aliases; old histories cannot be repinned.
+The SSH error came from composing an old missing-helper capsule with the current
+eager helper registration. The authentic published cc2873b5 test cohort restores
+the historical control without weakening the current guard. Its private complete
+selected-source module passes ten tests, with owned children, FDs and namespaces
+closed. The real checkout-byte oracle reproduces manifest CRLF drift before its
+exact `-text` rule and passes afterward. The authenticated cohort, that rule and
+their additive dependency scopes are integrated; canonical focused and managed
+validation remain separate gates.
 
-ND4's original resources-grant observed traffic, exact OFF and cache publication
-before parking at an unrecorded aggregate cleanup census. Its original acceptance
-remains UNKNOWN. The user explicitly approved stopping only ND4 while retaining
-its disk and evidence. One supported stop positively proved the original QEMU
-and TPM processes absent; normal exact reservation release then proved clean
-absence on the same host boot. The disk, TPM state, namespace and evidence remain.
-No native cleanup or original-case pass is inferred. Three other VMs remain.
-The proposed stage-audit correction is still private, requires ordinary Windows
-component qualification, then actual resources-grant/stage-squat discovery.
-Sibling-grant still needs DIRECT proof before its MCP/matrix enrollment.
+The desktop suite ran 1,543 tests with two failures and 129 skips. Both failures
+were Mac ACL fixture command waits reaching their unchanged 10/5-second bounds.
+The two unchanged classes subsequently passed all 17 tests in an owned
+single-use Gradle run, with their own children closed. The original host delay is
+unproved; no ACL product defect, skipped assertion or timing-limit increase is
+claimed. The full recorded Gradle command still needs its managed rerun.
 
-NG5's original host-file recovery remains held. Its first fixed-reader attempt
-refused the multiline carrier before launch; the routine portable carrier
-regression preserves that authentic RED/GREEN. A later source-bound one-line
-caller also refused before fixed-reader submission: instrumented carrier methods
-conflicted with the durable bootstrap callable guard. Its purpose is consumed,
-all holders closed and originals unchanged. A reviewed private two-namespace
-composition preserves the stock transport and canonical metadata guard. Two
-additional stock lifecycle controls exposed saved-plan file descriptors left
-open when source drift prevents a constructor or getter from returning. The
-strict source-owned disposal repair remains in private validation and review.
-No new host read, current-idle proof, retirement or original-397 lease continuity
-is authorized by these local checks.
+## Runtime and source ownership
 
-NE6's discovery pair `artifact-set-a1800882` retains baseline 2.2.15 and 79ed
-target 2.3.3. Its target install and separate baseline reset passed with complete
-209-file readbacks. Seven retained public reviews are known cancellations, fully
-collected with tasks deleted, holds retired and the baseline unchanged; they
-provide no helper grant or second-administrator pass. One bounded original-only
-host read recovered the two existing Down-review frames and closed every holder.
-The images show fixtureadmin and an empty unfocused password field, with no
-visible second administrator. They prove neither Down delivery nor profile/key
-count authority. A fresh admitted review is required. REVIEW-only diagnostics
-retain future last-frame/phase evidence without changing action gates.
+The strict Defender Core-parent policy is integrated with Microsoft signature,
+SYSTEM owner, native birth/image/protection, running MDCoreSvc/PID and signed
+services.exe ancestry requirements. Routine GREEN now uses the actual loaded
+runtime; both historical qualifier phases remain data, with no saved-fix fallback.
+Parent trust facts in controlled positives remain synthetic until the normal
+full native idle scenario observes them. The actual native idle rerun is required.
 
-The update table has 14 rows. Protected-storage can run FIRST on NE6 only if its
-standard fresh SYSTEM preflight proves the genuine installer-job root absent;
-local history has no proven prior grant, but actual absence remains unobserved.
-An existing root must be refused, never deleted or adopted. Early process
-admission UNAVAILABLE remains a failure, not a row pass. The current pair's
-failed-MSI receipt is the standard CI derivation; the distinct private semantic
-receipt format cannot be substituted or relabelled. All update acceptance rows
-remain open; different-admin and success-off are separate cases.
+The TUN correction accounts only one independently bound, owned, closed audit
+stage with its native directory generation and published/admission receipt. All
+other census conjuncts and unknown/extra-artifact failures remain. Every native
+query receives the existing budget/context guard, while known handle/allocation
+unwind remains unconditional. Routine Windows GREEN uses actual observer/template
+bytes. New resources-grant and stage-squat discovery are still required. ND4's
+old f497 ready lacks the new expectation and cannot be adopted; original cleanup
+and acceptance remain UNKNOWN. Sibling-grant already has routine composition and
+route tests and a registered MCP recipe. Its DIRECT native proof, matrix mapping
+and successful MCP native proof remain open; do not describe its route as absent.
 
-NF5's completed enrollment remains historical. Its original qualification reboot
-was positively observed through the same journal after an observer timeout,
-without another power effect. The original caller has actual routine RED and
-continuation GREEN; that covers recovery, not the unrecorded timeout cause.
-Current full-idle admission still refuses the Defender Core parent. The ordinary
-Windows `8b5b56dc` test did execute its proposed-parent before/fixed replay and
-42 mismatch controls successfully; production remains unchanged. Integrating the
-policy must switch routine GREEN to actual runtime bytes, obtain a new cohort
-and aliases, then rerun native full idle. All three reboot pairs remain open.
+SourceSession owns only configuration/key snapshots registered by its exact
+source-bound automatic binder before guarded constructors/returns. The disposer
+uses authenticated snapshot-close code; it never discovers arbitrary runtime or
+process owners. The actual two old stock frontiers leak 24 FDs each; the corrected
+ones close all, with ownership, idempotence and namespace controls and a routine
+RED gate. This fixes local lifetime, not original remote operation outcomes.
+NG5's new original-only host reader remains unbound until the published source
+and physical preflight; two namespaces retain the canonical metadata guard.
+Its old read purposes stay consumed, original397 lease continuity stays UNKNOWN,
+and no current-idle or retirement authority is inferred.
 
-A reviewed additive desktop inspection correction exposes the existing
-owner-local location ID alongside each list index/name. Actual unchanged Kotlin
-producer RED and five focused GREEN tests are retained. It changes no mutation
-grammar or closed snapshot protocol. The combined private reboot oracle must
-join IDs within the same controller/revision, compare names across boots and
-observe persisted explicit-off intent before cleanup, including the workspace
-recovery copy. Per-user task and combined selection/persistence corrections
-remain under private causal validation; no native reboot pass is inferred.
+Both old SSH channels are positively ENDED. Selected a68/d4 stayed byte- and
+generation-identical through both normal new-VM creates; no route recovery was
+observed. The old 37-source cohort is historical. This batch deliberately changes
+the classifier and requires genuine new source-bound qualifications, controllers
+and aliases. Old proof records, source pins and operation journals are untouched;
+never repin an old qualification to the new code.
 
-The original two-tray discovery was rerun at `8b5b56dc` in hosted run
-46367636932 and passed. Both screenshots, contacts and diagnostic frames were
-opened. Native provenance binds one icon registration across connect/disconnect,
-two stable crops per scene and 14 terminal helper readers. Legacy baseline
-sizes differ intentionally; this partial discovery is not an official visual
-pass or baseline update. The UID2/Explorer cause remains unknown. Full57 awaits
-the settled source so final capture and review can bind the intended candidate.
+## Owned Windows fixtures
 
-The user approved a temporary fifth 4 GiB/4 CPU/64 GiB Windows VM for owned UAC
-capture while preserving NF5. After ND4 stopped, normal read-only preflight
-qualified the pinned image/media and current resource headroom, then closed all
-source and route holders. No reservation, clone, credential creation or capture
-occurred. Allocation must repeat normal admission; snapshot headroom is not a
-standing capacity waiver. Owned UAC still requires trusted schema-1 bounds,
-two identical crops and verified close, followed by the required MCP procedure.
+The user approved stopping only parked ND4 while keeping disk/evidence, and a
+temporary fifth 4 GiB/4 CPU/64 GiB VM for owned UAC while preserving NF5. One
+supported ND4 stop positively proved its original QEMU/TPM absent; normal exact
+capacity release followed. Disk, TPM state, namespace and evidence remain. The
+old native UNKNOWN is not a cleanup pass.
 
-All five Windows requirements remain open. After discovery closes, freeze the
-source, tools and installed-package set, establish sweep eligibility, run every
-Windows-applicable DIRECT row and required real MCP twins/admissions, and record
-the 16 Windows document cases as partial shared coverage. The ordinary owned
-Windows desktop suite needs separate DIRECT and MCP receipts. All 58 eligible
-visuals need individual review and exact-source producer evidence. Final version
-metadata, managed pre-push and all five exact-SHA workflows on `origin/dev` are
-required before completion.
+Two normal pinned-image creates completed once at `43650f6d`, all source/route
+holders closed and all four prior actors preserved:
+
+| Fixture | Deployment | State and purpose |
+| --- | --- | --- |
+| Ordinary replacement | `69397155-fc39-455a-aa83-091897e8ed5d` | Booted, reservation running; ordinary VPN/sibling/desktop tests |
+| Temporary UAC | `e8b06d7f-d918-4276-985b-dd7b3837db77` | Booted, reservation running; dedicated windowsUacVisual/en-US |
+
+There are five running VMs, 20 GiB configured memory. Each new VM has 4 GiB,
+4 CPUs and a 64 GiB sparse disk. The fresh fifth preflight passed with clear
+pressure samples; its post-start stock census reported a pressure warning.
+Future normal resource checks remain mandatory. No creation receipt proves
+agent readiness, product readiness, security, sign-in or qualification. Neither
+new VM received a source9 qualification or prompt. Qualify/secure/requalify only
+against the new published cohort; preserve NF5's historical completed enrollment.
+
+## Update and reboot discovery
+
+NE6's old a180/79ed target 2.3.3 pair remains historical engineering data. Current
+2.3.4 discovery requires a new verified pair/set after the exact functional SHA
+passes required CI and reaches dev: the supported pair dispatcher is dev-only.
+Use its new target setup and fresh authentic old-baseline reset receipts. Changed
+shipped tool bytes require a new bundle manifest/location, never a seventeenth
+copy or relabel of the old manifest. The standard fault MSI and private semantic
+fault formats are distinct and cannot be substituted.
+
+The update table has 14 rows. Run protected-storage first only after the standard
+SYSTEM preflight proves the genuine machine root absent. Never delete/adopt an
+existing root. The new separate process-admission branch counts only the exact
+local no-owner refusal joined to identical before/during/after interactive-status
+probes, empty helper census, unchanged root/canary, installed files/version,
+original controller/configuration/runtime, no updates.install and complete own
+cleanup. Owner UNAVAILABLE and unexplained/delivered/unknown results do not pass.
+Actual Kotlin and authentic old S_B source support the probe; the former revision
+probe was parser-invalid. This is security refusal, not availability remediation.
+Historical 5c54358f remains UNKNOWN. The new native row must run completely.
+
+Seven old NE6 public attempts are known cancellations with collected evidence,
+tasks deleted, holds retired and the old baseline unchanged. No second-admin
+approval is proven. One closed original-only read recovered existing Down frames:
+fixtureadmin, empty unfocused password, no visible second administrator. Those
+forensic frames prove neither Down delivery nor profile/key authority. New
+review and actual administrator1004/original-user worker1005 proof remain needed.
+Different-admin and success-off are separate rows.
+
+The combined reboot oracle retains per-user task ownership and checks selected
+configuration independently of active runtime. Desktop list IDs are joined only
+within one controller/revision; names are compared across owner replacement.
+Explicit-off checkpoint schema4 nests persisted-intent schema2, requiring both
+saved resume and interpreted saved-running false before any cleanup OFF. Primary
+and recovery candidates are held/reobserved; decoder uncertainty holds. Each
+native handle generation gets one close attempt, including false/throw outcomes;
+unknown closes remain retained, while known-success numeric reuse is fresh.
+Actual old consumers prove causal RED; the private combined batch passed 254
+cases with ten platform skips, plus actual inlined 9 close and 46 reader tests.
+Native enrollment/full idle and all three ordered reboot pairs remain open.
+
+## Visuals and final delivery
+
+The coverage audit distinguishes absent automation from unexecuted acceptance.
+The matrix explicitly leaves Find Best with an already-active TUN unclaimed:
+existing native cases start from proxy mode or switch into VPN mode. Related
+unit tests cover VPN preconditions and restoration through injected runtimes.
+Exact-child-stop has tests and an MCP route but no matrix mapping or completed
+native proof. Reparse-point stage squats and deterministic connect-first pipe
+attackers have no composed native/MCP variants. Adjacent admission and retained
+helper identity defenses have unit tests; a behavioral test of the broker's
+specific wrong-client-PID branch was not located in the bounded test audit.
+Update traffic checks sample before and after; these samples do not prove exact
+downtime or uninterrupted transition traffic. Reboot checks restore intent after
+restart and make no continuous-across-reboot traffic claim.
+The UAC, updater, reboot, desktop-suite and visual procedures already exist;
+their current-source native receipts remain open. The Android 48 MiB heap
+document case is outside this Windows-only plan.
+
+Hosted two-tray discovery at `8b5b56dc`, run46367636932, passed with one shared
+registration, stable native crops and 14 terminal helper readers. Both images,
+contacts and diagnostic frames were opened. Legacy baseline dimensions differ
+intentionally; this is partial discovery, not official visual acceptance. Full57
+and owned UAC must bind the settled source. UAC requires trusted schema1 native
+bounds, two identical crops, verified close and the required MCP procedure.
+
+All five Windows requirements remain open. After discovery closes, freeze source,
+tools and installed packages, prove sweep eligibility, run every Windows DIRECT
+row and required real MCP shape/longest/largest twins and remaining admissions.
+The ordinary owned Windows desktop suite needs DIRECT and MCP receipts. Record
+the 16 Windows document cases as partial shared coverage. All 58 visuals need
+individual exact-source producer-backed review. Final-content version metadata,
+workflow_status, managed pre-push and all five exact-SHA workflows on origin/dev
+are required before completion.
 
 ## Resumption (2026-11-29)
 

@@ -1,0 +1,33 @@
+def finish_off(owner,lease,file_record,receipts):
+    require(lease.get('offRequested') and not lease.get('offFinished') and type(lease.get('offRequestedFileTime')) is int,
+            'scoped-tun-original-off-stage')
+    record=read_native_record(owner,lease,file_record,receipts,'off')
+    rows=record['originalProcesses']
+    require(len(rows)==2 and {row['role'] for row in rows}=={'helperActor','runtimeActor'}
+            and all(row['originalHandleSignaled'] is True and row['times']['creationFileTime']==row['creationFileTime']
+                    for row in rows), 'scoped-tun-original-process-handles-not-proven-terminal')
+    # The collector publishes off once both original handles signal, for whatever reason: only an exit after the
+    # product's own off was asked for is that off's. One that ended before it (a crash) is no exact stop.
+    requested=lease['offRequestedFileTime']
+    require(all(type(row['times'].get('exitFileTime')) is int and row['times']['exitFileTime']>requested for row in rows),
+            'scoped-tun-original-ended-before-the-off')
+    ready=lease.get('nativeReady')
+    if ready is None:
+        require(record.get('terminalAudit')is None,'scoped-tun-audit-ready-required')
+        proof=None  # A legacy nonmutable off can never exclude a stage.
+    else:proof=terminal_audit_proof(ready,record)
+    if lease['inputs']['variant']=='resources-grant':
+        require(proof is not None,'scoped-tun-resources-terminal-audit-required')
+    lease['terminalAuditProof']=proof
+    lease['offFinished']=True
+    # This proves the off ended exactly these two originals after it was asked for. It cannot show the elevated stop
+    # spared an unrelated runtime: none runs beside the grant (exact-child-stop stays unmapped for TUN).
+    owner.event('scoped-tun-exact-off-observed',{'offTerminal':lease['offTerminal'],'offRequestedFileTime':requested,
+        'record':record,'exitedAfterOffRequest':True,'siblingSurvivalObserved':False,'originalOwnerCleanupStillRequired':True})
+    return record
+
+def terminal_audit_proof(ready,off):
+    if ready['observations']['stage'].get('terminalAuditExpected')is None:
+        _terminal_audit_data(ready,off)  # Reject an unexpected off proof even without a ready expectation.
+        return None
+    return _TerminalAuditProof(ready,off)

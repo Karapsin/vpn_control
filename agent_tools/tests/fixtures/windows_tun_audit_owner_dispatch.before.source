@@ -1,0 +1,192 @@
+def run(self):
+    action = self.request["action"]
+    require("responsiveWork" not in self.request or action == "document-acceptance",
+            "responsive-only-document-action")
+    if action in _POSTBOOT_ACTION_PHASES:
+        require(not hasattr(self, "postboot_dispatch"), "one-original-fixed-postboot-dispatch")
+        self.postboot_dispatch = {"action": action, "stage": "binding"}
+        config = self.request["postbootAcceptance"]
+        require(type(config) is dict and config.get("phase") == _POSTBOOT_ACTION_PHASES[action],
+                "same-fixed-postboot-action-phase")
+        roles = config["sourceRoles"]
+        loaded = {}
+        for role, expected in _POSTBOOT_ENTRY_SOURCES.items():
+            source_path = roles[role]
+            pin = self.by_path[str(absolute(source_path)).casefold()]
+            pin.current()
+            require(pin.record["sha256"] == expected["sha256"]
+                    and pin.record["nativeIdentity"]["sizeBytes"] == expected["sizeBytes"]
+                    and hashlib.sha256(pin.digest(True)).hexdigest() == expected["sha256"],
+                    "held-fixed-postboot-entry-source-" + role)
+            if role != "startupCollector":
+                loaded[role] = self.module(source_path, "_owned_fixed_" + role)
+            pin.current()
+        self.postboot_module = loaded["postbootAction"]
+        self.postboot_dispatch["stage"] = "entered-original-action"
+        # Both end with a known result the owner finishes: the preboot leaves no child
+        # of its own, and nothing here reboots.
+        if action == "windows-preboot-reboot":
+            return loaded["prebootAction"].run_preboot(self, config, loaded["sourceRoles"], self.postboot_module)
+        return self.postboot_module.run_postboot(self, config, loaded["sourceRoles"])
+    if action == "qualification":
+        terminal = self.child(action, self.request["qualificationArgv"]).wait()
+        self.event("qualification-result", {"terminal": terminal, "productOperation": False,
+                   "fullWindowsAcceptance": False})
+        return 0 if terminal["exitCode"] == self.request["expectedExitCode"] else 1
+    if action == "msi-reset":
+        # Setup only: remove the exact registered product by its code, then the install below.
+        code = self.request["uninstallProductCode"]
+        require(type(code) is str and len(code) == 38 and code[0] + code[-1] == "{}"
+                and str(uuid.UUID(code[1:-1])).upper() == code[1:-1], "exact-uninstall-product-code")
+        terminal = self.installer_child("msi-uninstall", [r"C:\Windows\System32\msiexec.exe", "/x", code,
+            "/qn", "/norestart", "REBOOT=ReallySuppress", "MSIRESTARTMANAGERCONTROL=Disable", "/L*v",
+            self.request["uninstallLogPath"]], self.request["uninstallLogPath"], "uninstaller-result")
+        if terminal["exitCode"] != 0:
+            return 1
+        # Files the removal left would be recorded as part of the base installed beside them.
+        # Empty folders hold nothing the installed-tree digest counts; an unreadable one is not a pass.
+        folder = absolute(self.request["uninstallRoot"])
+        left = 0
+        if os.path.lexists(folder):
+            for _, _, names in os.walk(folder, onerror=_unreadable):
+                left += len(names)
+        if left:
+            self.event("uninstall-left-files", {"files": left})
+            return 1
+    if action in {"msi-install", "msi-reset"}:
+        arguments = [r"C:\Windows\System32\msiexec.exe", "/i", self.request["msiPath"],
+                     "/qn", "/norestart", "/L*v", self.request["installerLogPath"]]
+        require(str(absolute(self.request["msiPath"])).casefold() in self.by_path,
+                "exact-msi-file-pin-required")
+        terminal = self.installer_child("msi-install", arguments, self.request["installerLogPath"],
+                                        "installer-result")
+        return 0 if terminal["exitCode"] == 0 else 1
+    if action in {"windows-public-update", "windows-proxy-lifecycle"}:
+        driver_path = str(Path(__file__).with_name("windows_ordinary_dedicated_driver.py"))
+        pin = self.by_path[str(absolute(driver_path)).casefold()]
+        require(pin.record["sha256"] == "963c9db7a264e86724541844ee9cc36a370ef124b622d338c2f991e9537d125c",
+                "held-fixed-dedicated-driver-source")
+        driver = self.module(driver_path, "_owned_fixed_dedicated_driver")
+        return driver.run(self, action)
+    require(action in {"baseline-source-mode", "fixed-source-mode", "disconnected-cli-config",
+                       "streaming-client-interrupt", "document-acceptance"}, "owner-action")
+    workspace = absolute(self.request["workspace"])
+    require(workspace.parent == self.root and not workspace.exists(), "fresh-isolated-workspace")
+    launcher = self.request["cliPath"]
+    cases = launch = None
+    if action in KNOWN_FAILURE_ACTIONS:
+        # A CLI case module may scope JVM options to the one serve before it starts, as a responsive document
+        # case does; the owner removes them again right after that serve starts.
+        cases = self.module(self.request["casesPath"], "_owned_native_" + action.replace("-", "_"))
+        launch = getattr(cases, "configure_launch", None)
+    if action == "document-acceptance":
+        if "responsiveWork" in self.request:
+            self.validate_responsive_work()
+        else:
+            case_pin = self.by_path[str(absolute(self.request["casesPath"])).casefold()]
+            require(case_pin.path.name != DOCUMENT_RESPONSIVE_CASE[0]
+                    and case_pin.record["sha256"] != DOCUMENT_RESPONSIVE_CASE[1],
+                    "responsive-cases-require-responsive-work")
+        cases = self.module(self.request["casesPath"], "_owned_native_document_acceptance")
+    for label, argv, text in (("help", ["--help"], "Usage:"),
+                              ("version", ["--version"], self.request["productVersion"])):
+        value = self.child(label, [launcher, "--state-dir", str(workspace), *argv]).completed()
+        require(value.returncode == 0 and value.stderr == "" and text in value.stdout,
+                "static-public-launcher-probe")
+    require(not workspace.exists(), "static-launch-created-owner-state")
+    if action == "document-acceptance":
+        if "responsiveWork" in self.request:
+            self.validate_responsive_work()
+        cases.configure_launch(self, workspace)
+    if launch is not None:
+        launch(self, workspace)
+    try:
+        serve = self.child("serve", [launcher, "--state-dir", str(workspace), "serve"])
+    finally:
+        if "responsiveWork" in self.request or launch is not None or action == "document-acceptance":
+            # The scoped trust options reach only this serve: no later child ever inherits them.
+            self.environment.pop("JAVA_TOOL_OPTIONS", None)
+    identity = None
+    ready_until = time.monotonic() + 30
+    while time.monotonic() < ready_until:
+        require(serve.process.poll() is None, "original-serve-ended-before-readiness")
+        status = self.invoke(workspace, "--json", "status")
+        if status.returncode == 0:
+            body = json.loads(status.stdout)
+            require(status.stderr == "" and body["schemaVersion"] == 1
+                    and body["code"] == "OK" and body["final"] is True
+                    and body["data"]["runtimeRunning"] is False, "fresh-owner-status")
+            identity = body["controllerId"]
+            require(type(identity) is str and bool(identity), "owner-controller-id")
+            break
+        require(status.returncode == 2 and json.loads(status.stdout)["code"] == "UNAVAILABLE",
+                "unexpected-owner-readiness-failure")
+        time.sleep(0.1)
+    if identity is None:
+        self.park("original-serve-readiness-unknown")
+    module_name = ("_owned_native_source_mode_cases" if action in
+                   {"baseline-source-mode", "fixed-source-mode"} else
+                   "_owned_native_" + action.replace("-", "_"))
+    if cases is None:
+        cases = self.module(self.request["casesPath"], module_name)
+    result = None
+    if action == "baseline-source-mode":
+        result = cases.baseline_cases(workspace, identity, self.invoke, self.event)
+    elif action == "fixed-source-mode":
+        harness = self.module(self.request["harnessPath"], "_owned_pinned_package_cli_harness")
+        cases.fixed_full_cases(workspace, identity, self.invoke, harness.__dict__)
+    else:
+        harness = self.module(self.request["harnessPath"], "_owned_pinned_package_cli_harness")
+        try:
+            cases.run(self, workspace, identity, harness.__dict__)
+        except (AssertionError, RuntimeError) as error:
+            # A case oracle fails only after the child it checked exited, so in these actions
+            # no child process the owner started has an open outcome, and the product answers
+            # a quit BUSY while a mutation is in flight: the owner closes its children and the
+            # job ends 1. Any other error or action keeps every child for the park.
+            if action in KNOWN_FAILURE_ACTIONS and isinstance(error, AssertionError):
+                close_known_failure(self, workspace, identity, serve, error)
+            # A document case module that defines close_known owns its finite oracle failures: it
+            # releases its own observers and names the owner still running only when no socket,
+            # relay, held fixture or other child is uncertain. Otherwise every original stays for the park.
+            closing = getattr(cases, "close_known", None) if action == "document-acceptance" else None
+            known = closing(self, error, serve, identity) if closing is not None else None
+            if known is not None:
+                close_known_failure(self, workspace, known[1], known[0], error)
+            raise
+    reopened = getattr(self, "document_reopened_owner", None) if action == "document-acceptance" else None
+    if reopened is not None:
+        # A cold case quit the original serve through the same public quit and opened the same workspace
+        # once more, by a serve or by the installed GUI: that owner is the one this action closes.
+        require(serve.terminal is not None and serve.terminal["exitCode"] == 0
+                and reopened["child"] in self.children and reopened["child"].terminal is None
+                and reopened["controllerId"] != identity and type(reopened["controllerId"]) is str,
+                "document-reopened-owner")
+        serve, identity = reopened["child"], reopened["controllerId"]
+    safe_quit_status = self.invoke(workspace, "--json", "--controller-id", identity, "status")
+    status = json.loads(safe_quit_status.stdout)
+    require(safe_quit_status.returncode == 0 and safe_quit_status.stderr == ""
+            and status["schemaVersion"] == 1 and status["code"] == "OK" and status["ok"] is True
+            and status["final"] is True and status["controllerId"] == identity
+            and status["data"]["runtimeRunning"] is False,
+            "safe-pinned-disconnected-quit-admission")
+    quit_result = self.invoke(workspace, "--json", "--controller-id", identity, "quit")
+    quit_body = json.loads(quit_result.stdout)
+    require(quit_result.returncode == 0 and quit_result.stderr == ""
+            and quit_body["controllerId"] == identity and quit_body["final"] is True,
+            "explicit-pinned-quit-not-acknowledged")
+    if reopened is not None and reopened.get("gui") is True:
+        # The installed GUI ends with its own controller: it gets the closing's 120 s, then the owner parks.
+        serve_terminal = _await_known_exit(self, serve, None, "document-gui-owner-exit-unknown")
+    else:
+        serve_terminal = serve.wait()
+    require(serve_terminal["exitCode"] == 0, "original-serve-exit-not-zero")
+    if reopened is not None and reopened.get("gui") is True:
+        # The GUI's own controller is its child, not the owner's: it releases the endpoint as it ends.
+        released_until = time.monotonic() + 30
+        while (workspace / "activation.port").exists() and time.monotonic() < released_until:
+            time.sleep(0.2)
+    require(not (workspace / "activation.port").exists(), "original-owner-endpoint-not-released")
+    if result is not None:
+        cases.assert_fixed_behavior(result)  # Authentic baseline RED AFTER retained witness/known cleanup.
+    return 0

@@ -126,6 +126,15 @@ unreadable source refuses the check with a finite `check-source` blocker. Use
 daemon cannot acquire this guard retroactively. The hashes assume trusted fresh
 startup; they detect changes and do not make receipt publication atomic.
 
+SourceSession owns the automatic binder's local configuration/key snapshots
+before a guarded plan constructor or return can refuse. Its registrar checks the
+exact source-bound bind frame and canonical snapshot implementation; teardown
+uses held snapshot-close code even after source drift. It never discovers arbitrary
+source objects to close, stops runtime/process owners, or grants operation replay.
+Returned plan methods and ordinary admission/source guards remain mandatory.
+`test_source_saved_plan_lifecycle` runs both complete original stock leak controls
+and the fixed ownership/lifetime cases on a finite owned source fixture.
+
 The actual OpenSSH option-parser unit tests use `openssh_option_probe` for
 config-free local `ssh -G` queries only. It keeps the five-second per-attempt
 deadline, permits two attempts only on `TimeoutExpired`, retains the original

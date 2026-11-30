@@ -13,7 +13,7 @@ import time
 
 
 CASE_SHA = {
-    "windows-public-update": "1b96532346ee2b8023922d865ef70fca67e9a063abde6e79a9d923937d47d807",
+    "windows-public-update": 'a8cb7e533bacb2749632d91c30a0b1c2982e53e1ccfa05b0e1ee0062bc66140b',
     "windows-proxy-lifecycle": "9a965b3db065ca98bdfa8c63cccaa059e676cf53a49c6705cf648e0989a3f987",
 }
 CASE_NAME = {"windows-public-update": "windows_public_updater/update_cases.py",
@@ -33,10 +33,10 @@ FIXTURE_WORKER_SHA = "cc30090de39143e260ad1b5e33aea4c5da0de8557118ec1c3b323ccf14
 SOCKS_SHA = "50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210"
 HTTPS_SHA = "e62f262d9703eb63c0eeca9b823eaae9d1a5780aefdedadf8aebe211492651d4"
 TRAFFIC_SHA = "c37423c7627e6972eff2b7d717904f9b07fdaeb5b1d880d1606559b58d2e2e2d"
-CALLER_SHA = "d55f932c3e247737b24ededf9c7ab1e5cbe39d43d83f59385b757b1c51d53125"
-PROTOCOL_SHA = "8c3a0b5958bf5360fa0f926e4cc0797bc262a9a43a5caf6d869985b6949e620f"
-CONTRACT_SHA = "f1ab484c873773e0e75f5f669e9d32b637527526bc281f98a5718ac13f9bbf36"
-SYSTEM_WORKER_SHA = "508a8ba5325a14429fc4981fc86fa735827e8beced700d24042a535badd56ba7"
+CALLER_SHA = "fa20d1d382e918040dd6d5457825c80692fedcd3641c56343c2c2773dbc730f4"
+PROTOCOL_SHA = "8b691d399f91763794a3a33fe91dbbb868b1b9c6d8649a83fff7c2aeb4896839"
+CONTRACT_SHA='9da865bf452691e1d92fcc2694409deba3f5aea300d9adbfbb62b221c01145e3'
+SYSTEM_WORKER_SHA='29fb17d3f980d1b0e505ff58f57f00fd31202b03b5e84bf5e2bfef78ba50e0e1'
 NO_SYSTEM = frozenset({"public-ready", "download-cancelled", "checksum-rejected"})
 FINAL_TERMINAL = frozenset({"uac-denied", "install-cancelled"})
 FINAL_RETURNED = frozenset({"participating-copy-lock", "native-install-failed", "success-off",
@@ -66,11 +66,11 @@ TUN_GRANT_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-g
 TUN_SAMPLED_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant"}) | TUN_SIBLING_VARIANTS
 TUN_CONFIG_VARIANTS = frozenset({"generated-grant", "custom-grant", "large-grant"})
 TUN_BRANCH_VARIANTS = TUN_CONFIG_VARIANTS | {"vpn-prepare-failure", "vpn-commit-failure"}
-RESERVED_SHA = "62a6e228ea34ff91239b1cc09e05217f85a2542a233fc454460f51acb3f8b82a"
+RESERVED_SHA='5cde1e42d7a460febf5e3bd5bc34ed146600e29f8df666f8b161bee654e2fd03'
 RELAY_SHA = "b903710460bf8d5ff28dcccdc9a39eaf0756a3ce0a62a62c474b3b6af1d7c753"  # ssh-grant's in-guest SSH relay
-TUN_SHA = "83df0af1b909b77f765dbfc81dd77e5ae166b98d0dce92cfec2549512cfc1e82"
+TUN_SHA='8009986eb7f3e87dccdffea4829e40daab42bf16974b2ee2f709d74844a4f581'
 SAMPLER_SHA = "e2915de32a47f46251e1af807f181950ceb120d2e3d998c8b3c679645553a697"  # A grant's direct TUN sampler
-TUN_COLLECTOR_SHA = "5b64377c177bad09bbb1becf66a7b907797267111afe95534c1a465ca1a95828"  # windows_tun_native_observer: COLLECTORS["tun"]
+TUN_COLLECTOR_SHA='08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9'  # windows_tun_native_observer: COLLECTORS["tun"]
 NATIVE_NEED = "update-native-observation-needed"  # The one native-need kind the SYSTEM run reports (windows_scenario_system_run).
 TUN_EVIDENCE = "tun-evidence-"  # windows_tun_native_observer.publish: its machine records under ProgramData
 TUN_RECORD_BYTES = 262144
@@ -216,6 +216,37 @@ def run_update(owner, cases, harness):
                 or settled.get("variant") != inputs["variant"] or settled.get("result") != result
                 or settled.get("systemUnchanged") is not True or settled.get("rootRemoved") is not True):
             owner.park("dedicated-counterfeit-settlement-unproven")
+        if result == 0 and (settled.get("code") == "UNAVAILABLE" or settled.get("answeredBy") == "process-admission"):
+            proof = settled.get("processAdmissionRefusal")
+            valid = (settled.get("code") == "UNAVAILABLE" and settled.get("answeredBy") == "process-admission"
+                and settled.get("operationId") is None and type(proof) is dict
+                and set(proof) == {"schemaVersion", "installRequestId", "probes", "baseVersion",
+                                   "baseRegistrationAndFilesVerified", "noInstallOperation"}
+                and type(proof.get("schemaVersion")) is int and proof["schemaVersion"] == 1
+                and proof.get("baseVersion") == inputs["baseVersion"]
+                and proof.get("baseRegistrationAndFilesVerified") is True and proof.get("noInstallOperation") is True)
+            probes = proof.get("probes") if valid else None
+            valid = valid and type(probes) is list and len(probes) == 3
+            arguments, request_ids = None, [proof.get("installRequestId")] if valid else []
+            if valid:
+                for probe, stage, code, exit_code in zip(probes, ("before", "during", "after"),
+                        ("UNSUPPORTED", "UNAVAILABLE", "UNSUPPORTED"), (1, 2, 1)):
+                    if (type(probe) is not dict or set(probe) != {"stage", "arguments", "code", "exitCode", "requestId"}
+                            or probe.get("stage") != stage or probe.get("code") != code
+                            or type(probe.get("exitCode")) is not int or probe["exitCode"] != exit_code):
+                        valid = False; break
+                    if arguments is None:
+                        arguments = probe["arguments"]
+                        valid = (type(arguments) is list and len(arguments) == 5
+                            and arguments[0:2] == ["--json", "--controller-id"] and arguments[3:] == ["--interactive", "status"]
+                            and type(arguments[2]) is str and 0 < len(arguments[2]) <= 128)
+                    valid = valid and probe["arguments"] == arguments
+                    request_ids.append(probe["requestId"])
+            valid = valid and all(type(value) is str
+                and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", value) is not None for value in request_ids)
+            valid = valid and len(set(request_ids)) == 4
+            if not valid:
+                owner.park("dedicated-counterfeit-admission-proof-unproven")
         owner.event("dedicated-update-counterfeit-settled", {**settled, "replayAllowed": False})
         return result
     cancelled = getattr(owner, "update_cancelled_grant", None)

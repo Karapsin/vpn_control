@@ -11,7 +11,7 @@ import re
 import uuid
 
 FIXED = {
-    'holdProtocol': '8c3a0b5958bf5360fa0f926e4cc0797bc262a9a43a5caf6d869985b6949e620f',
+    'holdProtocol': '8b691d399f91763794a3a33fe91dbbb868b1b9c6d8649a83fff7c2aeb4896839',
     'taskGuard': '6c8c4570194b1c2517d443cee890cb3f17d4bebdaa69de8bdd1115aaaee715f7',
     'nativeBridge': '88ad6bbbf8b309bb641017d035bdf6688d37ac5d6e506bcffd4122203850a955',
     'native': 'ee28050bd0e33166956cc4f4ac68ca10cc89c30c01ae93468379895fee268a18',
@@ -20,10 +20,11 @@ FIXED = {
 }
 COLLECTORS = {
     'update': '900b0b571e5445f5679dad4dd6152373833949a99fe7fc2a746d975fd4419a74',
-    'tun': '5b64377c177bad09bbb1becf66a7b907797267111afe95534c1a465ca1a95828',
+    'tun': '08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9',
 }
+TUN_AUDIT_SHA='8009986eb7f3e87dccdffea4829e40daab42bf16974b2ee2f709d74844a4f581'
 TASK_OWNER_SHA='ba9afe8db7e35b18c380327534a884f3e284a11ff5f7bffb660685dc4dca86b6'
-CALLER_HOLD_SHA='d55f932c3e247737b24ededf9c7ab1e5cbe39d43d83f59385b757b1c51d53125'
+CALLER_HOLD_SHA='fa20d1d382e918040dd6d5457825c80692fedcd3641c56343c2c2773dbc730f4'
 PYTHON_REQUIRED = {'python.exe','python313.dll','Lib/os.py','Lib/subprocess.py',
                    'Lib/threading.py','Lib/json/__init__.py','Lib/ctypes/__init__.py','DLLs/_ctypes.pyd'}
 
@@ -102,6 +103,7 @@ def validate(request, private_hashes, guest_context=None):
                     'machineGuid':c['machineGuid'],'hardwareUuid':c['hardwareUuid']}, 'collector-guest-context-join')
     require(type(private_hashes) is dict and set(private_hashes)=={'contract','worker'},'collector-private-source-roles')
     expected={**FIXED,**{k:sha(v) for k,v in private_hashes.items()},'collector':COLLECTORS[request['scope']]}
+    if request['scope']=='tun':expected['audit']=TUN_AUDIT_SHA
     modules=request['modules']
     require(type(modules) is dict and set(modules)==set(expected), 'collector-fixed-source-roles')
     module_paths=set()

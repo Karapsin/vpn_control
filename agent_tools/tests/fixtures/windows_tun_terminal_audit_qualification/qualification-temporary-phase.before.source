@@ -1,0 +1,24 @@
+def qualified_native_bytes():
+    production = ROOT / 'windows_tun_native_observer.py'
+    actual = production.read_bytes()
+    actual_sha = hashlib.sha256(actual).hexdigest()
+    if actual_sha != BEFORE_NATIVE_SHA:
+        raise AssertionError('production native source changed; temporary BEFORE-only qualification refuses changed production; no fallback')
+    path = FIXTURES / 'native-observer.proposed.source'
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != EXPECTED_NATIVE_SHA:
+        raise AssertionError('reviewed proposed native DATA changed')
+    return path, raw, actual_sha
+
+
+def qualified_template_bytes():
+    production = ROOT / 'windows_system_collector/system_bootstrap_template.ps1'
+    raw = production.read_bytes()
+    actual_sha = hashlib.sha256(raw).hexdigest()
+    if actual_sha != EXPECTED_OLD_BOOTSTRAP_SHA:
+        raise AssertionError('production template changed; temporary BEFORE-only qualification refuses changed production; no fallback')
+    raw = (FIXTURES / 'bootstrap.proposed.ps1').read_bytes()
+    if hashlib.sha256(raw).hexdigest() != EXPECTED_BOOTSTRAP_SHA:
+        raise AssertionError('reviewed proposed template DATA changed')
+    return raw
+

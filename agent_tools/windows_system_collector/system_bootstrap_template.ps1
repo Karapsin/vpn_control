@@ -82,7 +82,8 @@ foreach($record in $r.directoryPins){$pin=@{record=$record;directory=$true;handl
 foreach($record in $r.filePins){[void](Add-FilePin $record)}
 $expected=(@@MODULES_BASE64@@)
 $expected=([Text.UTF8Encoding]::new($false,$true)).GetString([Convert]::FromBase64String($expected))|ConvertFrom-Json
-if(@($r.modules.PSObject.Properties).Count -ne 9){throw 'SC_FIXED_SOURCE_ROLE_COUNT'}
+$requiredRoleCount=if($r.scope -ceq 'tun'){10}else{9}
+if(@($r.modules.PSObject.Properties).Count -ne $requiredRoleCount){throw 'SC_FIXED_SOURCE_ROLE_COUNT'}
 foreach($property in $expected.PSObject.Properties){
 $role=$property.Name;$record=$r.modules.$role
 if($record.sha256 -cne $property.Value){throw 'SC_FIXED_SOURCE_DIGEST'}

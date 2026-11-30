@@ -17,11 +17,15 @@
     "qualification.before.source": {
       "bytes": 15479,
       "sha256": "e7642edf6b461bd526916ba2a6367f0379eec14fd58e46df6392e5a0e0cc6d9e"
+    },
+    "qualification.v2.source": {
+      "bytes": 18616,
+      "sha256": "66db7150c8f8a8b5aa6927d67de451ab30c4b471d0486c4cdf7e3d7a093f9bb2"
     }
   },
   "nativeLimitation": "Observed parent signature/owner/service/grandparent remain unknown; test positive supplies synthetic OS-boundary facts only.",
   "publicSource": "agent_tools/readiness_windows_processes.py",
-  "qualification": "Ordinary hosted Windows standard-user unit replay only. Proposed fixed source is authenticated fixture DATA; production policy remains unchanged for qualification checkpoint.",
+  "qualification": "Qualifier phases are retained historical DATA. Functional routine GREEN must use actual loaded production roles; saved proposed-fixed DATA never supplies functional GREEN.",
   "schemaVersion": 1,
   "sourceCheckpoint": "e380758b95067653aa414dbdc7d319f0bfe3809d"
 }

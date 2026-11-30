@@ -22,6 +22,7 @@ DIRECTORIES = (
     "windows_current_epoch", "windows_defender_core_parent",
     "windows_tun_terminal_audit_qualification",
     "ssh_bootstrap_command",
+    "ssh_selected_legacy_cohort_cc2873",
 )
 
 

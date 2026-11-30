@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "classification": "private combined flag-only observer before effective-launch OR correction; no native failure/proof",
+  "sources": {
+    "windows_autostart_reboot.py": {
+      "beforeimage": "windows_autostart_reboot.before.source",
+      "sha256": "0b44aeba95ea3d460038fdc8908ef1d1a44759a452e7f6e059d7f225c3699733",
+      "sizeBytes": 26571
+    },
+    "windows_preboot_action.py": {
+      "beforeimage": "windows_preboot_action.before.source",
+      "sha256": "a408e59ece60cd4d301417ee820d6148a8d199f7b6d4f9b4616155472a5c4ef4",
+      "sizeBytes": 10128
+    },
+    "windows_postboot_action.py": {
+      "beforeimage": "windows_postboot_action.before.source",
+      "sha256": "df19d48fd75b9fb8923102466d2ea780fd18f5b624cf27d3cd829ce176fb1d43",
+      "sizeBytes": 47624
+    }
+  }
+}
