@@ -1,0 +1,2 @@
+import hashlib
+FIXTURE_PUBLIC_VALUE = 'public-fixture-output'

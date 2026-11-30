@@ -1,0 +1,40 @@
+{
+  "actualProof": "Retained actual original predicate RED and identical fixed binder GREEN10; private full-origin mechanical projection proof retained separately. Routine before/fixed/case are authenticated before execution.",
+  "files": {
+    "case.json": {
+      "bytes": 5068,
+      "sha256": "d6cae8e976f40fc3e381de64b8adc5ebb9c3ed31b30b472732c218e735f7c762"
+    },
+    "epoch_guard.fixed.source": {
+      "bytes": 4007,
+      "sha256": "c6d49f4a0cf3096d8583d7988cd8ed43b62fdf4d71c6422fcb50c3059d1f8757"
+    },
+    "frontier.before.source": {
+      "bytes": 336,
+      "sha256": "14750178db49a0ae218de95ed9a977943f5695b4c6f1a868da17c71e5baae167"
+    }
+  },
+  "routineEnrollment": "Included red_gate wrapper, dependency and byte-attribute proposal. Parent integrates and runs routine checks before completion.",
+  "schema": "vpn-control.current-epoch-causal-fixtures",
+  "schemaVersion": 2,
+  "semantics": {
+    "claimsNoRebootOccurred": false,
+    "frontierOnly": true,
+    "historicalEpochEquivalence": false,
+    "nativePerOperationGuardsUnchanged": true,
+    "privateEnvironmentIdentifiersPresent": false
+  },
+  "sourceOrigin": {
+    "callerSha256": "146928fb02c7a93e4847580eaabd3367f0c46c46d60dfcf5d06570c0fab92280",
+    "fixedBinderSha256": "c6d49f4a0cf3096d8583d7988cd8ed43b62fdf4d71c6422fcb50c3059d1f8757",
+    "operatorBranchOrOrderingChanges": false,
+    "predicateSha256": "214f835dc0c7f346bd2f2238cfad3d2a0765abccf310e7f9a8ee399e2610f41a",
+    "projection": "exact-six-field-or-predicate-with-four-constant-role-substitutions",
+    "substitutionRoles": [
+      "fixture-label-to-public-fixture-key",
+      "historical-cim-string-to-historical_boot-name",
+      "original-wts-session-to-expected_session-name",
+      "diagnostic-text-to-public-error-label"
+    ]
+  }
+}

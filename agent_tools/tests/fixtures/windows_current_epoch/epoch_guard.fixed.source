@@ -1,0 +1,64 @@
+"""Exact admission of one authenticated current context; no historical equivalence."""
+import datetime
+import hashlib
+import json
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def bind_epoch(journal_raw, journal_sha256, receipt_sha256, binding, expected_native):
+    require(hashlib.sha256(journal_raw).hexdigest() == journal_sha256, 'epoch_journal_bytes')
+    journal = json.loads(journal_raw)
+    require(journal.get('state') == 'terminal' and journal.get('exitCode') == 0
+            and journal.get('collection', {}).get('state') == 'complete', 'epoch_not_collected')
+    require(all(journal.get('plan', {}).get(key) == value for key, value in binding.items()), 'epoch_plan_binding')
+    outer = json.loads(journal['collection']['rawJson'])
+    raw = outer['actualReceiptRaw'].encode('utf-8')
+    require(hashlib.sha256(raw).hexdigest() == receipt_sha256
+            and outer.get('actualReceiptSha256') == receipt_sha256, 'epoch_receipt_bytes')
+    receipt = json.loads(raw)
+    require(receipt.get('correlationId') == binding['correlationId']
+            and receipt.get('deploymentId') == binding['environment']
+            and receipt.get('scenarioId') == 'windows-ordinary-qualification'
+            and receipt.get('bundleHash') == binding['bundleHash']
+            and receipt.get('result') == 'passed' and receipt.get('exitCode') == 0
+            and receipt.get('stage') == receipt.get('stoppedAfter') == 'context'
+            and receipt.get('guestPrograms') == 1 and receipt.get('installed') is None
+            and receipt.get('task', {}).get('events') == 0
+            and receipt.get('task', {}).get('ownerPid') is None
+            and receipt.get('windows', {}).get('installedPackage') is False, 'epoch_context_only')
+    native = receipt['context']
+    require(set(native) == {'bootFileTimeUtc', *expected_native}
+            and all(native.get(key) == value for key, value in expected_native.items()), 'epoch_native_identity')
+    filetime = native['bootFileTimeUtc']
+    require(type(filetime) is str and filetime.isdecimal() and str(int(filetime)) == filetime, 'epoch_filetime')
+    seconds, ticks = divmod(int(filetime), 10000000)
+    stamp = datetime.datetime(1601, 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(seconds=seconds)
+    boot = stamp.strftime('%Y-%m-%dT%H:%M:%S.') + ('%07d' % ticks) + 'Z'
+    return {'boot': boot, 'native': native}
+
+
+def admit_preflight(observed, facts, epoch, reference):
+    sid = epoch['native']['ordinarySid']
+    session = str(epoch['native']['ordinarySessionId']) + ':' + str(reference['sessionFacts']['session']['Logon'])
+    require(observed.get('transport') == 'ready' and observed.get('guest') == 'running'
+            and observed.get('ordinary_session') == 'ready' and observed.get('account') == sid
+            and observed.get('boot') == epoch['boot'] and observed.get('session') == session,
+            'current_epoch_observation')
+    require(all(facts.get(key) == reference.get(key) for key in ('machine', 'provider', 'hostBoot', 'actor', 'controlConnection')),
+            'current_epoch_host_actor')
+    actual, prior = facts['sessionFacts'], reference['sessionFacts']
+    require(actual.get('boot') == epoch['boot']
+            and actual.get('machine', '').lower() == epoch['native']['hardwareUuid'].lower()
+            and actual.get('expectedSid') == actual.get('tokenSid') == sid
+            and actual.get('console') == epoch['native']['ordinarySessionId']
+            and actual.get('ordinary') is True
+            and actual.get('explorers') == prior.get('explorers')
+            and all(actual.get(key) == prior.get(key) for key in ('machine', 'console', 'expectedSid', 'tokenSid', 'ordinary')),
+            'current_epoch_user')
+    fields = ('SessionId', 'State', 'Flags', 'Station', 'User', 'Domain', 'Logon', 'Connect', 'Disconnect')
+    require(all(actual['session'].get(key) == prior['session'].get(key) for key in fields), 'current_epoch_wts')
+    return True

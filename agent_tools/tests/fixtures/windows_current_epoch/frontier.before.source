@@ -1,0 +1,2 @@
+if observed.get('transport') != 'ready' or observed.get('guest') != 'running' or observed.get('ordinary_session') != 'ready' or (observed.get('account') != historical_sid['fixture']) or (observed.get('boot') != historical_boot) or (observed.get('session') != expected_session):
+    raise ValueError('original_effect_preflight_differs')

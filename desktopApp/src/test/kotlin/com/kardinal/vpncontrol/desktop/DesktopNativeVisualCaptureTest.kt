@@ -1,6 +1,8 @@
 package com.kardinal.vpncontrol.desktop
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.awt.ComposeWindow
 import com.sun.jna.Native
 import com.kardinal.vpncontrol.model.RuntimeStatusMessages
@@ -13,6 +15,7 @@ import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 import java.awt.Robot
 import java.awt.SystemTray
+import java.awt.TrayIcon
 import java.awt.Window
 import java.nio.file.Files
 import java.nio.file.Path
@@ -22,6 +25,11 @@ import javax.imageio.ImageIO
 import javax.swing.JWindow
 import javax.swing.SwingUtilities
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -134,12 +142,238 @@ class DesktopNativeVisualCaptureTest {
             "Windows region capture requires a Windows desktop"
         }
         val desktop = WindowsRegionDesktop(robot)
-        runRegionCaptureScenes(desktop, "windows", desktop.sessionSettings(), scenes, output) { engine, sceneId ->
-            captureWindowsRegionScene(WindowsRegion(desktop, engine), sceneId, output, bounds)
+        var currentRegion: WindowsRegion? = null
+        val trayBatch = WindowsTrayFixtureBatch(scenes) {
+            SharedWindowsTrayFixture(checkNotNull(currentRegion), output, bounds)
+        }
+        trayBatch.use {
+            runRegionCaptureScenes(desktop, "windows", desktop.sessionSettings(), scenes, output) { engine, sceneId ->
+                val region = WindowsRegion(desktop, engine)
+                engine.keepingRefusedMoment {
+                    try {
+                        if (WindowsTrayFixtureState.forScene(sceneId) != null) {
+                            currentRegion = region
+                            trayBatch.capture(sceneId)
+                        } else {
+                            trayBatch.beforeUnrelatedScene(sceneId)
+                            captureWindowsRegionScene(region, sceneId, output, bounds)
+                        }
+                    } catch (failure: WindowsTrayFixtureRefused) {
+                        refuseRegion(sceneId, RegionCaptureRefusal.CONTROLS_MISSING, failure.message.orEmpty())
+                    }
+                }
+            }
         }
     }
 
     private class WindowsRegion(val desktop: WindowsRegionDesktop, val engine: RegionCaptureEngine)
+
+    private data class WindowsTrayCompositionRequest(
+        val state: WindowsTrayFixtureState,
+        val applied: CountDownLatch = CountDownLatch(1),
+    )
+
+    /** Constructor is pure: the batch owns this object before any Compose/backend initialization. */
+    private inner class SharedWindowsTrayFixture(
+        private val region: WindowsRegion,
+        private val output: Path,
+        private val bounds: Rectangle,
+    ) : WindowsTrayFixtureOwner {
+        private val available = CountDownLatch(1)
+        private val request = mutableStateOf(WindowsTrayCompositionRequest(WindowsTrayFixtureState.Disconnected))
+        @Volatile private var availabilityFailure: String? = null
+        private var window: ComposeWindow? = null
+        private var icon: TrayIcon? = null
+        private var popup: Window? = null
+        private var state: WindowsTrayFixtureState? = null
+        private var menu: WindowsTrayMenuObservation? = null
+        private var identity: WindowsTrayFixtureIdentity? = null
+        private var priorAutoHide: String? = null
+        private var settingsCaptured = false
+        private var compositionStarted = false
+        private var closeAttempted = false
+
+        override fun initialize(initial: WindowsTrayFixtureState) {
+            priorAutoHide = System.getProperty("vpn.control.trayPopupAutoHideMillis")
+            settingsCaptured = true
+            System.setProperty("vpn.control.trayPopupAutoHideMillis", "120000")
+            onEventThread {
+                if (Window.getWindows().any { it.name == "vpn-control-tray-menu" && it.isDisplayable }) {
+                    throw WindowsTrayFixtureRefused("an existing tray popup prevents exclusive fixture ownership")
+                }
+                if (SystemTray.getSystemTray().trayIcons.isNotEmpty()) {
+                    throw WindowsTrayFixtureRefused("an existing Java tray icon prevents exclusive fixture ownership")
+                }
+                val created = ComposeWindow()
+                window = created // custody precedes setContent/side effects and every possible failure
+                request.value = WindowsTrayCompositionRequest(initial)
+                created.title = "VPN Control"
+                created.setSize(1, 1)
+                created.setLocation(0, 0)
+                compositionStarted = true
+                created.setContent {
+                    val current = request.value
+                    VpnControlTheme {
+                        // Keep one composition/effect/backend; only production menu state changes.
+                        DesktopTrayIcon(
+                            appTitle = "VPN Control",
+                            connectionActionLabel = current.state.connectionLabel,
+                            findBestLabel = "Find best",
+                            showWindowLabel = "Show window",
+                            hideWindowLabel = "Hide window",
+                            exitLabel = "Exit",
+                            connectionActionEnabled = true,
+                            findBestEnabled = current.state.findBestEnabled,
+                            onToggleConnection = {}, onFindBest = {}, onShowWindow = {},
+                            onHideWindow = {}, onExit = {},
+                            events = object : DesktopTrayEvents {
+                                override fun onTrayAvailable() = available.countDown()
+                                override fun onTrayUnavailable() {
+                                    availabilityFailure = "production tray unavailable"
+                                    available.countDown()
+                                }
+                                override fun onTrayLost() { availabilityFailure = "production tray host was lost" }
+                            },
+                        )
+                        SideEffect { current.applied.countDown() }
+                    }
+                }
+                created.isVisible = true
+            }
+            if (!available.await(30, TimeUnit.SECONDS)) {
+                throw WindowsTrayFixtureRefused("production tray backend did not become available")
+            }
+            availabilityFailure?.let { throw WindowsTrayFixtureRefused(it) }
+            icon = onEventThread {
+                SystemTray.getSystemTray().trayIcons.singleOrNull()
+                    ?: throw WindowsTrayFixtureRefused("fixture has no unique owned Java tray icon")
+            }
+        }
+
+        override fun keepingRefusedMoment(sceneId: String, block: () -> Unit) {
+            region.engine.keepingRefusedMoment {
+                try { block() } catch (failure: WindowsTrayFixtureRefused) {
+                    refuseRegion(sceneId, RegionCaptureRefusal.CONTROLS_MISSING, failure.message.orEmpty())
+                }
+            }
+        }
+
+        override fun applyAndAwait(state: WindowsTrayFixtureState) {
+            val next = WindowsTrayCompositionRequest(state)
+            onEventThread {
+                if (window?.isDisplayable != true) throw WindowsTrayFixtureRefused("tray owner window disappeared")
+                request.value = next
+            }
+            if (!next.applied.await(10, TimeUnit.SECONDS)) {
+                throw WindowsTrayFixtureRefused("Compose did not apply production tray state $state")
+            }
+            availabilityFailure?.let { throw WindowsTrayFixtureRefused(it) }
+            this.state = state
+            menu = null
+        }
+
+        override fun readIdentity(): WindowsTrayFixtureIdentity {
+            val actualIcon = icon ?: throw WindowsTrayFixtureRefused("owned Java tray icon was not established")
+            val (uid, tooltip) = onEventThread {
+                availabilityFailure?.let { throw WindowsTrayFixtureRefused(it) }
+                if (SystemTray.getSystemTray().trayIcons.none { it === actualIcon }) {
+                    throw WindowsTrayFixtureRefused("owned Java tray object is no longer registered")
+                }
+                WindowsRegionDesktop.awtTrayIconId(actualIcon) to actualIcon.toolTip.orEmpty()
+            }
+            val location = region.desktop.notifyIcon(uid)
+            val fields = location.identity
+            val message = fields["message_window"]?.jsonPrimitive?.content.orEmpty()
+                .removePrefix("0x").toULongOrNull(16)?.toLong()
+                ?: throw WindowsTrayFixtureRefused("owned native tray message HWND unavailable")
+            val pid = fields["process_id"]?.jsonPrimitive?.content?.toIntOrNull()
+                ?: throw WindowsTrayFixtureRefused("owned native tray PID unavailable")
+            val birth = fields["process_birth"]?.jsonPrimitive?.content?.toLongOrNull()
+                ?: throw WindowsTrayFixtureRefused("owned native tray process birth unavailable")
+            if (fields["uid"]?.jsonPrimitive?.content?.toIntOrNull() != uid) {
+                throw WindowsTrayFixtureRefused("owned native tray UID changed")
+            }
+            return WindowsTrayFixtureIdentity(actualIcon, uid, message, pid, birth, tooltip).also { identity = it }
+        }
+
+        override fun openMenuAndObserve(sceneId: String): WindowsTrayMenuObservation {
+            popup = openAwtTrayMenuWhenAvailable(sceneId, bounds, checkNotNull(icon)) { popup = it }
+            Thread.sleep(300) // retain the original popup settle interval; readiness is observed below
+            val observed = onEventThread { observeWindowsTrayMenu(checkNotNull(popup)) }
+            menu = observed
+            return observed
+        }
+
+        override fun capture(sceneId: String) {
+            val current = state ?: throw WindowsTrayFixtureRefused("tray state was not applied")
+            val observed = menu ?: throw WindowsTrayFixtureRefused("tray menu was not observed")
+            val owned = identity ?: throw WindowsTrayFixtureRefused("tray native identity was not observed")
+            if (current.sceneId != sceneId || popup?.isShowing != true) {
+                throw WindowsTrayFixtureRefused("current owned popup/state does not match $sceneId")
+            }
+            val evidence = buildJsonObject {
+                put("kind", "one-production-registration-state-update")
+                put("scene", sceneId)
+                put("compose_applied", true)
+                put("menu_labels", JsonArray(observed.labels.map { JsonPrimitive(it) }))
+                put("find_best_enabled", observed.findBestEnabled)
+                put("uid", owned.uid)
+                put("message_window", hexHandle(owned.messageWindow))
+                put("owner_pid", owned.processId)
+                put("owner_birth", owned.processBirth.toString())
+            }
+            captureWindowsTray(region, sceneId, checkNotNull(popup), checkNotNull(window),
+                output, checkNotNull(icon), evidence)
+            if (popup?.isShowing != true) throw WindowsTrayFixtureRefused("owned tray popup closed during capture")
+        }
+
+        override fun dismissPopup() {
+            val ownedPopup = popup ?: return
+            popup = null
+            onEventThread {
+                ownedPopup.isVisible = false
+                ownedPopup.dispose()
+                if (ownedPopup.isDisplayable || ownedPopup.isShowing) {
+                    throw WindowsTrayFixtureRefused("owned popup did not close")
+                }
+            }
+        }
+
+        override fun close() {
+            if (closeAttempted) return
+            closeAttempted = true
+            var failure: Throwable? = null
+            fun retain(error: Throwable) {
+                if (failure == null) failure = error else failure!!.addSuppressed(error)
+            }
+            try { dismissPopup() } catch (error: Throwable) { retain(error) }
+            try {
+                onEventThread {
+                    window?.let { it.isVisible = false; it.dispose() }
+                    if (window?.isDisplayable == true) throw WindowsTrayFixtureRefused("tray owner window remains displayable")
+                    if (Window.getWindows().any { it.name == "vpn-control-tray-menu" && it.isDisplayable }) {
+                        throw WindowsTrayFixtureRefused("production tray popup remains after owner disposal")
+                    }
+                    icon?.let { actual ->
+                        if (SystemTray.getSystemTray().trayIcons.any { it === actual }) {
+                            throw WindowsTrayFixtureRefused("owned Java tray icon remains registered after owner disposal")
+                        }
+                    }
+                }
+                if (compositionStarted && icon == null) {
+                    throw WindowsTrayFixtureRefused("partial tray startup cleanup is not positively settled")
+                }
+            } catch (error: Throwable) { retain(error) }
+            try {
+                if (settingsCaptured) {
+                    if (priorAutoHide == null) System.clearProperty("vpn.control.trayPopupAutoHideMillis")
+                    else System.setProperty("vpn.control.trayPopupAutoHideMillis", priorAutoHide)
+                }
+            } catch (error: Throwable) { retain(error) }
+            failure?.let { throw it }
+        }
+    }
+
 
     private fun captureWindowsRegionScene(region: WindowsRegion, sceneId: String, output: Path, bounds: Rectangle) {
         when {
@@ -306,6 +540,8 @@ class DesktopNativeVisualCaptureTest {
         popup: Window,
         helper: Window,
         output: Path,
+        ownedIcon: TrayIcon,
+        fixtureEvidence: JsonObject? = null,
     ) = region.engine.keepingRefusedMoment {
         val desktop = region.desktop
         val menu = region.engine.placeWindow(
@@ -315,8 +551,9 @@ class DesktopNativeVisualCaptureTest {
             WindowsRegionScenes.trayMenu,
             awtMover(popup),
         )
-        val icon = SystemTray.getSystemTray().trayIcons.firstOrNull() ?: refuseRegion(
-            sceneId, RegionCaptureRefusal.TRAY_ICON_UNAVAILABLE, "no AWT tray icon is installed",
+        val icon = ownedIcon
+        if (SystemTray.getSystemTray().trayIcons.none { it === icon }) refuseRegion(
+            sceneId, RegionCaptureRefusal.TRAY_ICON_UNAVAILABLE, "the owned AWT tray icon is not installed",
         )
         val id = runCatching { WindowsRegionDesktop.awtTrayIconId(icon) }.getOrElse { error ->
             refuseRegion(sceneId, RegionCaptureRefusal.TRAY_ICON_UNAVAILABLE, "TrayIcon.id is unreadable: ${error.message}")
@@ -325,7 +562,10 @@ class DesktopNativeVisualCaptureTest {
         // moment before the promotion is restored.
         promoteNotifyIcon(desktop, sceneId, id).use { promotion ->
             region.engine.keepingRefusedMoment {
-                val iconPart = locateNotifyIcon(desktop, sceneId, id, promotion)
+                val locatedIcon = locateNotifyIcon(desktop, sceneId, id, promotion)
+                val iconPart = if (fixtureEvidence == null) locatedIcon else locatedIcon.copy(
+                    target = JsonObject(locatedIcon.target + ("fixture_lifecycle" to fixtureEvidence)),
+                )
                 withRegionBackdrop(region, sceneId, menu) { backedMenu ->
                     // The helper window takes focus so neither the menu nor the taskbar shows focus.
                     region.engine.capture(sceneId, output, listOf(backedMenu, iconPart), awtHandle(helper))
@@ -504,7 +744,8 @@ class DesktopNativeVisualCaptureTest {
             Thread.sleep(300)
             check(awtPopup == null || awtPopup.isShowing) { "VPN Control tray menu closed before capture" }
             if (region != null) {
-                captureWindowsTray(region, sceneId, checkNotNull(awtPopup), window, output.parent)
+                captureWindowsTray(region, sceneId, checkNotNull(awtPopup), window, output.parent,
+                    checkNotNull(SystemTray.getSystemTray().trayIcons.singleOrNull()))
             } else {
                 captureVisibleSurface(output, bounds)
             }
@@ -528,9 +769,12 @@ class DesktopNativeVisualCaptureTest {
         }
     }
 
-    private fun openAwtTrayMenuWhenAvailable(sceneId: String, bounds: Rectangle): Window {
+    private fun openAwtTrayMenuWhenAvailable(
+        sceneId: String, bounds: Rectangle, ownedIcon: TrayIcon? = null,
+        onOwnedPopup: (Window) -> Unit = {},
+    ): Window {
         check(SystemTray.isSupported()) { "AWT system tray is unavailable for native visual capture" }
-        val icon = SystemTray.getSystemTray().trayIcons.firstOrNull()
+        val icon = ownedIcon ?: SystemTray.getSystemTray().trayIcons.firstOrNull()
         checkNotNull(icon) { "AWT tray icon was not installed for native visual capture" }
         val listeners = icon.actionListeners.toList()
         check(listeners.isNotEmpty()) { "AWT tray icon has no menu action listener" }
@@ -554,13 +798,13 @@ class DesktopNativeVisualCaptureTest {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
         var popup: Window? = null
         while (System.nanoTime() < deadline) {
-            popup = Window.getWindows().firstOrNull {
-                it.name == "vpn-control-tray-menu" && it.isShowing
-            }
+            val matching = Window.getWindows().filter { it.name == "vpn-control-tray-menu" && it.isShowing }
+            popup = if (ownedIcon == null) matching.firstOrNull() else matching.singleOrNull()
             if (popup != null) break
             Thread.sleep(100)
         }
         val visiblePopup = checkNotNull(popup) { "VPN Control tray menu did not become visible for capture" }
+        onOwnedPopup(visiblePopup) // custody precedes activation and any activation failure
         activateWindow(visiblePopup)
         return visiblePopup
     }

@@ -8071,6 +8071,13 @@
         "agent_tools/managed_agent_check.py"
       ]
     },
+    "agent_tools/tests/test_ssh_bootstrap_command_composition.py": {
+      "reason": "Actual current public SSH command consumer and dependencies are compiled from unchanged source AST, with exact authenticated privacy-safe old/fixed command projections and benign bootstrap fixture. The same positive route-before-lookup oracle proves original safe-string refusal RED in an always-run bounded child and fixed carrier GREEN; control-character rejection and two-hop quoting remain unchanged. No SourceSession, live route, configured master or canonical transport module import occurs. Native original host read remains a separate acceptance gate.",
+      "scopes": [
+        "agent_tools/ssh_transport.py",
+        "agent_tools/tests/fixtures/ssh_bootstrap_command/"
+      ]
+    },
     "agent_tools/tests/test_ssh_channel_keeper_entry.py": {
       "reason": "Exact original-only keeper fixture plus authenticated current18/original17 role closure regressions. The fixed role registry, source snapshots, original guard and declared-import refusal remain mandatory; only these literal before producers/readers are executed. Exact original-only keeper fixture executes its preserved a306 producer and actual current core/entry bytes under a finite replacement namespace, with the real held 17-role manifest and immutable provider provenance. Public new keeper work is retired; original status, child, source/custody and non-replay controls remain. No current generic producer is substituted into historical authority.",
       "scopes": [
@@ -9761,12 +9768,33 @@
         "agent_tools/tests/fixtures/windows_credential_explicit_target/provenance.json"
       ]
     },
+    "agent_tools/tests/test_windows_current_epoch_guard.py": {
+      "reason": "Authenticates closed provenance schema and pinned provenance/fixture hashes and lengths before either source is compiled. Checks exact source-origin six-field OR predicate projection and four declared privacy role substitutions. Includes unconditional same-message ValueError counterfactual rejection and changed fixture/provenance/native/current-epoch controls; routine red_gate repeats the same positive oracle against authenticated original projected predicate. Native acceptance is separate.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_current_epoch/frontier.before.source",
+        "agent_tools/tests/fixtures/windows_current_epoch/epoch_guard.fixed.source",
+        "agent_tools/tests/fixtures/windows_current_epoch/case.json",
+        "agent_tools/tests/fixtures/windows_current_epoch/provenance.json"
+      ]
+    },
     "agent_tools/tests/test_windows_d32_gateway_imports.py": {
       "reason": "Reviewed named-source reader: finite literal callsites, pinned fixture maps/provenance, or imported keeper NAMES. Absolute/unbounded names require this exact source review; temporary runtime outputs are not repository source consumers.",
       "scopes": [
         "agent_tools/tests/fixtures/windows_d32_gateway_imports/gateway.after.py.txt",
         "agent_tools/tests/fixtures/windows_d32_gateway_imports/gateway.before.py.txt",
         "agent_tools/tests/fixtures/windows_d32_gateway_imports/metadata.public.json"
+      ]
+    },
+    "agent_tools/tests/test_windows_defender_core_parent.py": {
+      "reason": "Ordinary hosted Windows unit qualification uses authenticated old/proposed-fixed whole source literals as fixture DATA only. Exact existing controlled OS-boundary C# model/census/42-case/legacy harness and normal tempfile+PowerShell runner are retained; production policy is not modified. Portable real Git old-attributes RED/current-folder-policy GREEN protects these exact five fixture inputs. Missing parent service/signature/owner/grandparent facts remain synthetic. Temporary qualification gate authenticates actual complete production module before fixture GREEN/PS emission; actual captured V1/current consumer source-admission oracle uses only owned local before-module copy and changed-file DATA, never executes the proposed-fixed module. Future production integration must switch GREEN to actual processes._ROLES and consciously remove/change this guard.",
+      "scopes": [
+        ".gitattributes",
+        "agent_tools/tests/fixtures/windows_defender_core_parent/processes.before.source",
+        "agent_tools/tests/fixtures/windows_defender_core_parent/processes.proposed-fixed.source",
+        "agent_tools/tests/fixtures/windows_defender_core_parent/native-observed.json",
+        "agent_tools/tests/fixtures/windows_defender_core_parent/provenance.json",
+        "agent_tools/tests/fixtures/windows_defender_core_parent/attributes.before",
+        "agent_tools/tests/fixtures/windows_defender_core_parent/qualification.before.source"
       ]
     },
     "agent_tools/tests/test_windows_detach_reflection.py": {
@@ -10611,7 +10639,18 @@
         "agent_tools/tests/fixtures/windows_status_caller_credential/",
         "agent_tools/tests/fixtures/windows_uac_visual_bounds/",
         "agent_tools/windows_uac_visual_bounds.cs",
-        "agent_tools/windows_uac_visual_bounds_bootstrap.ps1"
+        "agent_tools/windows_uac_visual_bounds_bootstrap.ps1",
+        "agent_tools/tests/fixtures/windows_current_epoch/",
+        "agent_tools/tests/fixtures/windows_defender_core_parent/",
+        "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/DesktopNativeVisualCaptureTest.kt",
+        "desktopApp/src/main/kotlin/com/kardinal/vpncontrol/desktop/DesktopTray.kt",
+        "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/WindowsTrayFixtureBatch.kt",
+        "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/traylifecyclereplay/BeforeProducerReplay.kt",
+        "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/traylifecyclereplay/FixedProducerReplay.kt",
+        "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/traylifecyclereplay/WindowsTrayReplayProduction.kt",
+        "desktopApp/src/test/resources/windows-tray-replay-custody.json",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/",
+        "agent_tools/tests/fixtures/ssh_bootstrap_command/"
       ]
     },
     "agent_tools/tests/test_windows_powershell_environment.py": {
@@ -10971,13 +11010,37 @@
         "agent_tools/tests/fixtures/windows_tpm_witness/provenance.json"
       ]
     },
+    "agent_tools/tests/test_windows_tun_terminal_audit_hosted_qualification.py": {
+      "reason": "TEMPORARY test-only BEFORE_SHA-only qualification. Exact proposed native/PS fixture DATA is reachable only while actual production hashes equal preserved BEFORE; changed production refuses with no fallback. Ordinary own files/default non-SYSTEM identity and actual PS count fragments only. No product-policy weakening, native admission, SYSTEM helper or original fixture access. Root must remove/switch this temporary module to actual-runtime-only after qualification; never retain BEFORE/fixed fallback.",
+      "scopes": [
+        "agent_tools/windows_tun_native_observer.py",
+        "agent_tools/windows_system_collector/system_bootstrap_template.ps1",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/native-observer.proposed.source",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/native-observer.before.source",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/bootstrap.proposed.ps1",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/bootstrap.before.ps1",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/qualification-permanent-fallback.before.source"
+      ]
+    },
     "agent_tools/tests/test_windows_uac_crop_edge.py": {
-      "reason": "The causal regression compiles only the authenticated complete 06c0be3e UAC beforeimage in an isolated agent_tools namespace. Two sanitized native dialog regions preserve the original unstable button pixel and crop geometry; their generated account and machine names are erased. Original and sanitized digests are recorded in provenance. Packet comparisons generate source only and perform no UAC or VM actions.",
+      "reason": "The causal regression compiles only the authenticated complete 06c0be3e UAC beforeimage in an isolated agent_tools namespace. Two sanitized native dialog regions preserve the original unstable button pixel and crop geometry; their generated account and machine names are erased. Original and sanitized digests are recorded in provenance. Packet comparisons generate source only and perform no UAC or VM actions. Packet-locality compares all four current UAC packet sources against an owned current-source projection with only the exact two authenticated pre-crop builder deltas and finite crop-only definitions/constants removed. All later REVIEW diagnostics remain current. The current physical source must match its loaded module code before projection; no execution or source override of production adapters, no native/transport/VM actions.",
       "scopes": [
         "agent_tools/tests/fixtures/windows_uac_crop_edge/provenance.json",
         "agent_tools/tests/fixtures/windows_uac_crop_edge/refused-dialog.rgb.gz",
         "agent_tools/tests/fixtures/windows_uac_crop_edge/reviewed-dialog.rgb.gz",
-        "agent_tools/tests/fixtures/windows_uac_crop_edge/windows_uac_decision.py.before.source"
+        "agent_tools/tests/fixtures/windows_uac_crop_edge/windows_uac_decision.py.before.source",
+        "agent_tools/windows_uac_decision.py"
+      ]
+    },
+    "agent_tools/tests/test_windows_uac_review_route_diagnostics.py": {
+      "reason": "Exact authenticated complete before module, actual route review producer and closed consumer, unchanged decision/status source comparison, private-frame refusal authority exclusion, and real owned Git autocrlf checkout of only the two named public inert fixtures. Native phase remains unknown; fresh native acceptance remains separate.",
+      "scopes": [
+        "agent_tools/windows_uac_decision.py",
+        "agent_tools/tests/test_windows_uac_decision.py",
+        "agent_tools/tests/red_gate.py",
+        "agent_tools/tests/fixtures/uac_review_route_diagnostics/windows_uac_decision.before.source",
+        "agent_tools/tests/fixtures/uac_review_route_diagnostics/provenance.json",
+        ".gitattributes"
       ]
     },
     "agent_tools/tests/test_windows_update_policy.py": {

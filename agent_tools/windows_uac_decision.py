@@ -836,21 +836,68 @@ def _uac_publish(path,raw):
             try:os.fsync(directory)
             finally:os.close(directory)
 
+def _uac_review_route_diagnostic(value, expected_route=None):
+    """Closed navigation-only evidence. This never grants a profile or input permission."""
+    fields={'schemaVersion','route','routeStep','key','keysSent','phase','frameSha256','frameBytes','width','height',
+            'promptAnswered','diagnosticOnly'}
+    if type(value)is not dict or set(value)!=fields:return False
+    route=value['route'];step=value['routeStep'];sent=value['keysSent']
+    return (type(value['schemaVersion'])is int and value['schemaVersion']==1
+        and type(route)is list and 1<=len(route)<=6
+        and all(type(item)is str and re.fullmatch('[0-9a-f]{64}',item)is not None for item in route)
+        and(expected_route is None or route==list(expected_route))
+        and type(step)is int and 1<=step<=len(route)
+        and type(value['key'])is str and value['key']in ('tab','shift-tab','ret','spc','down','up')
+        and type(sent)is int and sent in (step-1,step)
+        and value['phase']==('step-match'if sent==step-1 else'step-change')
+        and type(value['frameSha256'])is str and re.fullmatch('[0-9a-f]{64}',value['frameSha256'])is not None
+        and type(value['frameBytes'])is int and 0<value['frameBytes']<=16*1024**2
+        and type(value['width'])is int and 320<=value['width']<=4096
+        and type(value['height'])is int and 200<=value['height']<=2160
+        and value['promptAnswered']is False and value['diagnosticOnly']is True)
+
+
+def _uac_review_route_refused(review,step,sent,raw):
+    """Stop exactly where the route stopped; publish its last frame before the refusal terminal.
+
+    Only a REVIEW route calls this. That packet has no credential encoder, secret or decision owner.
+    The diagnostic remains a refusal and cannot be used by retained_review_frame/profile builders.
+    """
+    try:
+        width,height,_=ppm(raw)
+        diagnostic={'schemaVersion':1,'route':list(UAC_ROUTE_SHAS),'routeStep':step+1,'key':UAC_ROUTE[step]['key'],
+                    'keysSent':sent,'phase':'step-match'if sent==step else'step-change',
+                    'frameSha256':hashlib.sha256(raw).hexdigest(),'frameBytes':len(raw),'width':width,'height':height,
+                    'promptAnswered':False,'diagnosticOnly':True}
+        if not _uac_review_route_diagnostic(diagnostic,UAC_ROUTE_SHAS):raise ValueError('instance_uac_route_unrecognized')
+        _uac_publish(review.directory/(review.prefix+'.frame.ppm'),raw)
+    except (OSError,ValueError,TypeError,KeyError,IndexError):
+        # Diagnostic publication cannot turn this into a grant or another action.
+        raise ValueError('instance_uac_route_unrecognized')from None
+    return review.finish({'state':'review-refused','operationId':OPERATION,'attempt':review.attempt,
+                          'reason':'instance_uac_route_unrecognized','pointerMoved':review.moved,'replayAllowed':False,
+                          'reviewRouteDiagnostic':diagnostic})
+
+
 def _uac_review_frame(directory,terminal):
     """A review terminal as a reply carries it: a retained frame comes with its exact bytes, read back and checked."""
     import base64,os,stat,zlib
-    if terminal.get('state')!='review-frame-retained':return terminal
+    metadata=terminal
+    if terminal.get('state')!='review-frame-retained':
+        if(terminal.get('state')!='review-refused'or terminal.get('reason')!='instance_uac_route_unrecognized'
+                or not _uac_review_route_diagnostic(terminal.get('reviewRouteDiagnostic'))):return terminal
+        metadata=terminal['reviewRouteDiagnostic']
     descriptor=os.open(directory/('attempt-%04d.frame.ppm'%terminal['attempt']),os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     try:
         info=os.fstat(descriptor);raw=bytearray()
         if (not stat.S_ISREG(info.st_mode)or info.st_uid!=os.geteuid()or stat.S_IMODE(info.st_mode)!=0o600
-                or info.st_size!=terminal['frameBytes']or not 0<info.st_size<=16*1024**2):raise ValueError('instance_uac_review_frame')
+                or info.st_size!=metadata['frameBytes']or not 0<info.st_size<=16*1024**2):raise ValueError('instance_uac_review_frame')
         while len(raw)<info.st_size:
             chunk=os.read(descriptor,min(1048576,info.st_size-len(raw)))
             if not chunk:raise ValueError('instance_uac_review_frame')
             raw+=chunk
     finally:os.close(descriptor)
-    if hashlib.sha256(raw).hexdigest()!=terminal['frameSha256']:raise ValueError('instance_uac_review_frame')
+    if hashlib.sha256(raw).hexdigest()!=metadata['frameSha256']:raise ValueError('instance_uac_review_frame')
     return {**terminal,'frame':base64.b64encode(zlib.compress(bytes(raw),6)).decode()}
 
 class _UacReview:
@@ -964,8 +1011,8 @@ def _uac_review_flow(review,root,monitor,guard,script,fresh):
         try:_uac_create(review.parent/('once-'+once+'.json'),{'operationId':OPERATION,'decisionId':UAC_DECISION_ID,'mode':'uac-review-route',
                                                               'consentPid':second['pid'],'consentBirth':second['birth'],'replayAllowed':False})
         except FileExistsError:raise ValueError('instance_uac_prompt_burned')from None
-        step,_,_=_uac_route(UAC_ROUTE,shot,monitor,guard,UAC_ROUTE_SECONDS)
-        need(step==len(UAC_ROUTE),'instance_uac_route_unrecognized')
+        step,sent,last=_uac_route(UAC_ROUTE,shot,monitor,guard,UAC_ROUTE_SECONDS)
+        if step!=len(UAC_ROUTE):return _uac_review_route_refused(review,step,sent,last)
         time.sleep(1);raw=shot();need(not dark(raw),'instance_uac_display_black')
         # A key that answered or closed the prompt shows here: the same consent process must still be up.
         third=census();need((third['pid'],third['birth'])==(first['pid'],first['birth']),'instance_uac_consent_changed')
@@ -1005,10 +1052,10 @@ _DECIDE_SOURCES = (PrivateInputUnknown, private_keys, enter_private, ppm, _uac_l
 _STATUS_SOURCES = (_uac_load, _uac_create, _uac_birth, _uac_exit_source, _uac_close_fence, _uac_attempt_frame, _uac_receipts, _uac_status_open)
 # The review embeds no input code: no key encoder, no secret, no owner fork and no stdin. Only a review with reviewed route
 # steps also embeds the route (_REVIEW_ROUTE_SOURCES), whose one key path sends those steps' closed navigation keys.
-_REVIEW_SOURCES = (ppm, _uac_load, _uac_create, _uac_directory, _uac_publish, _uac_review_frame, _UacReview, _uac_census, _uac_prior_open,
+_REVIEW_SOURCES = (ppm, _uac_load, _uac_create, _uac_directory, _uac_publish, _uac_review_route_diagnostic, _uac_review_frame, _UacReview, _uac_census, _uac_prior_open,
                    _uac_park, _uac_review_flow)
-_REVIEW_ROUTE_SOURCES = (_uac_crop_sha, _uac_find, _uac_shows, _uac_route)
-_REVIEW_STATUS_SOURCES = (_uac_load, _uac_create, _uac_review_frame, _uac_review_receipts, _uac_review_status_open)
+_REVIEW_ROUTE_SOURCES = (_uac_crop_sha, _uac_find, _uac_shows, _uac_route, _uac_review_route_refused)
+_REVIEW_STATUS_SOURCES = (_uac_load, _uac_create, _uac_review_route_diagnostic, _uac_review_frame, _uac_review_receipts, _uac_review_status_open)
 
 
 def _replace_once(source, marker, replacement):
@@ -2245,10 +2292,22 @@ def _project_review(value, review, decision, inputs, *, submitted, route=()):
                 "pointerMoved": terminal["pointerMoved"], "wakeMilliseconds": terminal["wakeMilliseconds"],
                 "consentAgeSeconds": consent["ageSeconds"], "route": list(route), "promptAnswered": False, **public}, raw
     if state == "review-refused":
-        if (set(value) != {"state", "operationId", "attempt", "reason", "pointerMoved", "replayAllowed"} or type(value["attempt"]) is not int
+        fields = {"state", "operationId", "attempt", "reason", "pointerMoved", "replayAllowed"}
+        diagnostic = value.get("reviewRouteDiagnostic")
+        extra = {"reviewRouteDiagnostic", "frame"} if diagnostic is not None else set()
+        if (set(value) != fields | extra or type(value["attempt"]) is not int
                 or type(value["pointerMoved"]) is not bool or type(reason) is not str or _PUBLIC_REASON.fullmatch(reason) is None):
             return unknown, None
-        return {"state": "refused", "reason": reason, "attempt": value["attempt"], "pointerMoved": value["pointerMoved"], **public}, None
+        refused = {"state": "refused", "reason": reason, "attempt": value["attempt"], "pointerMoved": value["pointerMoved"], **public}
+        if diagnostic is None:
+            return refused, None
+        if (reason != "instance_uac_route_unrecognized" or not _uac_review_route_diagnostic(diagnostic, route)
+                or type(value.get("frame")) is not str):
+            return unknown, None
+        raw = _review_frame_bytes(value["frame"], diagnostic)
+        if raw is None:
+            return unknown, None
+        return {**refused, "reviewRouteDiagnostic": diagnostic, "promptAnswered": False, "diagnosticOnly": True}, raw
     if state == "blocked" and type(reason) is str and _PUBLIC_REASON.fullmatch(reason) is not None:
         # Printed only before an attempt begins: no review file exists. Status proves nothing by it.
         return ({"state": "refused", "reason": reason, **public} if submitted else {"state": "unknown", "reason": reason, **public}), None

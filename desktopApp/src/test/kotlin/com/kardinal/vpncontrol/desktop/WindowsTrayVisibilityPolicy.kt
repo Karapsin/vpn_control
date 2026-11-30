@@ -77,6 +77,14 @@ internal class VerifiedNotifyIconVisibility private constructor(
             put("state", facts.state)
         } else {
             put("uia_native_join_index", facts.uia.nativeJoinIndex)
+            val anchorIndex = checkNotNull(trayUiaCaptureAnchorIndex(facts.uia, binding.rect))
+            val anchor = facts.uia.path[anchorIndex]
+            put("uia_capture_anchor", buildJsonObject {
+                put("path_index", anchorIndex)
+                put("control_type", anchor.controlType)
+                put("rect", anchor.bounds.json())
+                put("runtime_id", JsonArray(anchor.runtimeId.map { JsonPrimitive(it) }))
+            })
             put("uia_point_path", JsonArray(facts.uia.path.map { element ->
                 buildJsonObject {
                     put("runtime_id", JsonArray(element.runtimeId.map { JsonPrimitive(it) }))
@@ -159,7 +167,8 @@ internal class VerifiedNotifyIconVisibility private constructor(
             } else {
                 uiaPointFailure(binding, facts)?.let { return refused(it) }
             }
-            if (facts.physicalBounds != binding.rect || binding.rect.width !in 8..96 || binding.rect.height !in 8..96 ||
+            val captureBounds = facts.uia?.let { trayUiaCaptureBounds(it, binding.rect) } ?: facts.physicalBounds
+            if (captureBounds != binding.rect || binding.rect.width !in 8..96 || binding.rect.height !in 8..96 ||
                 !binding.taskbar.bounds.contains(binding.rect)) return refused("accessibility bounds do not equal the native icon rect")
             val chain = facts.ancestry
             if (chain.isEmpty() || chain.size > 64 || chain.map { it.hwnd }.toSet().size != chain.size ||
@@ -172,13 +181,16 @@ internal class VerifiedNotifyIconVisibility private constructor(
             if (explorer.processId != binding.taskbar.processId || facts.processId != explorer.processId ||
                 explorer.creationFileTime <= 0 || normalizeWindowsPath(explorer.executablePath) != normalizeWindowsPath(binding.explorerPath) ||
                 chain.any { it.process != explorer }) return refused("native taskbar process generation or image does not match Explorer")
-            return NotifyIconVisibilityRead(VerifiedNotifyIconVisibility(binding, facts), "verified visible owned icon")
+            // Old raw point facts and already anchored helper facts are both cross-checked against
+            // actual observed UIA values above. The accepted proof truthfully names its exact anchor.
+            val acceptedFacts = if (facts.physicalBounds == captureBounds) facts else facts.copy(physicalBounds = captureBounds)
+            return NotifyIconVisibilityRead(VerifiedNotifyIconVisibility(binding, acceptedFacts), "verified visible owned icon")
         }
 
         /**
          * Shell describes the icon; UIA describes whole controls. Containment alone is insufficient:
-         * point Button must match exactly, or point Image must match exactly and have an observed
-         * Button ancestor with the exact owned tooltip. A larger button without that image refuses.
+         * point Button/Image must match exactly, or the Button must match exactly and contain the
+         * center-hit Image. A smaller Image with only a larger containing Button still refuses.
          */
         private fun uiaPointFailure(binding: NotifyIconCaptureBinding, facts: TrayAccessibilityFacts): String? {
             val uia = facts.uia ?: return "UIA point evidence absent"
@@ -199,20 +211,25 @@ internal class VerifiedNotifyIconVisibility private constructor(
             ) return "UIA helper has no complete parent-bound phase custody"
             val point = uia.point
             val buttonIndex = path.indexOfFirst { it.controlType == UIA_BUTTON_CONTROL_TYPE }
-            if (point.bounds != binding.rect || facts.physicalBounds != point.bounds) {
-                return "UIA point bounds do not exactly equal the Shell notification icon rectangle"
-            }
             if (buttonIndex < 0 || point.controlType !in listOf(UIA_BUTTON_CONTROL_TYPE, UIA_IMAGE_CONTROL_TYPE) ||
                 (point.controlType == UIA_BUTTON_CONTROL_TYPE && buttonIndex != 0) ||
                 (point.controlType == UIA_IMAGE_CONTROL_TYPE && buttonIndex == 0)
             ) return "UIA point is neither the exact icon Button nor its exact Image child"
             val button = path[buttonIndex]
+            val anchorIndex = trayUiaCaptureAnchorIndex(uia, binding.rect)
+                ?: return "UIA point/Button does not prove an exact Shell capture anchor"
+            val anchor = path[anchorIndex]
+            if (facts.physicalBounds != point.bounds && facts.physicalBounds != anchor.bounds) {
+                return "physical bounds are neither the actual point nor the observed capture anchor"
+            }
             if (button.name != binding.tooltip || facts.accessibleName != button.name ||
                 button.bounds.width !in 8..96 || button.bounds.height !in 8..96 || !button.bounds.contains(binding.rect)
             ) return "UIA icon has no exact owned tooltip and bounded Button ancestor"
-            if (path.any { !it.enabled || it.offscreen || !it.bounds.contains(binding.rect) }) {
-                return "UIA icon/button/native parent path is hidden, disabled or has inconsistent bounds"
-            }
+            if (path.withIndex().any { (index, node) ->
+                !node.enabled || node.offscreen || if (index < buttonIndex) {
+                    !node.bounds.contains(point.bounds) || !button.bounds.contains(node.bounds)
+                } else !node.bounds.contains(binding.rect)
+            }) return "UIA icon/button/native parent path is hidden, disabled or has inconsistent bounds"
             val nativeIndices = path.filter { it.nativeWindow != 0L }.map { node ->
                 facts.ancestry.indexOfFirst { it.hwnd == node.nativeWindow }
             }

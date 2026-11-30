@@ -1,0 +1,123 @@
+{
+  "binding": {
+    "artifactIds": {
+      "bundleManifest": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "bundleHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bundleManifestLocationId": "location-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "correlationId": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+    "environment": "11111111-2222-4333-8444-555555555555",
+    "host": "test-host",
+    "scenarioId": "windows-ordinary-qualification"
+  },
+  "expectedNative": {
+    "bootIdentifier": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+    "hardwareUuid": "11111111-2222-4333-8444-555555555555",
+    "machineGuid": "12345678-1234-4234-8234-123456789abc",
+    "ordinarySessionId": 2,
+    "ordinarySid": "S-1-5-21-111-222-333-1005",
+    "profileRoot": "C:\\Users\\ordinary"
+  },
+  "expectedSession": "2:126227808000000000",
+  "historicalBoot": "2001-01-01T00:00:12.3458970Z",
+  "journal": {
+    "collection": {
+      "rawJson": "{\"actualReceiptRaw\": \"{\\\"bundleHash\\\": \\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\\", \\\"context\\\": {\\\"bootFileTimeUtc\\\": \\\"126227808123460000\\\", \\\"bootIdentifier\\\": \\\"bbbbbbbb-cccc-4ddd-8eee-ffffffffffff\\\", \\\"hardwareUuid\\\": \\\"11111111-2222-4333-8444-555555555555\\\", \\\"machineGuid\\\": \\\"12345678-1234-4234-8234-123456789abc\\\", \\\"ordinarySessionId\\\": 2, \\\"ordinarySid\\\": \\\"S-1-5-21-111-222-333-1005\\\", \\\"profileRoot\\\": \\\"C:\\\\\\\\Users\\\\\\\\ordinary\\\"}, \\\"correlationId\\\": \\\"66666666-7777-4888-8999-aaaaaaaaaaaa\\\", \\\"deploymentId\\\": \\\"11111111-2222-4333-8444-555555555555\\\", \\\"exitCode\\\": 0, \\\"guestPrograms\\\": 1, \\\"installed\\\": null, \\\"result\\\": \\\"passed\\\", \\\"scenarioId\\\": \\\"windows-ordinary-qualification\\\", \\\"stage\\\": \\\"context\\\", \\\"stoppedAfter\\\": \\\"context\\\", \\\"task\\\": {\\\"events\\\": 0, \\\"ownerPid\\\": null}, \\\"windows\\\": {\\\"installedPackage\\\": false}}\", \"actualReceiptSha256\": \"aa45da0ad8a77ce38915947d0dc4428dd426016c1fe2fdb43f31c153382fdbcb\"}",
+      "state": "complete"
+    },
+    "exitCode": 0,
+    "plan": {
+      "artifactIds": {
+        "bundleManifest": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "bundleHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bundleManifestLocationId": "location-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "correlationId": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+      "environment": "11111111-2222-4333-8444-555555555555",
+      "host": "test-host",
+      "scenarioId": "windows-ordinary-qualification"
+    },
+    "state": "terminal"
+  },
+  "journalSha256": "bea3bef7e1fa2fd996f98a7d809298b7606d1c35145421f190bd6319d77b74c0",
+  "newBoot": "2001-01-01T00:00:12.3460000Z",
+  "observed": {
+    "account": "S-1-5-21-111-222-333-1005",
+    "boot": "2001-01-01T00:00:12.3460000Z",
+    "guest": "running",
+    "ordinary_session": "ready",
+    "session": "2:126227808000000000",
+    "transport": "ready"
+  },
+  "receiptSha256": "aa45da0ad8a77ce38915947d0dc4428dd426016c1fe2fdb43f31c153382fdbcb",
+  "reference": {
+    "actor": {
+      "pid": 1111,
+      "startTicks": 2222
+    },
+    "controlConnection": "qmp:3333",
+    "hostBoot": "dddddddd-eeee-4fff-8000-111111111111",
+    "machine": "11111111-2222-4333-8444-555555555555",
+    "provider": "qemu-windows",
+    "sessionFacts": {
+      "boot": "2001-01-01T00:00:12.3460000Z",
+      "console": 2,
+      "expectedSid": "S-1-5-21-111-222-333-1005",
+      "explorers": [
+        {
+          "Id": 4444,
+          "SessionId": 2
+        }
+      ],
+      "machine": "11111111-2222-4333-8444-555555555555",
+      "ordinary": true,
+      "session": {
+        "Connect": 126227807990000000,
+        "Disconnect": 0,
+        "Domain": "TEST-PC",
+        "Flags": 1,
+        "Logon": 126227808000000000,
+        "SessionId": 2,
+        "State": 0,
+        "Station": "Console",
+        "User": "ordinary"
+      },
+      "tokenSid": "S-1-5-21-111-222-333-1005"
+    }
+  },
+  "referenceAdmission": {
+    "actor": {
+      "pid": 1111,
+      "startTicks": 2222
+    },
+    "controlConnection": "qmp:3333",
+    "hostBoot": "dddddddd-eeee-4fff-8000-111111111111",
+    "machine": "11111111-2222-4333-8444-555555555555",
+    "provider": "qemu-windows",
+    "sessionFacts": {
+      "boot": "2001-01-01T00:00:12.3460000Z",
+      "console": 2,
+      "expectedSid": "S-1-5-21-111-222-333-1005",
+      "explorers": [
+        {
+          "Id": 4444,
+          "SessionId": 2
+        }
+      ],
+      "machine": "11111111-2222-4333-8444-555555555555",
+      "ordinary": true,
+      "session": {
+        "Connect": 126227807990000000,
+        "Disconnect": 0,
+        "Domain": "TEST-PC",
+        "Flags": 1,
+        "Logon": 126227808000000000,
+        "SessionId": 2,
+        "State": 0,
+        "Station": "Console",
+        "User": "ordinary"
+      },
+      "tokenSid": "S-1-5-21-111-222-333-1005"
+    }
+  }
+}

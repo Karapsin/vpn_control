@@ -1,0 +1,1 @@
+command=['python3','-I','-B','-c',bootstrap.decode('ascii')]

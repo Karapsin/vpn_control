@@ -193,11 +193,22 @@ still checked on the exact peer. Another same-title dialog cannot substitute for
 
 An already visible tray icon can qualify without a registry write. The exact AWT message-window
 handle, icon UID and process generation must agree with `Shell_NotifyIconGetRect`. A read-only
-MSAA observation must identify a visible button with the exact tooltip and physical rectangle,
-under the same Explorer taskbar generation. A chevron, different bounds, unavailable ancestry or
-uncertain helper cleanup holds the scene. The fixed-purpose MSAA helper runs in one owned JVM
-with a finite deadline; an unresolved exit or pipe close retains that original helper and blocks
-a replacement. Transient unavailable evidence is re-observed only within the existing deadline.
+UIA point observation retains the actual Button/Image element and its bounded ancestor path,
+with the exact tooltip under the same Explorer taskbar generation. An Image smaller than the
+Shell rectangle qualifies only when it lies inside an observed Button whose bounds exactly
+match Shell and the Shell center hits that Button. The raw Image bounds remain distinct from
+the selected Button anchor; a merely larger ancestor cannot authorize that smaller Image.
+A chevron, unavailable ancestry or uncertain helper cleanup holds the scene. The fixed-purpose
+helper runs in one owned JVM with a finite deadline; an unresolved exit or pipe close retains
+that original helper and blocks a replacement. Phase receipts distinguish dispatch, API return,
+EOF and owned-process close. Transient unavailable evidence is re-observed only within the
+existing deadline.
+
+The disconnected and connected tray scenes share one production tray owner. Each state waits
+for Compose application and its current menu before reading the actual icon identity again.
+Each popup closes and every promotion write restores before another scene; final owner disposal
+also runs after partial setup or capture refusal. Scene order or a requested subset cannot leave
+a tray owner running into another scene group.
 
 When promotion is needed, only this executable's exact UID entry in `NotifyIconSettings` may be
 written. `IsPromoted` 1 must read back, and every written value is restored in every outcome.

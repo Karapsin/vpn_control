@@ -449,7 +449,7 @@ internal object WindowsTrayAccessibility {
             ) { "UIA/native ancestry changed during observation" }
         }
         return TrayAccessibilityFacts(
-            uia.button?.name ?: uia.point.name, 0, 0, uia.point.bounds, nativeHwnd, rootHwnd,
+            uia.button?.name ?: uia.point.name, 0, 0, trayUiaCaptureBounds(uia, rect), nativeHwnd, rootHwnd,
             uia.point.processId, immutable(ancestry), owner, helper, owner, 0, elapsedMillis(started), 0,
             immutable(listOf("UIA point and raw-parent facts; exact Shell/icon/button policy remains required")),
             uia = uia,

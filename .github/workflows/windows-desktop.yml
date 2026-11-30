@@ -44,6 +44,16 @@ on:
       - "agent_tools/tests/test_windows_compile_followup.py"
       - "agent_tools/tests/fixtures/windows_compile_followup/**"
       - "agent_tools/tests/test_windows_system_image_inquiry.py"
+      - "agent_tools/tests/test_windows_current_epoch_guard.py"
+      - "agent_tools/tests/fixtures/windows_current_epoch/**"
+      - "agent_tools/tests/test_windows_defender_core_parent.py"
+      - "agent_tools/tests/test_windows_defender_service_roles.py"
+      - "agent_tools/tests/fixtures/windows_defender_core_parent/**"
+      - "agent_tools/windows_uac_decision.py"
+      - "agent_tools/tests/test_windows_uac_review_route_diagnostics.py"
+      - "agent_tools/tests/fixtures/uac_review_route_diagnostics/**"
+      - "agent_tools/tests/test_windows_tun_terminal_audit_hosted_qualification.py"
+      - "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/**"
       - "agent_tools/tests/fixtures/windows_system_image_inquiry/**"
       - "agent_tools/readiness_windows*.py"
       - "agent_tools/tests/test_readiness_windows*.py"
@@ -516,6 +526,7 @@ jobs:
           agent_tools.tests.test_windows_desktop_background.NativeWindowsDesktopBackgroundTests.test_complete_before_RED_fixed_desktop_roles_GREEN
           agent_tools.tests.test_windows_desktop_background.NativeWindowsDesktopBackgroundTests.test_target_parent_package_account_and_configured_mismatches_block
           agent_tools.tests.test_windows_console_session_roles
+          agent_tools.tests.test_windows_tun_terminal_audit_hosted_qualification
           agent_tools.tests.test_windows_tun_grant.WindowsCensusTests
           agent_tools.tests.test_windows_tun_grant.WindowsCollectorObservationTests
           agent_tools.tests.test_windows_update_grant_collectors.WindowsReaderTests.test_the_publisher_backup_open_and_census

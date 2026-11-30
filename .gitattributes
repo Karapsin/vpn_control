@@ -306,3 +306,25 @@ scripts/capture_visual_windows_qemu.py -text
 
 # Original reboot caller fragments and their byte-authenticated provenance.
 /agent_tools/tests/fixtures/windows_reboot_observation_continuation/** -text
+
+# Authenticated current-epoch and strict Defender parent causal fixtures.
+/agent_tools/tests/fixtures/windows_current_epoch/** -text
+/agent_tools/tests/fixtures/windows_defender_core_parent/** -text
+
+# Tray replay custody authenticates exact LF source spans.
+/desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/DesktopNativeVisualCaptureTest.kt text eol=lf
+/desktopApp/src/main/kotlin/com/kardinal/vpncontrol/desktop/DesktopTray.kt text eol=lf
+/desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/WindowsTrayFixtureBatch.kt text eol=lf
+/desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/traylifecyclereplay/BeforeProducerReplay.kt text eol=lf
+/desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/traylifecyclereplay/FixedProducerReplay.kt text eol=lf
+/desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/traylifecyclereplay/WindowsTrayReplayProduction.kt text eol=lf
+/desktopApp/src/test/resources/windows-tray-replay-custody.json text eol=lf
+
+# Public beforeimage for review-only refusal diagnostics.
+/agent_tools/tests/fixtures/uac_review_route_diagnostics/** -text
+
+# Temporary ordinary Windows component qualification DATA.
+/agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/** -text
+
+# Authenticated safe SSH bootstrap command fragments.
+/agent_tools/tests/fixtures/ssh_bootstrap_command/** -text

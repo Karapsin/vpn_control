@@ -11,6 +11,8 @@ non-straight local edge (CropOnEdge); the decision's hashes stay exact. The fixt
 with generated account and machine names blanked equally in both frames, pasted onto a constant background. The
 native button corner, caret, labels and crop geometry remain exact; provenance records original and sanitized hashes.
 """
+import ast
+import copy
 import gzip
 import hashlib
 import json
@@ -67,6 +69,82 @@ def _before_module():
     module.__package__ = "agent_tools"
     sys.modules[module.__name__] = module
     exec(compile(raw, module.__file__, "exec", dont_inherit=True), module.__dict__)
+    return module
+
+
+def _current_without_crop_rule(directory):
+    """Current code, with only the authenticated original crop-rule delta removed.
+
+    Whole historical packet bytes are not a baseline for unrelated later changes
+    such as REVIEW diagnostics. Keep those current definitions and source groups.
+    The two old builders authenticate the exact crop-only projection; unrecognized
+    mixed builder edits refuse rather than silently projecting more behavior.
+    """
+    original = (FIXTURE / "windows_uac_decision.py.before.source").read_bytes()
+    digest = "195cb0c91e5f68077590a30f31f5d143f1d28aa45a087e26ab7dd3fecb213f16"
+    if (BEFORE["windows_uac_decision.py.before.source"] != digest
+            or hashlib.sha256(original).hexdigest() != digest):
+        raise ValueError("crop_projection_original_changed")
+    current = Path(decision.__file__).read_bytes()
+    if decision._EXECUTING_CODE != compile(current, decision.__file__, "exec", dont_inherit=True, optimize=sys.flags.optimize):
+        raise ValueError("crop_projection_current_source_changed")
+    old_tree, tree = ast.parse(original), ast.parse(current)
+    builders = ("reviewed_uac_profile", "reviewed_uac_route_profile")
+    removed = {"CropOnEdge", "_edge_pixels", "_refuse_edges", "_review_identity_edges", "_EDGE_MARGIN", "_EDGE_STEP"}
+    old_definitions = {node.name: node for node in old_tree.body if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
+    definitions = {node.name: node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
+    if removed & set(old_definitions) or not (removed - {"_EDGE_MARGIN", "_EDGE_STEP"}) <= set(definitions):
+        raise ValueError("crop_projection_definition_changed")
+    edits = []
+    lines = current.splitlines(keepends=True)
+
+    def span(node):
+        return (sum(map(len, lines[:node.lineno - 1])) + node.col_offset,
+                sum(map(len, lines[:node.end_lineno - 1])) + node.end_col_offset)
+
+    for name in builders:
+        node, before = definitions[name], old_definitions[name]
+        projected = copy.deepcopy(node)
+        calls = [index for index, item in enumerate(projected.body) if isinstance(item, ast.Expr)
+                 and isinstance(item.value, ast.Call) and isinstance(item.value.func, ast.Name)
+                 and item.value.func.id == "_review_identity_edges"]
+        if len(calls) != 1:
+            raise ValueError("crop_projection_call_changed")
+        call = projected.body.pop(calls[0]).value
+        if (call.keywords or [arg.id if isinstance(arg, ast.Name) else None for arg in call.args]
+                != ["profile", "pixels", "width", "height"]):
+            raise ValueError("crop_projection_call_changed")
+        if name == "reviewed_uac_profile":
+            assignments = [item for item in projected.body if isinstance(item, ast.Assign)
+                           and isinstance(item.value, ast.Call) and isinstance(item.value.func, ast.Name)
+                           and item.value.func.id == "_make_profile"]
+            old_assignments = [item for item in before.body if isinstance(item, ast.Assign)
+                               and isinstance(item.value, ast.Call) and isinstance(item.value.func, ast.Name)
+                               and item.value.func.id == "_make_profile"]
+            expected = ast.parse("profile, (width, height, pixels) = value").body[0].targets
+            if len(assignments) != 1 or len(old_assignments) != 1 or [ast.dump(target) for target in assignments[0].targets] != [ast.dump(target) for target in expected]:
+                raise ValueError("crop_projection_unpack_changed")
+            assignments[0].targets = copy.deepcopy(old_assignments[0].targets)
+        if ast.dump(projected) != ast.dump(before):
+            raise ValueError("crop_projection_builder_delta_changed")
+        edits.append((*span(node), ast.get_source_segment(original.decode(), before).encode()))
+    found = set()
+    for node in tree.body:
+        name = (node.name if isinstance(node, (ast.FunctionDef, ast.ClassDef)) else
+                node.targets[0].id if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) else None)
+        if name in removed:
+            found.add(name);edits.append((*span(node), b""))
+    if found != removed:
+        raise ValueError("crop_projection_removals_changed")
+    projected = current
+    for start, end, replacement in sorted(edits, reverse=True):
+        projected = projected[:start] + replacement + projected[end:]
+    path = directory / "current-without-crop-rule.py"
+    path.write_bytes(projected)
+    module = types.ModuleType("agent_tools._current_without_crop_rule")
+    module.__file__, module.__package__ = str(path), "agent_tools"
+    sys.modules[module.__name__] = module
+    exec(compile(projected, str(path), "exec", dont_inherit=True), module.__dict__)
     return module
 
 
@@ -177,8 +255,9 @@ class CropEdgeReviewTests(unittest.TestCase):
         self.assertIsNone(decision._uac_find(REFUSED, screen(loaded), [FIELD]))
 
     def test_review_only_rules_leave_all_four_uac_packets_byte_identical(self):
+        """Only the crop-rule delta is absent from the baseline; all other current code stays current."""
         from agent_tools.tests import test_windows_uac_decision as fixtures
-        before = _before_module()
+        without_crop = _current_without_crop_rule(self.base)
         operation = fixtures.CORRELATION
         binding = fixtures.binding()
         common = dict(attempt=1, answer="approve", prompt="vpn-broker", row=decision.ROWS[fixtures.SCENARIO],
@@ -194,7 +273,7 @@ class CropEdgeReviewTests(unittest.TestCase):
             elif mode == "uac-review-status":
                 correlation = decision.review_id(operation)
             with self.subTest(mode=mode):
-                self.assertEqual(before.program(binding, mode, correlation, **options),
+                self.assertEqual(without_crop.program(binding, mode, correlation, **options),
                                  decision.program(binding, mode, correlation, **options))
 
 

@@ -4856,3 +4856,34 @@ TEST-001 requires preserved evidence/beforeimage, actual causal RED/GREEN, routi
 consumers and fixed-artifact native rerun. Unknown comparison mappings refuse.
 TEST-002 requires DIRECT and matching MCP. macOS deferral changes human scope
 without deleting matrix or historical evidence.
+
+### Windows policy qualification and tray fixture continuity (2026-11-30)
+
+The e380 checkpoint passed all five required workflows, but native Windows
+acceptance remains open. These rows distinguish qualified routine behavior from
+pending hardware acceptance.
+
+| Failure or discovered gap | Causal coverage and remaining gate |
+| --- | --- |
+| UIA returned an Image inside a Button exactly matching Shell, and the old policy rejected the smaller Image | `WindowsTrayExactButtonAnchorTest` compiles the unchanged actual policy and fails its same positive oracle; the correction and `WindowsTrayUiaAnchorProjectionTest` preserve the raw Image and select the observed Button. Portable and integrated checks pass; actual Windows APIs and the original two tray scenes remain required. |
+| A separate composition recreated the production tray registration for the second connection-state scene | `WindowsTrayProducerLifecycleReplayTest` retains exact before/fixed producer control flow with real Compose effects, production holder/current supplier and real menu rows at controlled OS boundaries. Both menus render correctly and cleanup balances; the old consumer fails with two registrations, the fixed consumer passes with one. UID2 absence is still an unproved native cause; fresh Windows capture remains required. |
+| A plain capture refusal with no suppressed exception concealed unresolved helper custody | `WindowsTrayFixtureContinuationHoldTest` uses the actual retained V1 batch and the same positive continuation-hold oracle. The old batch applies the second state; the fix holds later tray and unrelated scenes independently of successful owner disposal. Exception type, text and suppression do not prove closure. |
+| A historical CIM boot string differed from a fresh integer epoch admission | `test_windows_current_epoch_guard` authenticates the exact preserved predicate and privacy-safe observations before compiling. Actual before RED/current admission GREEN and tamper controls retain strict epoch/session checks. This establishes a new exact admission for new work, neither epoch equivalence nor a clock-adjustment cause. |
+| The fixed NG5 reader supplied a multiline bootstrap that SSH rejected before process launch | `test_ssh_bootstrap_command_composition` compiles the actual current consumer and exact privacy-safe old/fixed command projections. Its always-run bounded child fails the same positive route-frontier oracle with the original safe-string refusal; a one-line literal carrier preserves the exact inner bootstrap and passes while all control-character refusals remain enforced. The consumed original purpose is retained. A separately admitted new caller and original fixed host read remain required. |
+| A designed NE6 navigation refusal discarded the actual route return and last public frame | `test_windows_uac_review_route_diagnostics` exercises the complete authenticated before producer and consumer with the same positive oracle: old missing diagnostic RED, correction GREEN with malformed/after-secret/profile-authority controls. Only REVIEW refusal diagnostics change; all decision/status sources and navigation gates remain exact. Original Down phase stays unknown, and a fresh supported native review remains required. |
+| NF5's AI host had a Core service parent excluded by the engine-only role | Original read-only diagnostic 865 and its seven host records/wire/streams are retained. `test_windows_defender_core_parent` qualifies the saved candidate through the ordinary existing Windows PowerShell runner, with a full-production-beforeimage guard and 42 mismatch controls. Proposed role code remains fixture data, not runtime policy; Windows RED/GREEN, actual-runtime integration and the original full idle rerun are still pending. Parent signer/owner/service/grandparent positives in the model are synthetic. |
+
+The subsequent full qualification batch found two stale test assumptions. Its
+complete output and source beforeimages are retained. The ordered native-command
+assertion now explicitly includes the ordinary component qualifier. Crop locality
+compares all four current UAC packets against a current-source projection that
+reverses only the exact authenticated crop-builder delta; new diagnostics remain
+current in both sides. Neither correction changes native decision/status authority.
+
+The original ND4 cleanup census, NG5 original-probe collection and NE6 missing
+review diagnostics retain their own private beforeimages and original outcomes.
+Their source corrections or qualification proposals are not accepted here as
+completed native cases. The failed NG5 carrier attempt was rejected by SSH
+argument validation before any process launch; its consumed purpose is retained,
+and a separately reviewed successor requires explicit admission. No original
+unknown operation is relabelled as a pass.

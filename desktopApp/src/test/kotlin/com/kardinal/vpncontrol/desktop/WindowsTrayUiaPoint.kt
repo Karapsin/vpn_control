@@ -41,6 +41,32 @@ internal const val UIA_BUTTON_CONTROL_TYPE = 50_000
 internal const val UIA_IMAGE_CONTROL_TYPE = 50_006
 
 /**
+ * Select only an observed exact Shell anchor. An Image may be smaller than its actual Button:
+ * e380's center-hit 16x16 Image is inside a 32x48 Button that exactly equals Shell's rectangle.
+ * Keep the prior exact-point Image case; never admit a smaller Image in a merely larger Button.
+ * This chooses geometry only; owned name, enabled/visible state, runtime/native identity and births
+ * are independently mandatory in VerifiedNotifyIconVisibility.
+ */
+internal fun trayUiaCaptureAnchorIndex(uia: TrayUiaPointEvidence, shell: RegionRect): Int? {
+    val point = uia.path.firstOrNull() ?: return null
+    val buttonIndex = uia.path.indexOfFirst { it.controlType == UIA_BUTTON_CONTROL_TYPE }
+    if (buttonIndex < 0 || shell.isEmpty) return null
+    val button = uia.path[buttonIndex]
+    if (point.controlType == UIA_BUTTON_CONTROL_TYPE) return 0.takeIf { point.bounds == shell }
+    if (point.controlType != UIA_IMAGE_CONTROL_TYPE || buttonIndex == 0) return null
+    if (point.bounds == shell && button.bounds.contains(shell)) return 0
+    val centerX = Math.toIntExact(shell.left.toLong() + (shell.right.toLong() - shell.left) / 2)
+    val centerY = Math.toIntExact(shell.top.toLong() + (shell.bottom.toLong() - shell.top) / 2)
+    return buttonIndex.takeIf {
+        button.bounds == shell && button.bounds.contains(point.bounds) && point.bounds.contains(centerX, centerY)
+    }
+}
+
+/** Actual helper fact projection; neither this function nor the selector rewrites the raw UIA path. */
+internal fun trayUiaCaptureBounds(uia: TrayUiaPointEvidence, shell: RegionRect): RegionRect =
+    trayUiaCaptureAnchorIndex(uia, shell)?.let { uia.path[it].bounds } ?: uia.point.bounds
+
+/**
  * Narrow read-only UIA projection, called only in the already owned bounded helper JVM.
  *
  * Microsoft SDK UIAutomationClient.h defines IUIAutomation ElementFromPoint=7/RawViewWalker=16;
@@ -56,8 +82,8 @@ internal const val UIA_IMAGE_CONTROL_TYPE = 50_006
  * https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shell_notifyicongetrect
  *
  * Shell's icon rectangle and the whole UIA Button rectangle are distinct observations. This reader
- * reports both. The policy requires an exact Shell rectangle on the point Button, or on a point
- * Image with its observed Button ancestor. Merely containing Shell's rect never proves an icon.
+ * reports both. The policy requires an exact Shell anchor on the point Button/Image, or on its
+ * observed Button containing the center-hit Image. Merely containing Shell never proves an icon.
  * No UIA patterns, invocation, focus, input, provider actions, global searches or event hooks occur.
  */
 internal object WindowsTrayUiaPoint {

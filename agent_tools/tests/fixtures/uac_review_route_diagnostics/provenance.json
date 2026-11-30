@@ -1,0 +1,9 @@
+{
+  "beforeBytes": 150213,
+  "beforeSha256": "3e780284f9fbc716dfe42b8f82d0f41617d4cf67764cf052d7f44467f0106cee",
+  "privacyProjection": "No private identifiers, frames, paths, credentials or scenario IDs are included.",
+  "schemaVersion": 1,
+  "scope": "Exact unmodified repository source, preserved before REVIEW-only refusal diagnostics. Synthetic public frames exercise actual producer and consumer; native secure-desktop acceptance remains separate.",
+  "sourceCommit": "e380758b95067653aa414dbdc7d319f0bfe3809d",
+  "sourcePath": "agent_tools/windows_uac_decision.py"
+}

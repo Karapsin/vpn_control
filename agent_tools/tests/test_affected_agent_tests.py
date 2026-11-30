@@ -688,6 +688,7 @@ class WindowsNativeCausalEnrollmentTests(unittest.TestCase):
             'agent_tools.tests.test_windows_desktop_background.NativeWindowsDesktopBackgroundTests.test_complete_before_RED_fixed_desktop_roles_GREEN',
             'agent_tools.tests.test_windows_desktop_background.NativeWindowsDesktopBackgroundTests.test_target_parent_package_account_and_configured_mismatches_block',
             'agent_tools.tests.test_windows_console_session_roles',
+            'agent_tools.tests.test_windows_tun_terminal_audit_hosted_qualification',
             'agent_tools.tests.test_windows_tun_grant.WindowsCensusTests',
             'agent_tools.tests.test_windows_tun_grant.WindowsCollectorObservationTests',
             'agent_tools.tests.test_windows_update_grant_collectors.WindowsReaderTests.test_the_publisher_backup_open_and_census'])

@@ -19,6 +19,9 @@ DIRECTORIES = (
     "windows_status_caller_credential", "windows_uac_visual_bounds",
     "windows_parity_checkout_bytes", "parked_observer_initialization",
     "ci_temporal_guards", "windows_reboot_observation_continuation",
+    "windows_current_epoch", "windows_defender_core_parent",
+    "windows_tun_terminal_audit_qualification",
+    "ssh_bootstrap_command",
 )
 
 
@@ -31,6 +34,7 @@ class ParityCheckoutBytesTests(unittest.TestCase):
         for name in DIRECTORIES:
             paths.extend(p for p in (ROOT / "agent_tools/tests/fixtures" / name).rglob("*")
                          if p.suffix in {".json", ".cs", ".ps1", ".source"} and p.is_file())
+        paths.extend(ROOT / name for name in ('desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/DesktopNativeVisualCaptureTest.kt', 'desktopApp/src/main/kotlin/com/kardinal/vpncontrol/desktop/DesktopTray.kt', 'desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/WindowsTrayFixtureBatch.kt', 'desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/traylifecyclereplay/BeforeProducerReplay.kt', 'desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/traylifecyclereplay/FixedProducerReplay.kt', 'desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/traylifecyclereplay/WindowsTrayReplayProduction.kt', 'desktopApp/src/test/resources/windows-tray-replay-custody.json'))
         expected = {str(path.relative_to(ROOT)): path.read_bytes() for path in sorted(paths)}
         self.assertGreater(len(expected), 10)
         environment = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}

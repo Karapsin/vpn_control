@@ -1,0 +1,27 @@
+{
+  "files": {
+    "attributes.before": {
+      "bytes": 21407,
+      "sha256": "f9b88b89a36ffdafd2b06592e06588e23fa894d17771216705edda8842afbf03"
+    },
+    "native-observed.json": {
+      "sha256": "8dfdb07c2071a9bde3d621f87ed2d7865cb4c2130f554bd3955fc8e928689fc9"
+    },
+    "processes.before.source": {
+      "sha256": "6a3e5402ac952f6ed2d9b310cc0aecf9cb9a3c1d39d34c8f2ced16e68ab7767f"
+    },
+    "processes.proposed-fixed.source": {
+      "bytes": 26640,
+      "sha256": "13ae54fe3f0b507bba488247bfc960bebd43d629801bdc5de9e10c5d35b98ca3"
+    },
+    "qualification.before.source": {
+      "bytes": 15479,
+      "sha256": "e7642edf6b461bd526916ba2a6367f0379eec14fd58e46df6392e5a0e0cc6d9e"
+    }
+  },
+  "nativeLimitation": "Observed parent signature/owner/service/grandparent remain unknown; test positive supplies synthetic OS-boundary facts only.",
+  "publicSource": "agent_tools/readiness_windows_processes.py",
+  "qualification": "Ordinary hosted Windows standard-user unit replay only. Proposed fixed source is authenticated fixture DATA; production policy remains unchanged for qualification checkpoint.",
+  "schemaVersion": 1,
+  "sourceCheckpoint": "e380758b95067653aa414dbdc7d319f0bfe3809d"
+}
