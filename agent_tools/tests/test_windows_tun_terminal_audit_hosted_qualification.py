@@ -65,7 +65,21 @@ def qualified_template_bytes():
     return raw
 
 
+ORIGINAL_POWERSHELL_HELPER_SHA = 'b1359c53e5be08de9cb36c87065ca9b08303e929210741fc4725f5f1e33d8b1b'
+
+
+def original_powershell():
+    path = FIXTURES / 'powershell-progress.before.source'
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != ORIGINAL_POWERSHELL_HELPER_SHA:
+        raise AssertionError('authentic failed PowerShell helper changed')
+    namespace = globals().copy()
+    exec(compile(raw, str(path), 'exec'), namespace)
+    return namespace['powershell']
+
+
 def powershell(script):
+    script = "$ProgressPreference='SilentlyContinue'\n" + script
     exe = shutil.which('powershell.exe')
     if not exe:
         raise AssertionError('Windows PowerShell5.1 is required for qualification')
@@ -212,6 +226,53 @@ class HostedWindowsAuditQualificationTests(unittest.TestCase):
                     result = powershell(script)
                     self.assertEqual((result['major'], result['minor']), (5, 1))
                     self.assertEqual(result['reason'], expected)
+
+    def test_actual_native_progress_old_helper_red_fixed_green(self):
+        script = (
+            "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);"
+            "Write-Progress -Activity 'VPN Control unit progress' -Status 'bounded native fixture' -PercentComplete 50;"
+            "$reply='{\"case\":\"progress\",\"major\":'+[string]$PSVersionTable.PSVersion.Major+',\"minor\":'+[string]$PSVersionTable.PSVersion.Minor+'}';"
+            "[Console]::WriteLine($reply)"
+        )
+        with self.assertRaises(AssertionError) as caught:
+            original_powershell()(script)
+        failure = caught.exception.args[0]
+        self.assertEqual(failure[:2], ('unit-powershell-failed', 0))
+        raw = failure[2]
+        self.assertTrue(0 < len(raw) < 4096, 'controlled native RED stderr must fit the authentic helper capture')
+        self.assertIn(b'#< CLIXML', raw)
+        self.assertIn(b'S="progress"', raw)
+        value = powershell(script)
+        self.assertEqual(value, {'case': 'progress', 'major': 5, 'minor': 1})
+        print(json.dumps({'nativeCausal': 'powershell-progress-generation', 'beforeHelperSha256': ORIGINAL_POWERSHELL_HELPER_SHA,
+                          'beforeReturnCode': 0, 'beforeCapturedStderrBytes': len(raw),
+                          'beforeCapturedStderrSha256': hashlib.sha256(raw).hexdigest(),
+                          'beforeCapturedStderrBase64': base64.b64encode(raw).decode(),
+                          'fixedReply': value, 'stderrWasSuppressedAtGeneration': True,
+                          'stderrFilterOrIgnore': False}, sort_keys=True))
+
+    def test_actual_native_stderr_and_errors_remain_refused(self):
+        cases = [
+            ("[Console]::Error.WriteLine('UNIT_GENUINE_STDERR');[Console]::WriteLine('{}')", b'UNIT_GENUINE_STDERR', False),
+            ("Write-Error 'UNIT_NONTERMINATING_ERROR' -ErrorAction Continue;[Console]::WriteLine('{}')", b'UNIT_NONTERMINATING_ERROR', False),
+            ("throw 'UNIT_TERMINATING_ERROR'", b'UNIT_TERMINATING_ERROR', True),
+        ]
+        records = []
+        for script, marker, nonzero in cases:
+            with self.subTest(marker=marker), self.assertRaises(AssertionError) as caught:
+                powershell(script)
+            failure = caught.exception.args[0]
+            self.assertEqual(failure[0], 'unit-powershell-failed')
+            self.assertEqual(failure[1] != 0, nonzero)
+            self.assertTrue(0 < len(failure[2]) < 4096)
+            self.assertIn(marker, failure[2])
+            records.append({'marker': marker.decode(), 'returnCode': failure[1],
+                            'capturedStderrBytes': len(failure[2]),
+                            'capturedStderrSha256': hashlib.sha256(failure[2]).hexdigest(),
+                            'capturedStderrBase64': base64.b64encode(failure[2]).decode()})
+        print(json.dumps({'nativeCausal': 'powershell-real-errors-still-refused', 'records': records,
+                          'stderrFilterOrIgnore': False}, sort_keys=True))
+
 
 
 

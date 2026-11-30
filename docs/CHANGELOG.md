@@ -13,6 +13,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Fix Windows capture configuration and controlled transport checks.
 - Improve Windows tray capture identity and regression coverage.
 - Improve Windows tray capture continuity and preserve UAC review diagnostics.
+- Fix Windows qualification and protected test fixtures; expose location inspection IDs.
 
 ## 2.3.3 - 2026-11-20
 

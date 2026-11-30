@@ -11,6 +11,8 @@ import os
 from pathlib import Path
 import shutil
 import socket
+import stat
+import subprocess
 import sys
 from types import SimpleNamespace
 import unittest
@@ -18,6 +20,7 @@ from unittest import mock
 
 from agent_tools import private_credential_file as credential_module
 from agent_tools import ssh_direct_nested_channel as direct
+from agent_tools.tests.red_gate import red_required
 
 COORDINATOR_CAPABLE = (direct.coordinator_capable() and hasattr(socket, 'AF_UNIX')
                        and Path('/dev/fd').is_dir() and shutil.which('ssh') is not None)
@@ -64,8 +67,15 @@ class WindowsStatusCallerCredentialTests(unittest.TestCase):
                       'imageName': 'Windows 11 Enterprise Evaluation', 'locale': 'en-US'}
         self.context = {'hostBootId': '11111111-1111-4111-8111-111111111111', 'pending': []}
         self.original_corr = 'd' * 32
-        original = self.root / '.runtime/windows-vm-deploy' / self.original_corr
-        original.mkdir(mode=0o700, parents=True)
+        # mkdir(parents=True) applies mode only to the leaf; under umask 022
+        # it would leave the retained journal group at 0755. Production correctly
+        # refuses that group before it reaches the credential boundary.
+        runtime = self.root / '.runtime'
+        runtime.mkdir(mode=0o700, exist_ok=True)
+        group = runtime / 'windows-vm-deploy'
+        group.mkdir(mode=0o700)
+        original = group / self.original_corr
+        original.mkdir(mode=0o700)
         source = producer.program(self.spec, 'start', setup=self.setup, context=self.context)
         self.original_source = original / 'caller.py'
         self.original_source.write_bytes(source)
@@ -160,6 +170,55 @@ class WindowsStatusCallerCredentialTests(unittest.TestCase):
     def test_pathlike_credential_contract_stays_strict(self):
         with self.assertRaisesRegex(ValueError, '^credential_path$'):
             credential_module.SecretFile(self.credential)
+
+    def test_runtime_group_rejects_group_and_other_permissions(self):
+        group = self.root / '.runtime/windows-vm-deploy'
+        self.assertEqual(stat.S_IMODE(group.stat().st_mode), 0o700)
+        group.chmod(0o777)
+        self.addCleanup(group.chmod, 0o700)
+        with self.assertRaisesRegex(ValueError, '^deployment_journal_owner$'):
+            deployment._runtime_group(self.root, 'windows-vm-deploy')
+        self.assertEqual(stat.S_IMODE(group.stat().st_mode), 0o777)
+
+
+@unittest.skipUnless(COORDINATOR_CAPABLE, 'POSIX protected SSH/credential coordinator required')
+class WindowsStatusCallerFixturePermissionTests(unittest.TestCase):
+    def test_preserved_fixture_red_and_current_green_under_umask022(self):
+        # Isolate umask in real child processes; the production permission and
+        # credential checks execute unchanged against owned temporary files.
+        before = FIXTURE / 'fixture-permissions.before.source'
+        provenance_path = FIXTURE / 'fixture-permissions.provenance.json'
+        provenance = json.loads(provenance_path.read_bytes())
+        self.assertEqual(hashlib.sha256(before.read_bytes()).hexdigest(), provenance['beforeSha256'])
+        runner = """import os,sys,types,unittest
+from pathlib import Path
+os.umask(0o022)
+module=types.ModuleType('_credential_permission_fixture')
+module.__file__=sys.argv[1]
+sys.modules[module.__name__]=module
+exec(compile(Path(sys.argv[2]).read_bytes(),sys.argv[2],'exec'),vars(module))
+suite=unittest.defaultTestLoader.loadTestsFromTestCase(module.WindowsStatusCallerCredentialTests)
+result=unittest.TextTestRunner(verbosity=2).run(suite)
+raise SystemExit(not result.wasSuccessful())
+"""
+        results = {}
+        sources = [('current', Path(__file__))]
+        if red_required(self, before, provenance_path):
+            sources.insert(0, ('before', before))
+        for label, source in sources:
+            results[label] = subprocess.run([sys.executable, '-B', '-c', runner,
+                str(Path(__file__).resolve()), str(source.resolve())], capture_output=True, text=True, timeout=60)
+        if 'before' in results:
+            red = results['before']
+            self.assertEqual(red.returncode, 1, red.stdout + red.stderr)
+            self.assertIn('ValueError: deployment_journal_owner', red.stderr)
+            self.assertIn('FAILED (failures=1, errors=1)', red.stderr)
+        green = results['current']
+        self.assertEqual(green.returncode, 0, green.stdout + green.stderr)
+        self.assertIn('test_actual_caller_reaches_real_status_staging_frontier', green.stderr)
+        self.assertIn('test_preserved_before_caller_refuses_real_status_before_staging', green.stderr)
+        self.assertIn('test_runtime_group_rejects_group_and_other_permissions', green.stderr)
+        self.assertNotIn('skipped', green.stderr)
 
 
 if __name__ == '__main__':

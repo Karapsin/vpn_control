@@ -9,6 +9,57 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Ordinary Windows qualifier emitted first-use progress on stderr (2026-11-30)
+
+The exact `8b5b56dc` Windows job failed two native qualification methods (eleven
+assertions) before their API/PowerShell oracles: Windows PowerShell 5.1 exited
+zero but emitted first-use progress CLIXML. The complete original job, helper
+and thirteen beforeimages are retained under the source-transition integration
+directory. The correction sets ProgressPreference only inside that child before
+the unchanged EncodedCommand payload; the raw-stderr/exit rejection is unchanged.
+
+`test_windows_tun_terminal_audit_hosted_qualification` now executes the authentic
+old helper against real native Write-Progress for RED and the same payload through
+the corrected helper for GREEN. Genuine Console.Error, Write-Error and throw must
+still refuse. The original helper is retained; its tracked derivative removes
+only one final empty line, with identical AST and an explicit hash. Local Windows
+skips prove no native success. The next exact-SHA ordinary Windows job must run
+these controls and the original API/PowerShell methods without skips before
+qualification. Production observer/template remain unchanged until that proof.
+
+### Retained status fixture created a permissive intermediate directory (2026-11-30)
+
+Fast Checks shard 6 at `8b5b56dc` found one error and one failure in
+`test_windows_status_caller_credential`: recursive mkdir applied 0700 only to its
+leaf, leaving the journal group at 0755 under umask 022. The unchanged production
+ownership guard correctly refused before the credential/staging frontier.
+Complete original CI output and the entire unfixed module are preserved.
+
+The fixture explicitly creates its owned group at 0700. A real child process
+runs the authentic complete old module under umask 022 and reproduces those two
+failures; the corrected actual consumer passes. All six tests pass under both
+022 and 077, including unchanged production refusal of an actual 0777 directory
+without permission repair. The routine module and two precise loader scopes
+enroll this regression. Hosted Linux rerun remains required. Separate Maven
+Central HTTP 429 errors explain the Gradle dependency failures/timeouts in the
+same CI run; no product cause or relaxed timeout is inferred.
+
+### Reboot selection oracle lacked a public location-ID join (2026-11-30)
+
+Source-grounded list rows exposed only index/name while status selection used
+owner-local IDs. The old Python World invented row IDs and concealed the missing
+join. The additive desktop producer now returns its existing owner-local ID (or
+null) alongside each unchanged index/name. The real unchanged Kotlin producer
+fails two missing-ID assertions; the corrected producer passes five focused
+inspection/identity tests with no skips. Privacy, read-only revision semantics,
+selectors and the closed snapshot codec are unchanged.
+
+`DesktopControlLocationInspectionJoinTest` runs in ordinary desktop tests. Native
+reboot consumers must still require one matching row within the same controller
+and revision and compare names across owner replacement. Combined persisted-off
+and per-user-task oracle corrections remain private; these product unit checks
+do not establish any native reboot pass.
+
 ### Historical provider regression compared the entire evolving catalog (2026-11-30)
 
 The combined affected run found the original lease-provider delta test comparing

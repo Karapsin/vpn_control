@@ -1,0 +1,10 @@
+def powershell(script):
+    exe = shutil.which('powershell.exe')
+    if not exe:
+        raise AssertionError('Windows PowerShell5.1 is required for qualification')
+    result = subprocess.run([exe, '-NoLogo', '-NoProfile', '-NonInteractive',
+                             '-EncodedCommand', base64.b64encode(script.encode('utf-16-le')).decode()],
+                            capture_output=True, timeout=15, check=False)
+    if result.returncode or result.stderr:
+        raise AssertionError(('unit-powershell-failed', result.returncode, result.stderr[:4096]))
+    return json.loads(result.stdout.decode('utf-8-sig').strip())

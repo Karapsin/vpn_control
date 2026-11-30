@@ -10878,7 +10878,9 @@
       "scopes": [
         "agent_tools/tests/fixtures/windows_status_caller_credential/before.source",
         "agent_tools/tests/fixtures/windows_status_caller_credential/fixed.source",
-        "agent_tools/tests/fixtures/windows_status_caller_credential/provenance.json"
+        "agent_tools/tests/fixtures/windows_status_caller_credential/provenance.json",
+        "agent_tools/tests/fixtures/windows_status_caller_credential/fixture-permissions.before.source",
+        "agent_tools/tests/fixtures/windows_status_caller_credential/fixture-permissions.provenance.json"
       ]
     },
     "agent_tools/tests/test_windows_system_collector.py": {
@@ -11011,7 +11013,7 @@
       ]
     },
     "agent_tools/tests/test_windows_tun_terminal_audit_hosted_qualification.py": {
-      "reason": "TEMPORARY test-only BEFORE_SHA-only qualification. Exact proposed native/PS fixture DATA is reachable only while actual production hashes equal preserved BEFORE; changed production refuses with no fallback. Ordinary own files/default non-SYSTEM identity and actual PS count fragments only. No product-policy weakening, native admission, SYSTEM helper or original fixture access. Root must remove/switch this temporary module to actual-runtime-only after qualification; never retain BEFORE/fixed fallback.",
+      "reason": "TEMPORARY test-only BEFORE_SHA-only qualification. Exact proposed native/PS fixture DATA is reachable only while actual production hashes equal preserved BEFORE; changed production refuses with no fallback. Ordinary own files/default non-SYSTEM identity and actual PS count fragments only. No product-policy weakening, native admission, SYSTEM helper or original fixture access. Root must remove/switch this temporary module to actual-runtime-only after qualification; never retain BEFORE/fixed fallback. Scoped child-only progress suppression before unchanged EncodedCommand payload; authentic failed runner fixture executes only real ordinary Windows native Write-Progress RED/fixed GREEN plus genuine stderr/error refusals. No stderr filtering/ignoring, transport change, SYSTEM helper, original fixture or fake Windows.",
       "scopes": [
         "agent_tools/windows_tun_native_observer.py",
         "agent_tools/windows_system_collector/system_bootstrap_template.ps1",
@@ -11019,7 +11021,8 @@
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/native-observer.before.source",
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/bootstrap.proposed.ps1",
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/bootstrap.before.ps1",
-        "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/qualification-permanent-fallback.before.source"
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/qualification-permanent-fallback.before.source",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/powershell-progress.before.source"
       ]
     },
     "agent_tools/tests/test_windows_uac_crop_edge.py": {

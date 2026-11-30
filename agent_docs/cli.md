@@ -98,6 +98,12 @@ Revision guards require the `controllerId` from the same observed JSON snapshot:
 dispatch because the same number can recur after owner replacement. Desktop pinned
 requests never bootstrap a missing owner. The authenticated transport preserves an
 explicit epoch rather than replacing it with the newly discovered owner's identity.
+
+Desktop `locations list` JSON rows include the existing owner-local `id` alongside
+`index` and `name`. Join it to status only within the same controller and revision,
+requiring exactly one match; null or ambiguous IDs do not establish selection.
+Compare location names across owner replacement because these private IDs change.
+The ID is observational; selection commands retain their name/index grammar.
 Desktop `revisionGuardOperations` lists the currently supported guarded writes:
 settings, SSH-key import, subscription/location edits and selection, source changes,
 routing set/import, bulk location import, location benchmarks, update installation,

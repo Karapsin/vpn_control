@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "sourcePath": "agent_tools/tests/test_windows_status_caller_credential.py",
+  "beforeSha256": "ba1f018a5adad8fc4954d48dc28716b6119b800fa30fed232d1ab1c04659f94f",
+  "failure": "CI Fast Checks real deploy.status failed at deployment_journal_owner before credential or staging",
+  "originalEvidenceSha256": "6dbb5cb09f56a01c8b0894b5ad86a21533b5fe57babd0326c5b0ecdb30576623",
+  "scope": "test fixture permissions only; production runtime-group checks unchanged; no native acceptance"
+}

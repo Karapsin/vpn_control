@@ -42,7 +42,8 @@ internal object DesktopControlInspection {
                 RoutingRulesTransfer.export(service.state.routingRules).content)))
             ControlOperationId.LOCATIONS_LIST -> success(mapOf("locations" to ControlValue.ArrayValue(
                 service.visibleDesktopLocations().mapIndexed { index, record -> ControlValue.ObjectValue(mapOf(
-                    "index" to ControlValue.IntegerValue(index.toLong() + 1), "name" to ControlValue.Text(record.name))) })))
+                    "index" to ControlValue.IntegerValue(index.toLong() + 1), "name" to ControlValue.Text(record.name),
+                    "id" to (service.controlLocationId(record)?.let(ControlValue::Text) ?: ControlValue.Null))) })))
             ControlOperationId.LOCATIONS_SHOW -> when (val location = ControlLocationSelection.resolve(text("selector"),
                 service.visibleDesktopLocations(), DesktopLocationRecord::name)) {
                 is ControlLocationResolution.Rejected -> failure(location.code)

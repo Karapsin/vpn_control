@@ -816,7 +816,7 @@ five product rows (`windows-packaged-cli-smoke`, `windows-disconnected-cli-confi
 its variants `windows-disconnected-cli-config.ssh-import-routing` and
 `windows-disconnected-cli-config.ssh-relay-transfer`, and
 `windows-streaming-client-interrupt`); and the reboot, proxy-lifecycle, four
-`windows-scoped-tun.<variant>`, thirteen `windows-public-update.<variant>` and six
+`windows-scoped-tun.<variant>`, fourteen `windows-public-update.<variant>` and six
 document rows below. A name lands only with its case
 module; the package rows have offline regressions, and their first native runs are
 still their direct proof. The adapter refuses before any journal unless the name,
