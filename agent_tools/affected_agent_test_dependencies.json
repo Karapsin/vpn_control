@@ -10745,6 +10745,14 @@
         "agent_tools/tests/fixtures/windows_qga_transfer/recv-poll.provenance.json"
       ]
     },
+    "agent_tools/tests/test_windows_reboot_observation_continuation.py": {
+      "reason": "Compiles exact hash-bound preserved initial-caller and original-status continuation AST fixtures. The real readiness Context/RecoveryJournal and existing test_readiness Unix provider socket drive one post-effect AdapterBlocked observation refusal and same-original no-second-power closure. Static helper imports remain ordinary graph edges; no physical Windows timeout or failing inner sub-call is modeled.",
+      "scopes": [
+        "agent_tools/readiness.py",
+        "agent_tools/tests/test_readiness.py",
+        "agent_tools/tests/fixtures/windows_reboot_observation_continuation/"
+      ]
+    },
     "agent_tools/tests/test_windows_scenario_parked_snapshot.py": {
       "reason": "Executes the exact fixed read protocol and source-bound historical helper segments from one closed public79ed body fixture, plus actual preserved original status/file-reader and unpublished dribble beforeimages. The whole public body is inert input, not an arbitrary module selector; only fixed hash-bound guarded segments are composed. Native transport remains controlled in these routine tests.",
       "scopes": [

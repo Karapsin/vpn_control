@@ -1,0 +1,6 @@
+b.close()
+b=backend(frozenset({'reconnect'}))
+context=make_fixture(b).context(deadline=time.monotonic()+650)
+req=readiness.Requirements(frozenset({'guest_agent'}),frozenset({'reconnect'}))
+ready=readiness.ensure_ready(context,req,operation)
+assert ready.boot>before['boot']and ready.account==SID,'fresh current same-SID new boot required'

@@ -11,6 +11,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Observe legacy SSH channel ends with authenticated original trust and bounded status reads.
 - Improve Windows capture and preserve original recovery diagnostics.
 - Fix Windows capture configuration and controlled transport checks.
+- Improve Windows tray capture identity and regression coverage.
 
 ## 2.3.3 - 2026-11-20
 

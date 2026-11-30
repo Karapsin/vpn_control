@@ -1,0 +1,1 @@
+ready=readiness.idle_reboot(make_fixture(b).context(deadline=time.monotonic()+950),operation)

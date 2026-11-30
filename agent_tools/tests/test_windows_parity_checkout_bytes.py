@@ -18,7 +18,7 @@ DIRECTORIES = (
     "windows_keepawake_caller_ordering", "windows_parked_snapshot",
     "windows_status_caller_credential", "windows_uac_visual_bounds",
     "windows_parity_checkout_bytes", "parked_observer_initialization",
-    "ci_temporal_guards",
+    "ci_temporal_guards", "windows_reboot_observation_continuation",
 )
 
 
@@ -30,7 +30,7 @@ class ParityCheckoutBytesTests(unittest.TestCase):
                  FIXTURE / "attributes.before"]
         for name in DIRECTORIES:
             paths.extend(p for p in (ROOT / "agent_tools/tests/fixtures" / name).rglob("*")
-                         if p.suffix in {".json", ".cs", ".ps1"} and p.is_file())
+                         if p.suffix in {".json", ".cs", ".ps1", ".source"} and p.is_file())
         expected = {str(path.relative_to(ROOT)): path.read_bytes() for path in sorted(paths)}
         self.assertGreater(len(expected), 10)
         environment = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}

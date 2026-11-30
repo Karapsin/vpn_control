@@ -303,3 +303,6 @@ scripts/capture_visual_windows_qemu.py -text
 
 # Exact Gradle configuration failure beforeimage, hashed by its causal check.
 /scripts/tests/fixtures/windows_native_visual_gradle_classpath/** -text
+
+# Original reboot caller fragments and their byte-authenticated provenance.
+/agent_tools/tests/fixtures/windows_reboot_observation_continuation/** -text

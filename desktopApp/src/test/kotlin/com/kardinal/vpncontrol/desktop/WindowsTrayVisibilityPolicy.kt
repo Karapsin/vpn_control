@@ -2,6 +2,7 @@ package com.kardinal.vpncontrol.desktop
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.jsonPrimitive
@@ -59,10 +60,10 @@ internal class VerifiedNotifyIconVisibility private constructor(
             binding.rect == other.binding.rect && binding.taskbar.handle == other.binding.taskbar.handle &&
             binding.taskbar.processId == other.binding.taskbar.processId && facts.nativeHwnd == other.facts.nativeHwnd &&
             facts.rootHwnd == other.facts.rootHwnd && facts.childId == other.facts.childId &&
-            facts.ancestry == other.facts.ancestry
+            facts.ancestry == other.facts.ancestry && facts.uia == other.facts.uia
 
     fun json(): JsonObject = buildJsonObject {
-        put("kind", "msaa-visible-owned-notification-icon")
+        put("kind", if (facts.uia == null) "msaa-visible-owned-notification-icon" else "uia-visible-owned-notification-icon")
         put("message_window", hexHandle(binding.messageWindow))
         put("uid", binding.uid)
         put("tooltip", binding.tooltip)
@@ -71,8 +72,25 @@ internal class VerifiedNotifyIconVisibility private constructor(
         put("owner_birth", binding.owner.creationFileTime.toString())
         put("owner_image", binding.owner.executablePath)
         put("name", facts.accessibleName)
-        put("role", facts.role)
-        put("state", facts.state)
+        if (facts.uia == null) {
+            put("role", facts.role)
+            put("state", facts.state)
+        } else {
+            put("uia_native_join_index", facts.uia.nativeJoinIndex)
+            put("uia_point_path", JsonArray(facts.uia.path.map { element ->
+                buildJsonObject {
+                    put("runtime_id", JsonArray(element.runtimeId.map { JsonPrimitive(it) }))
+                    put("name", element.name)
+                    put("control_type", element.controlType)
+                    put("enabled", element.enabled)
+                    put("offscreen", element.offscreen)
+                    put("rect", element.bounds.json())
+                    put("pid", element.processId)
+                    put("native_window", hexHandle(element.nativeWindow))
+                }
+            }))
+        }
+        put("helper_phases", JsonArray(facts.helperPhases.map { JsonPrimitive(it.name) }))
         put("accessible_window", hexHandle(facts.nativeHwnd))
         put("taskbar", hexHandle(facts.rootHwnd))
         put("child_id", facts.childId)
@@ -104,11 +122,19 @@ internal class VerifiedNotifyIconVisibility private constructor(
         private const val HIDDEN_OR_UNAVAILABLE = 0x18001
 
         fun verify(binding: NotifyIconCaptureBinding, facts: TrayAccessibilityFacts): NotifyIconVisibilityRead {
-            fun refused(reason: String) = NotifyIconVisibilityRead(diagnostics = reason +
-                "; observed name='${facts.accessibleName.take(256)}' role=${facts.role} state=${facts.state} rect=${facts.physicalBounds}" +
+            fun refused(reason: String) = NotifyIconVisibilityRead(diagnostics =
+                "requested ownedPID=${binding.owner.processId} birth=${binding.owner.creationFileTime}" +
+                " message=${hexHandle(binding.messageWindow)} UID=${binding.uid} tooltip='${binding.tooltip.take(256)}'" +
+                " ShellRect=${binding.rect} taskbar=${hexHandle(binding.taskbar.handle)} taskbarPID=${binding.taskbar.processId}; " + reason +
+                "; observed name='${facts.accessibleName.take(256)}'" +
+                (if (facts.uia == null) " msaaRole=${facts.role} msaaState=${facts.state}" else " provider=UIA") +
+                " rect=${facts.physicalBounds}" +
                 " hwnd=${hexHandle(facts.nativeHwnd)} root=${hexHandle(facts.rootHwnd)} pid=${facts.processId}" +
                 " owner=${facts.ownerProcess.processId}/${facts.ownerProcess.creationFileTime}" +
-                "; ancestry=" + facts.ancestry.take(16).joinToString { window ->
+                (facts.uia?.let { uia ->
+                    "; UIA pointType=${uia.path.firstOrNull()?.controlType} pointRect=${uia.path.firstOrNull()?.bounds}" +
+                        " buttonName='${uia.button?.name?.take(256)}' buttonRect=${uia.button?.bounds}"
+                } ?: "") + "; ancestry=" + facts.ancestry.take(16).joinToString { window ->
                     "${hexHandle(window.hwnd)}:${window.className.take(128)} parent=${hexHandle(window.parentHwnd)} " +
                         "pid=${window.process.processId}/${window.process.creationFileTime} image='${window.process.executablePath.take(260)}'"
                 })
@@ -126,8 +152,12 @@ internal class VerifiedNotifyIconVisibility private constructor(
                 return refused("accessibility reader has no complete bounded exit proof")
             }
             if (facts.accessibleName != binding.tooltip) return refused("native icon rect names '${facts.accessibleName.take(256)}', not the owned tooltip")
-            if (facts.role != ROLE_SYSTEM_PUSHBUTTON || facts.state and HIDDEN_OR_UNAVAILABLE != 0) {
-                return refused("native icon rect is not a visible enabled accessibility button")
+            if (facts.uia == null) {
+                if (facts.role != ROLE_SYSTEM_PUSHBUTTON || facts.state and HIDDEN_OR_UNAVAILABLE != 0) {
+                    return refused("native icon rect is not a visible enabled MSAA button")
+                }
+            } else {
+                uiaPointFailure(binding, facts)?.let { return refused(it) }
             }
             if (facts.physicalBounds != binding.rect || binding.rect.width !in 8..96 || binding.rect.height !in 8..96 ||
                 !binding.taskbar.bounds.contains(binding.rect)) return refused("accessibility bounds do not equal the native icon rect")
@@ -143,6 +173,53 @@ internal class VerifiedNotifyIconVisibility private constructor(
                 explorer.creationFileTime <= 0 || normalizeWindowsPath(explorer.executablePath) != normalizeWindowsPath(binding.explorerPath) ||
                 chain.any { it.process != explorer }) return refused("native taskbar process generation or image does not match Explorer")
             return NotifyIconVisibilityRead(VerifiedNotifyIconVisibility(binding, facts), "verified visible owned icon")
+        }
+
+        /**
+         * Shell describes the icon; UIA describes whole controls. Containment alone is insufficient:
+         * point Button must match exactly, or point Image must match exactly and have an observed
+         * Button ancestor with the exact owned tooltip. A larger button without that image refuses.
+         */
+        private fun uiaPointFailure(binding: NotifyIconCaptureBinding, facts: TrayAccessibilityFacts): String? {
+            val uia = facts.uia ?: return "UIA point evidence absent"
+            val path = uia.path
+            if (facts.role != 0 || facts.state != 0 || facts.childId != 0) return "mixed UIA/MSAA properties"
+            if (path.isEmpty() || path.size > 16 || uia.nativeJoinIndex !in path.indices ||
+                path.map { it.runtimeId }.toSet().size != path.size ||
+                path.any { it.runtimeId.size !in 1..64 || it.processId != facts.processId } ||
+                path.indexOfFirst { it.nativeWindow != 0L } != uia.nativeJoinIndex ||
+                uia.nativeJoin.nativeWindow != facts.nativeHwnd
+            ) return "UIA point has no complete unique runtime/native process path"
+            if (facts.helperPhases.firstOrNull() != TrayHelperPhase.JVM_ENTRY ||
+                facts.helperPhases.lastOrNull() != TrayHelperPhase.DONE ||
+                facts.helperPhases.size > MAX_TRAY_HELPER_PHASES ||
+                !facts.helperPhases.containsAll(listOf(TrayHelperPhase.UIA_POINT, TrayHelperPhase.NATIVE_ANCESTRY,
+                    TrayHelperPhase.COM_RELEASE, TrayHelperPhase.COM_UNINITIALIZE)) ||
+                facts.nativeReadElapsedMillis > facts.boundedReadElapsedMillis
+            ) return "UIA helper has no complete parent-bound phase custody"
+            val point = uia.point
+            val buttonIndex = path.indexOfFirst { it.controlType == UIA_BUTTON_CONTROL_TYPE }
+            if (point.bounds != binding.rect || facts.physicalBounds != point.bounds) {
+                return "UIA point bounds do not exactly equal the Shell notification icon rectangle"
+            }
+            if (buttonIndex < 0 || point.controlType !in listOf(UIA_BUTTON_CONTROL_TYPE, UIA_IMAGE_CONTROL_TYPE) ||
+                (point.controlType == UIA_BUTTON_CONTROL_TYPE && buttonIndex != 0) ||
+                (point.controlType == UIA_IMAGE_CONTROL_TYPE && buttonIndex == 0)
+            ) return "UIA point is neither the exact icon Button nor its exact Image child"
+            val button = path[buttonIndex]
+            if (button.name != binding.tooltip || facts.accessibleName != button.name ||
+                button.bounds.width !in 8..96 || button.bounds.height !in 8..96 || !button.bounds.contains(binding.rect)
+            ) return "UIA icon has no exact owned tooltip and bounded Button ancestor"
+            if (path.any { !it.enabled || it.offscreen || !it.bounds.contains(binding.rect) }) {
+                return "UIA icon/button/native parent path is hidden, disabled or has inconsistent bounds"
+            }
+            val nativeIndices = path.filter { it.nativeWindow != 0L }.map { node ->
+                facts.ancestry.indexOfFirst { it.hwnd == node.nativeWindow }
+            }
+            if (nativeIndices.any { it < 0 } || nativeIndices.zipWithNext().any { (a, b) -> a > b }) {
+                return "UIA parent HWNDs do not join the exact native taskbar ancestry"
+            }
+            return null
         }
     }
 }

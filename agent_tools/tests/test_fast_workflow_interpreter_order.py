@@ -51,6 +51,7 @@ FOOTPRINT_ENV = "          AGENT_TEST_FOOTPRINT_DIR: ${{ runner.temp }}/agent-te
 GRADLE_CACHE_ENV = "        env:\n          GRADLE_OPTS: ${{ env.GRADLE_BUILD_CACHE_OPTS }}\n"
 GRADLE_CACHE_POLICY = "Set up Gradle build cache"
 GRADLE_RESTORE_POLICY = "Read Gradle cache restore policy"
+NATIVE_VISUAL_REGRESSION = "Verify native visual Gradle configuration regression"
 
 
 def steps(source, job="fast-checks"):
@@ -227,7 +228,16 @@ class WorkflowInterpreterOrderTests(unittest.TestCase):
         self.assertEqual((set(original) - set(HYGIENE_DUPLICATES) - set(AGENT_STEPS) - {VISUAL_BEFORE})
                          | {"Install qemu-img for agent fixtures", "Test real Linux TPM ownership census",
                             "Test real Linux creator pre-VM root census", VISUAL_NOW, GRADLE_CACHE_POLICY,
-                            GRADLE_RESTORE_POLICY}, set(current))
+                            GRADLE_RESTORE_POLICY, NATIVE_VISUAL_REGRESSION}, set(current))
+        self.assertEqual("""      - name: Verify native visual Gradle configuration regression
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python scripts/test_windows_native_visual_gradle_configuration.py""".strip(),
+                         current[NATIVE_VISUAL_REGRESSION].strip())
+        self.assertLess(position(source, "Verify desktop build without Android SDK"),
+                        position(source, NATIVE_VISUAL_REGRESSION))
+        self.assertLess(position(source, NATIVE_VISUAL_REGRESSION),
+                        position(source, "Verify Windows packaging task graph"))
         admit_public_uploader(shard["Retain public agent shard evidence"])
         visual = original.pop(VISUAL_BEFORE)
         kept = current[VISUAL_NOW].splitlines()[3:]
@@ -248,6 +258,32 @@ class WorkflowInterpreterOrderTests(unittest.TestCase):
             # Environment pinning (test_ci_environment_pins) changes only action refs and pip hash checking.
             actual = re.sub(r"@[0-9a-f]{40} # (v\d+)\.\d+\.\d+", r"@\1", actual).replace(" --require-hashes", "")
             self.assertEqual(body.strip(), actual.strip(), name)
+
+    def test_current_required_checks_and_native_visual_command_cannot_drift(self):
+        source = self.workflow.read_text()
+        current = dict(steps(source))
+        native = current[NATIVE_VISUAL_REGRESSION]
+        without = source.replace(native, "", 1)
+        mutations = (
+            source.replace(current["Check release hygiene"], "", 1),
+            without,
+            source.replace("run: python scripts/test_windows_native_visual_gradle_configuration.py",
+                           "run: python scripts/unreviewed_visual_check.py", 1),
+            source.replace(native, native.replace("!cancelled()", "success()"), 1),
+            source.replace(native, native.replace("timeout-minutes: 10", "timeout-minutes: 1"), 1),
+            without.replace(current["Verify desktop build without Android SDK"],
+                            native + current["Verify desktop build without Android SDK"], 1),
+            source.replace(native, native + "      - name: Unreviewed added check\n        run: true\n", 1),
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "fast-checks.yml"
+            for index, changed in enumerate(mutations):
+                with self.subTest(mutation=index):
+                    path.write_text(changed)
+                    case = WorkflowInterpreterOrderTests("test_reordering_retains_every_original_action_and_check")
+                    case.workflow = path
+                    with self.assertRaises(AssertionError):
+                        case.test_reordering_retains_every_original_action_and_check()
 
     def test_prepared_runtime_and_dependencies_precede_all_python_hygiene(self):
         source = self.workflow.read_text()

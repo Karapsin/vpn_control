@@ -516,7 +516,7 @@ internal class NotifyIconPromotion(
 ) : AutoCloseable {
     fun json(): JsonObject = buildJsonObject {
         visibility?.let {
-            put("method", "native-visible-msaa")
+            put("method", if (it.facts.uia == null) "native-visible-msaa" else "native-visible-uia")
             put("visible_icon", it.json())
         }
         put("setting", "HKCU\\${WindowsRegionScenes.NOTIFY_ICON_SETTINGS}\\<key>\\IsPromoted")

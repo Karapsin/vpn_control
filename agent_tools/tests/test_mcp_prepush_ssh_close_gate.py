@@ -86,10 +86,70 @@ class PrepushSshCloseGateTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(plan, calls)
         self.assertEqual(1, calls.count(SELECTED))
-        self.assertEqual(17, len(calls))
+        # Required commands are an independent ordered contract, not a stale
+        # count or the planner's own list used as its acceptance oracle.
+        required = [
+            ["git", "diff", "--check"],
+            ["./scripts/check_release_hygiene.sh"],
+            ["./scripts/check_docs_hygiene.sh"],
+            GATE, SELECTED,
+            [sys.executable, "scripts/check_ui_theme.py"],
+            [sys.executable, "scripts/test_visual_regression.py"],
+            [sys.executable, "scripts/test_visual_platform.py"],
+            [sys.executable, "scripts/test_visual_review.py"],
+            ["./scripts/check_localization.py"],
+            ["./scripts/status_catalog_tool.py", "check"],
+            ["./gradlew", "--continue", ":shared:model:desktopTest", ":shared:core:desktopTest",
+             ":shared:ui:desktopTest", ":desktopApp:test", ":app:testDebugUnitTest",
+             ":app:compileDebugKotlin", ":app:compileDebugAndroidTestKotlin",
+             ":app:verifyDebugAndroidTestSignatures"],
+            [sys.executable, "scripts/test_desktop_sdk_independence.py"],
+            [sys.executable, "scripts/test_windows_native_visual_gradle_configuration.py"],
+            [sys.executable, "scripts/test_windows_packaging_graph.py"],
+            [sys.executable, "scripts/test_android_instrumentation_signatures.py"],
+            [sys.executable, "scripts/test_windows_install_admission_diagnostic.py"],
+            [sys.executable, "scripts/test_windows_qga_powershell_size.py"],
+        ]
+        self.assertEqual(required, calls)
+        self.assertEqual(required, [record["command"] for record in result["command_results"]])
         self.assertEqual(1, len(writes))
         self.assertEqual([" ".join(command) for command in plan], writes[0]["commands"])
         self.assertTrue(any(command[0] == "./gradlew" for command in calls))
+
+    def test_missing_changed_reordered_or_duplicate_product_checks_refuse(self):
+        native = [sys.executable, "scripts/test_windows_native_visual_gradle_configuration.py"]
+        sdk = [sys.executable, "scripts/test_desktop_sdk_independence.py"]
+        def remove(commands, selected):
+            commands.remove(selected)
+            return commands
+        def changed_gradle(commands):
+            next(command for command in commands if command[0] == "./gradlew").remove(":app:verifyDebugAndroidTestSignatures")
+            return commands
+        def reordered(commands):
+            index = commands.index(sdk)
+            commands.remove(native)
+            commands.insert(index, native)
+            return commands
+        mutations = (
+            lambda commands: remove(commands, native),
+            lambda commands: remove(commands, [sys.executable, "scripts/check_ui_theme.py"]),
+            changed_gradle,
+            reordered,
+            lambda commands: commands + [list(native)],
+            lambda commands: commands + [["unreviewed-extra-check"]],
+        )
+        for index, mutate in enumerate(mutations):
+            with self.subTest(mutation=index):
+                case = PrepushSshCloseGateTests("test_passed_gate_keeps_product_checks_and_complete_receipt")
+                original = case.runner
+                def runner():
+                    ns, calls, writes = original()
+                    commands_for = ns["_commands_for"]
+                    ns["_commands_for"] = lambda area, level: mutate(commands_for(area, level))
+                    return ns, calls, writes
+                case.runner = runner
+                with self.assertRaises(AssertionError):
+                    case.test_passed_gate_keeps_product_checks_and_complete_receipt()
 
     def test_product_only_omits_agent_checks_and_plans_are_independent(self):
         ns = actual_planner_runner()

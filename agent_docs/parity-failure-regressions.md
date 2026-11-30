@@ -4818,6 +4818,35 @@ analysis does not establish input cleanup or authorize another native case.
 Final delivery still requires the fixed-source native reruns, complete final
 pre-push and all five exact-SHA development workflows.
 
+### Windows follow-up observation and discovery gates (2026-11-30)
+
+The `bebe4ca0` package workflows passed, including all eight Windows consent
+controls. Fast Checks run `46330915578` and the frozen local affected run exposed
+the same two stale test expectations. Original logs, source and local failures
+remain preserved; the failed checkpoint has not advanced `origin/dev`.
+
+| Failure type | Causal coverage and remaining gate |
+| --- | --- |
+| Required-check tests omitted the new Gradle regression or hardcoded 17 calls | `test_fast_workflow_interpreter_order` retains the original workflow action/body contract and explicitly checks the new command, cancellation condition, bound and order. `test_mcp_prepush_ssh_close_gate` checks the complete independent ordered command/task list and receipt. Both actual old assertions reproduce RED; repaired modules pass 13 tests without skips and reject 13 missing/changed/reordered/extra mutations. The next exact-SHA Fast Checks must pass. |
+| The NF5 qualification caller lost READY after a post-reboot observation refusal | `test_windows_reboot_observation_continuation` executes exact preserved caller fragments through real readiness/RecoveryJournal and the owned Unix provider. One controlled public observation refusal follows the sole power effect. The same positive READY oracle is RED on the initial caller and GREEN on original-status continuation; an unchanged boot still refuses. The native original continuation closed on the advanced boot without another reboot. The physical timeout's inner cause remains unproved. |
+| NF5 full idle refuses the persistent Defender AI process | Two actual idle receipts and unfixed sources are retained. The strict classifier is already present; absent predicate telemetry prevents attribution. A private fixed-process inquiry is pending review. Do not weaken classification or register aliases from diagnostic facts. Causal repair coverage depends on the actual failed predicate. |
+| Hosted tray discovery cannot prove the exact owned notification icon | Run `46331391506` retains the disconnected whole-container MSAA refusal and connected UID-absence/helper-timeout evidence, plus exact producer sources. The UIA candidate has portable selection/ownership/phase coverage and a separate actual old-source diagnostic RED for omitted requested binding data. Those checks do not establish the primary Windows API cause. The same positive native icon oracle, old/fixed source lineage, runnable routine and both original tray scenes remain required. |
+
+The promotion record also preserves the actual accessibility provider. The same
+positive UIA assertion and MSAA control compiled against the unchanged Engine
+produce one wrong-label RED; the corrected Engine passes all 62 portable tests.
+This serialization proof does not establish Windows API visibility.
+
+The five non-tray native scenes were captured, but the 55-image failed run has
+no provenance stamp and grants no visual acceptance. The original Save/Open
+observation was corrected after opening the exact ZIP bytes: the image and region
+say Save. No Save code change, causal regression or baseline change follows.
+
+The new reboot fragment directory has exact-byte Git attributes and participates
+in real Windows/Unix checkout verification. Historical diagnostics never convert
+ND4's aggregate cleanup failure into a pass; stage identity, retained private
+inputs and the original owner remain distinct unresolved facts.
+
 ## Historical coverage rule
 
 All older unresolved keeper/source/installer/resource/SSH/visual/protocol proposals

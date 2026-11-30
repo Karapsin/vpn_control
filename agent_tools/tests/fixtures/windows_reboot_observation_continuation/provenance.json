@@ -1,0 +1,76 @@
+{
+  "fragments": [
+    {
+      "astSpans": [
+        {
+          "column": 12,
+          "endColumn": 105,
+          "endLine": 241,
+          "line": 241
+        }
+      ],
+      "bytes": 94,
+      "file": "before.initial_flow.source",
+      "projection": "exact AST statements joined with LF and final LF; selection excludes private literals",
+      "sha256": "92728cddc96b45054278f9c7e7d58f1f2fa5ca24b31ca98ff0ac5374b3085e23",
+      "wholePrivateCallerSha256": "932b6fba8a5c0c2d5a51f79acfa5b248b87c22733c01742e8ca2838ae831e720"
+    },
+    {
+      "astSpans": [
+        {
+          "column": 4,
+          "endColumn": 13,
+          "endLine": 174,
+          "line": 174
+        },
+        {
+          "column": 14,
+          "endColumn": 49,
+          "endLine": 174,
+          "line": 174
+        },
+        {
+          "column": 4,
+          "endColumn": 66,
+          "endLine": 175,
+          "line": 175
+        },
+        {
+          "column": 4,
+          "endColumn": 83,
+          "endLine": 182,
+          "line": 182
+        },
+        {
+          "column": 4,
+          "endColumn": 55,
+          "endLine": 183,
+          "line": 183
+        },
+        {
+          "column": 4,
+          "endColumn": 101,
+          "endLine": 184,
+          "line": 184
+        }
+      ],
+      "bytes": 339,
+      "file": "fixed.status_continuation.source",
+      "projection": "exact AST statements joined with LF and final LF; selection excludes private literals",
+      "sha256": "011666cbe84414c3c4eaf436f4bcbb3528a61102f7b06f95011d347bad56ce7c",
+      "wholePrivateCallerSha256": "c63a13e52be7965a4130aca77dcf42e411330a9d06600539f69de73cabcc9570"
+    }
+  ],
+  "publicOrigins": [
+    {
+      "path": "agent_tools/readiness.py",
+      "sha256": "a8eee0699c9eeee1cb77da5be25ddfc58bca4381ac61ae3e57836984463f6677"
+    },
+    {
+      "path": "agent_tools/tests/test_readiness.py",
+      "sha256": "139a90d39daf53a8c2bd2558a2f7467c340424b2de5367af77e5aa13444bf293"
+    }
+  ],
+  "scope": "Caller continuation after one controlled post-effect provider observation refusal; no physical Windows timeout model, no inferred failing sub-call, no new native power acceptance.",
+  "sourceCheckpoint": "bebe4ca00b46ce92600d1a158ab82222054d3749"
+}

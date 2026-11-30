@@ -387,15 +387,18 @@ internal class WindowsRegionDesktop(private val robot: Robot) : RegionDesktop, N
         val area = notificationArea() ?: return refused("native taskbar is unavailable")
         val systemRoot = System.getenv("SystemRoot")?.takeIf { it.isNotBlank() }
             ?: return refused("Windows system image root is unavailable")
+        val request = "requested ownedPID=${owner.processId} birth=${owner.creationFileTime}" +
+            " message=${hexHandle(message)} UID=$uid tooltip='${tooltip.take(256)}' ShellRect=$rect" +
+            " taskbar=${hexHandle(area.taskbar.handle)} taskbarPID=${area.taskbar.processId}"
         val observed = when (val read = WindowsTrayAccessibility.readAtNativeTrayRect(rect, processId, timeoutMillis)) {
             is TrayAccessibilityReadResult.Observed -> read.facts
-            is TrayAccessibilityReadResult.Refused -> return refused(read.diagnostics.joinToString("; ").take(2048))
+            is TrayAccessibilityReadResult.Refused -> return refused((request + "; " + read.diagnostics.joinToString("; ")).take(2048))
         }
         val after = notifyIcon(uid)
         val afterArea = notificationArea()
         if (after.rect != rect || after.identity != location.identity || afterArea?.taskbar != area.taskbar ||
             currentProcessGeneration() != owner || icon !in SystemTray.getSystemTray().trayIcons || icon.toolTip != tooltip) {
-            return refused("native owned icon/taskbar/process changed during accessibility read")
+            return refused("$request; native owned icon/taskbar/process changed during accessibility read")
         }
         return VerifiedNotifyIconVisibility.verify(
             NotifyIconCaptureBinding(owner, message, uid, tooltip, rect, area.taskbar, systemRoot.trimEnd('\\') + "\\explorer.exe"), observed,

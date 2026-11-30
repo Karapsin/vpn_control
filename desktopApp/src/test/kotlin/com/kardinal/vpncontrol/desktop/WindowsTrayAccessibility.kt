@@ -1,21 +1,14 @@
 package com.kardinal.vpncontrol.desktop
 
-import com.sun.jna.Function
-import com.sun.jna.Native
 import com.sun.jna.Platform
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Kernel32
-import com.sun.jna.platform.win32.Ole32
-import com.sun.jna.platform.win32.OleAuto
 import com.sun.jna.platform.win32.User32
-import com.sun.jna.platform.win32.Variant
 import com.sun.jna.platform.win32.WinBase
 import com.sun.jna.platform.win32.WinDef
 import com.sun.jna.platform.win32.WinNT
-import com.sun.jna.platform.win32.WTypes
 import com.sun.jna.ptr.IntByReference
 import com.sun.jna.ptr.PointerByReference
-import com.sun.jna.win32.StdCallLibrary
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -42,6 +35,7 @@ internal data class TrayAccessibilityWindow(
 
 internal data class TrayAccessibilityFacts(
     val accessibleName: String,
+    /** MSAA-only; zero sentinel when [uia] supplies its distinct UIA properties. */
     val role: Int,
     val state: Int,
     val physicalBounds: RegionRect,
@@ -61,6 +55,9 @@ internal data class TrayAccessibilityFacts(
     val helperExited: Boolean = false,
     val helperOutputDrained: Boolean = false,
     val helperTimeoutMillis: Long = 0,
+    val uia: TrayUiaPointEvidence? = null,
+    /** Parsed by the parent from this exact owned helper PID; never supplied in the binary fact wire. */
+    val helperPhases: List<TrayHelperPhase> = emptyList(),
 )
 
 internal sealed interface TrayAccessibilityReadResult {
@@ -92,6 +89,7 @@ internal abstract class TrayOwnedAccessibilityHelper {
     abstract fun observeExit(waitMillis: Long): Boolean
     /** Must positively establish closure of stdin and both output drains, within the supplied bound. */
     abstract fun finishOwnedPipes(waitMillis: Long): Boolean
+    open fun retainedDiagnostics(): List<String> = emptyList()
 }
 
 internal data class TrayAccessibilityCleanup(
@@ -166,6 +164,7 @@ internal class TrayAccessibilityHelperOwnership {
             false
         }
         helper.terminationFailure?.let { errors += "single termination attempt outcome unavailable: $it" }
+        errors += helper.retainedDiagnostics()
         return TrayAccessibilityCleanup(
             helper.processId, helper.nativeBirthFileTime, exited, pipesClosed,
             helper.terminationAttempted, Collections.unmodifiableList(ArrayList(errors)),
@@ -174,34 +173,18 @@ internal class TrayAccessibilityHelperOwnership {
 }
 
 /**
- * Read-only MSAA adapter for an exact Shell_NotifyIconGetRect rectangle supplied by our capture.
- *
- * There is no timeout argument to AccessibleObjectFromPoint or IAccessible. All COM activity,
- * including Release/CoUninitialize, therefore runs in an owned, bounded JVM subprocess. Only that
- * exact Process is destroyed on timeout/overflow. No clicks, focus, accessibility actions, registry
- * reads/writes, Shell promotion or guessed rectangles occur here. A returned observation is not an
- * accepted tray identity: the caller must check its exact current tooltip, pushbutton role (43),
- * visible/enabled/non-offscreen state, exact rectangle and independently known Explorer ancestry,
- * and re-read the native AWT HWND/uID/process birth and Shell rectangle around frame capture.
- *
- * ABI sources:
- * https://learn.microsoft.com/en-us/windows/win32/api/oleacc/nf-oleacc-accessibleobjectfrompoint
- * https://learn.microsoft.com/en-us/windows/win32/api/oleacc/nn-oleacc-iaccessible
- * https://github.com/microsoft/win32metadata/blob/main/generation/WinSDK/RecompiledIdlHeaders/um/oleacc.h
- * https://github.com/java-native-access/jna/blob/5.13.0/contrib/platform/src/com/sun/jna/platform/win32/Variant.java
- *
- * POINT and input VARIANTs are by value, output VARIANTs by pointer, Win32 long is 32 bits, and COM
- * vtable methods use stdcall. The SDK's IAccessible vtable defines name=10, role=13, state=14,
- * location=22 and Release=2 after IUnknown/IDispatch. Returned BSTR/VARIANT/interface ownership
- * is released in finally blocks on every completed path. Forced termination bounds an unavailable
- * COM server; it cannot promise that a hung server completed its own cleanup.
+ * Exact owned tray rectangle reader. UIA COM calls occur only in an owned bounded helper JVM.
+ * The parent retains one outstanding Process through unknown exit/pipe closure; progress is bounded
+ * custody, not a timeout cause. WindowsTrayUiaPoint owns the verified UIA ABI and COM memory.
+ * The selector independently joins these facts to native AWT HWND/uID, owner birth, Shell geometry,
+ * exact tooltip and Explorer ancestry before any frame. No input or accessibility actions occur.
  */
 internal object WindowsTrayAccessibility {
     const val TEST_RUNTIME_CLASSPATH_PROPERTY = "vpncontrol.nativeVisualCapture.testRuntimeClasspath"
-    private const val CHILD_MODE = "--msaa-read"
-    private const val WIRE_SCHEMA = 1
+    private const val CHILD_MODE = "--uia-read"
+    private const val WIRE_SCHEMA = 2
     private const val MAX_WIRE_BYTES = 65_536
-    private const val MAX_STDERR_BYTES = 8_192
+    private const val MAX_STDERR_BYTES = MAX_TRAY_HELPER_PHASE_BYTES
     private const val MAX_NAME_CHARS = 4_096
     private const val MAX_ANCESTORS = 32
     private const val CLEANUP_WAIT_MILLIS = 500L
@@ -223,10 +206,10 @@ internal object WindowsTrayAccessibility {
         ownerProcessId: Int,
         timeoutMillis: Long = 5_000,
     ): TrayAccessibilityReadResult {
-        if (!Platform.isWindows()) return refused("MSAA unavailable: this host is not Windows")
+        if (!Platform.isWindows()) return refused("tray accessibility unavailable: this host is not Windows")
         // Poll the original before inspecting or launching any replacement, including on bad input.
         helperOwnership.pollOutstanding()?.let {
-            return refused("previous MSAA helper retained; ${it.diagnostic()}; no replacement launched")
+            return refused("previous tray accessibility helper retained; ${it.diagnostic()}; no replacement launched")
         }
         if (ownerProcessId.toLong() != ProcessHandle.current().pid()) {
             return refused("owner PID is not the calling capture JVM")
@@ -254,13 +237,13 @@ internal object WindowsTrayAccessibility {
                     // stdin closure, pipe/thread setup, PID/birth lookup, and every native read.
                     launch = { NativeHelperLease(builder.start()) },
                     read = { lease ->
-                        readOwnedHelper(lease as NativeHelperLease, owner, ownerProof, started, timeoutMillis)
+                        readOwnedHelper(lease as NativeHelperLease, rect, owner, ownerProof, started, timeoutMillis)
                     },
-                    refused = { cleanup -> refused("MSAA helper cleanup held; ${cleanup.diagnostic()}") },
+                    refused = { cleanup -> refused("tray accessibility helper cleanup held; ${cleanup.diagnostic()}") },
                     closed = { result ->
                         if (result is TrayAccessibilityReadResult.Observed) {
                             val elapsed = elapsedMillis(started)
-                            if (elapsed > timeoutMillis) refused("MSAA helper proof exceeded its deadline")
+                            if (elapsed > timeoutMillis) refused("tray accessibility helper proof exceeded its deadline")
                             else TrayAccessibilityReadResult.Observed(
                                 result.facts.copy(
                                     boundedReadElapsedMillis = elapsed, helperExited = true,
@@ -273,28 +256,30 @@ internal object WindowsTrayAccessibility {
             }
         } catch (failure: InterruptedException) {
             Thread.currentThread().interrupt()
-            refused("MSAA read interrupted")
+            refused("tray accessibility read interrupted")
         } catch (failure: Exception) {
-            refused("MSAA proof unavailable: ${failure.javaClass.simpleName}: ${failure.message.orEmpty().take(300)}")
+            refused("tray accessibility proof unavailable: ${failure.javaClass.simpleName}: ${failure.message.orEmpty().take(300)}")
         } catch (failure: LinkageError) {
-            refused("MSAA native binding unavailable: ${failure.javaClass.simpleName}")
+            refused("tray accessibility native binding unavailable: ${failure.javaClass.simpleName}")
         }
     }
 
     private fun readOwnedHelper(
         lease: NativeHelperLease,
+        rect: RegionRect,
         owner: TrayAccessibilityProcess,
         ownerProof: HeldProcesses,
         started: Long,
         timeoutMillis: Long,
     ): TrayAccessibilityReadResult {
+        lease.bindRequest(rect)
         lease.startPipes()
         HeldProcesses().use { childProof ->
             val expectedChild = childProof.read(Math.toIntExact(lease.processId))
             lease.bindNativeBirth(expectedChild.creationFileTime)
             val remaining = timeoutMillis - elapsedMillis(started)
             if (remaining <= 0 || !lease.observeExit(remaining)) {
-                return refused("MSAA helper timed out; owned helper pid=${lease.processId}")
+                return refused("tray accessibility helper timed out; requestedRect=$rect; owned helper pid=${lease.processId}; ${lease.progressDiagnostic()}")
             }
             if (!lease.finishOwnedPipes(CLEANUP_WAIT_MILLIS)) return refused("helper pipes did not positively close")
             val stdout = lease.stdout ?: return refused("helper stdout unavailable")
@@ -302,13 +287,14 @@ internal object WindowsTrayAccessibility {
             if (stdout.overflow || stderr.overflow) return refused("helper output exceeded its bound")
             if (stdout.failure != null || stderr.failure != null) return refused("helper output read failed")
             if (lease.child.exitValue() != 0) return refused(
-                "MSAA helper exited with code ${lease.child.exitValue()}; stderr=" +
+                "tray accessibility helper exited with code ${lease.child.exitValue()}; stderr=" +
                     String(stderr.bytes(), Charsets.UTF_8).take(1_024),
             )
-            if (stderr.bytes().isNotEmpty()) return refused(
-                "MSAA helper emitted stderr: " + String(stderr.bytes(), Charsets.UTF_8).take(1_024),
-            )
-            if (elapsedMillis(started) > timeoutMillis) return refused("MSAA helper exceeded its deadline")
+            val progress = parseTrayHelperProgress(stderr.bytes(), lease.processId, streamClosed = true)
+            if (!progress.valid || !progress.complete || progress.phases.lastOrNull() != TrayHelperPhase.DONE) {
+                return refused("helper has no complete bounded phase custody: ${progress.diagnostic()}")
+            }
+            if (elapsedMillis(started) > timeoutMillis) return refused("tray accessibility helper exceeded its deadline")
             val decoded = decode(stdout.bytes())
             ownerProof.verify()
             if (decoded is TrayAccessibilityReadResult.Observed) {
@@ -317,7 +303,9 @@ internal object WindowsTrayAccessibility {
                     return refused("helper or parent PID/birth/executable identity did not match")
                 }
             }
-            return decoded
+            return if (decoded is TrayAccessibilityReadResult.Observed) decoded.copy(
+                facts = decoded.facts.copy(helperPhases = progress.phases),
+            ) else decoded
         }
     }
 
@@ -325,6 +313,7 @@ internal object WindowsTrayAccessibility {
     private class NativeHelperLease(val child: Process) : TrayOwnedAccessibilityHelper() {
         override val processId: Long get() = child.pid()
         @Volatile private var birth: Long? = null
+        private var requestedRect: RegionRect? = null
         override val nativeBirthFileTime: Long? get() = birth
         var stdout: BoundedDrain? = null
             private set
@@ -333,6 +322,18 @@ internal object WindowsTrayAccessibility {
         @Volatile private var stdinClosed = false
         private var stdinClose: Thread? = null
         private var stdinCloseAttempted = false
+
+        fun bindRequest(rectangle: RegionRect) {
+            check(requestedRect == null || requestedRect == rectangle)
+            requestedRect = rectangle
+        }
+
+        fun progressDiagnostic(): String =
+            parseTrayHelperProgress(stderr?.snapshot() ?: byteArrayOf(), processId,
+                stderr?.finishedAndClosed == true).diagnostic()
+
+        override fun retainedDiagnostics(): List<String> =
+            listOf("requestedRect=${requestedRect ?: "unavailable"}", progressDiagnostic())
 
         fun bindNativeBirth(value: Long) {
             check(birth == null || birth == value)
@@ -389,132 +390,70 @@ internal object WindowsTrayAccessibility {
     /** Fixed internal child mode, never an arbitrary command, file path or stdin protocol. */
     @JvmStatic
     fun main(args: Array<String>) {
+        val progress = TrayHelperPhaseWriter(ProcessHandle.current().pid())
+        progress.enter(TrayHelperPhase.JVM_ENTRY)
         val result = try {
-            require(Platform.isWindows()) { "Windows MSAA unavailable" }
+            require(Platform.isWindows()) { "Windows tray accessibility unavailable" }
             require(args.size == 7 && args[0] == CHILD_MODE) { "invalid internal helper invocation" }
             val rect = RegionRect(args[1].toInt(), args[2].toInt(), args[3].toInt(), args[4].toInt())
             require(!rect.isEmpty) { "empty native rectangle" }
             val expectedOwnerPid = args[5].toInt()
             val expectedOwnerBirth = args[6].toLong()
+            progress.enter(TrayHelperPhase.PARENT_CHECK)
             require(ProcessHandle.current().parent().orElseThrow().pid() == expectedOwnerPid.toLong()) {
                 "helper parent does not match capture owner"
             }
             HeldProcesses().use { processes ->
+                progress.enter(TrayHelperPhase.PARENT_NATIVE_PROOF)
                 val parent = processes.read(expectedOwnerPid)
                 require(parent.creationFileTime == expectedOwnerBirth) { "capture owner process birth changed" }
+                progress.enter(TrayHelperPhase.SELF_NATIVE_PROOF)
                 val self = processes.read(Kernel32.INSTANCE.GetCurrentProcessId())
-                val facts = readMsaa(rect, parent, self, processes)
+                val facts = readUia(rect, parent, self, processes, progress)
+                progress.enter(TrayHelperPhase.VERIFY_PROCESSES)
                 processes.verify()
                 TrayAccessibilityReadResult.Observed(facts)
             }
         } catch (failure: Exception) {
-            refused("MSAA proof unavailable: ${failure.javaClass.simpleName}: ${failure.message.orEmpty().take(300)}")
+            refused("tray accessibility proof unavailable: ${failure.javaClass.simpleName}: ${failure.message.orEmpty().take(300)}")
         } catch (failure: LinkageError) {
-            refused("MSAA native binding unavailable: ${failure.javaClass.simpleName}")
+            refused("tray accessibility native binding unavailable: ${failure.javaClass.simpleName}")
         }
+        progress.enter(TrayHelperPhase.WIRE_ENCODE)
         val wire = encode(result)
+        progress.enter(TrayHelperPhase.WIRE_WRITE)
         System.out.write(wire)
         System.out.flush()
+        progress.enter(TrayHelperPhase.DONE)
     }
 
-    private fun readMsaa(
+    private fun readUia(
         rect: RegionRect,
         owner: TrayAccessibilityProcess,
         helper: TrayAccessibilityProcess,
         processes: HeldProcesses,
+        progress: TrayHelperPhaseWriter,
     ): TrayAccessibilityFacts {
         val started = System.nanoTime()
-        val initialized = Ole32.INSTANCE.CoInitializeEx(null, Ole32.COINIT_APARTMENTTHREADED).toInt()
-        check(initialized == 0 || initialized == 1) { "CoInitializeEx HRESULT=$initialized" }
-        try {
-            val objectOut = PointerByReference()
-            val child = Variant.VARIANT()
-            OleAuto.INSTANCE.VariantInit(child)
-            try {
-                val x = Math.toIntExact(rect.left.toLong() + (rect.right.toLong() - rect.left) / 2)
-                val y = Math.toIntExact(rect.top.toLong() + (rect.bottom.toLong() - rect.top) / 2)
-                // The outer finally also covers a binding exception after an out-pointer was assigned.
-                val hr = oleacc.AccessibleObjectFromPoint(WinDef.POINT.ByValue(x, y), objectOut, child).toInt()
-                val pointer = objectOut.value
-                run {
-                    check(hr == 0 && pointer != null) { "AccessibleObjectFromPoint HRESULT=$hr or null interface" }
-                    check(child.varType.toInt() == Variant.VT_I4) { "point child is not VT_I4" }
-                    val childId = child.intValue()
-                    val input = Variant.VARIANT.ByValue(child)
-                    val name = readName(pointer, input)
-                    val role = readIntegerVariant(pointer, 13, input, "get_accRole")
-                    val state = readIntegerVariant(pointer, 14, input, "get_accState")
-                    val bounds = readLocation(pointer, input)
-                    val hwnd = accessibleWindow(pointer)
-                    val root = handleValue(User32.INSTANCE.GetAncestor(asHwnd(hwnd), GA_ROOT))
-                    check(root != 0L) { "accessible native root unavailable" }
-                    val ancestry = readAncestry(hwnd, root, processes)
-                    // Do not return a mixed observation if accessibility or native ancestry changes mid-read.
-                    check(readName(pointer, input) == name &&
-                        readIntegerVariant(pointer, 13, input, "get_accRole") == role &&
-                        readIntegerVariant(pointer, 14, input, "get_accState") == state &&
-                        readLocation(pointer, input) == bounds && accessibleWindow(pointer) == hwnd &&
-                        handleValue(User32.INSTANCE.GetAncestor(asHwnd(hwnd), GA_ROOT)) == root &&
-                        readAncestry(hwnd, root, processes) == ancestry
-                    ) { "MSAA/native identity changed during observation" }
-                    return TrayAccessibilityFacts(
-                        name, role, state, bounds, hwnd, root, ancestry.first().process.processId,
-                        immutable(ancestry), owner, helper, owner, childId, elapsedMillis(started), 0,
-                        immutable(listOf("read-only MSAA point observation; caller must validate exact tray policy")),
-                    )
-                }
-            } finally {
-                try {
-                    objectOut.value?.let { invoke(it, 2) }
-                } finally {
-                    check(OleAuto.INSTANCE.VariantClear(child).toInt() == 0) { "point VARIANT cleanup failed" }
-                }
-            }
-        } finally {
-            Ole32.INSTANCE.CoUninitialize()
+        var nativeHwnd = 0L
+        var rootHwnd = 0L
+        var ancestry: List<TrayAccessibilityWindow> = emptyList()
+        val uia = WindowsTrayUiaPoint.read(rect, progress::enter) { point ->
+            progress.enter(TrayHelperPhase.NATIVE_ANCESTRY)
+            nativeHwnd = point.nativeJoin.nativeWindow
+            rootHwnd = handleValue(User32.INSTANCE.GetAncestor(asHwnd(nativeHwnd), GA_ROOT))
+            check(rootHwnd != 0L) { "UIA native taskbar root unavailable" }
+            ancestry = readAncestry(nativeHwnd, rootHwnd, processes)
+            check(readAncestry(nativeHwnd, rootHwnd, processes) == ancestry &&
+                handleValue(User32.INSTANCE.GetAncestor(asHwnd(nativeHwnd), GA_ROOT)) == rootHwnd
+            ) { "UIA/native ancestry changed during observation" }
         }
-    }
-
-    private fun readName(pointer: Pointer, child: Variant.VARIANT.ByValue): String {
-        val out = PointerByReference()
-        try {
-            check(invoke(pointer, 10, child, out) == 0) { "get_accName failed" }
-            val value = out.value ?: error("accessible name unavailable")
-            val bstr = WTypes.BSTR(value)
-            val length = OleAuto.INSTANCE.SysStringLen(bstr)
-            check(length in 1..MAX_NAME_CHARS) { "accessible name absent or exceeds bound" }
-            return bstr.value
-        } finally {
-            out.value?.let { OleAuto.INSTANCE.SysFreeString(WTypes.BSTR(it)) }
-        }
-    }
-
-    private fun readIntegerVariant(pointer: Pointer, slot: Int, child: Variant.VARIANT.ByValue, label: String): Int {
-        val out = Variant.VARIANT()
-        OleAuto.INSTANCE.VariantInit(out)
-        try {
-            check(invoke(pointer, slot, child, out) == 0) { "$label failed" }
-            check(out.varType.toInt() == Variant.VT_I4) { "$label did not return VT_I4" }
-            return out.intValue()
-        } finally {
-            check(OleAuto.INSTANCE.VariantClear(out).toInt() == 0) { "$label VARIANT cleanup failed" }
-        }
-    }
-
-    private fun readLocation(pointer: Pointer, child: Variant.VARIANT.ByValue): RegionRect {
-        val left = IntByReference()
-        val top = IntByReference()
-        val width = IntByReference()
-        val height = IntByReference()
-        check(invoke(pointer, 22, left, top, width, height, child) == 0) { "accLocation failed" }
-        check(width.value > 0 && height.value > 0) { "accessible physical bounds unavailable" }
-        return RegionRect(left.value, top.value, Math.addExact(left.value, width.value), Math.addExact(top.value, height.value))
-    }
-
-    private fun accessibleWindow(pointer: Pointer): Long {
-        val out = PointerByReference()
-        check(oleacc.WindowFromAccessibleObject(pointer, out).toInt() == 0) { "WindowFromAccessibleObject failed" }
-        return Pointer.nativeValue(out.value).also { check(it != 0L) { "accessible HWND unavailable" } }
+        return TrayAccessibilityFacts(
+            uia.button?.name ?: uia.point.name, 0, 0, uia.point.bounds, nativeHwnd, rootHwnd,
+            uia.point.processId, immutable(ancestry), owner, helper, owner, 0, elapsedMillis(started), 0,
+            immutable(listOf("UIA point and raw-parent facts; exact Shell/icon/button policy remains required")),
+            uia = uia,
+        )
     }
 
     private fun readAncestry(hwnd: Long, root: Long, processes: HeldProcesses): List<TrayAccessibilityWindow> {
@@ -537,21 +476,6 @@ internal object WindowsTrayAccessibility {
             if (current == root) return chain
             current = parent
         }
-    }
-
-    interface OleaccApi : StdCallLibrary {
-        fun AccessibleObjectFromPoint(point: WinDef.POINT.ByValue, accessible: PointerByReference, child: Variant.VARIANT): WinNT.HRESULT
-        fun WindowFromAccessibleObject(accessible: Pointer, window: PointerByReference): WinNT.HRESULT
-    }
-
-    // None of these DLLs is loaded when this adapter is merely compiled/loaded on macOS or Linux.
-    private val oleacc: OleaccApi by lazy { Native.load("Oleacc", OleaccApi::class.java) }
-
-    private fun invoke(pointer: Pointer, slot: Int, vararg arguments: Any): Int {
-        val function = Function.getFunction(
-            pointer.getPointer(0).getPointer(slot.toLong() * Native.POINTER_SIZE), Function.ALT_CONVENTION,
-        )
-        return function.invokeInt(arrayOf(pointer, *arguments))
     }
 
     private class HeldProcesses : AutoCloseable {
@@ -631,7 +555,7 @@ internal object WindowsTrayAccessibility {
                             onOverflow()
                             break
                         }
-                        output.write(buffer, 0, count)
+                        synchronized(output) { output.write(buffer, 0, count) }
                     }
                 }
             } catch (error: Exception) {
@@ -647,7 +571,8 @@ internal object WindowsTrayAccessibility {
             thread.start()
         }
         fun join(millis: Long) = thread.join(millis)
-        fun bytes(): ByteArray { check(finishedAndClosed); return output.toByteArray() }
+        fun snapshot(): ByteArray = synchronized(output) { output.toByteArray() }
+        fun bytes(): ByteArray { check(finishedAndClosed); return snapshot() }
     }
 
     private fun encode(result: TrayAccessibilityReadResult): ByteArray {
@@ -665,6 +590,20 @@ internal object WindowsTrayAccessibility {
                     wire.writeLong(nativeHwnd); wire.writeLong(rootHwnd); wire.writeInt(processId)
                     writeProcess(wire, ownerProcess); writeProcess(wire, helperProcess); writeProcess(wire, helperParent)
                     wire.writeInt(childId); wire.writeLong(nativeReadElapsedMillis)
+                    wire.writeBoolean(uia != null)
+                    if (uia != null) {
+                        wire.writeInt(uia.nativeJoinIndex)
+                        wire.writeInt(uia.path.size)
+                        for (element in uia.path) {
+                            wire.writeInt(element.runtimeId.size)
+                            element.runtimeId.forEach(wire::writeInt)
+                            wire.writeUTF(element.name); wire.writeInt(element.controlType)
+                            wire.writeBoolean(element.enabled); wire.writeBoolean(element.offscreen)
+                            wire.writeInt(element.bounds.left); wire.writeInt(element.bounds.top)
+                            wire.writeInt(element.bounds.right); wire.writeInt(element.bounds.bottom)
+                            wire.writeInt(element.processId); wire.writeLong(element.nativeWindow)
+                        }
+                    }
                     wire.writeInt(ancestry.size)
                     for (window in ancestry) {
                         wire.writeLong(window.hwnd); wire.writeLong(window.parentHwnd)
@@ -674,7 +613,7 @@ internal object WindowsTrayAccessibility {
             }
         }
         val bytes = output.toByteArray()
-        return if (bytes.size <= MAX_WIRE_BYTES) bytes else encode(refused("MSAA proof exceeded wire bound"))
+        return if (bytes.size <= MAX_WIRE_BYTES) bytes else encode(refused("tray accessibility proof exceeded wire bound"))
     }
 
     private fun decode(bytes: ByteArray): TrayAccessibilityReadResult {
@@ -697,6 +636,22 @@ internal object WindowsTrayAccessibility {
                 val parent = readProcess(wire)
                 val childId = wire.readInt()
                 val elapsed = wire.readLong()
+                val uia = if (wire.readBoolean()) {
+                    val join = wire.readInt()
+                    val pathCount = wire.readInt()
+                    check(pathCount in 1..16 && join in 0 until pathCount)
+                    val path = List(pathCount) {
+                        val runtimeCount = wire.readInt()
+                        check(runtimeCount in 1..64)
+                        val runtimeId = immutable(List(runtimeCount) { wire.readInt() })
+                        TrayUiaElement(runtimeId, wire.readUTF(), wire.readInt(), wire.readBoolean(), wire.readBoolean(),
+                            RegionRect(wire.readInt(), wire.readInt(), wire.readInt(), wire.readInt()),
+                            wire.readInt(), wire.readLong()).also {
+                            check(it.name.length <= 4_096 && it.processId > 0)
+                        }
+                    }
+                    TrayUiaPointEvidence(immutable(path), join)
+                } else null
                 val count = wire.readInt()
                 check(count in 1..MAX_ANCESTORS)
                 val ancestry = List(count) {
@@ -707,7 +662,7 @@ internal object WindowsTrayAccessibility {
                 TrayAccessibilityReadResult.Observed(
                     TrayAccessibilityFacts(name, role, state, rect, hwnd, root, pid, immutable(ancestry),
                         owner, helper, parent, childId, elapsed, 0,
-                        immutable(listOf("read-only MSAA observation; exact tray policy is caller-owned"))),
+                        immutable(listOf("read-only tray accessibility observation; exact tray policy is caller-owned")), uia = uia),
                 )
             }
             check(wire.available() == 0) { "trailing helper output" }
