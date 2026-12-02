@@ -167,6 +167,12 @@ def observe(root, operation, binding, *, generation):
         return {**base, "state": "unsubmitted", "reason": "lease_restore_not_admitted"}
     admission = _admission(job, intent, operation)
     status = jobs.observe(root, derived, binding, generation=generation)
+    if status["reason"] == "original_owner_missing":
+        # The owner can publish its terminal receipt and exit between the
+        # initial receipt check and the process-generation check.
+        terminal = jobs.observe(root, derived, binding, generation=generation)
+        if terminal["state"] == "terminal":
+            status = terminal
     if status["state"] == "unsubmitted":
         # The admission itself is a dispatch fence. A crash before actual
         # submission remains unresolved rather than silently starting again.

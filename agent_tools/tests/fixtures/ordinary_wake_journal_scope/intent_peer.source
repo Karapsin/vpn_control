@@ -1,0 +1,228 @@
+"""Genuine current readiness SDK with an owned Unix intent peer."""
+import argparse
+from contextlib import closing
+import errno
+import hashlib
+import json
+import os
+from pathlib import Path
+import socket
+import socketserver
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from uuid import UUID, uuid4, uuid5
+
+
+class Handler(socketserver.StreamRequestHandler):
+    def handle(self):
+        request = json.loads(self.rfile.readline())
+        peer = self.server
+        peer.accepted.append(self.request)
+        if request['method'] == 'sleep':
+            peer.display = 'sleeping'
+        elif request['method'] == 'recover':
+            operation = str(uuid5(UUID(peer.machine), request['recoveryId']))
+            leaf = operation + '.intent.json'
+            row = {key: request[key] for key in ('action', 'recoveryId', 'dispatchDigest')}
+            row['nativeOperationId'] = operation
+            peer.attempts.append(row)
+            try:
+                fd = os.open(leaf, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600,
+                             dir_fd=peer.native_fd)
+            except FileExistsError:
+                peer.collisions.append(row)
+                self.wfile.write(b'{"collision":"FileExistsError"}\n')
+                return
+            with os.fdopen(fd, 'w') as stream:
+                json.dump(row, stream)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.fsync(peer.native_fd)
+            peer.created.append(row)
+            if peer.pending:
+                self.request.shutdown(socket.SHUT_WR)
+                peer.shutdown_after_intent.append(row)
+                return
+            peer.display = 'ready'
+        self.wfile.write(json.dumps({'display': peer.display}).encode() + b'\n')
+
+
+class Peer(socketserver.UnixStreamServer):
+    def __init__(self, path, native_fd, pending):
+        self.native_fd = native_fd
+        self.machine = '11111111-2222-3333-4444-555555555555'
+        self.display = 'sleeping'
+        self.pending = pending
+        self.attempts = []
+        self.collisions = []
+        self.created = []
+        self.accepted = []
+        self.shutdown_after_intent = []
+        super().__init__(str(path), Handler)
+
+
+class Adapter:
+    capabilities = frozenset({'wake_display'})
+
+    def __init__(self, readiness, path, machine):
+        self.readiness = readiness
+        self.path = str(path)
+        self.machine = machine
+        self.clients = []
+        self.eofs = []
+        self.decode_failures = []
+
+    def call(self, value):
+        with socket.socket(socket.AF_UNIX) as client:
+            self.clients.append(client)
+            client.settimeout(2)
+            client.connect(self.path)
+            client.sendall(json.dumps(value).encode() + b'\n')
+            with client.makefile('rb') as stream:
+                raw = stream.readline()
+            if not raw:
+                self.eofs.append(value)
+            try:
+                return json.loads(raw)
+            except json.JSONDecodeError as error:
+                self.decode_failures.append({'error': type(error).__name__, 'bytes': len(raw), 'request': value})
+                raise
+
+    def observe(self, requirements, deadline):
+        value = self.call({'method': 'observe'})
+        return self.readiness.Observation('owned-local-target', self.machine, connection='owned-local-socket',
+               boot='owned-fixed-boot', account='owned-test-account', session='owned-fixed-session', transport='ready',
+               guest='running', guest_agent=True, ordinary_session='ready', display=value['display'], trusted=True,
+               owned=True, integrity=True)
+
+    def recover_attempt(self, action, recovery_identity, observed, deadline, attempt, dispatch_digest):
+        response = self.call({'method': 'recover', 'action': action, 'recoveryId': recovery_identity,
+                              'dispatchDigest': dispatch_digest})
+        if response.get('collision') == 'FileExistsError':
+            raise FileExistsError('owned_native_intent_exists')
+
+
+class JournalScopeTests(unittest.TestCase):
+    def run_case(self, pending):
+        with tempfile.TemporaryDirectory(prefix='wake-scope-owned-', dir=Path('/tmp').resolve()) as folder:
+            base = Path(folder)
+            tools, native, journals = (base / name for name in ('agent_tools', 'native', 'journals'))
+            for path in (tools, native, journals):
+                path.mkdir(mode=0o700)
+            hashes = {}
+            for name, raw in VERIFIED_SDK.items():
+                (tools / name).write_bytes(raw)
+                hashes[name] = hashlib.sha256(raw).hexdigest()
+            loader_path = str(tools / 'source_module_loader.py')
+            loader = {'__file__': loader_path, '__name__': '_owned_journal_source_loader'}
+            exec(compile(VERIFIED_SDK['source_module_loader.py'], loader_path, 'exec', dont_inherit=True), loader)
+            expected = {str(tools / name): digest for name, digest in hashes.items()}
+            native_fd = os.open(native, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            record = {}
+            try:
+                with Peer(base / 'native.sock', native_fd, pending) as peer:
+                    self.exercise(peer, tools, journals, native, hashes, pending, record, loader['SourceSession'], expected)
+            finally:
+                os.close(native_fd)
+                with self.assertRaises(OSError) as closed:
+                    os.fstat(native_fd)
+                self.assertEqual(errno.EBADF, closed.exception.errno)
+                record['nativeDirectoryFdClosed'] = True
+                name = 'pending' if pending else 'completed-history'
+                (EVIDENCE / (name + '.json')).write_text(json.dumps(record, indent=2))
+
+    def exercise(self, peer, tools, journals, native, hashes, pending, record, source_session, expected):
+        socket_path = peer.server_address
+        thread = threading.Thread(target=peer.serve_forever, kwargs={'poll_interval': 0.005}, daemon=False)
+        thread.start()
+        adapter = None
+        session = None
+        fds = []
+        try:
+            with closing(source_session(tools, 'readiness', expected_sources=expected)) as session:
+                sdk = session.module
+                adapter = Adapter(sdk, socket_path, peer.machine)
+                requirements = sdk.Requirements(frozenset({'transport', 'guest', 'guest_agent', 'ordinary_session',
+                                                            'interactive_desktop'}), frozenset({'wake_display'}))
+                operations = (str(uuid4()), str(uuid4()))
+                outcomes = []
+                anchor = PATTERN['operations']['wakeReadiness']
+                self.assertEqual(Path(PATTERN['wakeJournalPath']).name, anchor)
+                for index, operation in enumerate(operations):
+                    directory = journals / (operation if VARIANT == 'per-operation' else anchor)
+                    directory.mkdir(mode=0o700, exist_ok=True)
+                    context = sdk.Context('owned-local-target', peer.machine, adapter, sdk.RecoveryJournal(directory),
+                                          deadline=time.monotonic() + 0.35)
+                    try:
+                        sdk.ensure_ready(context, requirements, operation)
+                        outcomes.append('ready')
+                    except sdk.ReadinessBlocked as error:
+                        outcomes.append(error.reason)
+                    if index == 0 and not pending:
+                        adapter.call({'method': 'sleep'})
+                session.guard()
+                fds = list(session.held.fds)
+                self.assertEqual(peer.created, [json.loads((native / (entry['nativeOperationId'] + '.intent.json')).read_bytes())
+                                                for entry in peer.created])
+                transport = {'shutdownAfterIntent': peer.shutdown_after_intent, 'eofRequests': adapter.eofs,
+                             'decodeFailures': adapter.decode_failures}
+                record.update(variant=VARIANT, pending=pending, outcomes=outcomes, attempts=peer.attempts,
+                              collisions=peer.collisions, created=peer.created, sdkSha256=hashes,
+                              transport=transport, realClock=True, mockedOutcome=False)
+                if pending:
+                    sent = [{'method': 'recover', **{key: row[key] for key in ('action', 'recoveryId', 'dispatchDigest')}}
+                            for row in peer.created]
+                    self.assertEqual(peer.created, peer.shutdown_after_intent)
+                    self.assertEqual(sent, adapter.eofs)
+                    self.assertEqual([{'error': 'JSONDecodeError', 'bytes': 0, 'request': value} for value in sent],
+                                     adapter.decode_failures)
+                    self.assertEqual(['recovery_outcome_unknown'] * 2, outcomes)
+                    self.assertEqual(1, len(peer.attempts), 'unknown_history_replayed')
+                    self.assertEqual(1, len(peer.created))
+                    self.assertEqual([], peer.collisions)
+                else:
+                    self.assertFalse(peer.shutdown_after_intent or adapter.eofs or adapter.decode_failures)
+                    self.assertEqual(['ready', 'ready'], outcomes, 'completed_history_reset_collision')
+                    self.assertEqual(2, len(peer.created))
+                    self.assertEqual(2, len({row['nativeOperationId'] for row in peer.created}))
+                    self.assertFalse(peer.collisions)
+        finally:
+            peer.shutdown()
+            peer.server_close()
+            thread.join(2)
+            fds = fds or ([] if session is None or session.held is None else list(session.held.fds))
+            for fd in fds:
+                with self.assertRaises(OSError) as missing:
+                    os.fstat(fd)
+                self.assertEqual(errno.EBADF, missing.exception.errno)
+            modules = [] if session is None else [name for name in sys.modules
+                       if name == session.prefix or name.startswith(session.prefix + '.')]
+            sockets = [peer.socket, *peer.accepted, *(adapter.clients if adapter else [])]
+            record.update(peerThreadClosed=not thread.is_alive(), peerSocketClosed=all(sock.fileno() == -1 for sock in sockets),
+                          sourceSessionClosed=session is not None and session.closed, remainingSourceNamespaceModules=modules,
+                          remainingOwnedSourceFds=[])
+            self.assertTrue(record['peerThreadClosed'] and record['peerSocketClosed'] and record['sourceSessionClosed'])
+            self.assertFalse(modules)
+
+    def test_completed_history_next_sleep_requires_distinct_native_generation(self):
+        self.run_case(False)
+
+    def test_unknown_history_never_dispatches_a_second_attempt_on_new_operation(self):
+        self.run_case(True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--variant', choices=('per-operation', 'persistent-target'), required=True)
+    parser.add_argument('--evidence', type=Path, required=True)
+    args = parser.parse_args()
+    VARIANT, EVIDENCE = args.variant, args.evidence
+    PATTERN = json.loads(VERIFIED_PATTERN_RAW)
+    EVIDENCE.mkdir(mode=0o700, exist_ok=False)
+    result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(JournalScopeTests))
+    (EVIDENCE / 'result.json').write_text(json.dumps({'variant': VARIANT, 'testsRun': result.testsRun,
+        'failures': len(result.failures), 'errors': len(result.errors), 'skipped': len(result.skipped)}, indent=2))
+    sys.exit(not result.wasSuccessful())

@@ -1,0 +1,98 @@
+def broker_bootstrap(cfg,ctx):
+    """One actual restart-deny, with owned awake lease and profile from its opened frame.
+
+    Unknown outcome never reaches a replacement/start/answer. Stdin carries public reviewed
+    rectangle coordinates only, never a password. Prompt identity/age remains SDK-owned.
+    """
+    import select
+    save=ctx['save'];guard=ctx['guard'];windows=ctx['windows'];readiness=ctx['readiness'];uac=ctx['uac']
+    driver=ctx['driver'];executor=ctx['executor'];plan=ctx['plan'];request=ctx['request']
+    need(plan.scenario_id=='windows-scoped-tun.restart-deny','bootstrap_exact_deny_row')
+    need(cfg['nativeOwnerBudgetSeconds']==ctx['row']['deadlineSeconds']+3600,'canonical_native_owner_budget')
+    backend=windows.WindowsBackend(ROOT,ctx['binding'],cfg['expectedActualSid'],capabilities=frozenset(),guard=guard)
+    lease=None;lease_result=None;case_result=None;collected=None;primary=None;close_records=[];started=False;lease_cancelled=False
+    lease_operation=cfg['operations']['leaseAdmission'];counter=0
+    try:
+        observation=backend.observe(readiness.Requirements(frozenset({'interactive_desktop'}),frozenset()),time.monotonic()+180)
+        save('desktop-observation.private.json',{'observation':{k:sorted(v)if isinstance(v,(set,frozenset))else v for k,v in vars(observation).items()},'rawFacts':backend.last_facts});guard()
+        need(observation.transport=='ready'and observation.guest=='running'and observation.guest_agent and observation.account==cfg['expectedActualSid']and observation.ordinary_session=='ready'and observation.display=='ready','bootstrap_current_desktop_not_ready')
+        # No ensure_ready, wake, login, reboot, qualification or alias write.
+        lease=backend.lease_executor(deadline=time.monotonic()+180)
+        save('lease-executor-snapshot.private.json',lease.snapshot(deadline=time.monotonic()+180));guard()
+        lease_result=lease.submit(lease_operation,cfg['leaseTtlSeconds'],deadline=time.monotonic()+180)
+        save('lease-acquire.private.json',lease_result);guard()
+        lease_deadline=time.monotonic()+180
+        while lease_result.get('state')!='active'and lease_result.get('nextAction')=='observe_original'and time.monotonic()<lease_deadline:
+            lease_result=lease.observe(lease_operation,deadline=time.monotonic()+120);counter+=1
+            save('lease-initial-status-'+str(counter)+'.private.json',lease_result);guard()
+        need(lease_result.get('state')=='active'and lease_result.get('jobState')=='running','bootstrap_lease_not_active')
+        with driver.row_admission(plan):
+            # Exactly one new scenario submission; no status branch can re-admit it.
+            started=True  # Mark the attempt BEFORE dispatch: any exception may be UNKNOWN.
+            case_result=executor.start(request)
+            save('native-first-result.private.json',case_result);guard()
+            end=time.monotonic()+cfg['nativeOwnerBudgetSeconds'];action_done=False;number=0
+            while case_result['state']in ('submitting','submitted')and time.monotonic()<end:
+                if not action_done and case_result['state']=='submitted':
+                    pending=driver.wait_uac_pending(plan,45);number+=1;save('uac-pending-'+str(number)+'.private.json',pending);guard()
+                    if pending and pending.get('token'):
+                        inputs={'host':'archlinux','environment':MACHINE,'correlationId':plan.correlation_id,'prompt':'vpn-broker','decision':'deny'}
+                        save('uac-input.private.json',inputs)
+                        review=uac.review(ROOT,inputs,direct=True);save('uac-review-result.private.json',review);guard();action_done=True
+                        if review.get('state')=='review-frame-retained':
+                            frame,record=uac.retained_review_frame(ROOT,plan.correlation_id)
+                            save('uac-retained-frame-record.private.json',record)
+                            need(digest(frame)==record['frameSha256'],'retained_frame_digest')
+                            print('OPEN_THIS_ACTUAL_FRAME '+json.dumps({'pngPath':review['pngPath'],'frameSha256':record['frameSha256'],'correlationId':plan.correlation_id}),flush=True)
+                            # Actual source guard and UAC SDK preserve its90s prompt age;
+                            # this wait does not extend that age or authorize guessed keys.
+                            if select.select([sys.stdin],[],[],45)[0]:
+                                command=json.loads(sys.stdin.readline())
+                                need(type(command)is dict and set(command)=={'openedFrameSha256','crops','field','maxDarkPixels','account'},'reviewed_coordinates_shape')
+                                need(command['openedFrameSha256']==record['frameSha256'],'profile_wrong_opened_frame')
+                                need(type(command['account'])is list and len(command['account'])==4,'reviewed_account_region_required')
+                                save('opened-frame-review-coordinates.private.json',command);guard()
+                                profile=uac.reviewed_uac_profile(ROOT,MACHINE,'vpn-broker',frame,command['crops'],command['field'],command['maxDarkPixels'],direct=True,account=command['account'])
+                                save('reviewed-profile.private.json',profile);guard()
+                                answer=uac.execute(ROOT,inputs,direct=True);save('same-original-deny-result.private.json',answer);guard()
+                            else:save('profile-not-submitted.private.json',{'reason':'opened_frame_review_not_received','noKeysSubmittedByCaller':True})
+                    elif pending and not pending.get('ended'):continue
+                else:driver.wait_job(plan,45)
+                case_result=executor.status(plan.correlation_id);number+=1
+                save('native-status-'+str(number)+'.private.json',case_result);guard()
+                if case_result['state']=='unknown':break
+            collected=executor.collect(plan.correlation_id);save('native-collected.private.json',collected);guard()
+        known_closed=(collected.get('state')=='terminal'and collected.get('collectionState')=='complete'and (collected.get('scenarioEvidence')or{}).get('windows',{}).get('taskDeleted')is True and (collected.get('scenarioEvidence')or{}).get('windows',{}).get('parked')is False)
+        if known_closed:
+            lease_result=lease.cancel(lease_operation,deadline=time.monotonic()+180);lease_cancelled=True
+            save('lease-cancel.private.json',lease_result);guard()
+            stop=time.monotonic()+180
+            while lease_result.get('nextAction')=='observe_original'and time.monotonic()<stop:
+                lease_result=lease.observe(lease_operation,deadline=time.monotonic()+120);counter+=1
+                save('lease-closing-status-'+str(counter)+'.private.json',lease_result);guard()
+        outcome={'state':'broker-bootstrap-collected','scenarioId':plan.scenario_id,'correlationId':plan.correlation_id,'sourceCommit':cfg['publishedSourceCommit'],'deploymentId':MACHINE,'collected':collected,'lease':lease_result,'oneSubmit':True,'noReplay':True,'knownScenarioClosed':known_closed,'leaseRestoredAndTerminal':bool(lease_result and lease_result.get('state')in ('cancelled','expired')and lease_result.get('restored')is True and lease_result.get('jobState')=='terminal'),'notGrantAcceptance':True}
+        save('broker-outcome-before-backend-close.private.json',outcome)
+        return outcome
+    except BaseException as error:
+        primary=error
+        save('broker-exception-before-backend-close.private.json',{'errorClass':type(error).__name__,'nativeStartAttempted':started,'lease':lease_result,'collected':collected,'unknownNoReplay':True})
+        # Local refusal before native start may release only this own acquired lease.
+        # After any native start uncertainty, leave original custody/status intact.
+        if not started and lease is not None and lease_result is not None and lease_result.get('state')=='active'and not lease_cancelled:
+            try:
+                cleanup=lease.cancel(lease_operation,deadline=time.monotonic()+180)
+                save('prestart-own-lease-cancel.private.json',cleanup)
+            except BaseException as cleanup_error:
+                save('prestart-own-lease-cancel-unknown.private.json',{'errorClass':type(cleanup_error).__name__,'originalStatusOnly':True})
+        raise
+    finally:
+        # ONE unconditional local close attempt per owned backend, even on guard failure.
+        for role,owned in [('lease-backend',None if lease is None else lease.backend),('desktop-backend',backend)]:
+            if owned is None:continue
+            error=None
+            try:owned.close()
+            except BaseException as caught:error=caught
+            close_record={'role':role,'attempts':1,'closed':error is None,'errorClass':None if error is None else type(error).__name__}
+            close_records.append(close_record);ctx['backendClosures'].append(close_record)
+        save('owned-backend-close.private.json',{'records':close_records,'allClosed':all(x['closed']for x in close_records),'primaryErrorClass':None if primary is None else type(primary).__name__})
+        if primary is None:need(all(x['closed']for x in close_records),'owned_backend_close_failed')

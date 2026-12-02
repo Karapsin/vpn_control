@@ -1,0 +1,567 @@
+{
+  "kind": "constant-only-public-role-projection",
+  "schemaVersion": 1,
+  "versions": {
+    "v1": [
+      {
+        "constantOrdinal": 0,
+        "publicValue": "Private current-b612 FIXTURE packet. Preparation is not mode authorization. No replay of any original effect.",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 5,
+        "publicValue": "1fe77d6c-e7df-5006-b434-769611537a03",
+        "role": "uuid:1"
+      },
+      {
+        "constantOrdinal": 6,
+        "publicValue": "S-1-5-21-11-22-33-1001",
+        "role": "sid:1"
+      },
+      {
+        "constantOrdinal": 10,
+        "publicValue": "3c609efbbbb30cdf188cf20a068390f8a2e97bde06b34f5b1ca5fd285175a1ec",
+        "role": "digest:1"
+      },
+      {
+        "constantOrdinal": 11,
+        "publicValue": "location-b5aec222c4fc81cfebbac6c26a2436f58d7f57a9b43770c3265d34570490afd1",
+        "role": "token:1"
+      },
+      {
+        "constantOrdinal": 12,
+        "publicValue": "/owned/repository",
+        "role": "repository_root"
+      },
+      {
+        "constantOrdinal": 28,
+        "publicValue": "46ec0c3fb8a42c7b83c921c2af4d64fd3c062a75f380db9c3ce7be61985f175c",
+        "role": "digest:2"
+      },
+      {
+        "constantOrdinal": 29,
+        "publicValue": ".runtime/native-caller-fixture/1",
+        "role": "path:1"
+      },
+      {
+        "constantOrdinal": 30,
+        "publicValue": ".runtime/native-caller-fixture/2",
+        "role": "path:2"
+      },
+      {
+        "constantOrdinal": 32,
+        "publicValue": ".runtime/native-caller-fixture/3",
+        "role": "path:3"
+      },
+      {
+        "constantOrdinal": 50,
+        "publicValue": "closed FIXTURE mode required",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 75,
+        "publicValue": "_fixture_b612_physical_loader",
+        "role": "namespace_role"
+      },
+      {
+        "constantOrdinal": 80,
+        "publicValue": ".runtime/native-caller-fixture/4",
+        "role": "path:4"
+      },
+      {
+        "constantOrdinal": 142,
+        "publicValue": "2a767aa0afc455d66df1e72073beb89125059f5cca78e25f9c232dbb84187ebe",
+        "role": "digest:3"
+      },
+      {
+        "constantOrdinal": 143,
+        "publicValue": "62f91425d7953e434c77977fd1a0603b5ed26099fc0d23d857b9573fcec204cf",
+        "role": "digest:4"
+      },
+      {
+        "constantOrdinal": 160,
+        "publicValue": "f717633944814963261702355fbeff5cf37f5080c7f46e3b194bc3040be39b78",
+        "role": "digest:5"
+      },
+      {
+        "constantOrdinal": 161,
+        "publicValue": "/owned/trust/known_hosts",
+        "role": "trust_path"
+      },
+      {
+        "constantOrdinal": 162,
+        "publicValue": "5599e591560597a1497b5f24635ec51ad09d0edf79bed6b9290e24bc66d18f2d",
+        "role": "digest:6"
+      },
+      {
+        "constantOrdinal": 203,
+        "publicValue": "closed_FIXTURE_plan",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 212,
+        "publicValue": "FIXTURE_actor_changed",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 220,
+        "publicValue": "closed_FIXTURE_plan",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 287,
+        "publicValue": ".rag_index/readiness-nested-channel/fixture-host/current.json",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 338,
+        "publicValue": "epoch_FIXTURE_identity",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 339,
+        "publicValue": ".runtime/native-caller-fixture/5",
+        "role": "path:5"
+      },
+      {
+        "constantOrdinal": 340,
+        "publicValue": "6cc383520acea05359853a3d01b0d3107f501ef05675de69902046658373aeac",
+        "role": "digest:7"
+      },
+      {
+        "constantOrdinal": 405,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 416,
+        "publicValue": 101,
+        "role": "pid:1"
+      },
+      {
+        "constantOrdinal": 417,
+        "publicValue": 102,
+        "role": "pid:2"
+      },
+      {
+        "constantOrdinal": 418,
+        "publicValue": ".runtime/inert-secret-reference/host.secret",
+        "role": "credential_location_role"
+      },
+      {
+        "constantOrdinal": 420,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 480,
+        "publicValue": "artifact-set-ec1e761a5b57705e63fdee4fc50743e66534fc0126a5b7b32f294cab4e8314ef",
+        "role": "token:2"
+      },
+      {
+        "constantOrdinal": 484,
+        "publicValue": "artifact-set-25465ff92c518d568ecfd7a193c96a8edea324a4d68bfc978a2460cea53acf1f",
+        "role": "token:3"
+      },
+      {
+        "constantOrdinal": 485,
+        "publicValue": "sha256-a04c7b9361f463be321d0b03e7f1b21e59d2ba320566b291414ceea3b9772c7d",
+        "role": "token:4"
+      },
+      {
+        "constantOrdinal": 492,
+        "publicValue": "4449a9bb-0aef-5c99-92b3-f62b1883dd4e",
+        "role": "uuid:2"
+      },
+      {
+        "constantOrdinal": 493,
+        "publicValue": "1e542923-f024-5570-a5e4-4f3f11b01114",
+        "role": "uuid:3"
+      },
+      {
+        "constantOrdinal": 529,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 674,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      }
+    ],
+    "v2": [
+      {
+        "constantOrdinal": 0,
+        "publicValue": "Private current-b612 FIXTURE packet. Preparation is not mode authorization. No replay of any original effect.",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 7,
+        "publicValue": "_fixture_b612_v2_physical_loader",
+        "role": "namespace_role"
+      },
+      {
+        "constantOrdinal": 8,
+        "publicValue": "1fe77d6c-e7df-5006-b434-769611537a03",
+        "role": "uuid:1"
+      },
+      {
+        "constantOrdinal": 9,
+        "publicValue": "S-1-5-21-11-22-33-1001",
+        "role": "sid:1"
+      },
+      {
+        "constantOrdinal": 13,
+        "publicValue": "3c609efbbbb30cdf188cf20a068390f8a2e97bde06b34f5b1ca5fd285175a1ec",
+        "role": "digest:1"
+      },
+      {
+        "constantOrdinal": 14,
+        "publicValue": "location-b5aec222c4fc81cfebbac6c26a2436f58d7f57a9b43770c3265d34570490afd1",
+        "role": "token:1"
+      },
+      {
+        "constantOrdinal": 15,
+        "publicValue": "/owned/repository",
+        "role": "repository_root"
+      },
+      {
+        "constantOrdinal": 31,
+        "publicValue": "46ec0c3fb8a42c7b83c921c2af4d64fd3c062a75f380db9c3ce7be61985f175c",
+        "role": "digest:2"
+      },
+      {
+        "constantOrdinal": 32,
+        "publicValue": ".runtime/native-caller-fixture/1",
+        "role": "path:1"
+      },
+      {
+        "constantOrdinal": 33,
+        "publicValue": ".runtime/native-caller-fixture/6",
+        "role": "path:6"
+      },
+      {
+        "constantOrdinal": 35,
+        "publicValue": ".runtime/native-caller-fixture/3",
+        "role": "path:3"
+      },
+      {
+        "constantOrdinal": 55,
+        "publicValue": "closed FIXTURE mode required",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 82,
+        "publicValue": ".runtime/native-caller-fixture/4",
+        "role": "path:4"
+      },
+      {
+        "constantOrdinal": 142,
+        "publicValue": "2a767aa0afc455d66df1e72073beb89125059f5cca78e25f9c232dbb84187ebe",
+        "role": "digest:3"
+      },
+      {
+        "constantOrdinal": 143,
+        "publicValue": "62f91425d7953e434c77977fd1a0603b5ed26099fc0d23d857b9573fcec204cf",
+        "role": "digest:4"
+      },
+      {
+        "constantOrdinal": 166,
+        "publicValue": "f717633944814963261702355fbeff5cf37f5080c7f46e3b194bc3040be39b78",
+        "role": "digest:5"
+      },
+      {
+        "constantOrdinal": 167,
+        "publicValue": "/owned/trust/known_hosts",
+        "role": "trust_path"
+      },
+      {
+        "constantOrdinal": 168,
+        "publicValue": "5599e591560597a1497b5f24635ec51ad09d0edf79bed6b9290e24bc66d18f2d",
+        "role": "digest:6"
+      },
+      {
+        "constantOrdinal": 215,
+        "publicValue": "closed_FIXTURE_plan",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 224,
+        "publicValue": "FIXTURE_actor_changed",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 232,
+        "publicValue": "closed_FIXTURE_plan",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 303,
+        "publicValue": ".rag_index/readiness-nested-channel/fixture-host/current.json",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 376,
+        "publicValue": "epoch_FIXTURE_identity",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 377,
+        "publicValue": ".runtime/native-caller-fixture/5",
+        "role": "path:5"
+      },
+      {
+        "constantOrdinal": 378,
+        "publicValue": "6cc383520acea05359853a3d01b0d3107f501ef05675de69902046658373aeac",
+        "role": "digest:7"
+      },
+      {
+        "constantOrdinal": 441,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 452,
+        "publicValue": 101,
+        "role": "pid:1"
+      },
+      {
+        "constantOrdinal": 453,
+        "publicValue": 102,
+        "role": "pid:2"
+      },
+      {
+        "constantOrdinal": 454,
+        "publicValue": ".runtime/inert-secret-reference/host.secret",
+        "role": "credential_location_role"
+      },
+      {
+        "constantOrdinal": 456,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 527,
+        "publicValue": "artifact-set-ec1e761a5b57705e63fdee4fc50743e66534fc0126a5b7b32f294cab4e8314ef",
+        "role": "token:2"
+      },
+      {
+        "constantOrdinal": 531,
+        "publicValue": "artifact-set-25465ff92c518d568ecfd7a193c96a8edea324a4d68bfc978a2460cea53acf1f",
+        "role": "token:3"
+      },
+      {
+        "constantOrdinal": 532,
+        "publicValue": "sha256-a04c7b9361f463be321d0b03e7f1b21e59d2ba320566b291414ceea3b9772c7d",
+        "role": "token:4"
+      },
+      {
+        "constantOrdinal": 539,
+        "publicValue": "4449a9bb-0aef-5c99-92b3-f62b1883dd4e",
+        "role": "uuid:2"
+      },
+      {
+        "constantOrdinal": 540,
+        "publicValue": "1e542923-f024-5570-a5e4-4f3f11b01114",
+        "role": "uuid:3"
+      },
+      {
+        "constantOrdinal": 587,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 756,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      }
+    ],
+    "v3": [
+      {
+        "constantOrdinal": 0,
+        "publicValue": "Private current-b612 FIXTURE packet. Preparation is not mode authorization. No replay of any original effect.",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 7,
+        "publicValue": "_fixture_b612_v2_physical_loader",
+        "role": "namespace_role"
+      },
+      {
+        "constantOrdinal": 8,
+        "publicValue": "1fe77d6c-e7df-5006-b434-769611537a03",
+        "role": "uuid:1"
+      },
+      {
+        "constantOrdinal": 9,
+        "publicValue": "S-1-5-21-11-22-33-1001",
+        "role": "sid:1"
+      },
+      {
+        "constantOrdinal": 13,
+        "publicValue": "3c609efbbbb30cdf188cf20a068390f8a2e97bde06b34f5b1ca5fd285175a1ec",
+        "role": "digest:1"
+      },
+      {
+        "constantOrdinal": 14,
+        "publicValue": "location-b5aec222c4fc81cfebbac6c26a2436f58d7f57a9b43770c3265d34570490afd1",
+        "role": "token:1"
+      },
+      {
+        "constantOrdinal": 15,
+        "publicValue": "/owned/repository",
+        "role": "repository_root"
+      },
+      {
+        "constantOrdinal": 31,
+        "publicValue": "46ec0c3fb8a42c7b83c921c2af4d64fd3c062a75f380db9c3ce7be61985f175c",
+        "role": "digest:2"
+      },
+      {
+        "constantOrdinal": 32,
+        "publicValue": ".runtime/native-caller-fixture/1",
+        "role": "path:1"
+      },
+      {
+        "constantOrdinal": 33,
+        "publicValue": ".runtime/native-caller-fixture/7",
+        "role": "path:7"
+      },
+      {
+        "constantOrdinal": 35,
+        "publicValue": ".runtime/native-caller-fixture/3",
+        "role": "path:3"
+      },
+      {
+        "constantOrdinal": 55,
+        "publicValue": "closed FIXTURE mode required",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 82,
+        "publicValue": ".runtime/native-caller-fixture/4",
+        "role": "path:4"
+      },
+      {
+        "constantOrdinal": 142,
+        "publicValue": "2a767aa0afc455d66df1e72073beb89125059f5cca78e25f9c232dbb84187ebe",
+        "role": "digest:3"
+      },
+      {
+        "constantOrdinal": 143,
+        "publicValue": "62f91425d7953e434c77977fd1a0603b5ed26099fc0d23d857b9573fcec204cf",
+        "role": "digest:4"
+      },
+      {
+        "constantOrdinal": 166,
+        "publicValue": "f717633944814963261702355fbeff5cf37f5080c7f46e3b194bc3040be39b78",
+        "role": "digest:5"
+      },
+      {
+        "constantOrdinal": 167,
+        "publicValue": "/owned/trust/known_hosts",
+        "role": "trust_path"
+      },
+      {
+        "constantOrdinal": 168,
+        "publicValue": "5599e591560597a1497b5f24635ec51ad09d0edf79bed6b9290e24bc66d18f2d",
+        "role": "digest:6"
+      },
+      {
+        "constantOrdinal": 215,
+        "publicValue": "closed_FIXTURE_plan",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 224,
+        "publicValue": "FIXTURE_actor_changed",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 232,
+        "publicValue": "closed_FIXTURE_plan",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 303,
+        "publicValue": ".rag_index/readiness-nested-channel/fixture-host/current.json",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 376,
+        "publicValue": "epoch_FIXTURE_identity",
+        "role": "diagnostic_role"
+      },
+      {
+        "constantOrdinal": 377,
+        "publicValue": ".runtime/native-caller-fixture/5",
+        "role": "path:5"
+      },
+      {
+        "constantOrdinal": 378,
+        "publicValue": "6cc383520acea05359853a3d01b0d3107f501ef05675de69902046658373aeac",
+        "role": "digest:7"
+      },
+      {
+        "constantOrdinal": 441,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 452,
+        "publicValue": 101,
+        "role": "pid:1"
+      },
+      {
+        "constantOrdinal": 453,
+        "publicValue": 102,
+        "role": "pid:2"
+      },
+      {
+        "constantOrdinal": 454,
+        "publicValue": ".runtime/inert-secret-reference/host.secret",
+        "role": "credential_location_role"
+      },
+      {
+        "constantOrdinal": 456,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 527,
+        "publicValue": "artifact-set-ec1e761a5b57705e63fdee4fc50743e66534fc0126a5b7b32f294cab4e8314ef",
+        "role": "token:2"
+      },
+      {
+        "constantOrdinal": 531,
+        "publicValue": "artifact-set-25465ff92c518d568ecfd7a193c96a8edea324a4d68bfc978a2460cea53acf1f",
+        "role": "token:3"
+      },
+      {
+        "constantOrdinal": 532,
+        "publicValue": "sha256-a04c7b9361f463be321d0b03e7f1b21e59d2ba320566b291414ceea3b9772c7d",
+        "role": "token:4"
+      },
+      {
+        "constantOrdinal": 539,
+        "publicValue": "4449a9bb-0aef-5c99-92b3-f62b1883dd4e",
+        "role": "uuid:2"
+      },
+      {
+        "constantOrdinal": 540,
+        "publicValue": "1e542923-f024-5570-a5e4-4f3f11b01114",
+        "role": "uuid:3"
+      },
+      {
+        "constantOrdinal": 587,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      },
+      {
+        "constantOrdinal": 758,
+        "publicValue": "fixture-host",
+        "role": "host_role"
+      }
+    ]
+  }
+}

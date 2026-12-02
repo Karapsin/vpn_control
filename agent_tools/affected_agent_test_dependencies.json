@@ -971,6 +971,13 @@
         "agent_tools/tests/fixtures/guest_unsubmitted_boot_before/readiness_qemu_jobs.py.source"
       ]
     },
+    "agent_tools/tests/fixtures/gui_lease_owner_exit_before/readiness_lease_reconciliation.py": {
+      "reason": "The complete SHA-pinned pre-fix repair module executes only for the fixed GUI lease cancellation regression. Its relative imports resolve under agent_tools to the canonical durable owner and lease helper. Detached children run the original fixed lease and restoration programs against disposable loopback sockets only.",
+      "scopes": [
+        "agent_tools/durable_remote_job.py",
+        "agent_tools/readiness_leases.py"
+      ]
+    },
     "agent_tools/tests/fixtures/historical_source.py": {
       "scopes": []
     },
@@ -7058,6 +7065,98 @@
         "agent_tools/tests/test_ssh_direct_nested_channel.py"
       ]
     },
+    "agent_tools/tests/test_nf5_enrollment_orchestration.py": {
+      "reason": "Actual private NF5 bootstrap writer and closure consumers are loaded stdlib-only/nonmain from exact before/fixed fixtures. Current SDK Held/Observation are exercised only on local owned data/FDs; no main, contact, credentials, or native qualification.",
+      "scopes": [
+        "agent_tools/tests/fixtures/nf5_enrollment_orchestration/bootstrap-719cf-before.source",
+        "agent_tools/tests/fixtures/nf5_enrollment_orchestration/bootstrap-c5828-fixed.source",
+        "agent_tools/tests/fixtures/nf5_enrollment_orchestration/PROVENANCE.json"
+      ]
+    },
+    "agent_tools/tests/test_operator_broker_one_use.py": {
+      "reason": "Exact local broker purpose and descriptor-close acknowledgement use captured AST fixtures, real ScenarioExecutor journals and observation/review-entry denial. The nine same-consumer before-oracles run in standard discovery with actual POSIX and descriptor capability skips. Each scope is an observed source module or an authenticated capture input.",
+      "scopes": [
+        "agent_tools/android_qualified_cli_observation.py",
+        "agent_tools/arch_package_integrity.py",
+        "agent_tools/dispatch_source_closure.py",
+        "agent_tools/durable_remote_job.py",
+        "agent_tools/linux_package_fixture_build.py",
+        "agent_tools/native_artifact_registry.py",
+        "agent_tools/native_artifact_reuse.py",
+        "agent_tools/native_environment.py",
+        "agent_tools/native_host_observation.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/native_row_queue.py",
+        "agent_tools/native_scenario_bundle.py",
+        "agent_tools/native_scenario_execution.py",
+        "agent_tools/native_scenario_windows.py",
+        "agent_tools/native_vm_spec.py",
+        "agent_tools/private_credential_file.py",
+        "agent_tools/private_inventory_lock.py",
+        "agent_tools/readiness.py",
+        "agent_tools/readiness_fixture_registry.py",
+        "agent_tools/readiness_providers.py",
+        "agent_tools/readiness_resources.py",
+        "agent_tools/readiness_windows.py",
+        "agent_tools/readiness_windows_bootstrap_closure.py",
+        "agent_tools/readiness_windows_bootstrap_durable.py",
+        "agent_tools/readiness_windows_creator_registry.py",
+        "agent_tools/readiness_windows_display.py",
+        "agent_tools/readiness_windows_guest.py",
+        "agent_tools/readiness_windows_host_jobs.py",
+        "agent_tools/readiness_windows_host_work.py",
+        "agent_tools/readiness_windows_idle.py",
+        "agent_tools/readiness_windows_jobs.py",
+        "agent_tools/readiness_windows_leases.py",
+        "agent_tools/readiness_windows_lifecycle.py",
+        "agent_tools/readiness_windows_login.py",
+        "agent_tools/readiness_windows_login_continuation.py",
+        "agent_tools/readiness_windows_managed_admission.py",
+        "agent_tools/readiness_windows_managed_create.py",
+        "agent_tools/readiness_windows_preexec.py",
+        "agent_tools/readiness_windows_processes.py",
+        "agent_tools/readiness_windows_remote.py",
+        "agent_tools/readiness_windows_seed_detach.py",
+        "agent_tools/readiness_windows_sleep.py",
+        "agent_tools/readiness_windows_tpm_owner.py",
+        "agent_tools/source_module_loader.py",
+        "agent_tools/ssh_direct_nested_channel.py",
+        "agent_tools/ssh_program_execution_remote.py",
+        "agent_tools/ssh_source_file_stage.py",
+        "agent_tools/ssh_source_file_stage_direct.py",
+        "agent_tools/ssh_tmux_bounded_pipe_collection.py",
+        "agent_tools/ssh_tmux_mcp_adapter.py",
+        "agent_tools/ssh_tmux_resource_admission.py",
+        "agent_tools/ssh_tmux_session.py",
+        "agent_tools/ssh_tmux_session_ssh.py",
+        "agent_tools/ssh_tmux_source_staging_recovery.py",
+        "agent_tools/ssh_tmux_terminal_closure.py",
+        "agent_tools/ssh_transport.py",
+        "agent_tools/tests/fixtures/operator_broker_one_use/broker.before.source",
+        "agent_tools/tests/fixtures/operator_broker_one_use/broker.fixed.source",
+        "agent_tools/tests/fixtures/operator_broker_one_use/helpers.source",
+        "agent_tools/tests/fixtures/operator_broker_one_use/prepare.fixed.source",
+        "agent_tools/tests/fixtures/operator_broker_one_use/provenance.json",
+        "agent_tools/tests/fixtures/operator_broker_one_use/purpose.close-before.source",
+        "agent_tools/tests/fixtures/operator_broker_one_use/purpose.fixed.source",
+        "agent_tools/tests/test_native_vm_spec.py",
+        "agent_tools/vm_workflow.py",
+        "agent_tools/windows_ordinary_task.py",
+        "agent_tools/windows_scenario_host_job.py",
+        "agent_tools/windows_sleep_capability.py",
+        "agent_tools/windows_uac_decision.py",
+        "agent_tools/windows_vm_deploy.py",
+        "agent_tools/windows_vm_deploy_remote.py",
+        "agent_tools/windows_vm_instance.py",
+        "agent_tools/windows_vm_lifecycle.py",
+        "agent_tools/windows_vm_media.py",
+        "agent_tools/windows_vm_resources.py",
+        "agent_tools/windows_vm_unattend.py",
+        "scripts/fixture_environment.py",
+        "scripts/native_fixture_storage.py",
+        "scripts/version_metadata.py"
+      ]
+    },
     "agent_tools/tests/test_operator_caller_preflight.py": {
       "reason": "Exact caller AST fragments are compiled/executed from this fixture directory. SourceSession/Adapter load the named registration, backend and readiness consumers before a denied backend _run frontier. Profile review/execute and native verified_bundle imports are static test dependencies; no native dispatch occurs. The isolated source-load close receipt records the actual current transitive module pins. Explicit scopes below include the 62 actually loaded finite SourceSession sources; they are historical observed dependencies for these initializer controls, not a whole-tree hub scope. NF5 additive controls compile the exact sanitized before/fixed initializer and original_binding fragments with a real expected-source manifest; the fixed public reader reaches its genuine absent-intent guard, with no synthetic native proof.",
       "scopes": [
@@ -7140,6 +7239,19 @@
         "scripts/fixture_environment.py",
         "scripts/native_fixture_storage.py",
         "scripts/version_metadata.py"
+      ]
+    },
+    "agent_tools/tests/test_ordinary_wake_journal_scope.py": {
+      "reason": "Four exact current SDK source buffers come from the tracked test module checkout and pass verified integer bounds and digest pins to an owned SourceSession. The explicitly enumerated public inert peer and config buffers are hash-verified before execution over actual Unix transport. Standard calls always rerun the real two RED and two GREEN oracles.",
+      "scopes": [
+        "agent_tools/readiness.py",
+        "agent_tools/private_inventory_lock.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/source_module_loader.py",
+        "agent_tools/tests/fixtures/ordinary_wake_journal_scope/intent_peer.source",
+        "agent_tools/tests/fixtures/ordinary_wake_journal_scope/caller-config.before.json",
+        "agent_tools/tests/fixtures/ordinary_wake_journal_scope/caller-config.fixed-pattern.json",
+        "agent_tools/tests/fixtures/ordinary_wake_journal_scope/provenance.json"
       ]
     },
     "agent_tools/tests/test_original_trust_snapshot.py": {
@@ -7288,6 +7400,16 @@
         "agent_tools/tests/fixtures/guest_unsubmitted_boot_before/provenance.json",
         "agent_tools/tests/fixtures/guest_unsubmitted_boot_before/readiness_guest_jobs.py.source",
         "agent_tools/tests/fixtures/guest_unsubmitted_boot_before/readiness_qemu_jobs.py.source"
+      ]
+    },
+    "agent_tools/tests/test_readiness_gui_lease.py": {
+      "reason": "The fixed GUI cancellation tests load only the two existing direct-entrypoint beforeimages and one exact SHA-pinned original reconciliation module. Local detached owners run the fixed Android lease and restoration adapters against the controlled ADB-shaped socket. The timed socket handshake schedules a real terminal publication and owner exit; only the same durable records and native process generation supply status.",
+      "scopes": [
+        "agent_tools/tests/fixtures/direct_entrypoint_admission/provenance.json",
+        "agent_tools/tests/fixtures/direct_entrypoint_admission/readiness_gui_lease.before-original-reconciliation.source",
+        "agent_tools/tests/fixtures/direct_entrypoint_admission/readiness_gui_lease.before-startup-observation.source",
+        "agent_tools/tests/fixtures/gui_lease_owner_exit_before/readiness_lease_reconciliation.py",
+        "agent_tools/tests/fixtures/readiness_lease_adb_socket.py"
       ]
     },
     "agent_tools/tests/test_readiness_identity_refusal.py": {
@@ -10292,6 +10414,28 @@
         "agent_tools/windows_msi_http_transfer.py"
       ]
     },
+    "agent_tools/tests/test_windows_native_caller_ownership.py": {
+      "reason": "Authenticated Constant-only full caller V1/V2/V3 source projections with actual consumer recovery, context identity, duplicate ownership, bootstrap cleanup, exact publication, primitive return and guarded Plan/driver retention. Canonical orchestration and genuine SourceSession/Held run only in owned inert copies; no native/credential/SSH. Same-oracle original RED and fixed GREEN use red_gate plus fixture/privacy/auth negatives.",
+      "scopes": [
+        "agent_tools/native_scenario_execution.py",
+        "agent_tools/source_module_loader.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/native_scenario_windows.py",
+        "agent_tools/windows_uac_decision.py",
+        "agent_tools/readiness_windows.py",
+        "agent_tools/readiness_windows_registration.py",
+        "agent_tools/readiness_reservation_observation.py",
+        "agent_tools/windows_vm_deploy.py",
+        "agent_tools/tests/red_gate.py",
+        "agent_tools/tests/fixtures/windows_native_caller_ownership/caller-v1.before.source",
+        "agent_tools/tests/fixtures/windows_native_caller_ownership/caller-v2.before.source",
+        "agent_tools/tests/fixtures/windows_native_caller_ownership/caller-v3.fixed.source",
+        "agent_tools/tests/fixtures/windows_native_caller_ownership/provenance.json",
+        "agent_tools/tests/fixtures/windows_native_caller_ownership/projection.json",
+        "agent_tools/tests/fixtures/windows_native_caller_ownership/cases.json",
+        ".gitattributes"
+      ]
+    },
     "agent_tools/tests/test_windows_native_fixture_callers.py": {
       "reason": "The authentic complete B and current fixture test modules are copied into real isolated package trees with exactly the declared current source/resource closure and four preserved whole beforeimages. Every declared path is physically read, copied, held and correlated in each variant. Original selected assertions run through their actual unittest lifecycle; only the explicit stdlib subprocess observation boundary is replaced. No package-wide fallback, injected source globals, historical pin refresh or operational admission is introduced.",
       "scopes": [
@@ -10633,6 +10777,40 @@
         "agent_tools/windows_document_gated_https_fixture.py"
       ]
     },
+    "agent_tools/tests/test_windows_original_fence_capture.py": {
+      "reason": "Finite authenticated local before/fixed loader. Captures the published digest-checked bytes from these inert AST projections and exact owner source fixtures. All processes use owned temporary Unix pipe/files.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_original_fence/provenance.json",
+        "agent_tools/tests/fixtures/windows_original_fence/callback-before.source",
+        "agent_tools/tests/fixtures/windows_original_fence/callback-fixed.source",
+        "agent_tools/tests/fixtures/windows_original_fence/fence-before.source",
+        "agent_tools/tests/fixtures/windows_original_fence/fence-fixed.source",
+        "agent_tools/tests/fixtures/windows_original_fence/readiness_windows.before.source",
+        "agent_tools/tests/fixtures/windows_original_fence/receipt-parser.before.source",
+        "agent_tools/tests/fixtures/windows_original_fence/credential-observer.before.source"
+      ]
+    },
+    "agent_tools/tests/test_windows_original_fence_kernel.py": {
+      "reason": "Extracts three literal automatic carrier definitions from the exact installed source and runs only a temporary inert program. Test shares the digest-checked finite public fixtures through its explicit capture-test import.",
+      "scopes": [
+        "agent_tools/ssh_automatic_program.py",
+        "agent_tools/tests/fixtures/windows_original_fence/fence-before.source",
+        "agent_tools/tests/fixtures/windows_original_fence/fence-fixed.source"
+      ]
+    },
+    "agent_tools/tests/test_windows_original_fence_observer.py": {
+      "reason": "Copies the actual static Windows readiness lane source closure into a temporary SourceSession; the lane entry and current observer are explicit. Scripts are the two genuine mapped imports the source loader executes. A digest-checked original Windows beforeimage isolates both old consumer RED paths.",
+      "scopes": [
+        "agent_tools/readiness_windows.py",
+        "agent_tools/readiness_windows_original_fence.py",
+        "agent_tools/source_module_loader.py",
+        "scripts/native_fixture_storage.py",
+        "scripts/version_metadata.py",
+        "agent_tools/tests/fixtures/windows_original_fence/readiness_windows.before.source",
+        "agent_tools/tests/fixtures/windows_original_fence/receipt-parser.before.source",
+        "agent_tools/tests/fixtures/windows_original_fence/credential-observer.before.source"
+      ]
+    },
     "agent_tools/tests/test_windows_original_vm_selector.py": {
       "reason": "Four exact authenticated whole helper beforeimages exercise original-VM selection with controlled native boundaries. The full MCP archive supplies only the four complete wrapper AST functions selected by the imported finite extractor; the policy archive is JSON data. No arbitrary historical module or source directory is executed.",
       "scopes": [
@@ -10693,7 +10871,8 @@
         "desktopApp/src/test/resources/windows-tray-replay-custody.json",
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/",
         "agent_tools/tests/fixtures/ssh_bootstrap_command/",
-        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/"
+        "agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/",
+        "agent_tools/tests/fixtures/operator_broker_one_use/"
       ]
     },
     "agent_tools/tests/test_windows_powershell_environment.py": {
@@ -11098,6 +11277,13 @@
         "agent_tools/tests/fixtures/uac_review_route_diagnostics/windows_uac_decision.before.source",
         "agent_tools/tests/fixtures/uac_review_route_diagnostics/provenance.json",
         ".gitattributes"
+      ]
+    },
+    "agent_tools/tests/test_windows_uac_visual.py": {
+      "reason": "Native original6a Start-open baseline regression: authenticate the exact complete b6122 beforeimage and extract only its unique unchanged _uac_visual_raise declaration into the existing inert Console flow namespace. Same real pixel predicate executes; preserved source refuses instance_uac_visual_run_dialog, fixed source raises/captures/closes in model. No native call, fixture-module import, arbitrary source override, key-count or2%/90% relaxation. Native actual full case remains required.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_uac_run_baseline/b6122.windows_uac_visual.py.before.source",
+        "agent_tools/tests/fixtures/windows_uac_run_baseline/provenance.json"
       ]
     },
     "agent_tools/tests/test_windows_update_policy.py": {

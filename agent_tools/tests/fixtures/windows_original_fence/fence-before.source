@@ -1,0 +1,179 @@
+"""Original automatic program fence core. Transport owns explicit authority."""
+from contextlib import contextmanager
+import hashlib
+import json
+import os
+import stat
+from uuid import UUID
+
+SLOT = 'execution-intent.json'
+RECORD_LIMIT = 16384
+
+
+class FenceHold(ValueError):
+    pass
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+@contextmanager
+def held_path(path):
+    parts = path.split('/')
+    if parts[0] or any(part in ('', '.', '..') for part in parts[1:]):
+        raise FenceHold('stage_path')
+    held = []
+    try:
+        held.append(os.open('/', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW))
+        for part in parts[1:]:
+            held.append(os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                                dir_fd=held[-1]))
+        yield held
+    finally:
+        for fd in reversed(held):
+            os.close(fd)
+
+
+def _read_record(directory, name):
+    fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=directory)
+    try:
+        info = os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1
+                or not 0 < info.st_size <= RECORD_LIMIT):
+            raise FenceHold('record_metadata')
+        raw = os.pread(fd, info.st_size + 1, 0)
+        if len(raw) != info.st_size or os.pread(fd, 1, info.st_size):
+            raise FenceHold('record_bound')
+        generation = COMMON['gen'](info)
+        named = os.stat(name, dir_fd=directory, follow_symlinks=False)
+        if any(COMMON['gen'](entry) != generation for entry in (named, os.fstat(fd))):
+            raise FenceHold('record_changed')
+        return raw, generation
+    finally:
+        os.close(fd)
+
+
+def _stage_guard(expected, held, receipt_generation=None):
+    directory = held[-1]
+    info = os.fstat(directory)
+    if (COMMON['gen'](info)[:5] != expected['directoryIdentity']
+            or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700):
+        raise FenceHold('directory_changed')
+    receipt, actual_receipt_generation = _read_record(directory, 'receipt.json')
+    if (receipt != canonical(expected)
+            or receipt_generation is not None and actual_receipt_generation != receipt_generation):
+        raise FenceHold('receipt_changed')
+    fd, _, _ = COMMON['read_program'](directory, expected['programBytes'],
+                                     expected['programSha256'], expected['generation'])
+    os.close(fd)
+    with held_path(expected['directory']) as reopened:
+        def ancestry(fds):
+            return [COMMON['gen'](os.fstat(fd))[:5] for fd in fds]
+        if ancestry(held) != ancestry(reopened):
+            raise FenceHold('stage_ancestry_changed')
+    if COMMON['identity']() != expected['identity']:
+        raise FenceHold('identity_changed')
+    return actual_receipt_generation
+
+
+def _validate_stage_name(expected):
+    correlation = expected['correlationId']
+    parent = os.path.realpath(COMMON['tempfile'].gettempdir())
+    if (type(correlation) is not str or len(correlation) != 32
+            or any(char not in '0123456789abcdef' for char in correlation)
+            or expected['directory'] != parent + '/vpn-control-auto-' + correlation):
+        raise FenceHold('stage_filename')
+
+
+def _record(expected, binding):
+    if (set(binding) != {'operationId', 'recoveryId', 'attempt', 'dispatchDigest'}
+            or type(binding['attempt']) is not int or not 1 <= binding['attempt'] <= 3):
+        raise FenceHold('dispatch_binding')
+    for name in ('recoveryId', 'dispatchDigest'):
+        value = binding[name]
+        if (type(value) is not str or len(value) != 64
+                or any(char not in '0123456789abcdef' for char in value)):
+            raise FenceHold('dispatch_binding')
+    if str(UUID(binding['operationId'])) != binding['operationId']:
+        raise FenceHold('operation_binding')
+    return {'schemaVersion': 1, 'kind': 'automatic_original_execution_cancelled',
+            'originalStageReceiptSha256': sha(canonical(expected)),
+            'originalProgramSha256': expected['programSha256'],
+            'originalCorrelationId': expected['correlationId'], 'binding': binding,
+            'replayAllowed': False}
+
+
+def _create_claim(directory, raw):
+    fd = os.open(SLOT, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                 0o600, dir_fd=directory)
+    try:
+        inode = COMMON['gen'](os.fstat(fd))[:2]
+        offset = 0
+        while offset < len(raw):
+            size = os.write(fd, raw[offset:])
+            if size <= 0:
+                raise FenceHold('short_claim_write')
+            offset += size
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.fsync(directory)
+    return inode
+
+
+def fence(expected, binding, *, expected_receipt_generation=None):
+    """Claim the original loader slot exactly once, preserving partial claims."""
+    try:
+        _validate_stage_name(expected)
+        record = _record(expected, binding)
+        raw = canonical(record)
+        with held_path(expected['directory']) as held:
+            directory = held[-1]
+            generation = _stage_guard(expected, held, expected_receipt_generation)
+            try:
+                inode = _create_claim(directory, raw)
+            except FileExistsError:
+                return {'state': 'HOLD', 'reason': 'original_slot_already_claimed'}
+            slot_raw, slot_generation = _read_record(directory, SLOT)
+            if slot_raw != raw or slot_generation[:2] != inode:
+                raise FenceHold('claim_changed')
+            _stage_guard(expected, held, generation)
+            if _read_record(directory, SLOT) != (raw, slot_generation):
+                raise FenceHold('claim_changed')
+            return {'state': 'FENCED', 'record': record, 'recordSha256': sha(raw),
+                    'slotGeneration': slot_generation, 'stageReceiptGeneration': generation,
+                    'stageReceiptSha256': sha(canonical(expected)), 'durableFileAndDirectory': True}
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        return {'state': 'HOLD', 'reason': 'fence_uncertain', 'errorType': type(error).__name__}
+
+
+def status(expected, binding, retained_proof):
+    """Observe a locally retained positive proof without any write authority."""
+    try:
+        if (retained_proof is None or retained_proof.get('state') != 'FENCED'
+                or retained_proof.get('durableFileAndDirectory') is not True):
+            return None
+        _validate_stage_name(expected)
+        record = _record(expected, binding)
+        with held_path(expected['directory']) as held:
+            generation = retained_proof['stageReceiptGeneration']
+            _stage_guard(expected, held, generation)
+            raw, slot_generation = _read_record(held[-1], SLOT)
+            if (raw != canonical(record) or retained_proof.get('record') != record
+                    or retained_proof.get('recordSha256') != sha(raw)
+                    or retained_proof.get('slotGeneration') != slot_generation
+                    or retained_proof.get('stageReceiptSha256') != sha(canonical(expected))):
+                return None
+            _stage_guard(expected, held, generation)
+            if _read_record(held[-1], SLOT) != (raw, slot_generation):
+                return None
+            return {'binding': binding, 'proofSha256': sha(canonical(retained_proof)),
+                    'targetExecutableStarted': False, 'lateOriginalLoaderPrevented': True}
+    except (AttributeError, KeyError, OSError, TypeError, ValueError):
+        return None

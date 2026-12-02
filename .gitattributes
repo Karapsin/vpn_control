@@ -290,6 +290,7 @@ scripts/capture_visual_windows_qemu.py -text
 /agent_tools/windows_uac_visual_bounds.cs -text
 /agent_tools/windows_uac_visual_bounds_bootstrap.ps1 -text
 /agent_tools/tests/fixtures/operator_caller_preflight/** -text
+/agent_tools/tests/fixtures/operator_broker_one_use/provenance.json -text
 /agent_tools/tests/fixtures/windows_bundle_location_before/** -text
 /agent_tools/tests/fixtures/windows_deny_collection_custody/** -text
 /agent_tools/tests/fixtures/windows_fixture_recipe_binding/** -text
@@ -347,3 +348,7 @@ scripts/capture_visual_windows_qemu.py -text
 /agent_tools/tests/fixtures/windows_tun_audit_task_driver.before.source whitespace=-blank-at-eof
 
 /agent_tools/tests/fixtures/ssh_selected_legacy_cohort_cc2873/manifest.json -text
+/agent_tools/tests/fixtures/windows_native_caller_ownership/** -text
+
+# The journal-scope regression authenticates these exact public fixture bytes.
+/agent_tools/tests/fixtures/ordinary_wake_journal_scope/*.json -text

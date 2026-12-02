@@ -1,0 +1,59 @@
+{
+  "callback-before.source": {
+    "sha256": "8927a274fe4a98b70419452e15eab82672784f5d7de7053863eb02c4d5b6c219",
+    "originSha256": "7618819e37d1024991452242d971bd35b3cd07757da766b03b6996a796f25995",
+    "functions": [
+      "require",
+      "sha",
+      "encoded",
+      "generation",
+      "save",
+      "collect_one",
+      "verify_callback"
+    ],
+    "exactProjectionAssignment": "raw = (out / 'host.stdout.private').read_bytes()",
+    "literalScope": "Only inert topology IDs, size constants and exact original callback helpers."
+  },
+  "callback-fixed.source": {
+    "sha256": "d5c7ff050cebd9de8e596a10f2bc4651388b37ea3414514e011262b60c94c67e",
+    "originSha256": "5fedda2c7862c807e2d49d7c245abc11abeee73264caec3171aa351a7d663108",
+    "functions": [
+      "require",
+      "sha",
+      "encoded",
+      "generation",
+      "save",
+      "_check_captured_file",
+      "_check_captured_directory",
+      "collect_one",
+      "check_capture",
+      "verify_callback"
+    ],
+    "exactProjectionAssignment": "raw = check_capture(out, callback, captured)",
+    "literalScope": "Only inert topology IDs, size constants and exact original callback helpers."
+  },
+  "fence-before.source": {
+    "sha256": "a904f26c6e03e8e1b68c53fecbe2438cb662bacba1f6c4cc413b37a5cf2341b2",
+    "originSha256": "a904f26c6e03e8e1b68c53fecbe2438cb662bacba1f6c4cc413b37a5cf2341b2",
+    "wholeSource": true
+  },
+  "fence-fixed.source": {
+    "sha256": "b77deb5e0234a5efd37581b672a232a72c3a16dff89ae4aa8eb2425520d84746",
+    "originSha256": "b77deb5e0234a5efd37581b672a232a72c3a16dff89ae4aa8eb2425520d84746",
+    "wholeSource": true
+  },
+  "readiness_windows.before.source": {
+    "sha256": "c4a09dab2f22f8b7945ff4988541967b1833267fbdbb0a886eba1f9bf120cd72",
+    "wholeSource": true,
+    "publishedCommit": "b6122f4e5a1bdb4fdad2824db22493b4c7bab08e"
+  },
+  "receipt-parser.before.source": {
+    "sha256": "a2f70f3ad8b112db56be7ee7b87e0fb15c7f07f0f7b38dd09bd4f6c10e606bbe",
+    "wholeSource": true
+  },
+  "credential-observer.before.source": {
+    "sha256": "eae794bbf6a098ba60f305c7e97869ed7c593f837fe2bc551614ca635b5c1442",
+    "originSha256": "cbee3c61f459eb0b956d4686dbc3594a96f6de65498d34ad3ba098e212eec08f",
+    "exactFunction": "WindowsBackend.observe_recovery"
+  }
+}

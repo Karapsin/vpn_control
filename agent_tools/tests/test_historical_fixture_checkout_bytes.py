@@ -518,6 +518,17 @@ CURRENT_REVIEW_INPUT_BYTE_FIXTURES = tuple(
 )
 
 
+WAKE_JOURNAL_ATTRIBUTES_RULE = b'/agent_tools/tests/fixtures/ordinary_wake_journal_scope/*.json -text\n'
+WAKE_JOURNAL_JSON_BYTE_FIXTURES = (
+    ('agent_tools/tests/fixtures/ordinary_wake_journal_scope/caller-config.before.json',
+     '0cc9bb1df7d89c7a89b599043d5fce5e368cc45f839a7803fa3b1bd4708153d1', 186),
+    ('agent_tools/tests/fixtures/ordinary_wake_journal_scope/caller-config.fixed-pattern.json',
+     'bcd98c47e23a6f938ec4f385d17fcc98941650f833144bf93fe7f53f36093c9a', 396),
+    ('agent_tools/tests/fixtures/ordinary_wake_journal_scope/provenance.json',
+     '680aa356bd67823e64cc2af343dd9720d113286079a6405f7eab6cc7d409468c', 1204),
+)
+
+
 class HistoricalFixtureCheckoutBytesTest(unittest.TestCase):
     def _verify_checkout(self, attributes, corrupted=(), extra_files=(), required_unset=(), required_unspecified=()):
         fixtures = [(name, expected, None) for name, expected in FIXTURES]
@@ -596,9 +607,10 @@ class HistoricalFixtureCheckoutBytesTest(unittest.TestCase):
                                                                          list(TART_RENDERER_BYTE_FIXTURES) + list(TART_PROVIDER_SHAPE_BYTE_FIXTURES) +
                                                                          list(ANDROID_RECOVERY_BYTE_FIXTURES) + list(ANDROID_PERSISTED_BYTE_FIXTURES) +
                                                                          list(CURRENT_REVIEW_INPUT_BYTE_FIXTURES) + list(RECOVERY_POLICY_BYTE_FIXTURES) +
-                                                                         list(CI_GATE_BYTE_FIXTURES)),
+                                                                         list(CI_GATE_BYTE_FIXTURES) +
+                                                                         list(WAKE_JOURNAL_JSON_BYTE_FIXTURES)),
                               required_unset={name for name, _, _ in
-                                              PUBLIC_FRAME_BYTE_FIXTURES + SOURCE_DEPENDENCY_BYTE_FIXTURES + LEASE_POLICY_BYTE_FIXTURES + AUDITED_RAW_BYTE_FIXTURES + ARCHIVE_NESTED_BYTE_FIXTURES + VISUAL_AVAILABILITY_BYTE_FIXTURES + WINDOWS_ACL_CREATION_BYTE_FIXTURES + SSH_PROXY_DESCRIPTOR_BYTE_FIXTURES + TART_RENDERER_BYTE_FIXTURES + TART_PROVIDER_SHAPE_BYTE_FIXTURES + ANDROID_RECOVERY_BYTE_FIXTURES + ANDROID_PERSISTED_BYTE_FIXTURES + CURRENT_REVIEW_INPUT_BYTE_FIXTURES + RECOVERY_POLICY_BYTE_FIXTURES + CI_GATE_BYTE_FIXTURES},
+                                              PUBLIC_FRAME_BYTE_FIXTURES + SOURCE_DEPENDENCY_BYTE_FIXTURES + LEASE_POLICY_BYTE_FIXTURES + AUDITED_RAW_BYTE_FIXTURES + ARCHIVE_NESTED_BYTE_FIXTURES + VISUAL_AVAILABILITY_BYTE_FIXTURES + WINDOWS_ACL_CREATION_BYTE_FIXTURES + SSH_PROXY_DESCRIPTOR_BYTE_FIXTURES + TART_RENDERER_BYTE_FIXTURES + TART_PROVIDER_SHAPE_BYTE_FIXTURES + ANDROID_RECOVERY_BYTE_FIXTURES + ANDROID_PERSISTED_BYTE_FIXTURES + CURRENT_REVIEW_INPUT_BYTE_FIXTURES + RECOVERY_POLICY_BYTE_FIXTURES + CI_GATE_BYTE_FIXTURES + WAKE_JOURNAL_JSON_BYTE_FIXTURES},
                               required_unspecified=PARSE_ONLY_MANIFESTS)
 
     def test_original_policy_converts_recovery_policy_provenance(self):
@@ -783,3 +795,11 @@ class HistoricalFixtureCheckoutBytesTest(unittest.TestCase):
         self.assertEqual(4, len(corrupted))
         self._verify_checkout(before, corrupted=corrupted, extra_files=CI_GATE_BYTE_FIXTURES,
                               required_unspecified=corrupted)
+
+    def test_absent_journal_fixture_rule_converts_all_pinned_json_bytes(self):
+        current = (ROOT / '.gitattributes').read_bytes()
+        self.assertEqual(1, current.count(WAKE_JOURNAL_ATTRIBUTES_RULE))
+        before = current.replace(WAKE_JOURNAL_ATTRIBUTES_RULE, b'', 1)
+        fixtures = WAKE_JOURNAL_JSON_BYTE_FIXTURES
+        paths = {name for name, _, _ in fixtures}
+        self._verify_checkout(before, corrupted=paths, extra_files=fixtures, required_unspecified=paths)

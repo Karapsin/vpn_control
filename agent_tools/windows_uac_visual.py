@@ -445,9 +445,12 @@ def _uac_visual_raise(visual,root,save,read,monitor,guard,script):
         time.sleep(.5);desktop=shot()
         if any(ppm(desktop)[2]):break
         need(time.monotonic()<settle,'instance_uac_display_black')
-    time.sleep(1);desktop=shot();need(any(ppm(desktop)[2]),'instance_uac_display_black')
     guard();_uac_create(visual.directory/'keys.intent.json',{'operationId':OPERATION,'keys':len(UAC_VISUAL_KEYS),'replayAllowed':False})
-    key(['esc']);key(['esc']);key(['meta_l','r']);time.sleep(1.5)
+    # Normalize Start/Run before the baseline: their dismissal must not be
+    # mistaken for pixels changed by opening the Run dialog.
+    key(['esc']);key(['esc'])
+    time.sleep(1);desktop=shot();need(any(ppm(desktop)[2]),'instance_uac_display_black')
+    key(['meta_l','r']);time.sleep(1.5)
     run=shot();total,inside,samples=_uac_visual_changed(desktop,run)
     if not(inside*50>=samples and inside*10>=total*9):
         # Nothing is typed into a screen that is not the Run dialog: whatever opened gets one Esc.

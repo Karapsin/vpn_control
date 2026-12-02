@@ -1,0 +1,9 @@
+{
+  "journalReuse": "same-existing-target-history-across-operation-identities",
+  "noJournalCopyImportReset": true,
+  "operations": {
+    "wakeReadiness": "10000000-0000-4000-8000-000000000024"
+  },
+  "precondition": "original-pending-recovery-must-be-positively-settled-before-future-effects",
+  "wakeJournalPath": "/owned-fixture/ordinary-wake-readiness/10000000-0000-4000-8000-000000000024"
+}

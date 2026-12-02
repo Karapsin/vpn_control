@@ -23,6 +23,7 @@ DIRECTORIES = (
     "windows_tun_terminal_audit_qualification",
     "ssh_bootstrap_command",
     "ssh_selected_legacy_cohort_cc2873",
+    "operator_broker_one_use",
 )
 
 

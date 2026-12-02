@@ -1,0 +1,125 @@
+import base64, hashlib, json, os, selectors, stat, subprocess, time
+from contextlib import ExitStack
+STDOUT_LIMIT = 262144
+STDERR_LIMIT = 32768
+NATIVE = '10000000-0000-4000-8000-000000000001'
+FENCE_OPERATION = '10000000-0000-4000-8000-000000000002'
+RECOVERY = '5555555555555555555555555555555555555555555555555555555555555555'
+MACHINE = '11111111-2222-3333-4444-555555555555'
+CORRELATION = 'cccccccccccccccccccccccccccccccc'
+OPERATION = '10000000-0000-4000-8000-000000000003'
+DISPATCH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def encoded(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
+
+def generation(info):
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+            info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+def save(out, name, value):
+    raw = value if isinstance(value, bytes) else encoded(value) + b'\n'
+    fd = os.open(out / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'wb') as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    directory = os.open(out, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+def collect_one(transport, argv, out, timeout):
+    counts = {'stdout': 0, 'stderr': 0}
+    child = None
+    outcome = {'returnCode': None, 'processReaped': False, 'overflow': False, 'streams': counts}
+    try:
+        with transport._submission_budget(argv, timeout), ExitStack() as stack:
+            targets = {}
+            for key in counts:
+                fd = os.open(out / ('host.' + key + '.private'),
+                             os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+                targets[key] = stack.enter_context(os.fdopen(fd, 'wb'))
+            ready = stack.enter_context(selectors.DefaultSelector())
+            deadline = time.monotonic() + transport._remaining_timeout(timeout)
+            try:
+                child = transport.popen_ssh(argv, prelaunch_fallback=False, stdin=subprocess.DEVNULL,
+                                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                outcome['childPid'] = child.pid
+                for key, limit in (('stdout', STDOUT_LIMIT), ('stderr', STDERR_LIMIT)):
+                    stream = getattr(child, key)
+                    stack.enter_context(stream)
+                    ready.register(stream, selectors.EVENT_READ, data=(key, limit))
+                while ready.get_map():
+                    remaining = deadline - time.monotonic()
+                    require(remaining > 0, 'original_fence_callback_deadline')
+                    for event, _ in ready.select(remaining):
+                        key, limit = event.data
+                        left = limit - counts[key]
+                        data = os.read(event.fd, min(65536, left + 1))
+                        if not data:
+                            ready.unregister(event.fileobj)
+                            continue
+                        targets[key].write(data[:left])
+                        counts[key] += min(len(data), left)
+                        if len(data) > left:
+                            outcome['overflow'] = True
+                            raise ValueError('original_fence_callback_overflow')
+                outcome['returnCode'] = child.wait(timeout=max(0, deadline - time.monotonic()))
+            finally:
+                if child is not None:
+                    if child.poll() is None:
+                        child.kill()   # Only this private coordinator-side SSH client.
+                    child.wait(timeout=5)
+                    outcome['processReaped'] = child.poll() is not None
+                for stream in targets.values():
+                    stream.flush()
+                    os.fsync(stream.fileno())
+    finally:
+        save(out, 'callback.private.json', outcome)
+    return outcome
+
+def verify_callback(raw, record_pins):
+    result = json.loads(raw)
+    require(result['kind'] == 'original-wake-automatic-fence' and result['originalOperationId'] == NATIVE
+            and result['fenceOperationId'] == FENCE_OPERATION
+            and result['recoveryId'] == RECOVERY and result['machine'] == MACHINE
+            and result['hostBoot'] == record_pins['hostBoot'] and result['replayAllowed'] is False,
+            'native_callback_identity')
+    if not (result['state'] == 'fenced' and result['guardsClosed'] is True
+            and result['errors'] == [] and result['stageDirectoryPresent'] is True):
+        return None
+    records = result['records']
+    for name, pin in record_pins['originalStage'].items():
+        row = records['automatic/' + name]
+        require({key: row[key] for key in pin} == pin and row['present'] is True
+                and sha(base64.b64decode(row['rawBase64'], validate=True)) == pin['sha256'], 'native_stage_record')
+    require(len([name for name in records if name.startswith('host/')]) == 7
+            and all(row == {'present': False} for name, row in records.items() if name.startswith('host/')),
+            'original_native_phases_changed')
+    claim = result['fence']
+    slot = records['automatic/execution-intent.json']
+    body = base64.b64decode(slot['rawBase64'], validate=True)
+    require(claim['state'] == 'FENCED' and claim['durableFileAndDirectory'] is True
+            and claim['stageReceiptGeneration'] == records['automatic/receipt.json']['generation']
+            and claim['slotGeneration'] == slot['generation'] and slot['bytes'] == len(body)
+            and sha(body) == slot['sha256'] == claim['recordSha256'] and body == encoded(claim['record'])
+            and claim['record'] == {'schemaVersion': 1, 'kind': 'automatic_original_execution_cancelled',
+                                    'originalCorrelationId': CORRELATION, 'replayAllowed': False,
+                                    'originalProgramSha256': records['automatic/program.source']['sha256'],
+                                    'originalStageReceiptSha256': records['automatic/receipt.json']['sha256'],
+                                    'binding': {'operationId': OPERATION, 'recoveryId': RECOVERY,
+                                                'attempt': 1, 'dispatchDigest': DISPATCH}}, 'fence_proof_mismatch')
+    return result
+
+def project(out, callback, captured):
+    raw = (out / 'host.stdout.private').read_bytes()
+    return raw

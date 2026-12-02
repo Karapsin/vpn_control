@@ -1,0 +1,19 @@
+{
+  "nativeOrCredentialOrRootSourceSession": false,
+  "privacyRolesOnly": true,
+  "requiredCases": [
+    "original-observer-local-artifact-independence",
+    "recovered-context-identity",
+    "canonical-duplicate-refusal",
+    "bootstrap-evidence-owner-cleanup",
+    "exact-published-clean-source",
+    "primitive-return-retention",
+    "guarded-plan-full-return-retention"
+  ],
+  "schemaVersion": 1,
+  "variants": {
+    "v1": "caller-v1.before.source",
+    "v2": "caller-v2.before.source",
+    "v3": "caller-v3.fixed.source"
+  }
+}

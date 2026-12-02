@@ -45,7 +45,7 @@ class DesktopRoutingSnapshotRetentionTest {
         }
         // Reproduce the actual Android lifecycle: render the summary, then
         // scroll it out of view while the domain editor remains visible.
-        val summaryBottom = onNodeWithTag("direct-domains").fetchSemanticsNode().boundsInRoot.bottom
+        val summaryBottom = onNodeWithTag("routing-summary").fetchSemanticsNode().boundsInRoot.bottom
         onNodeWithTag("routing-list").performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
             scroll(0f, summaryBottom + 10f)
         }

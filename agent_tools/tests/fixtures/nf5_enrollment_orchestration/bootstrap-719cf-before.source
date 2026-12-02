@@ -1,0 +1,163 @@
+"""Genuine Root SDK first NF5 preflight. Exact command hash is external authority.
+Prepared only; Root runs after its final mechanical binding review. No product actions.
+"""
+import hashlib,json,os,stat,subprocess,sys,types,traceback
+from pathlib import Path
+from contextlib import ExitStack
+ROOT=Path('/Users/karapsin_de/projects/vpn_control_tool_recovery')
+SOURCE='b6122f4e5a1bdb4fdad2824db22493b4c7bab08e'
+CONFIG_PATH=Path('/Users/karapsin_de/projects/vpn_control_tool_recovery/.runtime/windows-parity-20261107/codex/nf5-first-preflight-b6122-bound-v2-y64x6twr/outer-binding.private.json')
+CONFIG_PIN={'sha256': 'abfded203ad409cae5a2a004570dc7db25319cf8cf643a836747147bc246fc9a', 'generation': [16777232, 491248031, 33152, 503, 20, 1, 38660, 1796045708134772525, 1796045708134772525]}
+MODE_DIGEST='67ec928c1176b12ffd8d29ee11d4bbf05d756d379a6378b8ef1c08926c46d5df'
+
+def need(v,r):
+    if not v:raise ValueError(r)
+def sha(b):return hashlib.sha256(b).hexdigest()
+def generation(p):
+    s=p.lstat();return[s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]
+def pairs(rows):
+    d={}
+    for k,v in rows:need(k not in d,'duplicate-field');d[k]=v
+    return d
+def git(*args):return subprocess.run(['git','-C',str(ROOT),*args],capture_output=True,check=True,timeout=25).stdout
+def check_head():
+    need(git('rev-parse','HEAD').decode().strip()==SOURCE,'exact-clean-source-HEAD-required')
+    need(not git('status','--porcelain','--untracked-files=all'),'worktree-content-changed')
+def write_new(path,value):
+    raw=value if isinstance(value,bytes)else(json.dumps(value,sort_keys=True,indent=2)+'\n').encode()
+    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,'wb')as f:f.write(raw);f.flush();os.fsync(f.fileno())
+def local_pinned(path,pin):
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        info=os.fstat(fd);need(stat.S_ISREG(info.st_mode)and info.st_uid==os.getuid()and info.st_nlink==1 and not info.st_mode&0o022,'unsafe-bootstrap-data')
+        need(generation(Path(path))==pin['generation'],'bootstrap-data-generation-drift')
+        raw=os.read(fd,1048577);need(len(raw)==info.st_size and sha(raw)==pin['sha256']and generation(Path(path))==pin['generation'],'bootstrap-data-byte-drift')
+        return raw
+    finally:os.close(fd)
+
+def main():
+    need(len(sys.argv)==3 and sys.argv[1]=='--expected-bootstrap-sha','exact-reviewed-bootstrap-command-required')
+    selfpath=Path(__file__).absolute();selfraw=selfpath.read_bytes();selfpin={'sha256':sha(selfraw),'generation':generation(selfpath)}
+    need(selfpin['sha256']==sys.argv[2],'bootstrap-command-source-differs')
+    code=compile(selfraw,str(selfpath),'exec',dont_inherit=True,optimize=sys.flags.optimize)
+    maincode=next(c for c in code.co_consts if isinstance(c,types.CodeType)and c.co_name=='main')
+    need(sys._getframe().f_code==maincode,'executing-bootstrap-source-differs')
+    cfg=json.loads(local_pinned(CONFIG_PATH,CONFIG_PIN),object_pairs_hook=pairs)
+    need(cfg['sourceSha']==SOURCE and cfg['allowedAction']=='preflight'and cfg['replayAllowed']is False,'closed-first-preflight-binding')
+    evidence=Path(cfg['bootstrapEvidence']);evidence.mkdir(mode=0o700)
+    def save(name,value):write_new(evidence/name,value)
+    save('execution-intent.private.json',{'sourceSha':SOURCE,'machine':cfg['machine'],'operationId':cfg['operationId'],'action':'preflight','replayAllowed':False,'bootstrapSha256':selfpin['sha256']})
+    check_head()
+    manifest={}
+    for flag in git('ls-files','-v','--','agent_tools').decode().splitlines():need(flag.startswith('H '),'hidden-agent-source')
+    for ignored in git('ls-files','--others','--ignored','--exclude-standard','--','agent_tools').decode().splitlines():
+        p=Path(ignored);need('__pycache__'in p.parts and p.suffix=='.pyc','ignored-agent-source')
+    for row in git('ls-tree','-rz',SOURCE,'--','agent_tools','scripts').split(b'\0'):
+        if not row:continue
+        header,name=row.split(b'\t',1);mode,kind,digest=header.split();p=ROOT/os.fsdecode(name)
+        if name.startswith(b'scripts/')and p.suffix!='.py':continue
+        info=p.lstat();need(kind==b'blob'and stat.S_ISREG(info.st_mode),'nonregular-tracked-sdk-source')
+        raw=p.read_bytes();actual=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest().encode()
+        need(digest==actual and mode==(b'100755'if info.st_mode&0o111 else b'100644'),'SDK-body-or-mode-differs-from-published-Git')
+        if p.suffix=='.py':manifest[str(p)]=sha(raw)
+    owned=[];close_errors=[];root_source=None;root_holder=None;result=None;failure=None
+    before_modules=set(sys.modules);before_path=tuple(sys.path)
+    def register(stack,label,owner,closer):
+        record={'label':label,'owner':owner,'attempted':False,'outcome':'pending'};owned.append(record)
+        def once():
+            if record['attempted']:return
+            record['attempted']=True;record['outcome']='unknown'
+            try:closer()
+            except BaseException as error:close_errors.append({'label':label,'errorClass':type(error).__name__,'reason':str(error)[:180]});raise
+            else:record['outcome']='known-return'
+        stack.callback(once)
+    try:
+        with ExitStack()as cleanup:
+            register(cleanup,'restore-sys-path',None,lambda:sys.path.__setitem__(slice(None),before_path))
+            loaderpath=ROOT/'agent_tools/source_module_loader.py';loaderraw=loaderpath.read_bytes()
+            need(sha(loaderraw)==manifest[str(loaderpath)],'verified-real-loader-required')
+            loadername='_root_nf5_outer_'+cfg['operationId'].replace('-','_');need(loadername not in sys.modules,'owned-loader-name-exists')
+            loader=types.ModuleType(loadername);loader.__file__=str(loaderpath)
+            def remove_owned(name,module):
+                current=sys.modules.get(name);need(current is None or current is module,'owned-module-replaced')
+                if current is module:sys.modules.pop(name)
+            register(cleanup,'outer-loader-module',loader,lambda:remove_owned(loadername,loader))
+            sys.path.insert(0,str(ROOT));sys.modules[loadername]=loader
+            exec(compile(loaderraw,str(loaderpath),'exec',dont_inherit=True),loader.__dict__)
+            root_source=loader.SourceSession(ROOT/'agent_tools','readiness_windows_registration',expected_sources=manifest)
+            register(cleanup,'genuine-Root-SourceSession',root_source,root_source.close)
+            custody=root_source.load('native_review_source_closure');root_holder=custody._Held()
+            register(cleanup,'same-owner-Root-Held',root_holder,root_holder.close)
+            need(type(root_holder)is custody._Held,'same-owner-real-SDK-custodian-required')
+            root_holder.read(str(selfpath),selfpin['sha256'],tuple(selfpin['generation']),max_bytes=1048576)
+            root_holder.read(str(CONFIG_PATH),CONFIG_PIN['sha256'],tuple(CONFIG_PIN['generation']),max_bytes=1048576)
+            observations={}
+            for path,pin in cfg['fixedPins'].items():
+                raw=root_holder.read(path,pin['sha256'],tuple(pin['generation']),max_bytes=1048576)
+                if path.endswith('.json'):observations[path]=json.loads(raw,object_pairs_hook=pairs)
+            wrapper=observations[cfg['wrapper']['path']];request=observations[cfg['request']['path']]
+            need(request['action']=='preflight'and request['operationId']==cfg['operationId']and request['args']=={},'exact-first-preflight-request')
+            need(request['operationId']in wrapper['allowedOperations']['preflight']and request['anchorPin']=={'sha256':cfg['wrapper']['sha256'],'generation':cfg['wrapper']['generation']},'fresh-request-wrapper-binding')
+            nested=root_source.load('readiness_nested_channel')
+            fresh_census_pin=None
+            def held_json(path):
+                pin=cfg['fixedPins'][path];return json.loads(root_holder.read(path,pin['sha256'],tuple(pin['generation']),max_bytes=1048576),object_pairs_hook=pairs)
+            def mode_guard():
+                go=held_json(cfg['modeGo']['path'])
+                need(cfg['modeGo']['sha256']==MODE_DIGEST and go['state']=='ROOT_AUTHORIZED_NF5_CURRENT_SOURCE_ENROLLMENT'and go['sourceSha']==SOURCE and go['machine']==cfg['machine'],'actual-Root-enrollment-MODE-GO-required')
+                need(go['contentFingerprint']==cfg['contentFingerprint']and request['action']in go['scope']['modeActions'],'actual-bound-Root-mode-scope')
+                need(go['reviewedPacket']['manifestSha256']=='c977bffaf9f175a38d5d2e042a4a883bf801acf401e610935a677c7fa7a0103c','Root-reviewed-V3-lineage')
+            def require_fresh_census(required=False):
+                nonlocal fresh_census_pin
+                path=Path(cfg['freshCensusPath'])
+                if not os.path.lexists(path):need(not required,'fresh-normal-resource-census-not-yet-retained');return
+                if fresh_census_pin is None:
+                    raw=path.read_bytes();fresh_census_pin={'sha256':sha(raw),'generation':generation(path)}
+                value=json.loads(root_holder.read(str(path),fresh_census_pin['sha256'],tuple(fresh_census_pin['generation']),max_bytes=1048576),object_pairs_hook=pairs)
+                need(value['state']=='resources-observed'and value['inventoryComplete']is True and value['hostBootId']==cfg['expectedActorHostBoot'],'fresh-resource-inventory-required')
+                encode=lambda rows:sorted(json.dumps(row,sort_keys=True,separators=(',',':'))for row in rows)
+                need(len(value['vms'])==5 and encode(value['vms'])==encode(cfg['expectedActorRows']),'fresh-normal-census-must-preserve-all-five-authentic-actors')
+                # Normal deploy.resources/reservation SDK owns memory/PSI/admission policy. No manual override.
+            def physical_guard():
+                mode_guard();check_head();root_source.guard()
+                for path,pin in cfg['fixedPins'].items():root_holder.read(path,pin['sha256'],tuple(pin['generation']),max_bytes=1048576)
+                root_holder.finish();root_holder.final_identity_pass()
+                source_anchor=held_json(wrapper['rootDataReferences']['new-root-source37-anchor.private.json']['path'])
+                expected={str(ROOT/k):{'sha256':v['sha256'],'generation':v['generation']}for k,v in source_anchor['frozen37'].items()}
+                need(source_anchor['sourceCommit']==SOURCE and len(expected)==37 and expected==wrapper['sourcePins'],'genuine-Root-current-37-not-old-repin')
+                ci=held_json(wrapper['rootDataReferences']['ci-checks-b6122-final.json']['path']);runs=ci['result']['workflows']
+                need(ci['ok']is True and ci['result']['sha']==SOURCE and set(runs)=={'Fast Checks','Android Release APK','Linux Desktop Package','Windows Desktop Package','macOS Desktop Package'}and all(r['headSha']==SOURCE and r['status']=='completed'and r['conclusion']=='success'for r in runs.values()),'Root-exact-five-CI')
+                fp,records,metadata=nested._source_state(ROOT,'archlinux');route=wrapper['selectedRoute']
+                need(fp==route['sourceFingerprint']and records==route['recordsFingerprint']and metadata==route['metadata'],'normal-local-a68-d4-data-custody-changed')
+                require_fresh_census(False);root_holder.finish();root_holder.final_identity_pass();root_source.guard();mode_guard()
+            physical_guard()
+            raw=root_holder.read(cfg['caller']['path'],cfg['caller']['sha256'],tuple(cfg['caller']['generation']),max_bytes=1048576)
+            old=root_holder.read(cfg['reviewedCaller']['path'],cfg['reviewedCaller']['sha256'],tuple(cfg['reviewedCaller']['generation']),max_bytes=1048576)
+            needle=b"    anchor_sha = '784deb520c1dc45ca7a1a879beeb7b3078a83a180d2244ad9fbfc741f15dbc61'"
+            replacement=("    anchor_sha = '"+cfg['wrapper']['sha256']+"'").encode()
+            need(old.count(needle)==1 and raw==old.replace(needle,replacement,1),'reviewed-caller-anchor-literal-only')
+            module_name='_root_nf5_first_preflight_'+cfg['operationId'].replace('-','_');need(module_name not in sys.modules,'owned-caller-module-exists')
+            module=types.ModuleType(module_name);module.__file__=cfg['caller']['path']
+            register(cleanup,'bound-caller-module',module,lambda:remove_owned(module_name,module));sys.modules[module_name]=module
+            exec(compile(raw,cfg['caller']['path'],'exec',dont_inherit=True),module.__dict__)
+            physical_guard();save('held-before-contact.private.json',{'sourceSha':SOURCE,'operationId':cfg['operationId'],'actualRootNamespace':root_source.prefix,'sourceRows':37,'callerSha256':cfg['caller']['sha256'],'requestSha256':cfg['request']['sha256'],'modeGoSha256':MODE_DIGEST,'normalSDK':True})
+            result=module.physical_entry(request,physical_guard=physical_guard)
+            # Preserve exact returned value BEFORE final guards. Original caller also preserves its raw facts/results.
+            save('returned-result-before-postguard.private.json',result)
+            require_fresh_census(True);physical_guard()
+            save('postguard-passed.private.json',{'sourceSha':SOURCE,'operationId':cfg['operationId'],'knownAll5ActorsMatchedFresh':True,'freshCensusPin':fresh_census_pin,'mode':'preflight-only','productReady':False})
+    except BaseException as error:
+        failure={'state':'held','operationId':cfg['operationId'],'errorClass':type(error).__name__,'reason':str(error)[:240],'replayAllowed':False,'originalInnerOutput':cfg['innerOutput']}
+        save('failure.private.json',failure)
+        save('traceback.private.txt',traceback.format_exc().encode())
+    finally:
+        remaining=sorted(n for n in set(sys.modules)-before_modules if n.startswith('_vpn_source_')or n.startswith('_root_nf5_'))
+        closed={'sourceSha':SOURCE,'operationId':cfg['operationId'],'RootSourceSessionClosed':root_source is None or root_source.closed,'RootHolderFdsRemaining':[]if root_holder is None else list(root_holder.fds),'remainingOwnedNamespaceModules':remaining,'sysPathRestored':tuple(sys.path)==before_path,'cleanupErrors':close_errors,'ownedCloseOutcomes':[{'label':r['label'],'attempted':r['attempted'],'outcome':r['outcome']}for r in owned]}
+        closed['allClosed']=closed['RootSourceSessionClosed']and not closed['RootHolderFdsRemaining']and not remaining and closed['sysPathRestored']and not close_errors and all(r['outcome']=='known-return'for r in owned)
+        save('bootstrap-source-closure.private.json',closed)
+    if failure is not None:raise SystemExit(json.dumps(failure,sort_keys=True))
+    need(closed['allClosed'],'positive-pause-requires-actual-source-holder-closure')
+    print(json.dumps({'state':'preflight-returned-postguard-passed-all-sources-closed','sourceSha':SOURCE,'operationId':cfg['operationId'],'innerOutput':cfg['innerOutput'],'evidence':str(evidence),'productQualified':False},sort_keys=True))
+
+if __name__=='__main__':main()

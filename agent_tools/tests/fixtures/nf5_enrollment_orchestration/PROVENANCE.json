@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "before": {
+    "path": "bootstrap-719cf-before.source",
+    "sha256": "719cfbd391b77898f5bb6de856e042dad2dbb10f1bad677c15e298d122f873e2",
+    "origin": ".runtime/windows-parity-20261107/codex/nf5-first-preflight-b6122-bound-v2-y64x6twr/run_first_preflight.py",
+    "meaning": "Authentic executed failed bootstrap; whole script preserved unchanged"
+  },
+  "fixed": {
+    "path": "bootstrap-c5828-fixed.source",
+    "sha256": "c5828daf0e6438f88d47138acfa6bce0176d2fd7770c4f04e4e75548836c2cdf",
+    "origin": ".runtime/windows-parity-20261107/codex/nf5-fresh-preflight-fixed-b6122-7x8qykh3/run_fresh_preflight.py",
+    "meaning": "Exact fixed executable bootstrap sealed for new readonly preflight; same actual writer/FD helpers as causal8GREEN"
+  },
+  "loading": "Whole source loaded under nonmain namespace. Imports stdlib only; main and all SDK/contact/bootstrap/credential functions are never called. Actual current SDK Held and Observation are used solely with inert owned tempfiles/local FDs. No mocked outcomes.",
+  "causal": "Actual719 helper/old exact closure expression RED3/8; actual fixed helper GREEN8/8 preserved private proof8c6232fb. CLI --before reruns desired regression against authentic before. Default module discovery runs fixed."
+}

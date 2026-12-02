@@ -1,9 +1,12 @@
 """Automatic GUI lease ownership exercised with real retained child jobs."""
+from contextlib import ExitStack
 from dataclasses import replace
+import hashlib
 import importlib.util
 from importlib.machinery import SourceFileLoader
 import json
 import os
+import socket
 from pathlib import Path
 import tempfile
 import threading
@@ -18,6 +21,7 @@ from agent_tools import readiness_gui_lease as subject
 from agent_tools import readiness_lease_reconciliation as repair
 from agent_tools import readiness_leases as leases
 from agent_tools import durable_remote_job as jobs
+from agent_tools.tests import red_gate
 from agent_tools.tests import test_readiness_lease_reconciliation as repair_fixture
 from agent_tools.tests.test_readiness_entrypoints import before_source, controlled_lease_workflow, finish_controlled_leases
 
@@ -149,23 +153,39 @@ class GuiLeaseTests(unittest.TestCase):
             current = self.acquire()
             current.cancel()
 
+    def _failed_socket_lease(self, owned, ttl_seconds):
+        identities = ('socket-target', 'owned-controlled-avd', 'dead-connection', owned.boot,
+                      'android-user:0', owned.boot + ':user:0')
+        operation = str(uuid5(UUID(self.parent), json.dumps(
+            ['automatic-gui-lease-v1', *identities[:2], identities[3]], separators=(',', ':'))))
+        record = {
+            'schemaVersion': 1, 'fixtureId': 'socket-fixture', 'parentOperationId': self.parent,
+            'operationId': operation, 'identities': list(identities), 'ttlSeconds': ttl_seconds,
+        }
+        current = subject.from_record(owned.base, record)
+        owned.operations.append(operation)
+        config = {
+            'backend': 'android', 'ttlSeconds': ttl_seconds, 'adbPath': str(owned.client),
+            'adbSerial': 'emulator-5678', 'adbPort': owned.port, 'guestBoot': owned.boot,
+            'guestAvd': 'owned-controlled-avd',
+        }
+        program = leases._program(owned.root, operation, owned.binding, config)
+        jobs.submit(owned.root, operation, owned.binding, program, generation=owned.generation)
+        owned.until(lambda: leases.inspect(owned.root, operation, owned.binding,
+                                           generation=owned.generation)['state'] == 'active')
+        owned.stop_daemon()
+        owned.wait_job(operation)
+        failed = leases.inspect(owned.root, operation, owned.binding, generation=owned.generation)
+        self.assertEqual('restore_blocked', failed['state'])
+        original_failed = (owned.root / operation / 'lease-terminal.json').read_bytes()
+        owned.start_daemon()
+        return current, original_failed
+
     def test_original_failed_cleanup_is_causal_red_then_reconciles_once_after_lost_ack(self):
         owned = repair_fixture.LeaseReconciliationTests()
         owned.setUp(); self.addCleanup(owned.tearDown)
-        identities = ('socket-target','owned-controlled-avd','dead-connection',owned.boot,'android-user:0',owned.boot+':user:0')
-        operation = str(uuid5(UUID(self.parent),json.dumps(['automatic-gui-lease-v1',*identities[:2],identities[3]],separators=(',',':'))))
-        record = {'schemaVersion':1,'fixtureId':'socket-fixture','parentOperationId':self.parent,
-                  'operationId':operation,'identities':list(identities),'ttlSeconds':.6}
-        current = subject.from_record(owned.base,record)
-        owned.operations.append(operation)
-        config = {'backend':'android','ttlSeconds':.6,'adbPath':str(owned.client),'adbSerial':'emulator-5678',
-                  'adbPort':owned.port,'guestBoot':owned.boot,'guestAvd':'owned-controlled-avd'}
-        jobs.submit(owned.root,operation,owned.binding,leases._program(owned.root,operation,owned.binding,config),generation=owned.generation)
-        owned.until(lambda:leases.inspect(owned.root,operation,owned.binding,generation=owned.generation)['state']=='active')
-        owned.stop_daemon(); owned.wait_job(operation)
-        self.assertEqual('restore_blocked',leases.inspect(owned.root,operation,owned.binding,generation=owned.generation)['state'])
-        original_failed = (owned.root/operation/'lease-terminal.json').read_bytes()
-        owned.start_daemon()
+        current, original_failed = self._failed_socket_lease(owned, .6)
+        operation = current.operation_identity
         path = before_source('readiness_gui_lease.before-original-reconciliation.source')
         spec = importlib.util.spec_from_loader('agent_tools._before_gui_restore',SourceFileLoader('agent_tools._before_gui_restore',str(path)))
         previous = importlib.util.module_from_spec(spec)
@@ -184,7 +204,7 @@ class GuiLeaseTests(unittest.TestCase):
             return leases.inspect(owned.root,operation,owned.binding,generation=owned.generation)
         with mock.patch.object(subject.workflow,'workflow',side_effect=execute):
             with self.assertRaisesRegex(readiness.ReadinessBlocked,'gui_lease_restoration_unresolved'):
-                previous.from_record(owned.base,record).cancel(deadline=time.monotonic()+8)
+                previous.from_record(owned.base,current.record()).cancel(deadline=time.monotonic()+8)
             self.assertEqual('7',json.loads(owned.state.read_text())['value'])
             result=current.cancel(deadline=time.monotonic()+8)
             self.assertEqual('restored',result['state'])
@@ -195,6 +215,114 @@ class GuiLeaseTests(unittest.TestCase):
         self.assertNotIn('acquire',calls)
         self.assertEqual(['7','3'],json.loads(owned.state.read_text())['writes'])
         self.assertEqual(original_failed,(owned.root/operation/'lease-terminal.json').read_bytes())
+
+    def test_cancel_observes_restoration_published_during_owner_exit(self):
+        before = Path(__file__).parent / 'fixtures/gui_lease_owner_exit_before/readiness_lease_reconciliation.py'
+        if red_gate.red_required(self, before):
+            raw = before.read_bytes()
+            self.assertEqual('53c644648f03883d3ddb872d39860cc71058a31cfae0a6de7bbd8a2f7d6d2ec0',
+                             hashlib.sha256(raw).hexdigest())
+            original = {'__file__': str(before), '__package__': 'agent_tools'}
+            exec(compile(raw, str(before), 'exec'), original)
+            with mock.patch.multiple(repair, admit=original['admit'], overlay=original['overlay']):
+                with self.assertRaisesRegex(readiness.ReadinessBlocked, '^gui_lease_restoration_unresolved$'):
+                    self._cancel_during_owner_exit()
+        result = self._cancel_during_owner_exit()
+        self.assertEqual('restored', result['state'])
+        self.assertTrue(result['restored'])
+        self.assertEqual('terminal', result['jobState'])
+
+    def test_cancel_holds_if_terminal_is_absent_after_owner_exit(self):
+        with self.assertRaisesRegex(readiness.ReadinessBlocked, '^gui_lease_restoration_unresolved$'):
+            self._cancel_during_owner_exit(withhold_terminal=True)
+
+    def _cancel_during_owner_exit(self, *, withhold_terminal=False):
+        owned = repair_fixture.LeaseReconciliationTests()
+        with ExitStack() as cleanup:
+            owned.setUp()
+            cleanup.callback(owned.tearDown)
+            current, original_failure = self._failed_socket_lease(owned, 1.2)
+            operation = current.operation_identity
+            original_receipt = owned.root / operation / 'lease-terminal.json'
+            derived = repair.restoration_id(operation)
+            derived_job = owned.root / derived
+            terminal = derived_job / 'terminal.json'
+            withheld = derived_job / 'withheld-terminal.json'
+            real_birth, real_observe = jobs._birth, jobs.observe
+            birth_crossed_exit = False
+            calls = []
+            exit_observations = []
+
+            # The ordinary fixture still performs every protected setting operation.
+            # Pause only the restoration write until the GUI observes its owner.
+            gate = cleanup.enter_context(socket.socket())
+            gate.bind(('127.0.0.1', 0))
+            gate.listen(1)
+            gate.settimeout(4)
+            gate_port = gate.getsockname()[1]
+            shebang, client_source = owned.client.read_text().split('\n', 1)
+            owned.client.write_text(shebang + f'''
+import socket, sys
+if sys.argv[7:] == ['shell', 'settings', 'put', 'global', 'stay_on_while_plugged_in', '3']:
+    with socket.create_connection(('127.0.0.1', {gate_port}), timeout=4) as connection:
+        if connection.recv(1) != b'1':
+            raise SystemExit(1)
+''' + client_source)
+
+            def execute(root, action, inputs, *, deadline=None):
+                self.assertEqual({'fixtureId': 'socket-fixture', 'operationId': operation}, inputs)
+                calls.append(action)
+                if action == 'cancel':
+                    return leases.cancel(owned.root, operation, owned.binding, generation=owned.generation)
+                if action == 'reconcile':
+                    repair.admit(owned.root, operation, owned.binding, owned.config(), generation=owned.generation)
+                    raise OSError('inert lost restoration acknowledgement')
+                return leases.inspect(owned.root, operation, owned.binding, generation=owned.generation)
+
+            def cross_owner_exit(pid):
+                nonlocal birth_crossed_exit
+                owner_record = derived_job / 'owner.json'
+                if not birth_crossed_exit and calls[-1:] == ['status'] and owner_record.is_file():
+                    owner = json.loads(owner_record.read_bytes())['owner']
+                    if owner['pid'] == pid:
+                        with gate.accept()[0] as connection:
+                            self.assertFalse(terminal.exists())
+                            self.assertEqual(owner['birth'], real_birth(pid))
+                            connection.sendall(b'1')
+                        owned.until(lambda: terminal.is_file() and real_birth(pid) is None, timeout=4)
+                        if withhold_terminal:
+                            # Retain the actual receipt outside its authoritative name
+                            # until cancellation has returned its real HOLD result.
+                            terminal.rename(withheld)
+                        birth_crossed_exit = True
+                return real_birth(pid)
+
+            def observe(root, operation_id, binding, *, generation):
+                result = real_observe(root, operation_id, binding, generation=generation)
+                if birth_crossed_exit and operation_id == derived:
+                    exit_observations.append(result['reason'])
+                return result
+
+            try:
+                with (
+                    mock.patch.object(subject.workflow, 'workflow', side_effect=execute),
+                    mock.patch.object(jobs, '_birth', side_effect=cross_owner_exit),
+                    mock.patch.object(jobs, 'observe', side_effect=observe),
+                ):
+                    return current.cancel(deadline=time.monotonic() + 10)
+            finally:
+                if withheld.exists():
+                    withheld.rename(terminal)
+                self.assertTrue(birth_crossed_exit)
+                if withhold_terminal:
+                    self.assertEqual(['original_owner_missing', 'original_owner_missing'], exit_observations)
+                observed, _, _ = jobs.collect(owned.root, derived, owned.binding, generation=owned.generation)
+                self.assertEqual('correlated_terminal', observed['reason'])
+                self.assertEqual(0, observed['terminal']['exitCode'])
+                self.assertEqual(['7', '3'], json.loads(owned.state.read_text())['writes'])
+                self.assertEqual(original_failure, original_receipt.read_bytes())
+                self.assertEqual(1, calls.count('reconcile'))
+                self.assertNotIn('acquire', calls)
 
 
 if __name__ == '__main__':

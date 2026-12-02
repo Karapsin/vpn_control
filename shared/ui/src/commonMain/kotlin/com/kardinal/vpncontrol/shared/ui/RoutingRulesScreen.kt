@@ -358,7 +358,7 @@ private fun CompactSummaryCard(
 ) {
     val strings = LocalAppStrings.current
     Card(
-        modifier = Modifier.testTag("direct-domains"),
+        modifier = Modifier.testTag("routing-summary"),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0x291D2934)),
     ) {
@@ -474,6 +474,7 @@ private fun DirectDomainTagCloud(
     }
 
     Card(
+        modifier = Modifier.testTag("direct-domains"),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0x24141F2D)),
     ) {

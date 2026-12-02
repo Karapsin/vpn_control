@@ -5,6 +5,7 @@ pointer moves, the Run dialog, the typed command, the secure desktop and consent
 classifier judges the fence. Nothing here proves a Windows, PowerShell, QEMU or secure desktop behaviour:
 only a direct native run does.
 """
+import ast
 import base64
 import copy
 from contextlib import nullcontext
@@ -361,6 +362,41 @@ class RaiseTests(FlowBase):
         self.console.shells = [{"pid": 900, "sessionId": 0}]
         self.raised()
         self.assertEqual([{"pid": 900, "sessionId": 0}, {"pid": 5000, "sessionId": 1}], self.console.shells)
+
+
+class StartMenuBaselineTests(FlowBase):
+    """Original6a: baseline Start closure contaminated the unchanged90% Run predicate."""
+    def start_open_raise(self):
+        self.console.asleep = False
+        self.console.screen = "start"
+        return self.run_step("raise")
+
+    def test_start_is_dismissed_before_baseline_and_full_native_pair_model_completes(self):
+        reply = self.start_open_raise()
+        self.assertEqual("visual-prompt-raised", reply["state"], reply)
+        self.assertEqual(COMMAND, self.console.typed)
+        self.assertEqual([("esc",), ("esc",), ("meta_l", "r"), ("ctrl", "a"), ("backspace",)], self.console.keys[:5])
+        self.assertEqual(5 + len(COMMAND) + 1, len(self.console.keys))
+        self.assertEqual("visual-prompt-closed", self.run_step("cancel")["state"])
+
+    def test_preserved_original_consumer_is_red_for_the_same_start_open_case(self):
+        fixture = Path(__file__).parent / "fixtures/windows_uac_run_baseline"
+        raw = (fixture / "b6122.windows_uac_visual.py.before.source").read_bytes()
+        provenance = json.loads((fixture / "provenance.json").read_bytes())
+        self.assertEqual(provenance["beforeSha256"], hashlib.sha256(raw).hexdigest())
+        nodes = [n for n in ast.parse(raw).body if isinstance(n, ast.FunctionDef) and n.name == "_uac_visual_raise"]
+        self.assertEqual(1, len(nodes))
+        namespace = dict(visual.__dict__)
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "exact preserved b6122 raise consumer", "exec"), namespace)
+        original = namespace["_uac_visual_raise"]
+        # Retain the actual production namespace so FlowBase's ordinary fixed
+        # globals/census/clock hooks apply identically to either source body.
+        original = types.FunctionType(original.__code__, visual.__dict__)
+        with mock.patch.object(visual, "_uac_visual_raise", original):
+            reply = self.start_open_raise()
+        self.assertEqual(("visual-raise-refused", "instance_uac_visual_run_dialog"), (reply["state"], reply.get("reason")))
+        self.assertEqual("", self.console.typed)
+        self.assertEqual("visual-prompt-closed", self.run_step("cancel")["state"])
 
 
 class NativeRegionCaptureTests(FlowBase):

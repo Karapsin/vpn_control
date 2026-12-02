@@ -1,0 +1,13 @@
+{
+  "beforeSha256": "061bda09d0754daf2cbeadafa3be46962b412e64c37d8084ed7e30d04e000d20",
+  "limits": "Portable actual consumer over inert console model; original native full capture remains required.",
+  "nativePpmHashes": [
+    "231c8d22830e3731c53a0d032e20b1a9f6c611fb8563ca11930e87d5436d410c",
+    "0c4134a97d52374e378183e8679a003d93016ea3b6fb72cebee750fb9157fee7"
+  ],
+  "observedCause": "Start menu was open in baseline, then existing Esc/Esc dismissed it before Run; inside7525/total34729 fails90% while inside7525/samples64000 passes2%.",
+  "originalFailure": "instance_uac_visual_run_dialog",
+  "originalOperation": "6a0f4915-5385-4987-b199-5f539446c0f9",
+  "originalProgramSha256": "1902ea328bbf4d0aa16ae4a7e42f71a5eaa4db34d0809aaede29d57b290bfd86",
+  "sourceSha": "b6122f4e5a1bdb4fdad2824db22493b4c7bab08e"
+}

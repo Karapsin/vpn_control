@@ -1,0 +1,296 @@
+'Private current-b612 FIXTURE packet. Preparation is not mode authorization. No replay of any original effect.'
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import types
+import uuid
+import base64
+import ctypes
+
+caller_path=Path(__file__).resolve(strict=True)
+caller_raw=caller_path.read_bytes()
+caller_code=sys._getframe().f_code
+if caller_code!=compile(caller_raw,caller_code.co_filename,'exec',dont_inherit=True,optimize=sys.flags.optimize):
+    raise SystemExit('observer loaded code differs from captured source')
+caller_sha=hashlib.sha256(caller_raw).hexdigest()
+root=Path('/owned/repository')
+expected=sys.argv[1] if len(sys.argv) in {3,5} else ''
+mode=sys.argv[2] if len(sys.argv) in {3,5} else ''
+MODES={'--physical-preflight','--observe','--context','--target','--base','--protected','--different-admin-review','--different-admin-approve','--status','--collect'}
+if mode not in MODES:raise SystemExit('closed FIXTURE mode required')
+AUTHORIZED_HEAD='b6122f4e5a1bdb4fdad2824db22493b4c7bab08e'
+if expected!=AUTHORIZED_HEAD:raise SystemExit('only exact authorized current published source is permitted')
+def git(*args,check=True):
+    return subprocess.run(['git','-C',str(root),*args],capture_output=True,check=check,timeout=20)
+if git('rev-parse','HEAD').stdout.decode().strip()!=expected:raise SystemExit('source HEAD differs')
+if git('status','--porcelain','--untracked-files=all','--','agent_tools').stdout:raise SystemExit('agent tools dirty')
+for line in git('ls-files','-v','--','agent_tools').stdout.decode().splitlines():
+    if not line.startswith('H '):raise SystemExit('agent source hidden from normal checks')
+for line in git('ls-files','--others','--ignored','--exclude-standard','--','agent_tools').stdout.decode().splitlines():
+    p=Path(line)
+    if '__pycache__' not in p.parts or p.suffix!='.pyc':raise SystemExit('ignored non-bytecode agent source')
+manifest={}
+for row in git('ls-tree','-rz','HEAD','--','agent_tools','scripts').stdout.split(b'\0'):
+    if not row:continue
+    header,name=row.split(b'\t',1);tree_mode,kind,digest=header.split()
+    p=root/os.fsdecode(name)
+    if name.startswith(b'scripts/') and p.suffix!='.py':continue
+    info=p.lstat()
+    if kind!=b'blob' or not stat.S_ISREG(info.st_mode):raise SystemExit('non-regular agent source')
+    actual_mode=b'100755' if info.st_mode&0o111 else b'100644'
+    raw=p.read_bytes();actual=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest().encode()
+    if tree_mode!=actual_mode or digest!=actual:raise SystemExit('agent source differs from HEAD bytes/mode')
+    if p.suffix=='.py':manifest[str(p)]=hashlib.sha256(raw).hexdigest()
+if git('merge-base','--is-ancestor',expected,'origin/dev',check=False).returncode:
+    published=git('ls-remote','--heads','origin','refs/heads/ci/'+expected[:12]).stdout.decode().split()
+    if published!=[expected,'refs/heads/ci/'+expected[:12]]:raise SystemExit('source checkpoint not published')
+
+if mode not in MODES:raise SystemExit('caller mode changed before repository execution')
+class Frozen37:
+    """One authenticated Root freeze anchor plus its exact 37 byte/generation pins; all FDs owned here."""
+    anchor_sha='46ec0c3fb8a42c7b83c921c2af4d64fd3c062a75f380db9c3ce7be61985f175c'
+    anchor_name='.runtime/native-caller-fixture/1'
+    def __init__(self,root):self.root=root;self.fds=[];self.dirs={};self.parents=[];self.entries=[]
+    @staticmethod
+    def generation(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]
+    @staticmethod
+    def structure(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid]
+    @staticmethod
+    def need(ok):
+        if not ok:raise ValueError('frozen37_authority_changed')
+    def directory(self,parts):
+        if parts in self.dirs:return self.dirs[parts]
+        if not parts:
+            fd=os.open('/',os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW);self.fds.append(fd);self.parents.append((fd,None,None,self.structure(os.fstat(fd))))
+        else:
+            parent=self.directory(parts[:-1]);name=parts[-1];named=os.stat(name,dir_fd=parent,follow_symlinks=False)
+            fd=os.open(name,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=parent);self.fds.append(fd)
+            self.need(self.structure(named)==self.structure(os.fstat(fd)));self.parents.append((fd,parent,name,self.structure(named)))
+        self.dirs[parts]=fd;return fd
+    def read(self,name,digest,pin=None):
+        path=self.root/name;self.need(path.is_absolute() and '..'not in path.parts)
+        parent=self.directory(tuple(path.parts[1:-1]));named=os.stat(path.name,dir_fd=parent,follow_symlinks=False)
+        fd=os.open(path.name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=parent);self.fds.append(fd);s=os.fstat(fd)
+        self.need(self.generation(named)==self.generation(s) and stat.S_ISREG(s.st_mode) and s.st_uid==os.geteuid() and not stat.S_IMODE(s.st_mode)&0o022 and s.st_nlink==1 and 0<s.st_size<=8*1024**2 and (pin is None or self.generation(s)==pin))
+        chunks=[];total=0
+        while True:
+            b=os.read(fd,min(65536,s.st_size+1-total))
+            if not b:break
+            total+=len(b);self.need(total<=s.st_size);chunks.append(b)
+        raw=b''.join(chunks);self.need(len(raw)==s.st_size and hashlib.sha256(raw).hexdigest()==digest)
+        self.need(self.generation(os.fstat(fd))==self.generation(s) and self.generation(os.stat(path.name,dir_fd=parent,follow_symlinks=False))==self.generation(s))
+        self.entries.append((fd,parent,path.name,self.generation(s),digest));return raw
+    def acquire(self):
+        raw=self.read(self.anchor_name,self.anchor_sha);anchor=json.loads(raw)
+        self.need(anchor.get('sourceCommit')==AUTHORIZED_HEAD)
+        rows=anchor['frozen37'];self.need(type(rows)is dict and len(rows)==37)
+        self.need(all(type(name)is str and name.startswith('agent_tools/') and name.endswith('.py') and '..'not in name.split('/') for name in rows))
+        for name,row in rows.items():
+            pin=row['generation'];self.need(type(pin)is list and len(pin)==9 and all(type(x)is int for x in pin))
+            self.read(name,row['sha256'],pin)
+        self.guard()
+    def guard(self):
+        for fd,parent,name,pin in self.parents:
+            self.need(self.structure(os.fstat(fd))==pin and self.structure(os.lstat('/')if parent is None else os.stat(name,dir_fd=parent,follow_symlinks=False))==pin)
+        for fd,parent,name,pin,digest in self.entries:
+            self.need(self.generation(os.fstat(fd))==pin and self.generation(os.stat(name,dir_fd=parent,follow_symlinks=False))==pin)
+            os.lseek(fd,0,os.SEEK_SET);h=hashlib.sha256();total=0
+            while True:
+                b=os.read(fd,min(65536,pin[6]+1-total))
+                if not b:break
+                total+=len(b);self.need(total<=pin[6]);h.update(b)
+            self.need(total==pin[6] and h.hexdigest()==digest and self.generation(os.fstat(fd))==pin and self.generation(os.stat(name,dir_fd=parent,follow_symlinks=False))==pin)
+        for fd,parent,name,pin,digest in self.entries:
+            self.need(self.generation(os.fstat(fd))==pin and self.generation(os.stat(name,dir_fd=parent,follow_symlinks=False))==pin)
+        for fd,parent,name,pin in self.parents:
+            self.need(self.structure(os.fstat(fd))==pin and self.structure(os.lstat('/')if parent is None else os.stat(name,dir_fd=parent,follow_symlinks=False))==pin)
+    def close(self):
+        errors=[]
+        while self.fds:
+            try:os.close(self.fds.pop())
+            except BaseException as error:errors.append(type(error).__name__)
+        if errors:raise RuntimeError('frozen37_close_failed')
+
+import time
+from dataclasses import asdict
+owners=[];source=None;loader=None;evidence=None
+base=root/'.runtime/native-caller-fixture/2'
+machine='1fe77d6c-e7df-5006-b434-769611537a03';sid='S-1-5-21-11-22-33-1001'
+operation=str(uuid.uuid4());backend=None;failure=None;report=None
+BUNDLE_SHA='3c609efbbbb30cdf188cf20a068390f8a2e97bde06b34f5b1ca5fd285175a1ec'
+BUNDLE_ARTIFACT='sha256-'+BUNDLE_SHA
+BUNDLE_LOCATION='location-b5aec222c4fc81cfebbac6c26a2436f58d7f57a9b43770c3265d34570490afd1'
+BUNDLE_PATH=root/'.runtime/native-caller-fixture/3'
+SCENARIOS={'--context':'windows-ordinary-qualification','--target':'windows-msi-base-reset','--base':'windows-msi-base-reset','--protected':'windows-public-update.protected-storage-rejected','--different-admin-review':'windows-public-update.different-admin','--different-admin-approve':'windows-public-update.different-admin'}
+def need(value,reason):
+    if not value:raise ValueError(reason)
+def normalized(value):
+    if hasattr(value,'__dataclass_fields__'):value=asdict(value)
+    if isinstance(value,dict):return {k:normalized(v) for k,v in value.items()}
+    if isinstance(value,(tuple,list,set,frozenset)):return [normalized(v) for v in value]
+    return value
+try:
+    frozen=Frozen37(root);owners.append(('root37',frozen));frozen.acquire()
+    sys.path.insert(0,str(root))
+    loader_path=root/'agent_tools/source_module_loader.py';loader_raw=loader_path.read_bytes()
+    need(hashlib.sha256(loader_raw).hexdigest()==manifest[str(loader_path)],'loader_changed')
+    loader=types.ModuleType('_fixture_b612_physical_loader');loader.__file__=str(loader_path);sys.modules[loader.__name__]=loader
+    exec(compile(loader_raw,str(loader_path),'exec',dont_inherit=True),loader.__dict__)
+    source=loader.SourceSession(root/'agent_tools','ssh_direct_nested_channel',expected_sources=manifest);owners.append(('source',source))
+    custody=source.load('native_review_source_closure')
+    local=custody._Held();owners.append(('current_data',local))
+    caller_holder=custody._Held();owners.append(('caller',caller_holder));caller_holder.read(str(caller_path),caller_sha)
+    def held(path,digest,max_bytes=1048576):
+        need(type(digest)is str and re.fullmatch('[0-9a-f]{64}',digest),'pending_digest')
+        p=Path(path);need(p.is_absolute() and p.is_relative_to(root) and not p.is_symlink(),'fixed_private_path')
+        need('.codex'not in p.parts and 'windows-vm-credentials'not in p.parts and p.suffix!='.secret','secret_outside_public_evidence_scope')
+        return local.read(str(p),digest,max_bytes=max_bytes)
+    def guard():source.guard();frozen.guard();local.finish();local.final_identity_pass();caller_holder.finish();caller_holder.final_identity_pass()
+    evidence=base/('physical-preflight-'+operation if mode=='--physical-preflight' else 'caller-'+operation);evidence.mkdir(mode=0o700)
+    def save(name,value):
+        raw=value if type(value)is bytes else (json.dumps(normalized(value),sort_keys=True,indent=2)+'\n').encode()
+        fd=os.open(evidence/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        with os.fdopen(fd,'wb')as f:f.write(raw);f.flush();os.fsync(f.fileno())
+        return {'path':str(evidence/name),'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw)}
+    save('caller-consumed.py.source',caller_raw)
+    anchor_dir=root/'.runtime/native-caller-fixture/4'
+    cohort=json.loads(held(str(anchor_dir/'ROOT-CURRENT-COHORT-CUSTODY.private.json'),'2a767aa0afc455d66df1e72073beb89125059f5cca78e25f9c232dbb84187ebe'))
+    ci=json.loads(held(str(anchor_dir.parent/'ci-checks-b6122-final.json'),'62f91425d7953e434c77977fd1a0603b5ed26099fc0d23d857b9573fcec204cf'))
+    need(cohort.get('sourceSha')==expected and cohort.get('sourceAnchor',{}).get('sha256')==frozen.anchor_sha and cohort.get('historicalQualificationsAdoptedOrRepinned')is False and cohort.get('noNativeQualificationClaim')is True,'current_cohort_invalid')
+    workflows=ci.get('result',{}).get('workflows',{});need(ci.get('ok')is True and ci['result']['sha']==expected and set(workflows)=={'Fast Checks','Android Release APK','Linux Desktop Package','Windows Desktop Package','macOS Desktop Package'} and all(v.get('headSha')==expected and v.get('status')=='completed' and v.get('conclusion')=='success' for v in workflows.values()),'exact_CI_incomplete')
+    lib=ctypes.CDLL(None);lib.pthread_self.restype=ctypes.c_void_p;lib.pthread_get_qos_class_np.argtypes=[ctypes.c_void_p,ctypes.POINTER(ctypes.c_uint),ctypes.POINTER(ctypes.c_int)]
+    qos=ctypes.c_uint();priority=ctypes.c_int();rc=lib.pthread_get_qos_class_np(lib.pthread_self(),ctypes.byref(qos),ctypes.byref(priority));save('qos.private.json',{'returnCode':rc,'qosClass':qos.value,'relativePriority':priority.value});need(rc==0 and qos.value==33,'owned_qos33_required')
+    def adapter(name):return loader.Adapter(root/'agent_tools',name,session=source)
+    # SDK imports are current physically held source; this preflight invokes no SDK operation, secret or native read.
+    registration=adapter('readiness_windows_registration');windows_ready=adapter('readiness_windows');readiness=adapter('readiness');deploy=adapter('windows_vm_deploy');reservations=adapter('readiness_reservation_observation')
+    windows=adapter('native_scenario_windows');execution=adapter('native_scenario_execution');registry=adapter('native_artifact_registry');bundles=adapter('native_scenario_bundle');uac=adapter('windows_uac_decision')
+    guard()
+    if mode=='--physical-preflight':
+        report={'state':'local_physical_preflight_only','sourceSha':expected,'nativeQualificationClaim':False,'sdkOperationInvoked':False,'packageSlotsReady':False}
+    else:
+        need(len(sys.argv)==5,'bound_request_path_and_digest_required');request_path=Path(sys.argv[3]);need(request_path.is_absolute() and request_path.is_relative_to(base) and request_path.resolve(strict=True)==request_path and not request_path.is_symlink(),'request_outside_current_private_packet')
+        request_raw=held(str(request_path),sys.argv[4]);request=json.loads(request_raw)
+        need(set(request)=={'schemaVersion','sourceSha','mode','plan','epochAdmission','referenceFacts','currentInstallReports','protectedPredecessor','originalStartRequest','uacAction'} and request['schemaVersion']==1 and request['sourceSha']==expected and request['mode']==mode,'request_binding')
+        save('request-consumed.private.json',request_raw)
+        # This is DATA pointer custody only. The SDK authenticates the retained catalog through admitted_transport;
+        # no direct.status/manual witness/alias registration/qualification repin or recovery is performed here.
+        held(str(root/'.rag_index/readiness-nested-channel/fixture-host/current.json'),'f717633944814963261702355fbeff5cf37f5080c7f46e3b194bc3040be39b78')
+        trust_path=Path('/owned/trust/known_hosts');trust_holder=custody._Held();owners.append(('trust',trust_holder));trust_holder.read(str(trust_path),'5599e591560597a1497b5f24635ec51ad09d0edf79bed6b9290e24bc66d18f2d',max_bytes=262144)
+        old_guard=guard
+        def guard():old_guard();trust_holder.finish();trust_holder.final_identity_pass()
+        typed=None
+        if mode!='--observe':
+            need(type(request['plan'])is dict,'pending_plan_or_packages')
+            preplan=execution.ScenarioPlan.from_mapping(request['plan']);need(preplan.host=='fixture-host' and preplan.environment==machine and preplan.scenario_id in set(SCENARIOS.values()) and preplan.bundle_manifest_location_id is not None,'closed_FIXTURE_plan')
+            if mode in SCENARIOS:need(preplan.scenario_id==SCENARIOS[mode],'mode_scenario_mismatch')
+            need(preplan.bundle_hash==BUNDLE_SHA and preplan.artifact_ids.get('bundleManifest')==BUNDLE_ARTIFACT and preplan.bundle_manifest_location_id==BUNDLE_LOCATION,'current_registered_bundle_required')
+            row=windows.RECIPES[preplan.scenario_id];typed=windows.scenario_input(root,preplan,row)
+            # These local canonical checks precede any new guest observation/effect, and are repeated by admit_start.
+            windows.admitted_packages(root,preplan,row,typed)
+            if mode in {'--target','--protected','--different-admin-review','--different-admin-approve'}:
+                need(typed is not None and typed.get('sourceSha')==expected and typed.get('productVersion')=='2.3.4' and typed.get('artifactSetId')!='artifact-set-ec1e761a5b57705e63fdee4fc50743e66534fc0126a5b7b32f294cab4e8314ef','current_234_package_required')
+            if mode=='--base':
+                need(typed is not None and typed.get('sourceSha')=='32d32706982bebaa6e110535384b2faf156c12af' and typed.get('productVersion')=='2.2.15' and typed.get('artifactSetId')=='artifact-set-25465ff92c518d568ecfd7a193c96a8edea324a4d68bfc978a2460cea53acf1f' and preplan.artifact_ids.get('basePackage')=='sha256-a04c7b9361f463be321d0b03e7f1b21e59d2ba320566b291414ceea3b9772c7d','authentic_old_baseline_required')
+            def current_report(proof,required_mode):
+                need(type(proof)is dict and set(proof)=={'path','sha256'},'pending_current_receipt_report')
+                value=json.loads(held(proof['path'],proof['sha256']))
+                need(value.get('sourceSha')==expected and value.get('originalMode')==required_mode and value.get('knownTerminal')is True and value.get('collectionComplete')is True and value.get('exitCode')==0,'current_receipt_report_not_closed_pass')
+                return value
+            if mode=='--base':current_report(request['currentInstallReports']['target'],'--target')
+            if mode in {'--protected','--different-admin-review','--different-admin-approve'}:
+                reports=request['currentInstallReports'];need(type(reports)is dict and set(reports)=={'target','base'},'pending_new_install_receipts')
+                target=current_report(reports['target'],'--target');base_report=current_report(reports['base'],'--base')
+                need(typed['targetInstall']==target['operationId'] and typed['priorInstall']==base_report['operationId'] and typed['targetInstall']!='4449a9bb-0aef-5c99-92b3-f62b1883dd4e' and typed['priorInstall']!='1e542923-f024-5570-a5e4-4f3f11b01114','new_install_receipt_binding')
+            if mode in {'--different-admin-review','--different-admin-approve'}:
+                predecessor=current_report(request['protectedPredecessor'],'--protected')
+                need(predecessor.get('scenarioId')=='windows-public-update.protected-storage-rejected' and predecessor.get('scenarioInput')=={**typed,'scenarioId':'windows-public-update.protected-storage-rejected','correlationId':predecessor['operationId']},'protected_first_same_current_pair_baseline')
+        binding,_,_=registration.original_binding(root,machine)
+        if mode not in {'--status','--collect'}:
+            backend=windows_ready.WindowsBackend(root,binding,sid,capabilities=frozenset(),guard=guard);owners.append(('backend',backend))
+            observed=normalized(backend.observe(readiness.Requirements(frozenset({'transport','interactive_desktop'}),frozenset()),time.monotonic()+180));facts=backend.last_facts
+            save('current-observation.private.json',observed);facts_record=save('current-facts.private.json',facts)
+            need(observed.get('transport')=='ready' and observed.get('guest')=='running' and observed.get('ordinary_session')=='ready' and observed.get('account')==sid and observed.get('display')=='ready','ordinary_desktop_not_ready')
+            need(facts.get('machine')==machine and facts.get('hostBoot')==binding['context']['hostBootId'] and facts.get('actor',{}).get('pid')==101 and facts.get('actor',{}).get('startTicks')==102,'FIXTURE_actor_changed')
+            # The SDK opens/guards/closes its own SecretFile; caller never reads/copies/hashes secret contents.
+            census=deploy.resources(root,binding['spec'],str(root/'.runtime/inert-secret-reference/host.secret'));save('resource-census.private.json',census);need(census.get('state')=='resources-observed','resources_unavailable')
+            proof=reservations.observe(root,binding,facts,census=census);owners.append(('reservation',proof));save('reservation.private.json',proof.as_dict());proof.guard();guard()
+            if mode=='--observe':
+                need(request['plan']is None and request['epochAdmission']is None and request['referenceFacts']is None and request['currentInstallReports']is None and request['protectedPredecessor']is None and request['originalStartRequest']is None and request['uacAction']=='none','observe_must_not_inherit_effect_authority')
+                report={'state':'fresh_current_observation_only','sourceSha':expected,'facts':facts_record,'observation':observed,'nativeQualificationClaim':False,'aliasOrCapabilityPublished':False}
+        if report is None:
+            plan_data=request['plan'];need(type(plan_data)is dict,'pending_plan_or_packages');plan=execution.ScenarioPlan.from_mapping(plan_data)
+            need(plan.bundle_hash==BUNDLE_SHA and plan.artifact_ids.get('bundleManifest')==BUNDLE_ARTIFACT and plan.bundle_manifest_location_id==BUNDLE_LOCATION,'current_registered_bundle_required')
+            held(str(BUNDLE_PATH),BUNDLE_SHA)
+            allowed=set(SCENARIOS.values());need(plan.host=='fixture-host' and plan.environment==machine and plan.scenario_id in allowed and plan.bundle_manifest_location_id is not None,'closed_FIXTURE_plan')
+            if mode in SCENARIOS:need(plan.scenario_id==SCENARIOS[mode],'mode_scenario_mismatch')
+            artifact_id=plan.artifact_ids['bundleManifest'];location_id=plan.bundle_manifest_location_id
+            def resolver(actual):
+                need(actual.as_dict()==plan.as_dict(),'original_plan_changed')
+                selected=registry.verify_artifact_readonly(root,artifact_id,location_id);need(selected.get('verification')=='verified' and selected['location']['locationId']==location_id and selected['artifact']['sha256']==plan.bundle_hash,'bundle_location_not_verified')
+                path=Path(selected['location']['localPath']);need(path.name==bundles.MANIFEST_NAME,'manifest_name');return path.parent
+            windows.verified_bundle(root,plan,resolver)
+            if mode not in {'--context','--status','--collect'}:
+                epoch=request['epochAdmission'];ref=request['referenceFacts'];need(type(epoch)is dict and type(ref)is dict,'pending_fresh_epoch_admission')
+                need(set(epoch)=={'journalPath','journalSha256','receiptSha256','binding','expectedNative','currentCallerReportPath','currentCallerReportSha256'},'epoch_fields')
+                born=json.loads(held(epoch['currentCallerReportPath'],epoch['currentCallerReportSha256']));need(born.get('sourceSha')==expected and born.get('scenarioId')=='windows-ordinary-qualification' and born.get('operationId')==epoch['binding']['correlationId'] and born.get('knownTerminal')is True and born.get('collectionComplete')is True and born.get('stopAfter')=='context' and born.get('journalSha256')==epoch['journalSha256'] and born.get('journalPath')==epoch['journalPath'],'fresh_context_not_from_current_caller')
+                need(epoch['binding'].get('scenarioId')=='windows-ordinary-qualification' and epoch['binding'].get('host')=='fixture-host' and epoch['binding'].get('environment')==machine and epoch['binding'].get('bundleHash')==plan.bundle_hash and epoch['binding'].get('bundleManifestLocationId')==location_id,'current_context_binding')
+                need(epoch['expectedNative'].get('ordinarySid')==sid and epoch['expectedNative'].get('hardwareUuid','').lower()==machine,'epoch_FIXTURE_identity')
+                binder_path=root/'.runtime/native-caller-fixture/5';binder_raw=held(str(binder_path),'6cc383520acea05359853a3d01b0d3107f501ef05675de69902046658373aeac');binder={};exec(compile(binder_raw,str(binder_path),'exec',dont_inherit=True),binder)
+                journal_raw=held(epoch['journalPath'],epoch['journalSha256']);current_epoch=binder['bind_epoch'](journal_raw,epoch['journalSha256'],epoch['receiptSha256'],epoch['binding'],epoch['expectedNative']);need(set(ref)=={'path','sha256','currentCallerReportPath','currentCallerReportSha256'},'fresh_reference_fields');reference=json.loads(held(ref['path'],ref['sha256']));reference_report=json.loads(held(ref['currentCallerReportPath'],ref['currentCallerReportSha256']));need(reference_report.get('state')=='fresh_current_observation_only' and reference_report.get('sourceSha')==expected and reference_report.get('facts',{}).get('path')==ref['path'] and reference_report.get('facts',{}).get('sha256')==ref['sha256'],'reference_not_current_source_observation')
+                binder['admit_preflight'](observed,facts,current_epoch,reference);save('exact-current-epoch-admission.private.json',{'epoch':current_epoch,'historicalEpochEquivalenceClaimed':False,'sourceSha':expected})
+                # Normal typed package/set/source/priorInstall/targetInstall admission remains canonical, not caller waivers.
+            action=request['uacAction'];need(action in {'none','review','decision'},'uac_action')
+            need(action==('review'if mode=='--different-admin-review'else'decision'if mode=='--different-admin-approve'else'none'),'uac_mode_binding')
+            driver=windows.NativeScenarioWindowsDriver(root,resolver,stop_after='context'if mode=='--context'else None)
+            executor=execution.ScenarioExecutor(root/'.rag_index/native-scenario-executions',driver)
+            original_mode=mode
+            if mode in {'--status','--collect'}:
+                original_fence=base/('start-'+plan.correlation_id+'.intent.json');original_proof=request['originalStartRequest'];need(type(original_proof)is dict and set(original_proof)=={'path','sha256'} and original_proof['path']==str(original_fence),'original_start_proof');fence_raw=held(str(original_fence),original_proof['sha256']);original_request=json.loads(fence_raw)
+                need(original_request.get('sourceSha')==expected and original_request.get('plan')==plan_data and original_request.get('mode')in SCENARIOS,'original_current_caller_fence');original_mode=original_request['mode']
+            if mode=='--status':result=executor.status(plan.correlation_id)
+            elif mode=='--collect':result=executor.collect(plan.correlation_id)
+            else:
+                # A private create-only one-shot fence is persisted before the canonical durable intent/start.
+                need(request['originalStartRequest']is None,'fresh_start_must_not_replay');fence=base/('start-'+plan.correlation_id+'.intent.json');fd=os.open(fence,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+                with os.fdopen(fd,'wb')as f:f.write(request_raw);f.flush();os.fsync(f.fileno())
+                windows.admit_start(root,plan_data,resolver);guard();result=executor.start(plan_data);save('start-reply.private.json',result)
+                # Reservation guards are a fresh submission preflight, not a long-lived idle claim; no power occurs.
+                proof.close();owners.remove(('reservation',proof))
+                one_review_sent=False;deadline=time.monotonic()+windows.RECIPES[plan.scenario_id]['deadlineSeconds']+3600
+                while result.get('state')in {'submitting','submitted','unknown'} and time.monotonic()<deadline:
+                    if action!='none' and not one_review_sent and result.get('state')=='submitted':
+                        event=driver.wait_uac_pending(plan,45);save('pending-event-'+str(time.monotonic_ns())+'.private.json',event)
+                        if event is not None and event.get('token'):
+                            match=re.fullmatch(r'uac-pending:(install-helper|vpn-broker):(approve|deny)',event['token']);need(match is not None,'pending_token')
+                            inputs={'host':'fixture-host','environment':machine,'correlationId':plan.correlation_id,'prompt':match[1],'decision':match[2]};one_review_sent=True
+                            save('uac-one-attempt.intent.json',{'inputs':inputs,'action':action,'replayAllowed':False})
+                            answer=uac.review(root,inputs,direct=True)if action=='review'else uac.execute(root,inputs,direct=True);save('uac-one-attempt.reply.json',answer)
+                            # Any lost/unknown/refused response stays with this exact original. Never repeat review/input.
+                        elif event is not None and not event.get('ended'):continue
+                    result=executor.status(plan.correlation_id);save('status-'+str(time.monotonic_ns())+'.json',result);guard()
+                    if result.get('state')in {'submitting','submitted','unknown'}:time.sleep(5)
+                result=executor.collect(plan.correlation_id)
+            save('original-result.private.json',result);guard()
+            journal_path=root/'.rag_index/native-scenario-executions'/(plan.correlation_id+'.json');journal=journal_path.read_bytes();j=json.loads(journal)
+            need(j.get('plan')==plan.as_dict(),'original_journal_plan_changed')
+            save('original-journal.private.json',journal)
+            report={'state':result.get('state'),'sourceSha':expected,'mode':mode,'originalMode':original_mode,'exitCode':j.get('exitCode'),'plan':plan.as_dict(),'scenarioInput':typed,'scenarioId':plan.scenario_id,'operationId':plan.correlation_id,'knownTerminal':j.get('state')=='terminal','collectionComplete':j.get('collection',{}).get('state')=='complete','stopAfter':'context'if mode=='--context'else None,'journalPath':str(journal_path),'journalSha256':hashlib.sha256(journal).hexdigest(),'replayAllowed':False,'noApprovalClaimFromReview':action=='review'}
+    guard();report['loadedSources']={name:hashlib.sha256(raw).hexdigest()for name,raw in source.cache.values()};save('result.private.json',report);print(json.dumps({'evidence':str(evidence),'result':report}),flush=True)
+except BaseException as error:
+    failure=error
+    if evidence is not None:
+        save('failure.private.json',{'type':type(error).__name__,'reason':str(error),'sourceSha':expected,'mode':mode,'replayAllowed':False,'nativeOutcome':'Only retained original journal/status/collection may resolve submitted uncertainty.'})
+    raise
+finally:
+    closure=[]
+    for name,owner in reversed(owners):
+        try:owner.close();closure.append({'owner':name,'closed':True})
+        except BaseException as error:closure.append({'owner':name,'closed':False,'errorType':type(error).__name__})
+    if loader is not None:sys.modules.pop(loader.__name__,None)
+    if evidence is not None:save('closure.private.json',{'sourceSha':expected,'owners':closure,'allOwnedHoldersClosed':all(x['closed']for x in closure),'noUnmanagedNativeChildCreatedByCaller':True,'callerGitSubprocessesSynchronous':True,'canonicalSDKOwnsItsChildren':True})
+    if any(not x['closed']for x in closure) and failure is None:raise RuntimeError('owned_holder_cleanup_failed')

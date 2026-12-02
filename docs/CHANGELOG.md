@@ -6,6 +6,8 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 ## Unreleased
 
 - Keep Windows causal fixtures and historical SSH controls bound to their authentic source cohorts.
+- Fix Windows wake recovery, native capture and caller ownership regressions.
+- Verify GUI lease cleanup when its owner exits during observation.
 
 ## 2.3.4 - 2026-11-30
 

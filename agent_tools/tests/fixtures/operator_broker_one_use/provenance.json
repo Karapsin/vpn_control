@@ -1,0 +1,129 @@
+{
+  "additionalFailureType": "Actual two-thread integration exposed loose post-close fstat numeric-FD reuse falseUNKNOWN; only successful own os.close ACK ends that held generation, failed close remains UNKNOWN/no retry.",
+  "extraction": "ast.get_source_segment, complete selected nodes, joined by two LF plus one final LF; no substitutions",
+  "failureType": "Missing permanent caller one-use fence permits existing/restarted/duplicate operation to reach readiness/review again; discovered by source review before native broker submission",
+  "fragments": [
+    {
+      "file": "helpers.source",
+      "fragmentSha256": "af4eebe5883ae57edf0172cc73162a587dd4a037d39da7059c29db79f4f30289",
+      "nodes": [
+        {
+          "column": 0,
+          "endColumn": 38,
+          "endLine": 17,
+          "kind": "FunctionDef",
+          "line": 16,
+          "sourceSha256": "2fbed8cc4962d19514d32c9873a7e1cfc59122d41f272ba32af36967bf17428a"
+        },
+        {
+          "column": 0,
+          "endColumn": 54,
+          "endLine": 18,
+          "kind": "FunctionDef",
+          "line": 18,
+          "sourceSha256": "9fb90e75a3fa51c6705ac79119ed84196af7ea53a216e638aad327d6af01244a"
+        },
+        {
+          "column": 0,
+          "endColumn": 121,
+          "endLine": 19,
+          "kind": "FunctionDef",
+          "line": 19,
+          "sourceSha256": "272ae12eaefbcc3120646fafa2f75d4f15bbc9d528fa43fa48f82963fc117975"
+        }
+      ],
+      "origin": "before",
+      "selector": "complete top-level nodes need,digest,generation in physical source order",
+      "wholeSourceSha256": "748a3701e8f2d5b6e167ed355f3e5fcf9fcea2bc7c66050f485fcd61b4c52ac5"
+    },
+    {
+      "file": "broker.before.source",
+      "fragmentSha256": "5a2277ef681452124f5c8722957c1a356aa0e41c9e310d2ad0dcf23e9d572ed7",
+      "nodes": [
+        {
+          "column": 0,
+          "endColumn": 100,
+          "endLine": 217,
+          "kind": "FunctionDef",
+          "line": 120,
+          "sourceSha256": "774b69828213762d9a79b3d52df997aa56959ce5223369588e7f7102bc804b53"
+        }
+      ],
+      "origin": "before",
+      "selector": "complete top-level nodes broker_bootstrap in physical source order",
+      "wholeSourceSha256": "748a3701e8f2d5b6e167ed355f3e5fcf9fcea2bc7c66050f485fcd61b4c52ac5"
+    },
+    {
+      "file": "broker.fixed.source",
+      "fragmentSha256": "73ba915bed7b9ae2bf5f4617c91fd9d6360f26888ad84569deb6cd748844b1e9",
+      "nodes": [
+        {
+          "column": 0,
+          "endColumn": 100,
+          "endLine": 306,
+          "kind": "FunctionDef",
+          "line": 207,
+          "sourceSha256": "d11d34f8e413def99aa7cddb68dbbc9f99b7e4c3b60c92a54ae69204b33b63fd"
+        }
+      ],
+      "origin": "fixed",
+      "selector": "complete top-level nodes broker_bootstrap in physical source order",
+      "wholeSourceSha256": "cfffefca16881452961076c08e4f5e71fa987eed2e02d3f8c0d656e9556a379e"
+    },
+    {
+      "file": "purpose.fixed.source",
+      "fragmentSha256": "79cf107c623a85857741e73755ea4478d28919b89d4e658152ee6d5623e9e982",
+      "nodes": [
+        {
+          "column": 0,
+          "endColumn": 58,
+          "endLine": 192,
+          "kind": "ClassDef",
+          "line": 121,
+          "sourceSha256": "408e80ff5e5c297a65d37fc9a0eef48bd650cf8f6d2027ee5713dd23c3d07441"
+        }
+      ],
+      "origin": "close-fixed",
+      "selector": "complete BrokerPurpose class after close-ACK repair",
+      "wholeSourceSha256": "e422d504143ea9f19dc011f3745c70d40378607efc8762c27ca6afe5b9f3e998"
+    },
+    {
+      "file": "prepare.fixed.source",
+      "fragmentSha256": "ca1db9a00de705a4463b8de7c0d829ff667bdd80c39f4821d535a87640f95ba1",
+      "nodes": [
+        {
+          "column": 0,
+          "endColumn": 18,
+          "endLine": 204,
+          "kind": "FunctionDef",
+          "line": 193,
+          "sourceSha256": "10e4fb6ede0c0ea14ff0586b0f368fe7176ace24f725f17b759e85dce9ce4679"
+        }
+      ],
+      "origin": "fixed",
+      "selector": "complete top-level nodes prepare_broker_purpose in physical source order",
+      "wholeSourceSha256": "cfffefca16881452961076c08e4f5e71fa987eed2e02d3f8c0d656e9556a379e"
+    },
+    {
+      "file": "purpose.close-before.source",
+      "fragmentSha256": "8772ec3f6609eacbf77d5a87f667d3882bbdcc68f72367313b3c223f28b8dded",
+      "nodes": [
+        {
+          "column": 0,
+          "endColumn": 72,
+          "endLine": 191,
+          "kind": "ClassDef",
+          "line": 121,
+          "sourceSha256": "ef09551b6c84e9aaffd8fe2a319c859dd8ab02c56606a583ccbc97142b68b57b"
+        }
+      ],
+      "origin": "close-before",
+      "selector": "complete BrokerPurpose class before close-ACK repair",
+      "wholeSourceSha256": "cfffefca16881452961076c08e4f5e71fa987eed2e02d3f8c0d656e9556a379e"
+    }
+  ],
+  "originalCloseFailureEvidenceSha256": "b0fdf22c74127c5d3f1197856855541a26b68176910f6a37ce6b959177949cb2",
+  "schema": "captured-operator-broker-ast/v1",
+  "scope": "Local captured caller composition/FD custody only. All remote/Windows dispatch is denied; no real fixture identities, paths, credentials, readiness, product admission, or native authority are fixtures.",
+  "sourceReviewSha256": "651ff6acaa6c76584047275f8af70e9e05cfb09db01737488741d46f66fb0ca4"
+}

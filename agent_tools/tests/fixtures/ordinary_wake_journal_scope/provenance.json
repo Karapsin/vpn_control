@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "kind": "ordinary-wake-journal-public-causal-fixtures",
+  "sourceCommit": "b6122f4e5a1bdb4fdad2824db22493b4c7bab08e",
+  "sourceBeforeWholePrivateCustody": {
+    "callerSha256": "d815361675af7004c417e31d4ae3b6e646c7f883a6885d6e61e9f2e2f8664f9b",
+    "configSha256": "956389327d5a11d20358e774519d65a215e893a48ef39d3932fa19448d9f6195"
+  },
+  "projection": "Only operation UUID and journal pathname changed in the authentic config excerpt and reviewed fixed pattern. The fixture uses real owned local AF_UNIX transport; it contains no native authorization.",
+  "nativeFailureClaimed": false,
+  "files": {
+    "caller-config.before.json": {
+      "role": "operation-scoped-pattern",
+      "bytes": 186,
+      "sha256": "0cc9bb1df7d89c7a89b599043d5fce5e368cc45f839a7803fa3b1bd4708153d1"
+    },
+    "caller-config.fixed-pattern.json": {
+      "role": "persistent-target-pattern",
+      "bytes": 396,
+      "sha256": "bcd98c47e23a6f938ec4f385d17fcc98941650f833144bf93fe7f53f36093c9a"
+    },
+    "intent_peer.source": {
+      "role": "owned-transport-and-sdk-consumer",
+      "bytes": 11770,
+      "sha256": "60c925c1317692fb79090c3449a572326f81f016e419cfd679c6d3a9acd87b16"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "executionScope": "Actual consumer AST with inert owned driver and genuine canonical orchestration/custody. No native acceptance or current qualification.",
+  "files": {
+    "caller-v1.before.source": {
+      "bytes": 30605,
+      "originOpaqueSha256": "0b5a0d50666f8680dcc4328b94276c59c15b6f8b33f20e7d75dc267c8ca2ca4c",
+      "role": "before",
+      "sha256": "4529dbc3fbeff422bc0ee4d3e28c13e0477c081ef675e04a53851d0052f4b223"
+    },
+    "caller-v2.before.source": {
+      "bytes": 34877,
+      "originOpaqueSha256": "ac9cc23b79cef6a7e8908fd60922a4ef3aa9145c9408d47ac8e1f555d8d85f57",
+      "role": "before",
+      "sha256": "62910c1e8719b4df0b8963f67698c0d440c9820b6fc0af386b9e5597f7171d55"
+    },
+    "caller-v3.fixed.source": {
+      "bytes": 34903,
+      "originOpaqueSha256": "60f526837f1fd5f38d9e42465741d24b5e18dfce4cb2d5182ff6c7247468e9b1",
+      "role": "fixed",
+      "sha256": "a71512e264880be786b0e09b5921e8b75f5de42871a321ba7318d269273286a1"
+    },
+    "cases.json": {
+      "bytes": 532,
+      "sha256": "74feb282eb0ca422c362e0780f79c8a68f09fa5363d87d7277dd6cba718d3838"
+    },
+    "projection.json": {
+      "bytes": 16119,
+      "sha256": "620488d29316d2edcf4fa8a7c3da1da639667aecfbb4485eadc972d30bf6290b"
+    }
+  },
+  "kind": "authenticated-private-caller-public-projection",
+  "origin": "Reviewed full immutable private caller source; opaque source hashes only. Private mechanical inverse proof retained outside tracked files.",
+  "schemaVersion": 1
+}

@@ -1,0 +1,6 @@
+{
+  "operations": {
+    "wakeReadiness": "10000000-0000-4000-8000-000000000024"
+  },
+  "wakeJournalPath": "/owned-fixture/ordinary-wake-readiness/10000000-0000-4000-8000-000000000024"
+}

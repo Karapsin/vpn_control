@@ -1,0 +1,12 @@
+def prepare_broker_purpose(cfg,ctx):
+    # Called by the physical RUN caller before its first transport admission;
+    # the whole broker function also enforces this at its own API entry.
+    purpose=ctx.get('brokerPurpose')
+    if purpose is None:
+        purpose=BrokerPurpose(ROOT,cfg,ctx);ctx['owners'].append(('broker-purpose',purpose))
+        purpose.acquire();ctx['purposeGuards'].append(purpose);ctx['brokerPurpose']=purpose
+    else:
+        need(type(purpose)is BrokerPurpose and purpose.cfg is cfg and purpose.ctx is ctx,'broker_purpose_not_original_owned')
+        purpose.guard()
+    ctx['guard']()
+    return purpose

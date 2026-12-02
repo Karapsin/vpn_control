@@ -9,6 +9,97 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### GUI lease restoration terminal publication (2026-12-02)
+
+The completed managed run retained one error in the GUI lease test for
+lost cleanup acknowledgements. The first isolated run of the same
+unchanged test passed. The original traceback records the public unresolved
+result, and the underlying failed observation was unrecorded. A controlled
+local socket test makes the actual derived owner complete the setting change,
+publish its correlated terminal, and exit after the first status read checked
+for the receipt. The same `GuiLease.cancel` path on the preserved pre-fix
+repair returns `gui_lease_restoration_unresolved`. The fixed path re-observes
+the same derived owner once and verifies the complete terminal and streams.
+Withholding the terminal receipt keeps the case unresolved. The tests require one
+reconciliation, unchanged original failure bytes, and exact owned cleanup.
+They run in `test_readiness_gui_lease` and the affected suite. Original and
+controlled evidence is in the private checkpoint-10 GUI lease packet.
+
+### Retained wake proof and captured caller recovery (2026-11-30)
+
+Original wake `2357fd94` used a fresh per-operation journal, lost target history,
+and collided with an earlier native intent. `test_ordinary_wake_journal_scope`
+always runs the same two positive oracles against that policy and retained target
+history: two actual failures become two passes. The owned Unix peer commits a
+real exclusive intent and closes the socket without an acknowledgement. Literal
+fixture pins, captured SDK bytes from the test's own checkout, and real Git raw
+JSON checkout checks cover the later provenance and ambient-source defects.
+
+One DIRECT cancellation `6a9f4e17` won the original automatic loader's exclusive
+execution slot and durably prevented the staged wake from executing. Complete
+raw evidence and cleanup are retained in the original native-fence packet.
+`test_windows_original_fence_kernel`, `test_windows_original_fence_capture` and
+`test_windows_original_fence_observer` cover the kernel race, the two genuine old
+SDK observation failures, actual parser-shape failure, credential-bearing refusal,
+temporary-directory probing and four mutable-callback false positives. Each
+preserved consumer is RED and its fix GREEN in routine discovery. Synthetic
+parser records remain controlled test data; the separately validated native
+receipt remains pinned to S1. Registration and normal journal settlement are
+still required after publication, with no replay or implicit fence mutation.
+
+The combined focused pass also exposed a reproducible observer-fixture setup
+deadline. A real 0.75-second observation exhausted its old 0.6-second budget
+before the required staging receipt existed. Setup now cancels only after the
+actual SDK dispatch and staging receipt, then independently authenticates the
+same consumed pending dispatch. The controlled old setup fails the receipt
+oracle; the unchanged observer oracles pass with the fix. Production timeouts
+and effect admission are unchanged. Original failures, the longer-budget
+diagnostic and corrected focused pass are retained separately.
+
+`test_operator_broker_one_use` runs nine identical refusal/close-success oracles
+on authenticated original fragments and the fixed caller. Permanent purpose,
+duplicate refusal and successful-close descriptor reuse are covered, with failed
+close remaining UNKNOWN and never retried. `test_windows_native_caller_ownership`
+retains seven updater failure groups: original-only observations, context stop,
+duplicate/crash refusal, source namespace, publication and raw-before-postguard
+ownership, including the genuine guarded Plan return boundary. Both modules run
+their RED halves through ordinary discovery or the recorded changed-input gate.
+Their source projections, provenance, checkout bytes and cleanup have independent
+review; native broker and second-administrator updater cases remain open.
+
+The pre-existing routing capture tag identified Current Rules instead of the
+Direct Domains editor. `DesktopRoutingGeometrySemanticsTest` fails on the actual
+old rendered bounds and passes after moving the tag; the summary-retention test
+also passes. This proves the capture target, not a native Windows recapture.
+
+### UAC Run baseline and NF5 bootstrap orchestration (2026-11-30)
+
+Original UAC visual operation `6a0f4915` retained a Start-open baseline, then
+existing Esc/Esc closed Start before Run; unrelated changed pixels correctly
+failed the unchanged 90% Run-localization guard. Both original PPMs and whole
+b6122 source are retained. Existing journaled Esc/Esc now follows the first
+nonblack proof and precedes the settled baseline. The same actual old consumer
+fails the new Start-open oracle; the fixed 51-test module passes 50 with one
+PowerShell platform skip. Thresholds, key counts and no-replay remain unchanged.
+A fresh full native UAC case on the published fix is still required; never replay
+that original operation.
+
+NF5's private enrollment bootstrap separately failed to serialize a genuine
+Observation's frozensets and treated remembered `_Held` descriptor numbers as
+proof that closed original handles remained open. The authentic whole719cf and
+fixedc582 scripts are retained as inert nonmain fixtures. Routine consumers use
+genuine Observation and local `_Held` handles: actual old3/8 RED becomes fixed8/8
+GREEN. Normal discovery now also runs those same eight oracles on authenticated
+before bytes, requiring exactly the designated three failures and zero errors;
+there is no CLI-only RED enrollment. With absent nofollow APIs, actual serialized
+bytes are retained at the authenticated writer's pre-open boundary: one serializer
+RED remains required, while five POSIX FD controls honestly skip. This is no
+Windows nofollow-writer or FD success. Unknown-object and unknown-close refusal,
+live-original checks and known-close numeric reuse remain. This is orchestration
+regression coverage, not
+new native enrollment, cleanup authority or whole-fixture qualification.
+
+
 ### Current regression inputs and historical control cohorts (2026-11-30)
 
 The first complete integrated pre-push retained all failures before edits. Six

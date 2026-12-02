@@ -4,6 +4,84 @@ This is the current parity ledger. Everything below Resumption is retained
 history. Scope remains Windows; other-platform native and visual acceptance is
 deferred and open. No release or host/gateway VPN interruption is authorized.
 
+## Windows recovery and capture integration (2026-11-30)
+
+The baseline `b6122f4e` passed all five required workflows on its exact CI-branch
+SHA. `origin/dev` still contains `79ed0026`. Its complete 19-check local pre-push
+passed 7,704 agent tests with 261 skips and no failures/errors; that receipt does
+not cover this integration. Fresh validation, a managed dev gate and exact-SHA
+CI remain required. No release is authorized.
+
+The first complete local run of this integration passed 18 of 19 checks. The
+GUI lease reconciliation test alone returned `gui_lease_restoration_unresolved`
+while exercising lost acknowledgements. Its isolated unchanged rerun passed.
+A controlled real-owner run reproduced the same consumer error when the
+restoration owner published its terminal receipt and exited between two reads.
+The original failing log cannot identify its exact observation boundary. The
+repair verifies the same derived terminal once more on the exact owner-missing
+reason. Failed-first validation and a fresh complete pre-push are required.
+
+The ordinary replacement completed genuine Python setup and installation of the
+candidate 2.3.4 MSI, including 209 installed files, terminal owner, task deletion
+and complete collection. This is discovery setup, not VPN, updater, desktop-suite
+or final-package acceptance. Its subsequent display wake `2357fd94` lost the
+original native action's outcome. The caller used a new recovery journal for
+each attempt, losing persistent target history. The routine now checks actual
+create-once collisions and a real Unix socket EOF after an intent is committed;
+per-operation history is RED and retained target history is GREEN. The original
+journal is preserved, and is never copied, reset or manually marked complete.
+
+One separately authorized DIRECT cancellation `6a9f4e17` atomically claimed the
+original automatic loader's execution slot before its mandatory exclusive claim.
+The durable slot prevents even a late loader from executing the staged wake.
+The original seven native phase records remained absent; all host guards closed,
+both owned processes exited, and 195 tracked FDs closed. No wake, input, power or
+VPN action was sent. The Windows-only retained-proof observer may record this
+proof through the normal recovery journal after publication; that settlement is
+still pending. Credential-bearing backends are refused before credential guards,
+and no effect capability or other platform's admission policy is relaxed.
+
+The new helper changes the genuine qualification closure from 37 to 38 sources
+and the loaded qualification namespace from 62 to 63. Current-source controllers
+and qualifications must use that measured set. Old source pins, qualification
+records and the successful DIRECT proof remain authentic records of their
+original source; do not repin them to the new code. The computed dispatch catalog
+adds only the helper to one shared closure referenced by 415 actions. Existing
+Windows effect guards and the shared provider module remain unchanged.
+
+NF5's current-source full idle passed all seven gates with actual Defender Core
+processes present. Lease expiry, long-hold cancellation, single-execution counter
+and protected locked sign-in passed with collected original receipts and cleanup.
+The attempted enrollment reboot `829cf104` failed before power dispatch: normal
+journal inspection found no requested-reboot, budget or recovery entry, and a
+fresh preflight confirmed the unchanged boot. It was never replayed. Sign-out,
+a new admitted enrollment reboot, post-idle and aliases remain open, followed by
+the three ordered product reboot pairs. NE6's fresh ordinary-user observation
+stopped on a sleeping display; its context operation remains unissued and the
+new updater pair still requires the supported dev-only dispatcher.
+
+All 57 hosted Windows scene images and their baselines have been opened.
+Source-backed dispositions explain systematic copy, palette and native-region
+changes; no baseline was changed. Original UAC discovery `6a0f4915` failed because
+the settled baseline retained an open Start menu, and its normal cancellation
+positively closed the prompt. The fix moves the existing journaled Escape keys
+before the baseline, preserving thresholds and key count. A separate pre-existing
+geometry defect tagged Current Rules as Direct Domains; the tag now identifies
+the actual domain editor and leaves a separate summary tag. Both actual old
+consumers are RED and their fixes GREEN. Fresh native captures and a complete
+58-scene verdict remain required on the published source.
+
+Broker and updater orchestration regressions retain actual original sources,
+same-consumer RED/GREEN, bounded cleanup, and normal routine discovery. Broker
+one-use/duplicate and known-close descriptor reuse are covered; updater recovery
+preserves original ownership, context stop and raw results before postguards.
+The Windows desktop test toolchain and dependency export are prepared, but no
+current guest desktop-suite pass is claimed. Sibling-grant has a recipe, executor
+and routine tests; its MCP artifact admission entry is still missing. The private
+registration/matrix patch stays held until DIRECT sibling proof. Final frozen
+package DIRECT/MCP sweep, 14 updater rows, ordered reboot pairs, 16 limited
+Windows document cases and development delivery remain open.
+
 ## Functional integration batch (2026-11-30)
 
 At the start of this batch, `79ed0026` was the last source delivered to

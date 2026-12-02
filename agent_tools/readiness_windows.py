@@ -26,6 +26,7 @@ from . import readiness_windows_remote as packets
 from . import readiness_windows_guest as guest
 from . import readiness_windows_leases as leases
 from . import readiness_windows_display as monitor
+from . import readiness_windows_original_fence as original_fence
 from . import readiness_windows_idle as idle_module
 from . import readiness_windows_sleep as sleep_module
 from . import readiness_windows_login as login_module
@@ -58,7 +59,7 @@ def _source_pins():
     creator_modules=(creator_registry,creator_registry.creator,creator_registry.custody,creator_registry.creator.lifecycle,
         managed_admission,managed_admission.bootstrap,managed_admission.seed,managed_admission.bootstrap.initial,managed_admission.tpm)
     from . import windows_sleep_capability
-    modules=(packets,guest,leases,monitor,idle_module,sleep_module,windows_sleep_capability,login_module,login_continuation_module,process_module,job_module,preexec_module,host_work_module,*creator_modules,creator_registry.jobs,readiness,providers,transport,
+    modules=(packets,guest,leases,monitor,original_fence,idle_module,sleep_module,windows_sleep_capability,login_module,login_continuation_module,process_module,job_module,preexec_module,host_work_module,*creator_modules,creator_registry.jobs,readiness,providers,transport,
              packets.instance,packets.deployment,native_vm_spec,windows_vm_unattend,
              readiness_reservation_observation,native_environment,windows_vm_deploy,windows_vm_resources,private_credential_file,publication)
     paths=(Path(__file__),*(Path(module.__file__)for module in modules))
@@ -69,7 +70,7 @@ def _source_pins():
         # Source-bound requests also retain the complete transitive closure.
         # These producers carry fixed native literals, so a previously imported
         # module must never pair its old constants with newly read source pins.
-        module=next((item for item in (packets,guest,leases,monitor,idle_module,sleep_module,login_module,login_continuation_module,process_module,job_module,preexec_module,host_work_module,*creator_modules)if Path(item.__file__)==path),None)
+        module=next((item for item in (packets,guest,leases,monitor,original_fence,idle_module,sleep_module,login_module,login_continuation_module,process_module,job_module,preexec_module,host_work_module,*creator_modules)if Path(item.__file__)==path),None)
         if module is not None:
             _need(getattr(module,'_EXECUTING_CODE',None)==compile(raw,str(path),'exec',dont_inherit=True),
                   'windows_producer_source_changed')
@@ -409,6 +410,21 @@ class WindowsBackend:
         if action=='login':return self._recover_login(recovery_identity,observed,deadline,attempt,dispatch_digest)
         return self.recover(action,recovery_identity,observed,deadline)
 
+    def observe_recovery(self,action,recovery_identity,observed,deadline,attempt,dispatch_digest):
+        if action != 'wake_display' or observed.target != self.target or observed.machine != self.machine:
+            return None
+        # The retained-fence lane has no credential custody. The ordinary
+        # backend guard may open credential files for other qualifications.
+        if any(value is not None for value in (self.credential_file, self.credential_pin,
+                                               self.login_credential, self.login_credential_pin)):
+            return None
+        self._guard()
+        digest = original_fence.observe(self, observed, deadline, recovery_identity, attempt, dispatch_digest)
+        if digest is None:
+            return None
+        self._guard()
+        return readiness.RecoveryUnsubmitted(recovery_identity, attempt, dispatch_digest, digest)
+
     def reconcile_recovery(self,action,recovery_identity,observed,deadline,attempt,dispatch_digest):
         """Prove a delivered display wake from this backend's own retained packet reply.
 
@@ -698,6 +714,26 @@ class WindowsAdapter(providers.ProviderAdapter):
     It lives here, not in readiness_providers, so the shared provider source (pinned by the
     Android and macOS lanes too) keeps its bytes.
     """
+    def observe_recovery(self,action,recovery_identity,observed,deadline,attempt,dispatch_digest):
+        if (action != 'wake_display' or self.support.lane != 'raw-qemu-windows'
+                or type(self.backend) is not WindowsBackend):
+            return super().observe_recovery(action,recovery_identity,observed,deadline,attempt,dispatch_digest)
+        _need(action in self.support.potential_recoveries,'provider_recovery_unqualified')
+        _need(providers._valid_observation(observed) and (observed.target,observed.machine)==(self.target,self.machine),
+              'provider_identity_mismatch')
+        _need(type(recovery_identity)is str and re.fullmatch('[0-9a-f]{64}',recovery_identity)is not None,
+              'provider_recovery_identity_invalid')
+        _need(observed.owned and observed.trusted and observed.integrity and not observed.coordinator_host,
+              'provider_recovery_not_owned')
+        _need(type(attempt)is int and 1<=attempt<=readiness.MAX_DISPATCH_ATTEMPTS and type(dispatch_digest)is str
+              and re.fullmatch('[0-9a-f]{64}',dispatch_digest)is not None,'provider_dispatch_identity_invalid')
+        proof=self.backend.observe_recovery(action,recovery_identity,observed,deadline,attempt,dispatch_digest)
+        _need(proof is None or type(proof)is readiness.RecoveryUnsubmitted
+              and set(vars(proof))=={'attempt','recovery_id','dispatch_digest','proof_sha256'}
+              and proof.matches({'attempt':attempt,'recoveryId':recovery_identity,'dispatchDigest':dispatch_digest}),
+              'provider_unsubmitted_proof_invalid')
+        return proof
+
     def reconcile_recovery(self,action,recovery_identity,observed,deadline,attempt,dispatch_digest):
         if action!='wake_display':
             return super().reconcile_recovery(action,recovery_identity,observed,deadline,attempt,dispatch_digest)
