@@ -797,9 +797,13 @@ class HistoricalFixtureCheckoutBytesTest(unittest.TestCase):
                               required_unspecified=corrupted)
 
     def test_absent_journal_fixture_rule_converts_all_pinned_json_bytes(self):
-        current = (ROOT / '.gitattributes').read_bytes()
-        self.assertEqual(1, current.count(WAKE_JOURNAL_ATTRIBUTES_RULE))
-        before = current.replace(WAKE_JOURNAL_ATTRIBUTES_RULE, b'', 1)
+        worktree = (ROOT / '.gitattributes').read_bytes()
+        crlf = worktree.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
         fixtures = WAKE_JOURNAL_JSON_BYTE_FIXTURES
         paths = {name for name, _, _ in fixtures}
-        self._verify_checkout(before, corrupted=paths, extra_files=fixtures, required_unspecified=paths)
+        for checkout in dict.fromkeys((worktree, crlf)):
+            with self.subTest(crlf=b'\r\n' in checkout):
+                current = checkout.replace(b'\r\n', b'\n')
+                self.assertEqual(1, current.count(WAKE_JOURNAL_ATTRIBUTES_RULE))
+                before = current.replace(WAKE_JOURNAL_ATTRIBUTES_RULE, b'', 1)
+                self._verify_checkout(before, corrupted=paths, extra_files=fixtures, required_unspecified=paths)

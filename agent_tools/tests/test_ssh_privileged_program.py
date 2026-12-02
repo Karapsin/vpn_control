@@ -115,8 +115,8 @@ os.write(1,out);os.write(2,err);raise SystemExit(code)
             threading.Thread(target=self.handle,args=(connection,),daemon=True).start()
 
     def handle(self,connection):
-        try:
-            with connection:
+        with connection:
+            try:
                 # Poll, never block: Darwin can drop the wakeup for the client's
                 # SHUT_WR, stranding both ends until the stage deadline kills it.
                 raw=bytearray();connection.settimeout(.1)
@@ -133,16 +133,22 @@ os.write(1,out);os.write(2,err);raise SystemExit(code)
                 if len(request['command'].encode())>60000:raise ValueError('command bound')
                 if command[0] in ('sudo','/usr/bin/sudo'):command[0]=str(self.sudo)
                 elif command[0] in ('python3','/usr/bin/python3'):command[0]=sys.executable
-                environment=dict(os.environ);environment['PATH']=str(self.root)+os.pathsep+environment.get('PATH','')
+                # This fixture represents a separate guest; coordinator exec
+                # pressure and unrelated host variables do not cross the socket.
+                environment = {'PATH': str(self.root) + os.pathsep + os.defpath,
+                               'TMPDIR': str(self.base.peer)}
                 result=subprocess.run(command,input=payload,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=15,env=environment)
                 connection.sendall(struct.pack('!iii',result.returncode,len(result.stdout),len(result.stderr))+result.stdout+result.stderr)
-        except BaseException as error:
-            self.failures.append(type(error).__name__)
-            # Never close silently: an empty reply surfaces in the client as an
-            # opaque struct.error. Report the guest-side failure kind instead.
-            detail=('fixture-guest-failure: '+repr(error)[:400]).encode()
-            try:connection.sendall(struct.pack('!iii',97,0,len(detail))+detail)
-            except OSError:pass
+            except Exception as error:
+                reason = type(error).__name__
+                if isinstance(error, OSError) and error.errno in errno.errorcode:
+                    reason += f' ({errno.errorcode[error.errno]})'
+                self.failures.append(reason)
+                detail = f'fixture-guest-failure: {reason}\n'.encode()
+                try:
+                    connection.sendall(struct.pack('!iii',97,0,len(detail))+detail)
+                except OSError:
+                    pass
 
     def close(self):
         self.stop.set();self.listener.close()
@@ -273,6 +279,36 @@ class PrivilegedCarrierTests(unittest.TestCase):
         journal=self.root/'.rag_index/ssh-automatic-program'/argv.saved_plan.correlation
         self.assertTrue((journal/'prelaunch-refusal.json').exists())
         self.assertEqual(2,len(self.peer.events))
+
+    def test_socket_guest_exec_excludes_coordinator_arg_max_pressure(self):
+        argmax = os.sysconf('SC_ARG_MAX')
+        if not 65536 <= argmax <= 8 * 1024 * 1024:
+            self.skipTest('finite ARG_MAX')
+        clean_env = {'PATH': os.defpath}
+        guest = shlex.join(('python3', '-I', '-B', '-c',
+                            'import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())'))
+        payload = b'fixture\x00payload\xff'
+        with mock.patch.dict(os.environ, {'VC_PRIVILEGED_BUDGET_PROBE': 'E' * argmax}):
+            with self.assertRaises(OSError) as refused:
+                subprocess.run([sys.executable, '-c', 'pass'], check=True)
+            self.assertEqual(errno.E2BIG, refused.exception.errno)
+            result = subprocess.run([str(self.peer.base.binary), guest], input=payload,
+                                    env=clean_env, capture_output=True, timeout=5)
+        self.assertEqual(0, result.returncode, (result.stderr, self.peer.events, self.peer.failures))
+        self.assertEqual(payload, result.stdout)
+        self.assertEqual(1, len(self.peer.events))
+        self.assertFalse(self.peer.failures)
+
+    def test_socket_guest_returns_framed_child_launch_failure(self):
+        guest = shlex.join((str(self.root / 'missing-guest-executable'),))
+        result = subprocess.run([str(self.peer.base.binary), guest], input=b'',
+                                capture_output=True, timeout=5)
+        reason = 'FileNotFoundError (ENOENT)'
+        self.assertEqual(97, result.returncode, (result.stderr, self.peer.events, self.peer.failures))
+        self.assertEqual(b'', result.stdout)
+        self.assertEqual(f'fixture-guest-failure: {reason}\n'.encode(), result.stderr)
+        self.assertEqual([reason], self.peer.failures)
+        self.assertEqual(1, len(self.peer.events))
 
     def test_unknown_auth_or_malformed_secret_does_not_disclose_or_execute(self):
         for mode,payload in (('denied',b'PRIVATE-fixture-password-42\npayload'),('cached',b'PRIVATE-fixture-password-42\r\npayload'),('cached',b'X'*514+b'\n')):

@@ -4,6 +4,32 @@ This is the current parity ledger. Everything below Resumption is retained
 history. Scope remains Windows; other-platform native and visual acceptance is
 deferred and open. No release or host/gateway VPN interruption is authorized.
 
+## Checkpoint CI failures (2026-12-02)
+
+Checkpoint `971f4b02` passed all 19 local checks. Its agent tests recorded
+7,500 passes, 261 skips and zero failures. It then passed Android, Linux and
+macOS package CI. Windows Package and Fast Checks each reported one failing
+test. The managed gate kept `origin/dev` at `79ed0026`.
+
+The Windows checkout test found zero matches for an LF-only control line in
+`.gitattributes` before it reached the fixture conversion. A genuine CRLF
+checkout reproduced the exact assertion. The
+control input now accepts both line endings while Git still verifies the raw
+pinned fixture bytes and performs the real conversion with the rule removed.
+
+Fast Checks reached the local SSH fixture stage and read an empty reply. The
+original log records the missing frame, and the child failure is unrecorded.
+Controlled runs of the same local socket client reproduce that result when
+the simulated guest inherits the coordinator argument pressure or a child
+cannot start. Both show the fixture attempting its error reply after closing
+the socket. Preserve the real kernel rejection and single execution oracles.
+
+The current candidate Windows installer archive and both installer hashes
+verified. The 57 hosted Windows scenes also verified against their exact
+capture artifact. These are discovery assets of `971f4b02`. The corrected
+candidate needs normal managed checks and its own exact-SHA CI before native
+fixture work. The separate UAC capture and final Windows acceptance remain open.
+
 ## Windows recovery and capture integration (2026-11-30)
 
 The baseline `b6122f4e` passed all five required workflows on its exact CI-branch

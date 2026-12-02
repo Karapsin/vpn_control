@@ -9,6 +9,26 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Windows checkout rules and SSH fixture replies (2026-12-02)
+
+Windows Package run `46866771491` failed the new wake-journal checkout test
+before its Git conversion assertion. A genuine Git CRLF checkout of the
+preserved `971f4b02` source reproduced the same rule count of zero. Only the
+test normalizes the control text. It exercises LF and CRLF inputs and still
+requires exact raw fixture digests and a real no-rule checkout conversion.
+
+Fast Checks run `46866771517` lost the first file staging reply in the real
+kernel argument-budget test. Its retained timing was 0.348 seconds and its
+reported failure was the socket client trying to decode an empty frame. The
+same unchanged test passed on the local Mac. Controlled genuine socket runs
+show the pre-fix fixture passing coordinator-only pressure to the simulated
+guest and closing the reply socket before it reports a child launch failure.
+The fixture now gives the simulated guest its own environment and returns
+typed child launch failures before closing the socket. The two focused
+same-client regressions are in `test_ssh_privileged_program`. The original
+hosted child failure remains unknown. The unchanged kernel fallback and
+one-execution checks remain part of the affected Fast Checks shard.
+
 ### GUI lease restoration terminal publication (2026-12-02)
 
 The completed managed run retained one error in the GUI lease test for
