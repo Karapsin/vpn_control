@@ -4,6 +4,32 @@ This is the current parity ledger. Everything below Resumption is retained
 history. Scope remains Windows; other-platform native and visual acceptance is
 deferred and open. No release or host/gateway VPN interruption is authorized.
 
+## Hosted checkpoint follow-up (2026-12-02)
+
+Checkpoint `d87169b6d82b` passed all 19 local pre-push checks with 7,502 agent
+tests passed and 261 skipped. Android, Windows and macOS package CI passed.
+Linux ended during dependency resolution after Maven Central returned HTTP 429.
+Fast Checks shard 7 reported one missing-newline assertion. The complete first
+batch is retained. The managed gate kept `origin/dev` at `79ed0026`.
+[Linux run](https://github.com/Karapsin/vpn_control/actions/runs/46883083441)
+[Fast Checks run](https://github.com/Karapsin/vpn_control/actions/runs/46883082961)
+
+A controlled real child reproduced the missing newline when the receiver's
+shortened test timeout elapsed between separately retained stdout writes. The
+hosted log records the missing byte, and the actual scheduling boundary is
+unknown. The focused regression waits for the child to finish both writes
+before starting the same test timeout, then verifies the real kill and exact
+retained bytes. An adjacent directory-custody success test also reproduced a
+premature timeout. It now uses the normal receiver deadline with the existing
+outer watchdog and checks both output lines. Both regressions passed locally
+and the isolated module passed all 57 tests.
+
+The same candidate produced a verified Windows MSI and 57 hosted discovery
+captures. Review uses the baseline objects named by the exact commit's Git LFS
+pointers. The separate UAC capture, owned Windows desktop suite, update,
+reboot and VPN cases still need native evidence. The corrected candidate
+requires a fresh managed pre-push and a complete exact-SHA CI gate.
+
 ## Checkpoint CI failures (2026-12-02)
 
 Checkpoint `971f4b02` passed all 19 local checks. Its agent tests recorded

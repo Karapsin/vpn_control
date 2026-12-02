@@ -1,16 +1,26 @@
 """Whole actual receiver protocol real-child timeout diagnosis, local only.
-Seams: finite 2400s->0.2s clock; fixed sudo/root worker replaced by harmless
-Python child; explicit local UID/GID503→1000 primitive metadata projection. No source/guest/fence authority claimed.
+Seams: finite 2400s->0.2s clock with optional child output completion;
+fixed sudo/root worker replaced by harmless Python child; explicit local
+UID/GID503→1000 primitive metadata projection. No source/guest/fence authority claimed.
 """
 import ast,base64,copy,hashlib,json,subprocess,sys,unittest,tempfile,uuid
 from pathlib import Path
 from agent_tools.tests.fixtures import android_component_receiver_timeout as fixture
 SHA=fixture.ORIGIN_RECEIVER_SHA256
 class ReceiverTimeout(unittest.TestCase):
- def exercise(self,child,payload=b'nonsecret-fixture-source',receiver_source=None,*,shrink_collection_deadline=True):
+ def exercise(self,child,payload=b'nonsecret-fixture-source',receiver_source=None,*,shrink_collection_deadline=True,collection_ready=None):
   raw=fixture.REMOTE_SOURCE.encode();self.assertEqual(hashlib.sha256(raw).hexdigest(),SHA);tree=ast.parse(raw if receiver_source is None else receiver_source)
   assignments={'EXPECTED_BYTES':len(payload),'EXPECTED_SHA':hashlib.sha256(payload).hexdigest(),'ROOT_BOOT':'unused-local-fixture'}
   counts={name:0 for name in assignments};popen=0;deadline=0;principal=0
+  if collection_ready is not None:
+   self.assertTrue(shrink_collection_deadline)
+   loops=[node for node in ast.walk(tree) if isinstance(node,ast.While) and ast.unparse(node.test)=='opened or writer is not None']
+   self.assertEqual(len(loops),1)
+   arm=(f"if not fixture_deadline_armed and os.path.isfile({str(collection_ready)!r}):\n"
+        " deadline=time.monotonic()+.2\n"
+        " fixture_deadline_armed=True")
+   loops[0].body[:0]=ast.parse(arm).body
+   tree.body.insert(0,ast.parse('fixture_deadline_armed=False').body[0])
   for node in ast.walk(tree):
    if isinstance(node,ast.Call)and isinstance(node.func,ast.Attribute)and isinstance(node.func.value,ast.Name)and node.func.value.id=='os'and node.func.attr in ('getuid','geteuid','getgid','getegid','getgroups'):
     node.func=ast.parse('(lambda: [1000])'if node.func.attr=='getgroups'else'(lambda: 1000)',mode='eval').body;principal+=1
@@ -19,7 +29,7 @@ class ReceiverTimeout(unittest.TestCase):
    if isinstance(node,ast.Call)and isinstance(node.func,ast.Attribute)and isinstance(node.func.value,ast.Name)and node.func.value.id=='subprocess'and node.func.attr=='Popen':
     self.assertEqual([ast.literal_eval(x)for x in node.args[0].elts[:-1]],['/usr/bin/sudo','-S','-p','','--','/usr/bin/python3','-I','-B','-c']);node.args[0]=ast.parse(repr([sys.executable,'-I','-B','-c',child]),mode='eval').body;popen+=1
    if isinstance(node,ast.Assign)and len(node.targets)==1 and isinstance(node.targets[0],ast.Name)and node.targets[0].id=='deadline'and isinstance(node.value,ast.BinOp)and isinstance(node.value.right,ast.Constant)and node.value.right.value==2400:
-    if shrink_collection_deadline:node.value.right=ast.Constant(.2)
+    if shrink_collection_deadline and collection_ready is None:node.value.right=ast.Constant(.2)
     deadline+=1
   self.assertEqual(counts,{name:1 for name in assignments});self.assertEqual((popen,deadline,principal),(1,1,5));ast.fix_missing_locations(tree)
   result=subprocess.run([sys.executable,'-I','-B','-c',ast.unparse(tree)],input=b'nonsecret-password-fixture\n'+payload,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=3)
@@ -125,8 +135,14 @@ class DurableRootOutput(unittest.TestCase):
   return values
  def test_actual_root_boot_retains_flushed_raw_before_receiver_kill(self):
   with tempfile.TemporaryDirectory()as temp:
-   root=Path(temp);correlation=str(uuid.uuid4());payload=b"CARRIER_RECORD_PHASE('entry');print('NATIVE-RETAINED-NONSECRET',flush=True);__import__('time').sleep(1)"
-   terminal,streams=self.exercise(self.root_child(payload,self.retained_root(root,correlation)),payload)
+   root=Path(temp);correlation=str(uuid.uuid4());ready=root/'fixture-stdout-complete'
+   # Force separate retained writes across the old deadline. The private marker
+   # means both writes returned, including the root writer's raw-record fsyncs.
+   payload=("import sys,time;CARRIER_RECORD_PHASE('entry');"
+            "sys.stdout.write('NATIVE-RETAINED-NONSECRET');time.sleep(.3);sys.stdout.write('\\n');sys.stdout.flush();"
+            f"open({str(ready)!r},'xb').close();time.sleep(2)").encode()
+   terminal,streams=self.exercise(self.root_child(payload,self.retained_root(root,correlation)),payload,collection_ready=ready)
+   self.assertTrue(ready.is_file())
    self.assertEqual((terminal['returncode'],terminal['failure'],terminal['stdoutBytes']),(-9,'ValueError',0));self.assertEqual(streams[b'out'],b'')
    directory=root/('android-component-carrier-raw-'+correlation);self.assertEqual(directory.stat().st_mode&0o777,0o700)
    intent=json.loads((directory/'intent.json').read_bytes());self.assertEqual(intent['correlationId'],correlation);self.assertIs(intent['authorityGranted'],False)
@@ -184,8 +200,12 @@ class DurableRootOutput(unittest.TestCase):
 
  def test_structural_parent_allows_original_flow_new_sibling_children(self):
   with tempfile.TemporaryDirectory()as temp:
-   root=Path(temp);correlation=str(uuid.uuid4());code="print('FIRST-NONSECRET',flush=True);__import__('os').mkdir("+repr(str(root/'actual-child-guard-output'))+",0o700);print('SECOND-NONSECRET',flush=True)";payload=code.encode()
-   terminal,streams=self.exercise(self.root_child(payload,self.retained_root(root,correlation)),payload)
+   root=Path(temp);correlation=str(uuid.uuid4());sibling=root/'actual-child-guard-output'
+   # The local startup pause crosses the deadline used by timeout tests. This
+   # case exercises directory custody while keeping the 3s outer watchdog.
+   payload=("import os,time;time.sleep(.3);print('FIRST-NONSECRET',flush=True);"
+            f"os.mkdir({str(sibling)!r},0o700);print('SECOND-NONSECRET',flush=True)").encode()
+   terminal,streams=self.exercise(self.root_child(payload,self.retained_root(root,correlation)),payload,shrink_collection_deadline=False)
    self.assertEqual((terminal['returncode'],terminal['failure']),(0,None),streams[b'err'].decode()[-512:]);self.assertEqual(streams[b'out'],b'FIRST-NONSECRET\nSECOND-NONSECRET\n')
 
  def test_owned_progress_actual_raw_cache_retains_one_record_and_two_references(self):

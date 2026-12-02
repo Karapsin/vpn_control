@@ -9,6 +9,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Fix Windows wake recovery, native capture and caller ownership regressions.
 - Verify GUI lease cleanup when its owner exits during observation.
 - Stabilize Windows checkout and local SSH fixture validation.
+- Stabilize retained-output timeout tests under CI load.
 
 ## 2.3.4 - 2026-11-30
 
