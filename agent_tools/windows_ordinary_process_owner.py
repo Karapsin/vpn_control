@@ -229,7 +229,10 @@ def foreground_window():
     return {"pid": int(pid.value), "className": name.value}
 
 
-def interactive_desktop(owner, processes, refusal, pid):
+PROTECTED_PREPRODUCT_SHELL = "protected-update-shell-unsettled-before-product"
+
+
+def interactive_desktop(owner, processes, refusal, pid, *, protected_before_product=False):
     """Who holds the ordinary desktop's foreground, read once before a row that expects a consent prompt changes anything.
 
     The product asks for elevation from a process with no window (the serve child, the CLI install client), so while the
@@ -244,6 +247,11 @@ def interactive_desktop(owner, processes, refusal, pid):
     seen, unsettled = desktop_holder(window, {} if window is None else {row["pid"]: row for row in processes()}, pid)
     if unsettled is not None:
         owner.event(refusal, {**seen, "reason": unsettled, "promptRequested": False, "replayAllowed": False})
+        if (protected_before_product and refusal == "update-interactive-desktop-unsettled"
+                and unsettled == "shell-surface" and seen["foreground"]["owned"] is False and not owner.children):
+            error = AssertionError(PROTECTED_PREPRODUCT_SHELL)
+            close_known_failure(owner, None, None, None, error)
+            raise error
         raise AssertionError(refusal)
     return seen
 
@@ -951,9 +959,10 @@ class Owner:
             # of the failed mutation, assertion sequence, source or child occurs.
             time.sleep(1)
 
-    def interactive_desktop(self, processes, refusal):
+    def interactive_desktop(self, processes, refusal, *, protected_before_product=False):
         """The one foreground guard of every row that expects a consent prompt (module interactive_desktop)."""
-        return interactive_desktop(self, processes, refusal, os.getpid())
+        return interactive_desktop(self, processes, refusal, os.getpid(),
+                                   protected_before_product=protected_before_product)
 
     def child(self, label, argv, *, new_console=False, owned_desktop=None, stdin=None):
         require(str(absolute(argv[0])).casefold() in self.by_path, "child-executable-not-pinned")
@@ -1123,7 +1132,7 @@ class Owner:
         if action in {"windows-public-update", "windows-proxy-lifecycle"}:
             driver_path = str(Path(__file__).with_name("windows_ordinary_dedicated_driver.py"))
             pin = self.by_path[str(absolute(driver_path)).casefold()]
-            require(pin.record["sha256"] == '4225c4707bc853c5c384433879d118be0008db3c20f3eb30dbd717784aa8ef18',
+            require(pin.record["sha256"] == 'df53d83f13219bc72035e55c0c2ea10cd688e6e1a0591f6d7e73f60ffbd0a518',
                     "held-fixed-dedicated-driver-source")
             driver = self.module(driver_path, "_owned_fixed_dedicated_driver")
             return driver.run(self, action)

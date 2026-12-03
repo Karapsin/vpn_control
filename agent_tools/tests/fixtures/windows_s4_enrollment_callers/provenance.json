@@ -1,0 +1,117 @@
+{
+  "callers": {
+    "locator-before": {
+      "fullBytes": 29786,
+      "fullSha256": "829495e5a83a6c790ffd84ca26bd7103983547f0464890116786671e4136e6e2",
+      "originalCaller": "nf5_awake_to_enrollment_gates.py",
+      "spans": {
+        "locator-before.binding.source": {
+          "bytes": 473,
+          "firstLine": 113,
+          "lastLine": 118,
+          "sha256": "060276010cabc2464fe99b1337dd663c1d4bca28b2e5e7d6f38e094105f931a0"
+        },
+        "locator-before.first-observe.source": {
+          "bytes": 487,
+          "firstLine": 457,
+          "lastLine": 462,
+          "sha256": "4143c2d362e84cff3df7650981ac2315505b89d9d72a63cd7141d7717b698051"
+        }
+      }
+    },
+    "locator-fixed": {
+      "fullBytes": 14918,
+      "fullSha256": "c41f658c886f9c92336802884ffb5ef9cb0cccfa9b8862fb086ff4fb35f3e249",
+      "originalCaller": "nf5_full_idle_only.py",
+      "spans": {
+        "locator-fixed.binding.source": {
+          "bytes": 512,
+          "firstLine": 122,
+          "lastLine": 128,
+          "sha256": "7a28dadbba5e85b17cf290ae6267ba9433eab6e082e1fdf80ab1afaf04fd212f"
+        },
+        "locator-fixed.first-observe.source": {
+          "bytes": 518,
+          "firstLine": 238,
+          "lastLine": 243,
+          "sha256": "d8aceb0b3aaf14cbff66d76673ad846b19ed3b15261d8c19e10cf5467ae7b298"
+        }
+      }
+    },
+    "lock-before": {
+      "fullBytes": 18479,
+      "fullSha256": "e8e765f649652cd6756a5930b4ecb42baf8353a166fdc91c3138f8f4395c399f",
+      "originalCaller": "nf5_locked_screen_reference_after_idle_once.py",
+      "spans": {
+        "lock-before.effects.source": {
+          "bytes": 5436,
+          "firstLine": 165,
+          "lastLine": 233,
+          "sha256": "ce4fb086d41f22cdd3fa625d6fa11faed3dc551c044315bb8a6c08d5d6b985e6"
+        }
+      }
+    },
+    "lock-fixed": {
+      "fullBytes": 19814,
+      "fullSha256": "d76d12762dfb467fad53c8bc55b83de4c2926c00dbf95ac6e40a2cade2170345",
+      "originalCaller": "nf5_locked_screen_continuation_once.py",
+      "spans": {
+        "lock-fixed.effects.source": {
+          "bytes": 5942,
+          "firstLine": 175,
+          "lastLine": 249,
+          "sha256": "258e4da95988e4ab97b63d0810f41d70b5de0737657688ba4d2e14151d38d5c2"
+        }
+      }
+    }
+  },
+  "fixtureExecutionScope": "POSIX temporary owned files, stock local constructor and full stock reservation guard, inert native dispatch frontier",
+  "kind": "authentication-of-exact-private-caller-source-spans",
+  "nativeReceipts": {
+    "locatorCorrectedClosure": {
+      "retainedName": "actual-nf5-full-idle-only/CLOSED.private.json",
+      "sha256": "fee7e1cd7f97d49d38c46aa6b65c4f8d51f0844c0ff10ddaf2163b23c853dd34"
+    },
+    "locatorCorrectedNativeIdle": {
+      "retainedName": "actual-nf5-full-idle-only/idle-passed.private.json",
+      "sha256": "44db1ef98b0c8762770e39bbb44f7a0570750040408fd09f549f0530256d5a13"
+    },
+    "locatorRefusal": {
+      "retainedName": "actual-nf5-awake-to-enrollment-gates/failure.private.json",
+      "sha256": "313bed68957c73c3e52014b5c3c1504851d79cb7368790047fd84b0cf006e1e3"
+    },
+    "locatorRefusalClosure": {
+      "retainedName": "actual-nf5-awake-to-enrollment-gates/CLOSED.private.json",
+      "sha256": "abf9898f0cc6604a0fc79953de19dba8fbb07f2a6450c781c095e786be9353a1"
+    },
+    "lockCorrectedClosure": {
+      "retainedName": "actual-nf5-locked-screen-continuation/CLOSED.private.json",
+      "sha256": "896ecc9bdb9c3ee4a9a5a7855f3a3eb17797b74ec1c0312323dc5a7519bf1ba0"
+    },
+    "lockCorrectedNativeCapture": {
+      "retainedName": "actual-nf5-locked-screen-continuation/NF5-LOCKED-SCREEN-REFERENCE.private.json",
+      "sha256": "2e42562b5b1213c7f10a1eb203588037d7cfa81ed6278ef274cfb1d9532d788d"
+    },
+    "lockRefusal": {
+      "retainedName": "actual-nf5-locked-screen-reference/failure.private.json",
+      "sha256": "2326187686b2a8fda67661db0f6792552dd7af3215f55348e45998ae04fe1a2d"
+    },
+    "lockRefusalClosure": {
+      "retainedName": "actual-nf5-locked-screen-reference/CLOSED.private.json",
+      "sha256": "60efa05bb9b23c506688038f6dd3b79c3a42ec382c3210424c38617f28f6c2d5"
+    },
+    "oldLockNativeDispatchAbsent": {
+      "retainedName": "NF5-ORIGINAL-LOCK-PROVEN-PREDISPATCH.private.json",
+      "sha256": "61893fd4dfa2a261edfd8dce8335cc9c68df6adf8e821e4f17c9282fa3c3be6b"
+    }
+  },
+  "nativeReservationEvidence": {
+    "sampleAgeAtRefusalRetentionMs": [
+      61134,
+      61033
+    ],
+    "stockMaxSampleAgeMs": 60000
+  },
+  "originSourceCommit": "7e54eb45a4e8c01b60c52f84d4da03b91a84a18c",
+  "schemaVersion": 1
+}

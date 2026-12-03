@@ -1,4 +1,5 @@
 """Whole caller beforeimages, real flock/socket waits, no guest effects."""
+from contextlib import contextmanager
 import hashlib
 import importlib.util
 from importlib.machinery import SourceFileLoader
@@ -47,28 +48,113 @@ class CallerDeadlineTests(unittest.TestCase):
         self.record={'schemaVersion':1,'fixtureId':'fixture','parentOperationId':self.parent,'operationId':operation,'identities':list(identities),'ttlSeconds':18000}
         self.operation=operation
 
-    def hold_journal(self,state):
-        ready=self.root/(uuid4().hex+'.ready')
-        code='''import sys,time\nfrom pathlib import Path\nfrom agent_tools.readiness import RecoveryJournal\nwith RecoveryJournal(Path(sys.argv[1])).locked():\n Path(sys.argv[2]).write_text("held")\n time.sleep(.36)\n'''
-        child=subprocess.Popen([sys.executable,'-I','-B','-c','import sys;sys.path.insert(0,sys.argv.pop(1));'+code,str(Path(__file__).resolve().parents[2]),str(state),str(ready)],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-        self.addCleanup(lambda: child.wait(timeout=5));self.addCleanup(child.stdout.close);self.addCleanup(child.stderr.close)
-        limit=time.monotonic()+5
-        while not ready.exists():
-            if child.poll()is not None:raise AssertionError(child.stderr.read().decode())
-            self.assertLess(time.monotonic(),limit);time.sleep(.005)
-        return child
+    @contextmanager
+    def hold_journal(self, state):
+        ready = self.root / (uuid4().hex + '.ready')
+        code = (
+            'import sys\n'
+            'from pathlib import Path\n'
+            'from agent_tools.readiness import RecoveryJournal\n'
+            'with RecoveryJournal(Path(sys.argv[1])).locked():\n'
+            ' Path(sys.argv[2]).write_text("held")\n'
+            ' sys.stdin.buffer.read(1)\n'
+        )
+        child = subprocess.Popen(
+            [sys.executable, '-I', '-B', '-c', 'import sys;sys.path.insert(0,sys.argv.pop(1));' + code,
+             str(Path(__file__).resolve().parents[2]), str(state), str(ready)],
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+        )
+
+        def release():
+            child.stdin.close()
+            status = child.wait(timeout=5)
+            self.assertEqual(0, status, child.stderr.read().decode())
+
+        try:
+            startup_limit = time.monotonic() + 5
+            while not ready.exists():
+                if child.poll() is not None:
+                    self.fail(child.stderr.read().decode())
+                self.assertLess(time.monotonic(), startup_limit, 'owned flock holder did not start')
+                time.sleep(.005)
+            yield child, release
+        finally:
+            try:
+                release()
+            finally:
+                child.stderr.close()
+
+    def observe_journal_cancel(self, module, flow):
+        state, _ = workflow._paths(self.root, 'fixture', create=True)
+        lease = module.from_record(self.root, self.record)
+        actual_lock = readiness.RecoveryJournal.locked
+        with self.hold_journal(state) as (holder, release):
+            start = time.monotonic()
+            now = start
+            caller_deadline = start + .065
+            release_at = start + .36
+            submitted_deadlines = []
+            events = []
+
+            def clock():
+                return now
+
+            def after_real_contention(seconds):
+                nonlocal now
+                self.assertIsNone(holder.poll(), 'journal holder exited before controlled release')
+                events.append('contended')
+                # Preserve a late wake like the observed host scheduling failure.
+                # The real flock and release are independent of the caller variant.
+                now += seconds + .186
+                if now >= release_at:
+                    release()
+                    events.append('holder-released')
+
+            @contextmanager
+            def observe_lock(journal, *, deadline):
+                submitted_deadlines.append(deadline)
+                try:
+                    with actual_lock(journal, deadline=deadline, clock=clock, sleep=after_real_contention) as held:
+                        events.append('body-entered')
+                        yield held
+                except TimeoutError as error:
+                    events.append(str(error))
+                    raise
+
+            def unexpected_gui_sleep(_):
+                self.fail('unresolved journal cancellation attempted an extra GUI wait')
+
+            caller_time = SimpleNamespace(monotonic=clock, sleep=unexpected_gui_sleep)
+            with (mock.patch.object(module, 'workflow', flow),
+                  mock.patch.object(module, 'time', caller_time),
+                  mock.patch.object(flow, 'time', caller_time),
+                  mock.patch.object(readiness.RecoveryJournal, 'locked', observe_lock),
+                  mock.patch.object(flow.fixtures, 'registered_fixture',
+                                    side_effect=AssertionError('original cancellation cannot probe guest')) as fixture_probe):
+                with self.assertRaises(readiness.ReadinessBlocked):
+                    lease.cancel(deadline=caller_deadline)
+                fixture_probe.assert_not_called()
+            return SimpleNamespace(
+                start=start, caller_deadline=caller_deadline, submitted_deadlines=submitted_deadlines,
+                events=events, holder_still_alive=holder.poll() is None,
+            )
+
+    def require_bounded_journal_cancel(self, result):
+        self.assertEqual([result.caller_deadline], result.submitted_deadlines,
+                         'caller deadline did not reach the real journal lock')
+        self.assertEqual(['contended', 'readiness_lock_deadline'], result.events)
+        self.assertTrue(result.holder_still_alive)
 
     def test_complete_old_gui_and_workflow_real_flock_red_current_green(self):
-        old_gui=before('readiness_gui_lease.py');old_flow=before('readiness_lease_workflow.py')
-        for module,flow,old in [(old_gui,old_flow,True),(gui,workflow,False)]:
-            state,_=workflow._paths(self.root,'fixture',create=True);child=self.hold_journal(state)
-            start=time.monotonic();deadline=start+.065
-            with mock.patch.object(module,'workflow',flow),mock.patch.object(flow.fixtures,'registered_fixture',side_effect=AssertionError('original cancellation cannot probe guest')):
-                with self.assertRaises(readiness.ReadinessBlocked):module.from_record(self.root,self.record).cancel(deadline=deadline)
-            elapsed=time.monotonic()-start
-            if old:self.assertGreater(elapsed,.25)
-            else:self.assertLess(elapsed,.20)
-            child.wait(timeout=5)
+        old = self.observe_journal_cancel(before('readiness_gui_lease.py'), before('readiness_lease_workflow.py'))
+        with self.assertRaisesRegex(AssertionError, 'caller deadline did not reach the real journal lock'):
+            self.require_bounded_journal_cancel(old)
+        self.assertEqual([old.start + readiness.NORMAL_BUDGET], old.submitted_deadlines)
+        self.assertEqual(['contended', 'contended', 'holder-released', 'body-entered'], old.events)
+        self.assertFalse(old.holder_still_alive)
+
+        current = self.observe_journal_cancel(gui, workflow)
+        self.require_bounded_journal_cancel(current)
         self.assertFalse(list(self.root.rglob('*.cancelled.json')))
 
     def socket_wait(self,deadline):

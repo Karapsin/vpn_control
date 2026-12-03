@@ -83,8 +83,8 @@ class Selection:
 
 # Hosted Fast Checks runs this many explicit agent shards, each its own job and
 # receipt, assigned by the tracked measured module durations
-# (agent_ci_evidence.duration_partition). The managed local stage keeps its two
-# sorted alternating halves; failed-first regrouping relies on their parity.
+# (agent_ci_evidence.duration_partition). The managed planner applies the same
+# count and duration table to its affected selection after removing its gate.
 CI_SHARD_COUNT = 8
 
 
@@ -92,7 +92,7 @@ def shard_selection(selection, index, count):
     """Partition the complete already-validated plan, never dependency discovery."""
     if (type(index) is not int or type(count) is not int or count not in (2, CI_SHARD_COUNT)
             or not 0 <= index < count):
-        raise SelectionError("Shards require count 2 (managed halves) or %d (hosted CI) and an index below it"
+        raise SelectionError("Shards require count 2 (historical halves) or %d (hosted CI) and an index below it"
                              % CI_SHARD_COUNT)
     modules = tuple(sorted(selection.modules))
     if len(modules) != len(set(modules)):

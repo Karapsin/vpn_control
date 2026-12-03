@@ -33,6 +33,20 @@
       "path": "agent_tools/tests/fixtures/ssh_automatic_program/custody_preexec.before.source",
       "sha256": "3f239cb6622f5c280ff17238549c567efbf4b4ab6310415548e7e169907c0b61",
       "bytes": 28782
+    },
+    "test_ssh_automatic_program.py.popen-timeout-late-entry": {
+      "path": "agent_tools/tests/fixtures/ssh_automatic_program/popen_timeout_late_entry.before.source",
+      "sha256": "d0820a5554f6c2fd0af730265961297145c97b815563d8005d136ef6df75519b",
+      "bytes": 1393,
+      "originalPath": "agent_tools/tests/test_ssh_automatic_program.py",
+      "originalSha256": "d1915d40f6a11e3f36dd42d8ed544d869b19baae8cfc0927588791fbf61e5192",
+      "originalLines": [
+        851,
+        874
+      ],
+      "originalFailure": "AssertionError: 1 != 2 after the actual original execution peer appended its event",
+      "originalWorkerResultSha256": "479ab8adb66e2f482e4fd387aad93b1e1a068c6bf5447e4e0a31b1aa15152419",
+      "actualLocalRedGreenSha256": "b00ba3eb61af9ef3ed0d2d49174cedb4bdb37514830a1bb1c21867ac120e3242"
     }
   },
   "causalTest": "agent_tools.tests.test_ssh_automatic_program.AutomaticProgramTests.test_shared_owner_stages_oversized_program_automatically",

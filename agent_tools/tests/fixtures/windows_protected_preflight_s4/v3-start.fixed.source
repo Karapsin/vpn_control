@@ -1,0 +1,40 @@
+def no_original():
+    need(not os.path.lexists(root/'.rag_index/native-scenario-executions'/(plan.correlation_id+'.json')) and not os.path.lexists(root/'.rag_index/native-scenario-windows'/plan.correlation_id),'preexisting_canonical_original_refused')
+if mode == "--protected":
+    # Display ready is separate from the ordinary foreground. The stock settle owns its
+    # frames/probes and its own finite Esc journal. No product start fence exists yet.
+    windows.admit_start(root, plan_data, resolver)
+    proof.guard()
+    guard()
+    no_original()
+    settle_id = str(uuid.uuid5(uuid.UUID(plan.correlation_id), "protected-stock-desktop-settle"))
+    settle_dir = root / ".runtime/windows-desktop-settles" / settle_id
+    need(not os.path.lexists(settle_dir), "protected_desktop_settle_original_already_exists")
+    inputs = {"deploymentId": machine, "operationId": settle_id}
+    save("protected-desktop-settle.intent.private.json", {"inputs": inputs, "caseId": plan.correlation_id,
+                                                         "replayAllowed": False})
+    stock_settle = source.load("windows_desktop_settle")
+    settle = stock_settle.settle(root, inputs)
+    save("protected-desktop-settle.reply.private.json", settle)
+    probes = settle.get("probes") if type(settle) is dict else None
+    need(type(probes) is list and bool(probes) and type(probes[-1]) is dict
+         and "unsettled" in probes[-1] and probes[-1]["unsettled"] is None
+         and settle.get("state") == "desktop-settled" and settle.get("settled") is True
+         and settle.get("operationId") == settle_id and settle.get("deploymentId") == machine
+         and settle.get("replayAllowed") is False, "protected_desktop_settle_not_proven")
+    result_path = settle_dir / "result.json"
+    result_info = result_path.lstat()
+    need(stat.S_ISREG(result_info.st_mode) and 0 < result_info.st_size <= 1048576,
+         "protected_desktop_settle_receipt_size")
+    with result_path.open("rb") as result_file:
+        result_raw = result_file.read(1048577)
+    retained = held(str(result_path), hashlib.sha256(result_raw).hexdigest())
+    need(json.loads(retained) == settle, "protected_desktop_settle_receipt_changed")
+    proof.guard()
+    guard()
+    no_original()
+no_original();fence=base/('start-'+plan.correlation_id+'.intent.json');fd=os.open(fence,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+start_context={'schemaVersion':1,'sourceSha':expected,'callerSha256':caller_sha,'requestSha256':hashlib.sha256(request_raw).hexdigest(),'originalMode':mode,'stopAfter':original_stop,'plan':plan.as_dict(),'scenarioInput':typed}
+fence_raw=(json.dumps(start_context,sort_keys=True)+'\n').encode()
+with os.fdopen(fd,'wb')as f:f.write(fence_raw);f.flush();os.fsync(f.fileno())
+windows.admit_start(root,plan_data,resolver);guard();no_original();result=executor.start(plan_data);save('start-reply.private.json',result)

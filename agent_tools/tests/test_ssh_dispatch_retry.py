@@ -71,22 +71,52 @@ class RetryTests(unittest.TestCase):
             with mock.patch.object(old,'_stage',side_effect=stale_old):
                 with self.assertRaises(readiness.ReadinessBlocked) as red:
                     with old.automatic_submission(plan):self.fail('old target yielded')
+            self.assertEqual('prepared_context_stale', red.exception.reason)
             self.assertNotIsInstance(red.exception,transport.StagedExecutionUnsubmitted)
+            old_history = self.root / '.rag_index/ssh-automatic-program' / plan.correlation
+            stage_observation = json.loads((old_history / 'stage.observation.json').read_bytes())
+            self.assertTrue(stage_observation['complete'])
+            self.assertEqual(plan.correlation, json.loads((old_history / 'stage.stdout').read_bytes())['correlationId'])
+            self.assertFalse((old_history / 'staged.json').exists())
+            self.assertFalse((old_history / 'execution-intent.json').exists())
+        self.assertTrue(admitted.closed)
         self.assertFalse(self.counter.exists());self.admitted.clear();self.built.clear()
-        stage=automatic._stage;changed=[]
+        stage = automatic._stage
+        stage_correlations = []
         def stale(*a,**kw):
+            self.assertEqual(self.deadline, transport._absolute_deadline())
             value=stage(*a,**kw)
-            if not changed:
-                changed.append(True);admitted=admissions.current(self.root,'explicit-peer')
+            stage_correlations.append(json.loads(value)['correlationId'])
+            if len(stage_correlations) == 1:
+                admitted=admissions.current(self.root,'explicit-peer')
                 admissions.add_dispatch_guard(admitted,lambda:(_ for _ in ()).throw(readiness.ReadinessBlocked('prepared_context_stale',self.op)))
             return value
+        def submit_with_original_budget(argv):
+            # Exercise stale-after-stage retry under the already admitted deadline.
+            # An extra 3 s submit cap would test timeout during real peer revalidation.
+            self.assertEqual(self.deadline, transport._absolute_deadline())
+            return transport.run_ssh(
+                argv, stdin=subprocess.DEVNULL, capture_output=True,
+                timeout=transport._remaining_timeout(),
+            )
+
         self.builder=lambda admission,attempt:self.__class__.builder(self,admission,attempt,True)
+        self.submit = submit_with_original_budget
         with mock.patch.object(automatic,'_stage',side_effect=stale):result=self.run_original()
         self.assertEqual(0,result.returncode);self.assertEqual('1',self.counter.read_text())
-        self.assertEqual(2,len(self.built));self.assertIs(type(self.proofs[0]),transport.StagedExecutionUnsubmitted)
+        self.assertEqual(2, len(self.built))
+        self.assertEqual(1, len(self.proofs))
+        self.assertTrue(all(admission.closed for admission in self.admitted))
+        self.assertIs(type(self.proofs[0]),transport.StagedExecutionUnsubmitted)
         self.assertTrue(self.proofs[0].transfer_submitted)
         history=self.root/'.rag_index/ssh-automatic-program'/self.proofs[0].correlation
         self.assertTrue((history/'staged.json').exists());self.assertTrue((history/'target-execution-unsubmitted.json').exists());self.assertFalse((history/'execution-intent.json').exists())
+        self.assertEqual(2, len(set(stage_correlations)))
+        self.assertEqual(self.proofs[0].correlation, stage_correlations[0])
+        final_history = history.parent / stage_correlations[1]
+        self.assertTrue((final_history / 'staged.json').is_file())
+        self.assertTrue((final_history / 'submission-returned.json').is_file())
+
     def test_unproved_owner_or_raw_guard_never_retries(self):
         for raw in (False,True):
             self.op=str(uuid.uuid4());self.built.clear()

@@ -1,0 +1,6 @@
+    host_credential = approved["args"]["credentialFile"]
+    credential_info = Path(host_credential).lstat()
+    gen = [credential_info.st_dev, credential_info.st_ino, credential_info.st_mode, credential_info.st_uid,
+           credential_info.st_gid, credential_info.st_nlink, credential_info.st_size,
+           credential_info.st_mtime_ns, credential_info.st_ctime_ns]
+    need(gen == approved["credentialPathStatOnly"], "stock-host-lifecycle-credential-path-metadata")

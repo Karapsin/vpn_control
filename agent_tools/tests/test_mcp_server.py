@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from agent_tools import mcp_server
+from agent_tools import agent_ci_evidence, mcp_server
 
 try:
     from mcp import ClientSession, StdioServerParameters
@@ -37,14 +37,16 @@ def command_result(*, stdout: str = "", stderr: str = "", ok: bool = True) -> di
 
 class McpSurfaceTest(unittest.TestCase):
     def test_managed_agent_suite_runs_only_affected_modules(self) -> None:
-        # The SSH-close gate alone first, then the two hosted CI shards without it.
+        # The SSH-close gate alone first, then the duration-assigned affected shards.
         gate = "agent_tools.tests.test_ssh_connection_session_close"
         modules = ("agent_tools.tests.test_agent_test_runner", "agent_tools.tests.test_docs_assistant",
                    "agent_tools.tests.test_mcp_server", gate, "agent_tools.tests.test_ssh_transport",
                    "agent_tools.tests.test_workflow_selection_blocker")
         selection = mcp_server.affected_agent_tests.Selection("a" * 40, ("agent_tools/docs_assistant.py",), modules, 9)
         unit = [mcp_server.AGENT_TEST_PYTHON, "-m", "unittest"]
-        expected = [unit + [gate], unit + [modules[0], modules[2], modules[4]], unit + [modules[1], modules[5]]]
+        buckets = agent_ci_evidence.duration_partition([name for name in modules if name != gate],
+                                                       mcp_server.affected_agent_tests.CI_SHARD_COUNT)
+        expected = [unit + [gate], *(unit + bucket for bucket in buckets if bucket)]
         with mock.patch.object(mcp_server, "_agent_test_selection", return_value=selection):
             for area, level in (("agent_tools", "focused"), ("agent_tools", "prepush")):
                 commands = mcp_server._commands_for(area, level)

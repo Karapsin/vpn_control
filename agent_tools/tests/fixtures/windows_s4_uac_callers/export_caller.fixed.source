@@ -1,0 +1,109 @@
+def need(flag, reason):
+    if not flag:
+        raise ValueError(reason)
+
+
+def generation(s):
+    return [s.st_dev, s.st_ino, s.st_mode, s.st_uid, s.st_gid, s.st_nlink,
+            s.st_size, s.st_mtime_ns, s.st_ctime_ns]
+
+
+def epoch():
+    need(os.getuid() == os.geteuid() == EXACT_UID, "original_read_principal")
+    with open("/proc/sys/kernel/random/boot_id", "rb") as stream:
+        need(stream.read(65).decode("ascii").strip() == BOOT, "original_read_host_epoch")
+
+
+def stat_facts(pid, raw):
+    first, rest = raw.split(b"(", 1)
+    command, tail = rest.rsplit(b") ", 1)
+    fields = tail.split()
+    need(first.strip() == str(pid).encode() and len(fields) >= 20, "original_actor_stat_format")
+    return {"pid": pid, "comm": command[:64].decode("ascii", "replace"),
+            "state": fields[0].decode("ascii"), "startTicks": int(fields[19])}
+
+
+def actor_refused(role, predicate, facts):
+    raise ValueError(json.dumps({"state": "original_stock_actor_identity_refused", "role": role,
+                                 "predicate": predicate, "actual": facts},sort_keys=True))
+
+
+def stable_exec(pin):
+    # S4 windows_vm_instance.process ignores ctime and link count changes.
+    return [pin[index] for index in (0,1,2,3,4,6,7)]
+
+
+def check_stock_identity(role, pid, birth, record, first, second, principal, command, exe_pin):
+    facts = {**first, "finalStartTicks": second["startTicks"], "finalState": second["state"],
+             "uid": principal, "commandSha256": hashlib.sha256(command).hexdigest(),
+             "executableGeneration": exe_pin}
+    if type(record) is not dict or set(record) != {"pid","startTicks","argv","commandSha256","executableGeneration"}:
+        actor_refused(role, "durable-original-actor-receipt-schema", facts)
+    argv = record["argv"]
+    recorded = record["executableGeneration"]
+    if (record["pid"] != pid or record["startTicks"] != birth or type(argv) is not list
+            or not argv or not all(type(arg) is str and chr(0) not in arg for arg in argv)
+            or type(recorded) is not list or len(recorded) != 9 or not all(type(n) is int for n in recorded)):
+        actor_refused(role, "durable-original-actor-identity", facts)
+    if principal != EXACT_UID:
+        actor_refused(role, "current-principal", facts)
+    if facts["startTicks"] != birth or facts["finalStartTicks"] != birth:
+        actor_refused(role, "current-pid-birth", facts)
+    if facts["state"] in ("Z","X") or facts["finalState"] in ("Z","X"):
+        actor_refused(role, "current-process-terminal-state", facts)
+    if command != bytes([0]).join(os.fsencode(arg) for arg in argv) + bytes([0]) or facts["commandSha256"] != record["commandSha256"]:
+        actor_refused(role, "current-exact-nul-argv", facts)
+    if stable_exec(exe_pin) != stable_exec(recorded):
+        actor_refused(role, "current-executable-generation", facts)
+    return facts
+
+
+def live_stock_actors(records):
+    def read_stat(proc, pid):
+        fd = os.open(proc + "/stat", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            raw = stream.read(8193)
+            need(0 < len(raw) <= 8192, "original_actor_stat_bound")
+        return stat_facts(pid, raw)
+
+    result = []
+    for role, pid, birth in ACTORS:
+        proc = "/proc/" + str(pid)
+        first = read_stat(proc, pid)
+        principal = os.stat(proc, follow_symlinks=False).st_uid
+        fd = os.open(proc + "/cmdline", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            command = stream.read(32769)
+            need(0 < len(command) <= 32768, "original_actor_argv_bound")
+        pin = generation(os.stat(proc + "/exe"))
+        second = read_stat(proc, pid)
+        row = check_stock_identity(role, pid, birth, records[role], first, second, principal, command, pin)
+        if role == "qemu":
+            if row["commandSha256"] != QEMU_COMMAND_SHA or stable_exec(pin) != stable_exec(QEMU_EXECUTABLE_GENERATION):
+                actor_refused(role, "exact_prior_native_census", row)
+        else:
+            fd = os.open(proc + "/exe", os.O_RDONLY | os.O_NONBLOCK)
+            try:
+                info = os.fstat(fd)
+                need(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= 32*1024**2, "original_swtpm_executable_bound")
+                if generation(info) != pin or hashlib.sha256(bounded_read(fd, info.st_size)).hexdigest() != SWTPM_EXECUTABLE_SHA:
+                    actor_refused(role, "exact_pinned_swtpm_executable", row)
+            finally:
+                os.close(fd)
+        result.append(row)
+    return result
+
+
+def bounded_read(fd, size):
+    os.lseek(fd, 0, os.SEEK_SET)
+    chunks = []
+    seen = 0
+    while seen <= size:
+        data = os.read(fd, min(65536, size + 1 - seen))
+        if not data:
+            break
+        seen += len(data)
+        chunks.append(data)
+    body = b"".join(chunks)
+    need(len(body) == size, "original_read_file_eof")
+    return body

@@ -9,6 +9,155 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### S5 managed pre-push fixture failures (2026-12-03)
+
+The original managed pass retained release-hygiene run
+`3a65298c-5b63-405c-9434-48dd102b5785` and agent runs
+`4a8efca9-730b-4378-9d92-b104ea9f70ba` and
+`e871103a-ab22-4bf8-a67d-f492dbd40013`. The proof manifests below pin the
+raw outputs and exact source beforeimages.
+
+| Failed check | Cause and causal coverage | Private proof |
+| --- | --- | --- |
+| `test_vpn_integration_fixture` SOCKS half-close | At QoS 33, 513 nominal 0.5 ms sleeps used 11.965 s before the upstream could echo. The client timed out at 10 s with zero bytes, followed by broken pipes. The exact real-loopback test went RED on the preserved source and GREEN after an event held actual queued tail bytes through half-close. Both neighboring controls passed. The test keeps the 10 s read timeout, byte equality for all 2,097,155 bytes, and EOF. | `prepush-3a65298c-fixture-relay-sol62/CAUSE-AND-RED-GREEN.private.json` `d8f1e53b17b3` |
+| `test_lease_caller_deadline` flock contention | The journal received the 65 ms caller cap and correctly refused while its lock holder stayed live. A 62.88 ms sleep took 249.05 ms, breaking the test's wall-clock assertion. A controlled late wake with real flock and pipe coordination verifies the exact cap and no body entry. Historical callers used 180 s and entered after release, producing RED. The current module passed 10 tests. | `lease-caller-flock-diagnosis-sol62/LEASE-CALLER-FLOCK-DIAGNOSIS.private.json` `98263692cf91` |
+| `test_readiness_guest_windows_router` original target fence | The target guard refused correctly. The sleeping sentinel exceeded its 8 s cleanup bound. The replacement loses the acknowledgement from one real submission, verifies local unknown before testing the mismatched target, then collects the same owner under the original bound. The historical caller reconnects and fails the oracle. The current module passed six tests, with one submission and execution in the repaired case. | `windows-router-target-fence-diagnosis-sol62/WINDOWS-ROUTER-TARGET-FENCE-DIAGNOSIS.private.json` `0f9cb49c61d6` |
+| `test_ssh_absolute_deadline` stage budget | The 1.5 s test cap expired during readiness before stage entry, so the asserted timeout journal could not exist. A bounded 15 s fixture cap allows real preflight. The owned Unix peer then gates stage-clock advancement and tests exact remainder propagation. The historical 30 s stage launches the target once. The current stage writes unknown, with no replay or execution intent. The exact preserved test reproduced RED. The fixed case and the adjacent deadline control passed. | `prepush-4a8efca9-ssh-stage-deadline-sol62/CAUSE-AND-RED-GREEN.private.json` `8b89f1c3d1d7` |
+| `test_ssh_dispatch_retry` post-stage retry | The extra 3 s test cap expired in real revalidation after a completed transfer. The corrected fixture takes the remainder of the same admitted deadline across both attempts. The historical caller stages then refuses before target intent. The current module passed eight tests and retained two distinct stage receipts, one target execution and its returned result. | `ssh-poststage-retry-diagnosis-sol62/SSH-POSTSTAGE-RETRY-DIAGNOSIS.private.json` `ee9438dcec94` |
+| `test_ssh_program_mcp_client` follow deadline | The historical stdio SDK's EPERM fallback warning tripped the empty-stderr assertion before the relay-closure oracle. The test accepts only the exact warning bound to its authenticated relay PID and proves both owned actors absent. An observer records expiry of the historical client’s real timeout scope. Historical RED records two calls, one return and no terminal receipt. The live replay observed TimeoutError. An ExceptionGroup with no expired scope is rejected by a separate control. Current GREEN records two attempted, returned and forwarded calls, empty stderr and complete relay closure. Wrong-PID, unrelated-stderr and live-actor controls refuse. | `mcp-follow-deadline-diagnosis-sol62/MCP-FOLLOW-DEADLINE-DIAGNOSIS.private.json` `d8133b85d20c`, follow-up `MCP-FOLLOW-DEADLINE-TIMEOUT-REVIEW.private.json` `7bdb47455f07` |
+| `test_managed_agent_check` saved batches | Relative 35 ms sleeps accumulated late wakes and the first 16-item fixture missed the 1.2 s command budget. Absolute slots anchored at `GO` preserve the budget and all 48 ordered acknowledgements. The exact before replay and historical unsplit case reproduced RED. Three focused checks passed in 2.276 s, including a routine old/fixed producer test with controlled late wakes. | `managed-saved-batch-diagnosis-sol62/CANDIDATE-CUSTODY.private.json` `67bb40cedfc7` |
+| `test_readiness_adb_jobs` socket outage | The exact 40-step fixture missed its 15 s terminal collector budget (31.017 s total). The restored route still saw the original owner progressing at counter 24. The fix gates the generated counter through the owned Toybox peer and keeps the collector budget. It observes counter 1 before the actual socket rename, progress to 2 during the outage, and the same live owner at 2 after restoration. It then releases step 3 and collects the original terminal. | `adb-counter-outage-diagnosis-sol62/ADB-COUNTER-OUTAGE-DIAGNOSIS.private.json` `c03c31bff5ca` |
+| `test_readiness_adb_jobs` connection generation | The exact before caller treated running as counter-ready and raised `FileNotFoundError` reading the unpublished counter (10.410 s). The fixed test verifies running before publication, then uses the same counter checkpoints around the real generation change. Both repaired cases passed in 50.106 s. Each retained the same PID and birth identity through terminal, exact `[1, 2, 3]` output, one submission, and one execution with replay forbidden. The other 14 module cases passed in the original second command. | `adb-counter-outage-diagnosis-sol62/ADB-COUNTER-OUTAGE-DIAGNOSIS.private.json` `c03c31bff5ca` |
+| `test_ssh_program_durable` dead-master recovery | The exact 70-step fixture still had the original owner running when the 15 s collector expired (54.959 s total). A test-specific three-step counter uses owned Unix checkpoints and keeps the recovery and collector bounds. Historical RED requires the source-closed unknown result, the raw master-unavailable `SshConfigError`, and an independently collected original terminal. Current GREEN finds a distinct authenticated master while the same original UUID, PID and birth remain live at step 2. The reviewed replay retains the dead socket, observes the original terminal output `[1, 2, 3]`, and records wire `[submit, observe]` with one execution and replay forbidden. Paired checks passed in 41.314 s and 35.419 s. | `ssh-dead-master-recovery-diagnosis-sol62/SSH-DEAD-MASTER-RECOVERY-DIAGNOSIS.private.json` `1d72b7753185`, wire review `SSH-DEAD-MASTER-WIRE-REVIEW.private.json` `7081b9377006` |
+
+The first reviewed dead-master replay missed its existing 10 s setup
+checkpoint during concurrent graph checks. The cause remains unproved. A
+focused replay passed with the same source and limits. The routine gate is
+still due.
+
+The SOCKS receipt and stderr hashes begin `6ddcb078be2e` and `dd2662c9a638`.
+Its packet and the stage-deadline packet live under
+`.runtime/local-diagnostics/`. The other packets live under
+`.runtime/windows-parity-20261107/codex/proceed-local-validation/`.
+The SOCKS check already runs in release hygiene and VPN Integration. The
+remaining cases run through managed affected checks and Fast Checks.
+
+The first managed agent command reached its 50-minute bound. It retained
+1,421 finished test events and left 114 of 217 modules unstarted. Capsule
+`334ca655-5927-435a-958b-49f94198c28f` and
+`managed-eight-shards-sol62/actual-original-first-cap/FIRST-CAP-CUSTODY.private.json`
+(SHA-256 prefix `875338fa73ef`) pin the cancellation and closure.
+
+The second command, runner `e871103a-ab22-4bf8-a67d-f492dbd40013`, also
+cancelled at its bound after 3,000.038 s. It retained 1,015 finished test
+events and left 130 of 216 modules unstarted. Capsule
+`f5c1f2fd-9162-416f-9005-937248194e69` and
+`managed-eight-shards-sol62/actual-original-second-cap/SECOND-CAP-CUSTODY.private.json`
+(SHA-256 prefix `4ec0af4588aa2`) record exit 130, worker reaping, session
+absence, and removal of the owned fixture root without a descendant leak.
+
+The local successor partitions affected modules into up to eight nonempty groups with
+the tracked duration table. The gate, per-command cap, and original failure
+evidence remain in force. `ManagedShardBudgetRegression` executes the preserved
+planner on the exact 433-module selection. The old plan exceeds the 960 s estimated margin.
+All eight weighted groups fit, and each selected module appears once. Unknown-result
+reruns retain only the original surviving row members. This is a planning
+proof. The complete successor run is still due.
+`managed-eight-shards-sol62/CANDIDATE-CUSTODY.private.json` begins `4c14c97598e9`.
+
+### S5 failed-first startup resource (2026-12-03)
+
+| Failed check | Cause and causal coverage | Private proof |
+| --- | --- | --- |
+| `test_ssh_automatic_program` historical public VM fixture | Managed failed-first runner `a8facb65-ce0f-4db6-84f9-9626b2639708` recorded `FileNotFoundError`. The exact replay reproduced the error when the copied MCP imported without its sibling `agent_ci_module_seconds.json`. The fixture overlay copies the exact current table beside the MCP in the owned historical copy. The authenticated historical source and real startup and admission guards still execute. The intended historical RED is `native_source_closure_unavailable` with zero peer events. The real current route and historical control passed the focused pair in 34.647 s. The final narrow historical replay also passed. | `automatic-program-causal-error-diagnosis-sol62/AUTOMATIC-PROGRAM-MCP-STARTUP-RESOURCE-DIAGNOSIS.private.json` `22775261fa89` |
+
+The original 27-module runner finished 295 tests with one error and four
+skips. Its terminal stderr (`286085461775`) confirms the missing table.
+The runner stayed failed with replay forbidden. Worker observation completed,
+the worker was reaped, and the session and fixture root were gone without
+a descendant leak. `ORIGINAL-WORKER-TERMINAL-CUSTODY.private.json`
+(`aec4655a5c53`) and `ORIGINAL-WORKER-TERMINAL-CLOSURE.private.json`
+(`8b90e07720c7`) pin this runner's terminal evidence. At capture time, the
+rest of the original failed-first tier was still in progress. Repeat the
+tier after the fixture correction, then run a fresh full pre-push.
+
+### S5 failed-first bootstrap deadline and source closure (2026-12-03)
+
+| Failed check | Cause and causal coverage | Private proof |
+| --- | --- | --- |
+| `test_windows_bootstrap_durable` forged carrier and retained streams | An extra 5 s test deadline expired during real source preflight, and reusing one 25 s witness let it age between comparison branches. The fixed cases inherit the admitted deadline and use separate immutable originals. The exact local pair passed in 69.326 s with strict private imports. The archived path made one carrier call and minted history. The current path made zero calls and minted no history. The stream case verified exit 9, exact streams and reaping. | `bootstrap-forged-carrier-diagnosis-sol62/BOOTSTRAP-INHERITED-DEADLINE-AND-CLOSURE-FINAL.private.json` `85ed1405bf13` |
+| `test_windows_bootstrap_durable` isolated preflight source closure | Cache eviction exposed a missing lazy producer in the copied source closure. The routine test opens a fresh SourceSession, copies the pinned readiness and guest-input dependencies and required scripts, and verifies holder closure before the isolated child starts. Actual preflight RED at 15.469 s and GREEN at 19.896 s both closed their children. | `ISOLATED-PRODUCER-CLOSURE-RED-GREEN.private.json` `865297e776bc` |
+
+The original managed bootstrap command remains failed with 426 tests, two
+failures and 18 skips. The worker closed. Earlier private trials stopped on
+setup dependencies or source-origin guards and remain failed. The final
+focused proofs are local.
+
+The full failed-first tier closed with exit 1 after 9,794.372 s with its
+source unchanged. Fourteen of 16 commands passed. Three cases failed or
+errored across `test_ssh_automatic_program` and
+`test_windows_bootstrap_durable`. Rerun both whole failed modules through
+the managed failed tier, then run a fresh full pre-push.
+
+### S5 Popen timeout event ordering (2026-12-03)
+
+| Failed check | Cause and causal coverage | Private proof |
+| --- | --- | --- |
+| `test_ssh_automatic_program` Popen timeout | The 0.15 s timeout and duplicate-call refusal worked. The test counted one staging event before the original execution peer appended event two. The PID trace ties the late event to that child. The routine holds the peer before append and reproduces `1 != 2` on the archived 24-line method. The corrected fixture acknowledges the actual child PID before the real timeout and checks both events, duplicate refusal, EOF and reaping while preserving the 0.15 s communicate timeout and 5 s startup and cleanup limits. The result stays unknown with replay forbidden. The routine and original case passed in 5.157 s. Reverting just the old method reproduced RED in 3.561 s. | `automatic-popen-timeout-diagnosis-sol62/AUTOMATIC-POPEN-TIMEOUT-RED-GREEN.private.json` `b00ba3eb61af`, routine proof `AUTOMATIC-POPEN-ROUTINE-CAUSAL.private.json` `05301749a208` |
+
+The second failed-first tier exited 1 after 227.936 s with source unchanged.
+The bootstrap module completed 14 tests with three skips and no failures.
+The automatic-program module ran 39 tests with this one failure. Rerun the
+whole automatic-program module through the managed failed tier, then run a
+fresh full pre-push.
+
+### S4 Windows caller, source staging and fixture boundaries (2026-12-02)
+
+These failures retain their original raw output and unfixed code. Native failures
+and passes remain attached to their own operation and source; no later fixture
+or diagnostic relabels an old result.
+
+| Failure type | Routine causal coverage | Native scope and remaining limit |
+| --- | --- | --- |
+| Lifecycle caller used the deploy credential locator; reservation proof aged across wallpaper and lock. | `test_windows_s4_enrollment_callers` executes exact original/corrected statements with the real credential constructor and reservation proof. Both positive oracles run RED/GREEN, with no secret read, dispatch or repin on refusal. | Corrected full idle, lock and reference capture passed on `41fda4d9`. |
+| Setup mode disagreed at two parser gates; child omitted QoS normalization; reader lost an archived original context. | `test_windows_s4_update_callers` runs exact parser/launcher/reader spans with the stock planner, QoS decision, archive mover and decoder. | The corrected Python/context/read-only inventory operations passed on `580311c7`. |
+| Exporter assumed QEMU and TPM command names; native launch used numeric memfd names. | `test_windows_s4_uac_callers` executes both authentic exporter guards and the current stock process/identity checks over owned proc data; PID, birth, principal, image and argv denials remain. | Original bounds files were recovered and retained. This is separate from capture success. |
+| PowerShell 5.1 nested array envelope was refused by the local causal reader. | The same caller suite checks the strict `{Count,value}` projection against retained native rows and malformed envelopes without changing compiler assertions. | Native `7fa4299f` exited 0; the local exit-1 reader and its closure remain. Offline projection and the exact routine oracle verified original RED and fixed GREEN without a native replay. |
+| SYSTEM temp policy ignored TEMP/TMP and stopped the ACL proof before entry. | `WindowsS4UacSystemTempTests` executes authentic PowerShell setting, guard and finally spans against the observed OS boundary. It checks ACL denial, strict resolution, prior values and failed restoration. CI requires an engine, and Windows Package requires all fourteen compiled/PowerShell controls without skips. | `ee5021f6` failed before entry. Read-only `1411f0d6` proved managed `C:\Windows\SystemTemp` resolution. Corrected `d131a07b` bound process-only SystemTemp after ACL verification, ran all three unchanged strict cases and restored all three variables. |
+| Ordinary desktop suite attempted an Administrators-owned ACL fixture under an ordinary token. | `scripts/test_windows_protected_install_role_authority.py` compiles the byte-pinned S4 caller and the current Kotlin caller, then runs their real process, PowerShell and JUnit behavior over finite identity/role boundaries. Exact owner-error RED, seven GREEN tests and fail-closed marker/timeout controls run after Gradle in pre-push and Fast Checks. | The full S4 suite failed before product diagnostic publication. The separate unchanged SYSTEM ACL proof passed. The current ordinary full-suite disposition is pending. |
+| Protected update case reached product probes before refusing SearchHost; its caller had only woken the display. | The real dedicated driver checks protected foreground before product children. `test_windows_ordinary_task` requires the complete zero-child typed closure, rejects malformed proof and preserves the actual S4 failure. `test_windows_protected_settle_sequence` executes stock settlement before the real case-start boundary and refuses unknown or foreign holders. | Original `110710fe` stays `failed`. New case `bce7d762` is discovery only until its own native result and cleanup are collected. |
+| Source-stage writer used a descriptor-limited wait. | `test_source_file_stage_writer` drives the exact preserved writer and fixed writer with a real high-numbered pipe and generated receiver, then checks partial writes, backpressure, deadline, peer closure and cleanup. The fix retains sanitized writer receipts. | The mechanism is proven locally. Native `d009ea06` and `f6b89b5c` returned the same receiver signature, with writer FD/error unmeasured. Fresh native source staging and seven-category idle remain required. |
+| Default desktop tray census disagreed with direct native tray lookup twice. | `scripts/test_windows_tray_notification_oracle.py` compiles the actual original and corrected Kotlin consumer over five source-bound native records. S4 reproduces three default-desktop mismatches and passes two private-desktop records; the fix passes all five and rejects invalid desktop/class reads. | Native `3dbf01b3` proves both broad enumerators omit the stable real shell window. The explicit `FindWindowEx` query on the current desktop root remains subject to the complete native suite rerun; product tray code is unchanged. |
+
+### Windows UAC suspended compiler image (2026-12-02)
+
+The exact S4 visual capture `0a07df7c` refused at its first bounds edge
+and was later settled closed. The original edge terminal identifies
+`helper_unknown`. Native diagnostic `076be320` isolated the failing
+`compiler_identity` check to the missing CIM image of the suspended
+compiler. The child PID, parent PID, session, birth format and SYSTEM
+ownership checks passed. Raw output `da77243da7d6` and closure
+`8f0b116de089` retain the refusal and cleanup. The compiler job was empty
+and all three handles were closed. The separate
+no-resume probe `0d9d731c` read the exact 57-character image from the
+same suspended process handle with job membership proven. Its raw
+output begins `bfb4b26c550e` and its clean closure begins `907dc4ff4649`.
+
+The current fix compares the image reported by
+`QueryFullProcessImageNameW` on the retained creation handle to the pinned
+compiler image. The pre-resume PowerShell test drives the native missing
+CIM image through the real bootstrap and its byte-pinned S4 beforeimage.
+It also covers failed and malformed image queries, a different image, and
+parent, session and owner mismatches. The Windows Desktop Package suite
+requires the paired tests to run without skips. Actual PowerShell 5.1
+operation `7fa4299f` produced the expected `compiler_identity` RED on
+exact S4 before job binding or resume. GREEN admitted both missing-image
+representations and refused nine negative controls before resume. Raw
+output `72dcf63db450` retains all 22 rows. The independent routine oracle
+`bee1b1c47f4f` checked those rows after strictly unwrapping the
+PowerShell array envelope. The original native capture scenario still
+requires a rerun on fixed source.
+
 ### Windows checkout rules and SSH fixture replies (2026-12-02)
 
 Windows Package run `46866771491` failed the new wake-journal checkout test

@@ -211,9 +211,9 @@ def run(name):
             with self.subTest(index=index, count=count), self.assertRaises(selector.SelectionError):
                 selector.shard_selection(original, index, count)
 
-    def test_managed_halves_stay_alternating_and_hosted_shards_follow_measured_durations(self):
-        # Managed failed-first regrouping relies on the sorted alternating halves;
-        # the hosted count uses the tracked duration table instead.
+    def test_legacy_halves_stay_alternating_and_hosted_shards_follow_measured_durations(self):
+        # Historical count-two callers keep their original partition. The hosted
+        # count uses the tracked duration table.
         for modules in (tuple(hosted_timing()['modules']), ('agent_tools.tests.test_a',), ()):
             selection = selector.Selection('a' * 40, (), modules, len(modules))
             for half in (0, 1):

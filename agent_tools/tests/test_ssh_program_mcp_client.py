@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import uuid
 from unittest import mock
@@ -20,7 +21,8 @@ FIXTURE = Path(__file__).parent / "fixtures/program_mcp_client"
 
 @unittest.skipUnless(os.name == "posix" and importlib.util.find_spec("mcp"), "actual MCP SDK on POSIX")
 class ProgramMcpClientTests(unittest.TestCase):
-    def controlled_protocol(self, parent, mode, source, *, guest=False, relay_source=None, follow_seconds=15):
+    def controlled_protocol(self, parent, mode, source, *, guest=False, relay_source=None, follow_seconds=15,
+                            historical_follow_timeout=False):
         root = parent / (mode + "-" + uuid.uuid4().hex)
         tools = root / "agent_tools"
         tools.mkdir(parents=True)
@@ -44,18 +46,65 @@ class ProgramMcpClientTests(unittest.TestCase):
                   "filename,source=sys.argv[1:3];sys.argv=[filename,*sys.argv[3:]];"
                   "exec(compile(Path(source).read_bytes(),filename,'exec'),"
                   "{'__name__':'__main__','__file__':filename})")
+        if historical_follow_timeout:
+            # Observe just the retained client's real outer timeout context.
+            # Other SDK contexts and the event loop keep their original clock.
+            loader = """
+import asyncio
+from contextlib import asynccontextmanager
+import json
+from pathlib import Path
+import sys
+
+legacy_filename = sys.argv[1]
+proof = Path(sys.argv[sys.argv.index("--output-root") + 1]) / "historical-follow-timeout.json"
+real_timeout_at = asyncio.timeout_at
+
+def observed_timeout_at(deadline):
+    scope = real_timeout_at(deadline)
+    caller = sys._getframe(1)
+    if (caller.f_code.co_filename != legacy_filename or caller.f_code.co_name != "main"
+            or caller.f_locals.get("attempt") != 0):
+        return scope
+
+    @asynccontextmanager
+    async def inspect_scope():
+        error_class = None
+        try:
+            async with scope:
+                yield scope
+        except BaseException as error:
+            error_class = type(error).__name__
+            raise
+        finally:
+            values = caller.f_locals
+            with proof.open("x", encoding="ascii") as out:
+                json.dump({
+                    "deadline": scope.when(), "observedAt": asyncio.get_running_loop().time(),
+                    "expired": scope.expired(), "exceptionClass": error_class,
+                    "attemptedCalls": values.get("attempted_calls"), "returnedCalls": values.get("returned_calls"),
+                    "action": (values.get("active_payload") or {}).get("action"),
+                }, out)
+
+    return inspect_scope()
+
+asyncio.timeout_at = observed_timeout_at
+""" + loader
         args = [sys.executable, "-I", "-B", "-c", loader, str(filename), str(source),
                 "--session", "owned", "--server-sha256", hashlib.sha256((tools / "mcp_server.py").read_bytes()).hexdigest(),
                 "--output-root", str(root), "--action", "android-program-start" if guest == "android" else "guest-program-start" if guest else "program-start",
                 "--fixture" if guest else "--host", "owned-peer",
                 "--request-file", str(request), "--follow-seconds", str(follow_seconds)]
         child = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=25 + follow_seconds)
-        self.assertEqual(b"", child.stderr)
+        if historical_follow_timeout:
+            self.assertEqual("slow-follow", mode)
+            self.assert_historical_follow_cleanup(child.stderr, root)
+        else:
+            self.assertEqual(b"", child.stderr)
         result = json.loads((root / "owned/client-result.json").read_bytes())
         self.assertTrue((root / "calls").exists(), (root / "owned/sdk.stderr").read_text())
         calls = [json.loads(row) for row in (root / "calls").read_text().splitlines()]
         # Every actual detached sentinel finishes before the fixture is removed.
-        import time
         deadline = time.monotonic() + 3
         while time.monotonic() < deadline:
             counter = root / "counter"
@@ -138,6 +187,50 @@ class ProgramMcpClientTests(unittest.TestCase):
             self.assertTrue((directory / "server-terminal.json").exists())
             self.assertTrue((directory / "relay-recovery-00000001/server-terminal.json").exists())
 
+    def assert_historical_follow_stderr(self, stderr, relay_pid):
+        # The aborted historical stdio client can lose permission to signal the
+        # SDK process group. Only its one PID-correlated fallback is admissible.
+        warning = (f"Process group termination failed for PID {relay_pid}: "
+                   "[Errno 1] Operation not permitted, falling back to simple terminate\n").encode("ascii")
+        self.assertIn(stderr, (b"", warning))
+
+    def assert_follow_actors_reaped(self, actor_pids, *, timeout=3):
+        deadline = time.monotonic() + timeout
+        while True:
+            result = subprocess.run(["/bin/ps", "-p", ",".join(map(str, actor_pids)), "-o", "pid="],
+                                    stdin=subprocess.DEVNULL, capture_output=True, timeout=2)
+            self.assertEqual(b"", result.stderr)
+            if result.returncode == 1 and not result.stdout.strip():
+                return
+            self.assertEqual(0, result.returncode)
+            self.assertLess(time.monotonic(), deadline, "historical relay or server actor remains")
+            time.sleep(.02)
+
+    def assert_historical_follow_cleanup(self, stderr, root):
+        relay = root / "owned"
+        intent = json.loads((relay / "server-intent.json").read_bytes())
+        self.assertEqual(hashlib.sha256((root / "agent_tools/mcp_server.py").read_bytes()).hexdigest(),
+                         intent["sourceSha256"])
+        self.assertEqual("serve", intent["action"])
+        self.assertFalse(intent["automaticReplay"])
+        relay_actor, server_actor = intent["relayActor"], intent["serverActor"]
+        for actor in (relay_actor, server_actor):
+            self.assertEqual(os.getuid(), actor["uid"])
+            self.assertIs(type(actor["pid"]), int)
+            self.assertGreater(actor["pid"], 1)
+            self.assertRegex(actor["birthSha256"], r"\A[0-9a-f]{64}\Z")
+            self.assertEqual(relay_actor["pid"], actor["sessionId"])
+        self.assertNotEqual(relay_actor["pid"], server_actor["pid"])
+        self.assert_historical_follow_stderr(stderr, relay_actor["pid"])
+        self.assert_follow_actors_reaped((relay_actor["pid"], server_actor["pid"]))
+
+    def assert_historical_follow_timeout(self, proof, result):
+        self.assertIs(proof["expired"], True, "historical asyncio deadline did not expire")
+        self.assertGreaterEqual(proof["observedAt"], proof["deadline"])
+        self.assertEqual(result["exceptionClass"], proof["exceptionClass"])
+        self.assertEqual(("program-reconcile", 2, 1),
+                         (proof["action"], proof["attemptedCalls"], proof["returnedCalls"]))
+
     def test_follow_deadline_during_call_before_red_closes_relay_green(self):
         fixture = Path(__file__).parent / "fixtures/program_mcp_follow_deadline_before"
         before = fixture / "ssh_program_mcp_client.py.source"
@@ -145,13 +238,39 @@ class ProgramMcpClientTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="program-follow-deadline-") as temporary:
             parent = Path(temporary).resolve()
             # The follow status call is still in flight when the 2 s deadline passes.
-            child, result, calls, directory, operation = self.controlled_protocol(parent, "slow-follow", before, follow_seconds=2)
-            self.assertEqual("ExceptionGroup", result["exceptionClass"])
+            child, result, calls, directory, operation = self.controlled_protocol(
+                parent, "slow-follow", before, follow_seconds=2, historical_follow_timeout=True,
+            )
+            self.assertEqual(1, child.returncode)
+            self.assertIn(result["exceptionClass"], ("TimeoutError", "ExceptionGroup"))
+            timeout_proof = json.loads((directory.parent / "historical-follow-timeout.json").read_bytes())
+            self.assert_historical_follow_timeout(timeout_proof, result)
+            with self.assertRaisesRegex(AssertionError, "historical asyncio deadline did not expire"):
+                self.assert_historical_follow_timeout(
+                    {**timeout_proof, "expired": False, "exceptionClass": "ExceptionGroup"},
+                    {**result, "exceptionClass": "ExceptionGroup"},
+                )
+            if result["exceptionClass"] == "TimeoutError" or child.stderr:
+                self.assertTrue(result["followDeadlineReached"])
+            self.assertEqual(["program-start", "program-reconcile"], [call["action"] for call in calls])
+            self.assertEqual((2, 1, 1), (result["attemptedToolCalls"], result["returnedToolCalls"], result["relayAttempts"]))
+            self.assertFalse(result["automaticReplay"])
             self.assertFalse((directory / "server-terminal.json").exists())
             with self.assertRaises(AssertionError):
                 self.assertTrue(result["allRelayAttemptsClosed"])  # actual whole before RED
+            relay_pid = json.loads((directory / "server-intent.json").read_bytes())["relayActor"]["pid"]
+            wrong_pid = (f"Process group termination failed for PID {relay_pid + 1}: "
+                         "[Errno 1] Operation not permitted, falling back to simple terminate\n").encode("ascii")
+            for stderr in (b"unrelated diagnostic\n", wrong_pid):
+                with self.subTest(stderr=stderr), self.assertRaises(AssertionError):
+                    self.assert_historical_follow_stderr(stderr, relay_pid)
+            with self.assertRaisesRegex(AssertionError, "historical relay or server actor remains"):
+                self.assert_follow_actors_reaped((os.getpid(),), timeout=0)
             child, result, calls, directory, operation = self.controlled_protocol(parent, "slow-follow",
                 ROOT / "agent_tools/ssh_program_mcp_client.py", follow_seconds=2)
+            self.assertEqual(0, child.returncode)
+            self.assertEqual(["program-start", "program-reconcile"], [call["action"] for call in calls])
+            self.assertEqual(2, result["attemptedToolCalls"])
             self.assertTrue(result["followDeadlineReached"])
             self.assertNotIn("exceptionClass", result)
             self.assertEqual(1, result["relayAttempts"])

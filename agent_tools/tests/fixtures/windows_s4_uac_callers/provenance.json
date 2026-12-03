@@ -1,0 +1,83 @@
+{
+  "sourceCommit": "7e54eb45a4e8c01b60c52f84d4da03b91a84a18c",
+  "origin": "Exact guard spans of the private S4 closed-original host exporter and Windows PowerShell causal reply consumers. Proc tests also run live stock identity functions on the same inert process files.",
+  "assembly": "Inclusive, one-based source line ranges. Separate spans are joined with two blank lines. No source-span bytes are changed.",
+  "nativeEvidence": {
+    "firstExporterStderrSha256": "9ffec191961374c96ea511a8bfb2f310a16c8d9ac35625393f84fbe094c4da81",
+    "correctedExporterStdoutSha256": "efbec88d2c347aff0a9fb7a1cc321d9c468496d80e7a3a9587a9557d71943bcf",
+    "correctedActorCustodySha256": "16c9e446ffad5f6d63fd1731c389d075cd8c960d44756405914a4ae536010d0d",
+    "controlledRedGreenSha256": "31c94e5c6651cdc7dccc8aff94d001f995d9fab7ac79e4f1d2c7aca10ce00a30",
+    "nativeComm": {
+      "qemu": "11",
+      "swtpm": "13"
+    }
+  },
+  "files": {
+    "export_caller.before.source": {
+      "packetPath": "closed-original-0a07-bounds-export/remote-original-bounds-reader.py.source",
+      "sourceSha256": "74a465399cefdb77597dca41e8e7c1ea251e602cd7a1db8b3eb7e4367c9d672d",
+      "lineRanges": [
+        [
+          17,
+          19
+        ],
+        [
+          31,
+          51
+        ]
+      ],
+      "fragmentSha256": "d3ab5e2766aa6a1ef921effd1a8ddf4b7c188c211557fe7f9158d0c5fda2ba0a"
+    },
+    "export_caller.fixed.source": {
+      "packetPath": "closed-original-0a07-bounds-export-identity-v2/remote-original-bounds-reader.py.source",
+      "sourceSha256": "b868a7bd59f1b6e7099204d65e199b7485648e771973f9b4f458031d689aed92",
+      "lineRanges": [
+        [
+          20,
+          27
+        ],
+        [
+          34,
+          132
+        ]
+      ],
+      "fragmentSha256": "f791099c9ef90d440c1322daa754472e7e13d259bcd75e24a40014db96b4809c"
+    },
+    "powershell_rows.before.source": {
+      "packetPath": "compiler-image-causal-windows-ps51-red-green/run_exact_inert_causal_pair.py",
+      "sourceSha256": "dd6c0622fc93dc7b8355a299b4e79684943c69ba75ba229cc52f813d8ac52484",
+      "lineRanges": [
+        [
+          36,
+          38
+        ],
+        [
+          51,
+          115
+        ]
+      ],
+      "fragmentSha256": "a15d0c517b1808842dc19bb975078c624b42ff2a1969f4159cfc9139e5fcee44"
+    },
+    "powershell_rows.fixed.source": {
+      "packetPath": "compiler-image-causal-windows-ps51-red-green/reconcile_retained_causal_pair.py",
+      "sourceSha256": "47c5b4e48e909b1961d6bc8f538f9457d73f2486dcbadbe257dcfe1c51361eb7",
+      "lineRanges": [
+        [
+          47,
+          55
+        ]
+      ],
+      "fragmentSha256": "32a00227016dfe034e5c052254ca9d916b757e307f6f8f58d56b5ef876b81eac"
+    }
+  },
+  "powerShellRowsEvidence": {
+    "rawOwnerStdoutSha256": "72dcf63db4505d929cf342cf9a4cb1aea4c369f2faacc0e9e504599cb632da52",
+    "ownerProposalSha256": "d288bc1058ad80975c6a3125568addb571d9ab9de2e95b6d99277b7d5e564abb",
+    "ownerExportedOracleSha256": "f8c77e78447e4fdb5127d3826eb223819b32650cca14d216104b9d32f6167186",
+    "ownerClosureSha256": "f29a9792cd14369169df5939b105dda42671b57c6923101b8ef9570966f012d0",
+    "offlineReconciliationSha256": "ac687cfc0f1c8b5717a8f7e48ba7e659ab70d1e2fdf84b0ead02a35e72795fe1",
+    "offlineExactAcceptedProjectionSha256": "0d25af78c7b90b994665f795c435d161330e00a00562c43aeb310667f56fdc80",
+    "fixtureSha256": "e79b701d80b28f69b221d07032708369671d0c7cc9f182caf813f11051d092e9",
+    "sanitization": "Operation/deployment IDs, proc identity values, per-phase nonces and source hashes are fixture values. The full validated compiler event rows and the two native PowerShell wrappers are preserved exactly as JSON values. The fixture contains only the original consumer envelope and fields read from its admission proposal."
+  }
+}

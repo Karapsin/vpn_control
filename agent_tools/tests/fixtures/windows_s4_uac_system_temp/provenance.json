@@ -1,0 +1,82 @@
+{
+  "sourceCommit": "7e54eb45a4e8c01b60c52f84d4da03b91a84a18c",
+  "origin": "PowerShell guards and environment cleanup copied from the exact bound ee5021 wrapper and the corrected bound wrapper.",
+  "assembly": "Concatenate the original helper lines, a test opening try, the original admission/binding lines, an inert entrypoint, the original catch/environment-finally stack, then close finally. Source-span bytes are unchanged. Line ranges are one-based and inclusive.",
+  "executionBoundary": "Only .NET Environment and IO.Path GetTempPath type calls redirect to inert Windows SYSTEM policy test doubles. ACL probes use a bounded fixture and no real fixture entrypoint, Windows process, compiler, file, capture, or VM is accessed. macOS pwsh executes the copied PowerShell syntax and decisions. The native diagnostic supplies the actual PS5.1 SYSTEM default lookup.",
+  "files": {
+    "system_temp.before.ps1.source": {
+      "packetPath": "protected-leaf-system-proof/original-ee5021f6-beforeimage/unfixed-wrapper.BOUND.ps1.source",
+      "sourceSha256": "dfa9afe8056b2ee76553c31ef5de9e541aa6d7f43804d95f3f59ac51c44ff209",
+      "helperLineRanges": [
+        [
+          6,
+          6
+        ],
+        [
+          108,
+          115
+        ]
+      ],
+      "admissionAndBindingLineRanges": [
+        [
+          148,
+          150
+        ],
+        [
+          166,
+          171
+        ]
+      ],
+      "catchAndRestoreLineRanges": [
+        [
+          184,
+          198
+        ]
+      ],
+      "fragmentSha256": "56a0d0c7796901c6ccd148daaea8b253d107ee54ad23c67a0bed0f62e1f91c4d"
+    },
+    "system_temp.fixed.ps1.source": {
+      "packetPath": "protected-leaf-system-proof-corrected/bound-corrected-protected-leaf-wrapper.ps1.source",
+      "sourceSha256": "4a7f3a8bfc4cfe87bf3fca19f1a404d2221d22225bdb5a827b5ae8a738865677",
+      "helperLineRanges": [
+        [
+          6,
+          6
+        ],
+        [
+          108,
+          115
+        ]
+      ],
+      "admissionAndBindingLineRanges": [
+        [
+          149,
+          151
+        ],
+        [
+          167,
+          180
+        ]
+      ],
+      "catchAndRestoreLineRanges": [
+        [
+          193,
+          211
+        ]
+      ],
+      "fragmentSha256": "fe6eec45f25cc6b5b0196a9fbff2b9868b8b8845fb4c5eca2d87997bae2449eb"
+    }
+  },
+  "nativeEvidence": {
+    "originalFailureCustodySha256": "b3c5e902e8ef4d93781ff8ee7d31b25e0bfcf6e2d9db67d90ef50505ce72d91d",
+    "originalStdoutSha256": "d72126fed1d6fa8559f0e6c97c65d0724db170790c12dcdd639be99c1bc13992",
+    "diagnosticProjectedSha256": "cccceb0931130ea2cf75dbd9993bfc1358abb11d5c6843ea04bd698185262542",
+    "diagnosticRawSha256": "3b6cf645d146a1a6252aec05bb33acc21d992af39afac13091420d1500dc24ca",
+    "diagnosticClosureSha256": "2af51ded930076c1bae9c920cabbff82445a92937151096bf04e8d737bcd6f8f",
+    "observedFixtureSha256": "0ebfc2ea2fa1b01b2a8d30d90f39fcea1d63941112ed915de695bd890c4d0fe5",
+    "correctedNativeJoinSha256": "de10a614bbd231053ba16917a3c79d68c5d6cf96cb4b4b3fe775dcf858c85f82",
+    "correctedNativeProjectionSha256": "a78571fdfc576e61636b6d4813d0774622ae981e910d046f9aed6933e5730286",
+    "correctedNativeRawSha256": "557730a6c98882a3431b07ce719f273538b4605b45dc31f0e9ebfd3a520a6630",
+    "correctedNativeClosureSha256": "005e60250724c0a11e17411c0305d2a152b4505d6180d8b1432e8bc23ea54b13"
+  }
+}

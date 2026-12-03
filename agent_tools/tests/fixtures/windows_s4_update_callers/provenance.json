@@ -1,0 +1,144 @@
+{
+  "files": {
+    "archive-context.before.source": {
+      "bytes": 2375,
+      "constantRoleProjection": [],
+      "fullSourceSha256": "a3baba6217fa1da670d49a8f402c974fcb243cefbb502f8f251e5a4cd7de4d4e",
+      "sha256": "26f282fadd906cc13e1630d0d97f01719205debc406895765c55b3d22e73ddf0",
+      "sourceLineSpans": [
+        [
+          1,
+          36
+        ]
+      ],
+      "unprojectedSpansSha256": "26f282fadd906cc13e1630d0d97f01719205debc406895765c55b3d22e73ddf0"
+    },
+    "archive-context.fixed.source": {
+      "bytes": 3446,
+      "constantRoleProjection": [
+        {
+          "fixtureValue": "10000000-0000-4000-8000-000000000002",
+          "role": "previous refused bridge operation"
+        }
+      ],
+      "fullSourceSha256": "d3842c12a50c75d3c31a482c1296eecba8a0a2195ca78ed89a799826d1bd4055",
+      "sha256": "6bf9427729990d81ca405e28af08a9fe9b877f4b06453c3ddc5bbf425bb4bb7f",
+      "sourceLineSpans": [
+        [
+          1,
+          49
+        ]
+      ],
+      "unprojectedSpansSha256": "49d8af0f952623c239d58c4a831ac9e82b567f31b13993a69a0e8d555b686089"
+    },
+    "context-qos-admission.source": {
+      "bytes": 533,
+      "constantRoleProjection": [],
+      "fullSourceSha256": "9450cbd41959d71b4a8a98920bedb4c44b08592fbcc27ed02a64bfceb6aa4e5a",
+      "sha256": "cd5110c295946e696ab6c050aada7247239125be471c996c1cc77f1ade8131b9",
+      "sourceLineSpans": [
+        [
+          141,
+          142
+        ],
+        [
+          194,
+          195
+        ]
+      ],
+      "unprojectedSpansSha256": "cd5110c295946e696ab6c050aada7247239125be471c996c1cc77f1ade8131b9"
+    },
+    "context-qos.before.source": {
+      "bytes": 108,
+      "constantRoleProjection": [],
+      "fullSourceSha256": "a47f4750c06bf7bca942a9f102e12e69ac5967c125b701740a7d46a1ecd7ba3d",
+      "sha256": "59aa1215ceccf262fefe5b5a6e9e0c12b5d66115006df75c68ca78c2f269f02c",
+      "sourceLineSpans": [
+        [
+          152,
+          152
+        ]
+      ],
+      "unprojectedSpansSha256": "59aa1215ceccf262fefe5b5a6e9e0c12b5d66115006df75c68ca78c2f269f02c"
+    },
+    "context-qos.fixed.source": {
+      "bytes": 583,
+      "constantRoleProjection": [],
+      "fullSourceSha256": "6fe84305d46a2d73bb52f37d82cfa0688704485b06c559097b99cbddf6aa617e",
+      "sha256": "a8f3eed34efcb3eaa5bce0df631a5ece22a0819421dc3469fdeb12787c1951db",
+      "sourceLineSpans": [
+        [
+          65,
+          73
+        ],
+        [
+          83,
+          84
+        ]
+      ],
+      "unprojectedSpansSha256": "a8f3eed34efcb3eaa5bce0df631a5ece22a0819421dc3469fdeb12787c1951db"
+    },
+    "setup-mode.before.source": {
+      "bytes": 1457,
+      "constantRoleProjection": [],
+      "fullSourceSha256": "0781f0a9df979b92e0af40557095af344852a60223718c7f410e94f90aa7213a",
+      "sha256": "6b397a85cb4ce17c3f3ed2f8d602026fb0d544b0c38504258dc656df35390e23",
+      "sourceLineSpans": [
+        [
+          24,
+          29
+        ],
+        [
+          51,
+          62
+        ]
+      ],
+      "unprojectedSpansSha256": "6b397a85cb4ce17c3f3ed2f8d602026fb0d544b0c38504258dc656df35390e23"
+    },
+    "setup-mode.fixed.source": {
+      "bytes": 1332,
+      "constantRoleProjection": [],
+      "fullSourceSha256": "bb68f0bd2e6e266682840ff8a0c58959a6afbf577905f23fe50329919fe905d2",
+      "sha256": "d226b516287c992b6beb26395ad8b3044a24bb265f9d70d154720d9fe5ca4fa0",
+      "sourceLineSpans": [
+        [
+          24,
+          29
+        ],
+        [
+          51,
+          62
+        ]
+      ],
+      "unprojectedSpansSha256": "d226b516287c992b6beb26395ad8b3044a24bb265f9d70d154720d9fe5ca4fa0"
+    },
+    "setup-plan.source": {
+      "bytes": 2028,
+      "constantRoleProjection": [],
+      "fullSourceSha256": "bb68f0bd2e6e266682840ff8a0c58959a6afbf577905f23fe50329919fe905d2",
+      "sha256": "8504ec8f4ef4fddb396ee46b5d24e5cb850f5b16d7c2e3d37e84b1eff298be3c",
+      "sourceLineSpans": [
+        [
+          140,
+          142
+        ],
+        [
+          219,
+          222
+        ],
+        [
+          229,
+          237
+        ],
+        [
+          255,
+          257
+        ]
+      ],
+      "unprojectedSpansSha256": "8504ec8f4ef4fddb396ee46b5d24e5cb850f5b16d7c2e3d37e84b1eff298be3c"
+    }
+  },
+  "kind": "authenticated-private-caller-source-spans",
+  "schemaVersion": 1,
+  "scope": "Extracted caller statements and a single constant-role projection. The native boundaries are inert."
+}

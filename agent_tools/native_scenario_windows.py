@@ -2049,8 +2049,8 @@ MATRIX_PRODUCERS = {"windows-visual": "agent_tools/windows_visual_matrix.py"}
 # product took any part, which the owner closes by the same known-failure closing as a case oracle and ends 1. Such a
 # run is failed-harness, never the product's failed: it never counts as a pass, it blocks its scenario while named, and
 # it does not hold a later pass of its package, because it says nothing of the product. Fix the tool and rerun the row.
-# The list is closed and reviewed: an owner exit 1 with any other reason, or whose evidence copy cannot show the
-# reason, stays the product's failed.
+# The list is closed and reviewed. The protected row's pre-product shell refusal also requires the separate
+# exact evidence sequence in _protected_preproduct_shell. Any other reason or unproved original stays failed.
 MATRIX_HARNESS_FAILURES = (
     # windows_document_native.fixture_refused, and the export race's own (9761f1d3): document-<fixture>-fixture-refused.
     re.compile(r"document-(?:race|persistence|export|spool)-fixture-refused:[a-z0-9-]{1,40}:(?:[0-9]{1,10}|errno-[0-9]{1,6}|none)\Z"),
@@ -2196,9 +2196,73 @@ def _approval_facts(row: Mapping[str, Any], receipt: Mapping[str, Any] | None) -
     return {**facts, "proven": proven}
 
 
+_PROTECTED_PREPRODUCT_SHELL = "protected-update-shell-unsettled-before-product"
+_PROTECTED_PREPRODUCT_EVENTS = ("owner-started", "update-interactive-desktop-unsettled",
+                                "known-failure-closing", "known-failure-closed", "owner-terminal")
+
+
+def _protected_preproduct_shell(correlation: str, receipt: Mapping[str, Any], events: list[dict]) -> bool:
+    """Only the zero-child protected preflight's complete original worker journal."""
+    if tuple(event.get("kind") for event in events) != _PROTECTED_PREPRODUCT_EVENTS:
+        return False
+    if any(type(event.get("schemaVersion")) is not int or event["schemaVersion"] != 1
+           or type(event.get("ordinal")) is not int or event["ordinal"] != index
+           or event.get("operationId") != correlation or type(event.get("value")) is not dict
+           for index, event in enumerate(events)):
+        return False
+    start, refusal, closing, closed, terminal = (event["value"] for event in events)
+    task, update, context = (receipt.get(key) for key in ("task", "update", "context"))
+    installed = receipt.get("installed")
+    if not all(isinstance(value, Mapping) for value in (task, update, context, installed, start.get("context"))):
+        return False
+    session_id = context.get("ordinarySessionId")
+    worker_session_id = start["context"].get("ordinarySessionId")
+    if (type(session_id) is not int or session_id <= 0
+            or type(worker_session_id) is not int or worker_session_id != session_id):
+        return False
+    absent_root = {"present": False, "files": [], "directories": []}
+    fault = update.get("fault")
+    if (set(installed) != set(host_job.INSTALLED_FACTS)
+            or update.get("installedAfter") != {"role": "base", **installed}
+            or fault != {"rootBefore": absent_root, "rootAfter": absent_root}
+            or any(fault[key]["present"] is not False for key in ("rootBefore", "rootAfter"))):
+        return False
+    if (receipt.get("correlationId") != correlation or receipt.get("scenarioId") != "windows-public-update.protected-storage-rejected"
+            or receipt.get("result") != "failed" or type(receipt.get("exitCode")) is not int or receipt["exitCode"] != 1
+            or receipt.get("stage") != "run" or receipt.get("failure") != "task_exit_code"
+            or update.get("variant") != "protected-storage-rejected" or update.get("collectors") != {}
+            or task.get("state") != "task-finished" or task.get("taskDeleted") is not True or task.get("parked") is not False
+            or task.get("commandLineMatched") is not True or type(task.get("ownerPid")) is not int or task["ownerPid"] <= 0
+            or any(type(task.get(key)) is not int or task[key] != 1 for key in ("ownerExitCode", "terminalExitCode"))
+            or type(task.get("workerEvents")) is not int or task["workerEvents"] != len(events)
+            or start.get("operationId") != correlation or type(start.get("pid")) is not int or start["pid"] <= 0
+            or start.get("sourceClosing") is not True
+            or any(context.get(key) is None or start["context"].get(key) != context[key]
+                   for key in ("bootFileTimeUtc", "bootIdentifier", "ordinarySid"))):
+        return False
+    holder = refusal.get("foreground")
+    action = "windows-public-update"
+    return (type(holder) is dict and set(holder) == {"pid", "image", "className", "owned"}
+            and type(holder["pid"]) is int and holder["pid"] > 0 and type(holder["className"]) is str and bool(holder["className"])
+            and type(holder["image"]) is str and holder["image"].casefold() in
+            {"startmenuexperiencehost.exe", "searchhost.exe", "searchapp.exe", "shellexperiencehost.exe"}
+            and holder["owned"] is False and refusal == {"foreground": holder, "reason": "shell-surface",
+                                                          "promptRequested": False, "replayAllowed": False}
+            and refusal["promptRequested"] is False and refusal["replayAllowed"] is False
+            and closing.get("action") == action and closing.get("errorClass") == "AssertionError"
+            and closing.get("replayAllowed") is False
+            and all(closing.get(key) == [] for key in ("quit", "caseQuit", "ownClose", "exited"))
+            and closed == {"action": action, "reason": _PROTECTED_PREPRODUCT_SHELL, "children": [],
+                           "replayAllowed": False, "nativeAcceptanceComplete": False}
+            and closed["replayAllowed"] is False and closed["nativeAcceptanceComplete"] is False
+            and type(terminal.get("exitCode")) is int and terminal["exitCode"] == 1
+            and terminal.get("errorClass") == "AssertionError" and terminal.get("allOriginalChildrenTerminalAndEof") is True
+            and terminal.get("sourceClosing") is True and terminal.get("fullWindowsAcceptance") is False)
+
+
 def _harness_failure(root: Path, correlation: str, receipt: Mapping[str, Any]) -> str | None:
-    """The harness's own known failure an owner exit 1 closed (MATRIX_HARNESS_FAILURES), from the run's pulled evidence
-    copy alone, or None. The copy must be the one the receipt hashed, and its owner journal must hold exactly one
+    """The closed harness reason proved by the run's pulled evidence copy, or None.
+    The copy must be the one the receipt hashed, and its owner journal must hold exactly one
     known-failure closing and one closed record with the same reason and an owner terminal of exit 1. None for anything
     else, so the run stays the product's failed: this never refuses."""
     evidence = receipt.get("evidence")
@@ -2224,6 +2288,8 @@ def _harness_failure(root: Path, correlation: str, receipt: Mapping[str, Any]) -
     reason = closing[0].get("reason")
     if not isinstance(reason, str) or closed[0].get("reason") != reason or terminal[0].get("exitCode") != 1:
         return None
+    if reason == _PROTECTED_PREPRODUCT_SHELL:
+        return reason if _protected_preproduct_shell(correlation, receipt, events) else None
     return reason if any(pattern.fullmatch(reason) for pattern in MATRIX_HARNESS_FAILURES) else None
 
 

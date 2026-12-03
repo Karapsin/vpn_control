@@ -1,0 +1,6 @@
+                phase = "non-mutating-full-idle"
+                lifecycle = register("read-only-idle-observer", windows.WindowsBackend(
+                    ROOT, binding, sid, capabilities=frozenset({"reboot"}), guard=guard,
+                    lease_root_generation=lease_generation, credential_file=host_credential, credential_metadata_only=True))
+                idle = lifecycle.observe(readiness.Requirements(frozenset({"transport"}), frozenset()),
+                                         time.monotonic()+330)

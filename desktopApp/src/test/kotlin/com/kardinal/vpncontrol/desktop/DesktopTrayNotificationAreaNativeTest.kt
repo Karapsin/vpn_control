@@ -8,7 +8,6 @@ import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.platform.win32.User32
 import com.sun.jna.platform.win32.WinBase
 import com.sun.jna.platform.win32.WinDef
-import com.sun.jna.platform.win32.WinUser
 import com.sun.jna.ptr.IntByReference
 import com.sun.jna.win32.StdCallLibrary
 import com.sun.jna.win32.W32APIOptions
@@ -26,6 +25,7 @@ import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.fail
 import java.awt.SystemTray as AwtSystemTray
 
@@ -50,10 +50,9 @@ class DesktopTrayNotificationAreaNativeTest {
 
     @Test
     fun theNotificationAreaIsReadOnTheCallersOwnDesktop() = privateDesktop { _, desktop ->
-        // This thread's desktop: whatever the session has, the product reads what its window census lists.
-        assertEquals(TASKBAR in topLevelClasses(), WindowsNotificationArea.present())
-        val (classes, present) = onDesktop(desktop) { topLevelClasses() to WindowsNotificationArea.present() }
-        assertFalse(TASKBAR in classes, "a new desktop lists no taskbar: $classes")
+        assertEquals(hasTaskbarOnCurrentDesktop(), WindowsNotificationArea.present())
+        val (taskbar, present) = onDesktop(desktop) { hasTaskbarOnCurrentDesktop() to WindowsNotificationArea.present() }
+        assertFalse(taskbar, "a new desktop has no taskbar window")
         assertFalse(present, "a desktop with no Shell_TrayWnd has no notification area")
     }
 
@@ -77,7 +76,7 @@ class DesktopTrayNotificationAreaNativeTest {
         assumeTrue(Platform.isWindows())
         val root = Files.createTempDirectory("tray-area-native-")
         try {
-            val taskbar = TASKBAR in topLevelClasses()
+            val taskbar = hasTaskbarOnCurrentDesktop()
             val result = runChild(root, desktop = null)
             assertEquals(taskbar.toString(), result.getProperty("area"))
             assertEquals(if (taskbar) "available" else "none", result.getProperty("first"), "result: $result")
@@ -163,17 +162,16 @@ class DesktopTrayNotificationAreaNativeTest {
         const val CHILD_MILLIS = 120_000
         const val THREAD_MILLIS = 60_000L
 
-        /** The class of every top-level window of the calling thread's desktop: EnumWindows lists only that desktop. */
-        fun topLevelClasses(): List<String> {
-            val classes = mutableListOf<String>()
-            // An empty desktop answers FALSE without an error; the list is what the callback saw either way.
-            User32.INSTANCE.EnumWindows(WinUser.WNDENUMPROC { window, _ ->
-                val name = CharArray(256)
-                val length = User32.INSTANCE.GetClassName(window, name, name.size)
-                if (length > 0) classes += String(name, 0, length)
-                true
-            }, null)
-            return classes
+        /** A direct child of this thread's desktop window. On Windows the broad census can omit the shell taskbar. */
+        fun hasTaskbarOnCurrentDesktop(): Boolean {
+            val user = User32.INSTANCE
+            val desktop = user.GetDesktopWindow() ?: fail("GetDesktopWindow: ${Native.getLastError()}")
+            val taskbar = user.FindWindowEx(desktop, null, TASKBAR, null) ?: return false
+            val name = CharArray(256)
+            val length = user.GetClassName(taskbar, name, name.size)
+            assertTrue(length in 1 until name.size, "taskbar class read: ${Native.getLastError()}")
+            assertEquals(TASKBAR.lowercase(), String(name, 0, length).lowercase())
+            return true
         }
 
         /** One argument of a CreateProcessW command line, quoted as CommandLineToArgvW and the C runtime read it. */

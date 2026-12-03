@@ -1,0 +1,37 @@
+function Need($ok,$reason){if(-not $ok){throw $reason}}
+function Native-Code($record){
+ $e=$record.Exception
+ for($i=0;$i -lt 5 -and $null -ne $e;$i++){
+  if($e -is [ComponentModel.Win32Exception]){return [int]$e.NativeErrorCode}
+  $e=$e.InnerException
+ }
+ return $null
+}
+
+try{
+ Test-SystemDirectory $root
+ Test-SystemDirectory $scratch
+ $r.privateRootAndScratchVerified=$true
+ $oldTemp=[Environment]::GetEnvironmentVariable('TEMP','Process');$oldTmp=[Environment]::GetEnvironmentVariable('TMP','Process')
+ $envTouched=$true
+ [Environment]::SetEnvironmentVariable('TEMP',$scratch,'Process')
+ [Environment]::SetEnvironmentVariable('TMP',$scratch,'Process')
+ Need ([IO.Path]::GetTempPath().TrimEnd([char]'\') -ceq $scratch) 'leaf_process_temp'
+ $r.stage='fixture'
+ Invoke-InertEntrypoint
+}catch{
+ $r.errorClass=$_.Exception.GetType().Name
+ if($_.Exception.Message -cmatch '\Aleaf_[a-z0-9_]{1,60}\z'){$r.failure=$_.Exception.Message}
+ $native=Native-Code $_
+ if($null -ne $native){$r.win32=$native}
+}finally{
+ try{
+  if($envTouched){
+   [Environment]::SetEnvironmentVariable('TEMP',$oldTemp,'Process')
+   [Environment]::SetEnvironmentVariable('TMP',$oldTmp,'Process')
+   Need ([Environment]::GetEnvironmentVariable('TEMP','Process') -ceq $oldTemp -and
+    [Environment]::GetEnvironmentVariable('TMP','Process') -ceq $oldTmp) 'leaf_environment_restore'
+  }
+  $r.environmentRestored=$true
+ }catch{$r.cleanupFailures+=@('environment')}
+}

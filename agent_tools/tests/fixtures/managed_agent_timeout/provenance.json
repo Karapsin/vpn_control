@@ -16,5 +16,15 @@
     "sha256": "a3eb8fab1770290bd65802128d56df6f1ec6d5849215c210db166e4214cf14a0",
     "source": "agent_tools/managed_agent_check.py",
     "failure": "KeyboardInterrupt during original communicate before context-manager closure"
+  },
+  "test_managed_agent_check.py": {
+    "bytes": 21209,
+    "sha256": "f87f29b9c45725a1345e4cb90019f16a6449e02bfe30c0475b95375cf20b05d4",
+    "source": "agent_tools/tests/test_managed_agent_check.py",
+    "originalRunnerId": "e871103a-ab22-4bf8-a67d-f492dbd40013",
+    "sourceFingerprint": "e09c158a87d016b17a6a8a9b3ecb33db6d22fd5cae7499881f5975d2fc9413e8",
+    "originalFailureTest": "ManagedBatchTests.test_complete_saved_batches_fit_the_same_scaled_work_deadline",
+    "originalFailureElapsedSeconds": 1.314321915997425,
+    "originalFailureCustodySha256": "45367e50ba6597a2c55802158b0b80bf0070dfe6d40768e858cdb8acb64635c0"
   }
 }

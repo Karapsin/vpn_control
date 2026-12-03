@@ -4,7 +4,7 @@ These tests never create a Windows job/process/token, contact a fixture, or read
 secure-desktop input. The real bootstrap controller, real parser and C# types run
 on Windows CI; token/ACL/kernel/VM acceptance remains a separate native gate.
 """
-import ast,json,os,shutil,subprocess,sys,tempfile,unittest
+import ast,hashlib,json,os,shutil,subprocess,sys,tempfile,unittest
 from pathlib import Path
 from agent_tools import windows_uac_visual_bounds as bounds
 from agent_tools import windows_uac_visual as visual
@@ -20,12 +20,20 @@ class PowerShellBootstrapTests(unittest.TestCase):
             result=subprocess.run(['powershell.exe','-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(path)],capture_output=True,text=True,timeout=60)
         self.assertEqual(0,result.returncode,result.stderr[-12000:]);return json.loads(result.stdout)
 
+    def run_compiler_fixture(self, bootstrap, **inputs):
+        return self.run_fixture('bootstrap_semantics.ps1', {
+            'bootstrap': bootstrap,
+            'parent': bounds.PARENT.replace('__BOOTSTRAP__', bounds.BOOTSTRAP),
+            'inert': (FIXTURE / 'inert_compiler.cs').read_text(encoding='ascii'),
+            **inputs,
+        })
+
     def test_real_bootstrap_requires_creation_job_attribute_deadline_and_complete_cleanup(self):
         bootstrap=bounds.BOOTSTRAP
         if os.environ.get('VPN_UAC_BOUNDS_V1_BOOTSTRAP')=='1':bootstrap=(FIXTURE/'v1/windows_uac_visual_bounds_bootstrap.ps1.before.source').read_text(encoding='ascii')
-        rows=self.run_fixture('bootstrap_semantics.ps1',{'bootstrap':bootstrap,'inert':(FIXTURE/'inert_compiler.cs').read_text(encoding='ascii')})
+        rows=self.run_compiler_fixture(bootstrap)
         self.assertEqual(12,len(rows));self.assertTrue(rows[0]['accepted'],rows[0]);self.assertTrue(rows[0]['realDeclarationMetadataObserved'])
-        self.assertIn('job,limits,attributes-init,job-attribute,create,job-bound,resume,',rows[0]['calls'])
+        self.assertIn('job,limits,attributes-init,job-attribute,create,image-query,job-bound,resume,',rows[0]['calls'])
         self.assertLess(rows[0]['calls'].index('attributes-delete,'),rows[0]['calls'].index('close-101,'))
         self.assertIn('UpdateProcThreadAttribute,',rows[0]['declarations']);self.assertNotIn('AssignProcessToJobObject,',rows[0]['declarations'])
         for row in rows[1:]:
@@ -39,6 +47,60 @@ class PowerShellBootstrapTests(unittest.TestCase):
         self.assertIn('terminate-job,',next(r for r in rows if r['case']=='create-unknown')['calls'])
         for row in rows:
             if row['case']in ('created-late','bound-late','exited-expired','cleanup-expired'):self.assertIn('compiler_deadline',row['reason'])
+
+    def test_compiler_identifies_suspended_process_from_retained_handle(self):
+        replay = FIXTURE / 'compiler-image-076be'
+        evidence = json.loads((replay / 'provenance.json').read_bytes())
+        self.assertEqual(evidence['nativeIdentity']['observedImage'], 'missing')
+        bootstrap = bounds.BOOTSTRAP
+        if os.environ.get('VPN_UAC_COMPILER_IMAGE_BEFORE') == '1':
+            raw = (replay / 'windows_uac_visual_bounds_bootstrap.ps1.before.source').read_bytes()
+            digest = '35a7ad6dc12f9a7f8c1ddd34bf7f138871d02e58f506f106af6498388b9acd71'
+            self.assertEqual(evidence['beforeSha256'], digest)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), digest)
+            bootstrap = raw.decode('ascii')
+        cases = (
+            'native-missing-cim-image', 'empty-cim-image', 'wrong-handle-image',
+            'image-query-failed', 'empty-handle-image', 'image-length-overflow',
+            'image-length-mismatch', 'wrong-parent', 'wrong-session', 'owner-query-failed',
+            'wrong-owner-sid',
+        )
+        rows = self.run_compiler_fixture(bootstrap, cases=cases, nativeIdentity=evidence['nativeIdentity'])
+        self.assertEqual([row['case'] for row in rows], list(cases))
+        observed = rows[0]
+        if not observed['accepted']:
+            self.assertEqual(observed['reason'], 'compiler_identity', observed)
+            self.assertNotIn('job-bound,', observed['calls'])
+            self.assertNotIn('resume,', observed['calls'])
+            self.assertIn('terminate-process,', observed['calls'])
+            self.assertTrue(observed['jobClosed'], observed)
+            self.fail('native_missing_cim_image_refused: ' + str(observed))
+        for row in rows[:2]:
+            with self.subTest(case=row['case']):
+                self.assertTrue(row['accepted'], row)
+                self.assertTrue(row['imageDeclarationObserved'], row)
+                self.assertEqual(row['calls'].count('image-query,'), 1)
+                self.assertIn('create,image-query,job-bound,resume,', row['calls'])
+        for row in rows[2:]:
+            with self.subTest(case=row['case']):
+                self.assertFalse(row['accepted'], row)
+                self.assertEqual(row['reason'], 'compiler_identity', row)
+                self.assertNotIn('job-bound,', row['calls'])
+                self.assertNotIn('resume,', row['calls'])
+                self.assertIn('terminate-process,', row['calls'])
+                self.assertIn('terminate-job,', row['calls'])
+                self.assertTrue(row['jobClosed'], row)
+        for row in rows[2:7]:
+            self.assertIn('create,image-query,', row['calls'])
+        for row in rows[7:]:
+            self.assertNotIn('image-query,', row['calls'])
+
+    def test_same_suspended_compiler_identity_oracle_is_red_on_exact_s4(self):
+        self.red(
+            'test_compiler_identifies_suspended_process_from_retained_handle',
+            'VPN_UAC_COMPILER_IMAGE_BEFORE',
+            'native_missing_cim_image_refused',
+        )
 
     def test_real_parent_and_child_vm_identity_admission_uses_uuid_with_short_computer_name(self):
         parent=bounds.PARENT.replace('__BOOTSTRAP__',bounds.BOOTSTRAP);child=bounds.CHILD.replace('__NATIVE_WINDOW__',visual._NATIVE_WINDOW)

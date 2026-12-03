@@ -1,0 +1,5 @@
+def need(value,reason):
+    if not value:raise ValueError(reason)
+
+lib=ctypes.CDLL(None);lib.pthread_self.restype=ctypes.c_void_p;lib.pthread_get_qos_class_np.argtypes=[ctypes.c_void_p,ctypes.POINTER(ctypes.c_uint),ctypes.POINTER(ctypes.c_int)]
+qos=ctypes.c_uint();priority=ctypes.c_int();rc=lib.pthread_get_qos_class_np(lib.pthread_self(),ctypes.byref(qos),ctypes.byref(priority));save('qos.private.json',{'returnCode':rc,'qosClass':qos.value,'relativePriority':priority.value});need(rc==0 and qos.value==33,'owned_qos33_required')

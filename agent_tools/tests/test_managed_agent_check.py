@@ -365,6 +365,25 @@ while True:time.sleep(1)
             self.assertFalse(owned.is_private_command(root, command))
 
 
+BATCH_WORK_SECONDS = 1.2
+BATCH_PRODUCER = """import json
+import sys
+import time
+
+print("READY", flush=True)
+if sys.stdin.readline() != "GO\\n":
+    raise SystemExit(11)
+started = time.monotonic()
+completed = []
+for position, name in enumerate(sys.argv[1:], start=1):
+    remaining = started + position * .035 - time.monotonic()
+    if remaining > 0:
+        time.sleep(remaining)
+    completed.append(name)
+print(json.dumps(completed),flush=True)
+"""
+
+
 class ManagedBatchTests(unittest.TestCase):
     def selection(self, modules):
         path = Path(os.environ.get("MANAGED_AGENT_SELECTOR_SOURCE", ROOT / "agent_tools/affected_agent_tests.py"))
@@ -392,21 +411,54 @@ class ManagedBatchTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256("\n".join(expected).encode()).hexdigest(),
                          hashlib.sha256("\n".join(actual).encode()).hexdigest())
 
+    def test_late_wakeups_do_not_accumulate_across_saved_items(self):
+        path = FIXTURE / "test_managed_agent_check.py.before.source"
+        before = ast.parse(source(path, "test_managed_agent_check.py"))
+        producer, = (node.value for node in ast.walk(before) if isinstance(node, ast.Constant)
+                     and isinstance(node.value, str) and node.value.startswith("import json,sys,time\n"))
+        modules = [f"agent_tools.tests.test_case_{index:04d}" for index in range(48)]
+        first_batch = self.selection(modules)[0][3:]
+        self.assertEqual(modules[:16], first_batch)
+
+        def elapsed(program, names):
+            clock = 0.0
+            output = []
+
+            def delayed_wakeup(seconds):
+                nonlocal clock
+                self.assertGreater(seconds, 0)
+                clock += seconds + .05
+
+            imports = {
+                "json": json,
+                "sys": SimpleNamespace(argv=["batch", *names], stdin=SimpleNamespace(readline=lambda: "GO\n")),
+                "time": SimpleNamespace(monotonic=lambda: clock, sleep=delayed_wakeup),
+            }
+            builtins = {
+                "__import__": lambda name, *args: imports[name],
+                "print": lambda value, *, flush: output.append(value),
+                "enumerate": enumerate,
+            }
+            exec(compile(program, str(path), "exec"), {"__builtins__": builtins})
+            self.assertEqual(["READY", json.dumps(names)], output)
+            return clock
+
+        self.assertGreater(elapsed(producer, first_batch), BATCH_WORK_SECONDS)
+        scheduled_batch = elapsed(BATCH_PRODUCER, first_batch)
+        self.assertGreaterEqual(scheduled_batch, len(first_batch) * .035)
+        self.assertLess(scheduled_batch, BATCH_WORK_SECONDS)
+        self.assertGreater(elapsed(BATCH_PRODUCER, modules), BATCH_WORK_SECONDS)
+
     def test_complete_saved_batches_fit_the_same_scaled_work_deadline(self):
-        # This is an owned schedule witness, not a performance prediction about
-        # native tests. READY/GO excludes Python startup from the 1.2 s budget.
+        # READY/GO excludes Python startup from the 1.2 s work budget.
+        # Each producer uses one absolute timeline for its ordered work slots.
         modules = ["agent_tools.tests.test_case_%04d" % i for i in range(48)]
         commands = self.selection(modules)
         observed, timed_out = [], False
         with tempfile.TemporaryDirectory(prefix="managed-batch-deadline-") as temporary:
             root = Path(temporary)
             program = root / "producer.py"
-            program.write_text("""import json,sys,time
-print('READY',flush=True)
-if sys.stdin.readline()!='GO\\n':raise SystemExit(11)
-for name in sys.argv[1:]:time.sleep(.035)
-print(json.dumps(sys.argv[1:]),flush=True)
-""")
+            program.write_text(BATCH_PRODUCER)
             environment = dict(os.environ)
             environment.pop("DYLD_INSERT_LIBRARIES", None)
             for command in commands:
@@ -416,7 +468,7 @@ print(json.dumps(sys.argv[1:]),flush=True)
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
                     self.assertEqual(b"READY\n", process.stdout.readline())
                     try:
-                        stdout, stderr = process.communicate(b"GO\n", timeout=1.2)
+                        stdout, stderr = process.communicate(b"GO\n", timeout=BATCH_WORK_SECONDS)
                     except subprocess.TimeoutExpired:
                         timed_out = True
                         process.kill()  # Exact owned producer has no descendants.

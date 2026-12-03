@@ -13,7 +13,7 @@ import time
 from types import SimpleNamespace
 import unittest
 
-from agent_tools import affected_agent_tests
+from agent_tools import affected_agent_tests, agent_ci_evidence
 
 CURRENT = Path(__file__).resolve().parents[1] / "mcp_server.py"
 BEFORE = Path(__file__).parent / "fixtures/readiness_identity_refusal/mcp_server.before.source"
@@ -27,7 +27,7 @@ def planner_runner(source):
     if source == BEFORE:
         provenance = json.loads((BEFORE.parent / "provenance.json").read_bytes())
         assert hashlib.sha256(raw).hexdigest() == provenance["files"]["mcp_server.before.source"]["sha256"]
-    names, functions = {"FOCUSED_COMMANDS", "PREPUSH_COMMANDS"}, {"_commands_for", "_run_check_commands"}
+    names, functions = {"FOCUSED_COMMANDS", "PREPUSH_COMMANDS"}, {"_commands_for", "_managed_agent_groups", "_run_check_commands"}
     chosen = [node for node in ast.parse(raw).body
               if isinstance(node, ast.FunctionDef) and node.name in functions
               or isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in names for t in node.targets)
@@ -37,6 +37,8 @@ def planner_runner(source):
           "RECEIPT_PATH": Path("/inert-unused-root/receipt.json"), "affected_agent_tests": affected_agent_tests,
           "managed_agent_check": SimpleNamespace(is_private_command=lambda root, command: False),
           "_agent_test_selection": lambda: SELECTION}
+    ns.update(agent_ci_evidence=agent_ci_evidence, _AGENT_TEST_DURATION_PATH=agent_ci_evidence.DURATIONS,
+              _SELECTOR_IMPORT_BYTES={agent_ci_evidence.DURATIONS: agent_ci_evidence.DURATIONS.read_bytes()})
     exec(compile(ast.Module(body=chosen, type_ignores=[]), str(source), "exec"), ns)
     return ns
 

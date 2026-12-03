@@ -42,7 +42,11 @@ def canonical(value):
 
 def module_seconds(path=DURATIONS):
     """Strict reader of the tracked duration table: (per-module seconds, default seconds)."""
-    raw = Path(path).read_bytes()
+    return parse_module_seconds(Path(path).read_bytes())
+
+
+def parse_module_seconds(raw):
+    """Validate captured duration-table bytes without reopening the path."""
     if len(raw) > MAX_DURATION_TABLE:
         raise ValueError("Duration table exceeds bound")
     value = json.loads(raw)

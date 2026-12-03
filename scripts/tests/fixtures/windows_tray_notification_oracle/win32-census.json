@@ -1,0 +1,1136 @@
+{
+  "cases": [
+    {
+      "directObserved": {
+        "classError": 0,
+        "className": "Shell_TrayWnd",
+        "hwnd": 262376
+      },
+      "enumSuccess": true,
+      "enumerated": [
+        {
+          "classError": 0,
+          "className": "ForegroundStaging",
+          "hwnd": 65928
+        },
+        {
+          "classError": 0,
+          "className": "ForegroundStaging",
+          "hwnd": 65870
+        },
+        {
+          "classError": 0,
+          "className": "WindowsDashboard",
+          "hwnd": 197212
+        },
+        {
+          "classError": 0,
+          "className": "tooltips_class32",
+          "hwnd": 65848
+        },
+        {
+          "classError": 0,
+          "className": "SunAwtToolkit",
+          "hwnd": 1442020
+        },
+        {
+          "classError": 0,
+          "className": "PseudoConsoleWindow",
+          "hwnd": 983156
+        },
+        {
+          "classError": 0,
+          "className": "OleDdeWndClass",
+          "hwnd": 197430
+        },
+        {
+          "classError": 0,
+          "className": "CASCADIA_HOSTING_WINDOW_CLASS",
+          "hwnd": 328192
+        },
+        {
+          "classError": 0,
+          "className": "Windows.UI.Core.CoreWindow",
+          "hwnd": 327822
+        },
+        {
+          "classError": 0,
+          "className": "COMTASKSWINDOWCLASS",
+          "hwnd": 1114274
+        },
+        {
+          "classError": 0,
+          "className": "MessageWindowClass",
+          "hwnd": 328282
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_0",
+          "hwnd": 197232
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_0",
+          "hwnd": 328160
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_0",
+          "hwnd": 131554
+        },
+        {
+          "classError": 0,
+          "className": "Base_PowerMessageWindow",
+          "hwnd": 131672
+        },
+        {
+          "classError": 0,
+          "className": "crashpad_SessionEndWatcher",
+          "hwnd": 131668
+        },
+        {
+          "classError": 0,
+          "className": "MessageWindowClass",
+          "hwnd": 131678
+        },
+        {
+          "classError": 0,
+          "className": "ATL:00007FFDA651D000",
+          "hwnd": 262602
+        },
+        {
+          "classError": 0,
+          "className": "SecHealth Window Class",
+          "hwnd": 524512
+        },
+        {
+          "classError": 0,
+          "className": "BluetoothNotificationAreaIconWindowClass",
+          "hwnd": 197244
+        },
+        {
+          "classError": 0,
+          "className": "MiracastConnectionWindow",
+          "hwnd": 196842
+        },
+        {
+          "classError": 0,
+          "className": "MS_WebcheckMonitor",
+          "hwnd": 131232
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 131210
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 196792
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 66106
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 66104
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65918
+        },
+        {
+          "classError": 0,
+          "className": "TabletModeCoverWindow",
+          "hwnd": 65916
+        },
+        {
+          "classError": 0,
+          "className": "EdgeUiInputTopWndClass",
+          "hwnd": 65910
+        },
+        {
+          "classError": 0,
+          "className": "Postures Broadcast Listener Class",
+          "hwnd": 65892
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65878
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65876
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65874
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65872
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65866
+        },
+        {
+          "classError": 0,
+          "className": "ApplicationManager_DesktopShellWindow",
+          "hwnd": 65858
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65854
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65838
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65782
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65780
+        },
+        {
+          "classError": 0,
+          "className": "CrossDeviceResumeWindowClass",
+          "hwnd": 65756
+        },
+        {
+          "classError": 0,
+          "className": "COMTASKSWINDOWCLASS",
+          "hwnd": 65744
+        },
+        {
+          "classError": 0,
+          "className": "PushNotificationsPowerManagement",
+          "hwnd": 65682
+        },
+        {
+          "classError": 0,
+          "className": "Windows.UI.Core.CoreWindow",
+          "hwnd": 131098
+        },
+        {
+          "classError": 0,
+          "className": "DDEMLEvent",
+          "hwnd": 131102
+        },
+        {
+          "classError": 0,
+          "className": "DDEMLMom",
+          "hwnd": 131106
+        },
+        {
+          "classError": 0,
+          "className": "Dwm",
+          "hwnd": 65596
+        },
+        {
+          "classError": 0,
+          "className": "CicLoaderWndClass",
+          "hwnd": 65712
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 66164
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_1",
+          "hwnd": 328300
+        },
+        {
+          "classError": 0,
+          "className": "Progman",
+          "hwnd": 65840
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65930
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 786994
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 721098
+        },
+        {
+          "classError": 0,
+          "className": "MSCTFIME UI",
+          "hwnd": 262556
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 393744
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 852258
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 524906
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131560
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131654
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131684
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 262186
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131206
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 196744
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65856
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65784
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65758
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65684
+        },
+        {
+          "classError": 0,
+          "className": "MSCTFIME UI",
+          "hwnd": 65778
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131104
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 66166
+        }
+      ],
+      "label": "caller-default-default"
+    },
+    {
+      "directObserved": null,
+      "enumSuccess": false,
+      "enumerated": [],
+      "label": "caller-private-private"
+    },
+    {
+      "directObserved": null,
+      "enumSuccess": true,
+      "enumerated": [
+        {
+          "classError": 0,
+          "className": "SunAwtToolkit",
+          "hwnd": 262594
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 197070
+        }
+      ],
+      "label": "child-after-awt-private"
+    },
+    {
+      "directObserved": {
+        "classError": 0,
+        "className": "Shell_TrayWnd",
+        "hwnd": 262376
+      },
+      "enumSuccess": true,
+      "enumerated": [
+        {
+          "classError": 0,
+          "className": "ForegroundStaging",
+          "hwnd": 65928
+        },
+        {
+          "classError": 0,
+          "className": "ForegroundStaging",
+          "hwnd": 65870
+        },
+        {
+          "classError": 0,
+          "className": "WindowsDashboard",
+          "hwnd": 197212
+        },
+        {
+          "classError": 0,
+          "className": "tooltips_class32",
+          "hwnd": 65848
+        },
+        {
+          "classError": 0,
+          "className": "SunAwtToolkit",
+          "hwnd": 1442020
+        },
+        {
+          "classError": 0,
+          "className": "PseudoConsoleWindow",
+          "hwnd": 983156
+        },
+        {
+          "classError": 0,
+          "className": "OleDdeWndClass",
+          "hwnd": 197430
+        },
+        {
+          "classError": 0,
+          "className": "CASCADIA_HOSTING_WINDOW_CLASS",
+          "hwnd": 328192
+        },
+        {
+          "classError": 0,
+          "className": "Windows.UI.Core.CoreWindow",
+          "hwnd": 327822
+        },
+        {
+          "classError": 0,
+          "className": "COMTASKSWINDOWCLASS",
+          "hwnd": 1114274
+        },
+        {
+          "classError": 0,
+          "className": "MessageWindowClass",
+          "hwnd": 328282
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_0",
+          "hwnd": 197232
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_0",
+          "hwnd": 328160
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_0",
+          "hwnd": 131554
+        },
+        {
+          "classError": 0,
+          "className": "Base_PowerMessageWindow",
+          "hwnd": 131672
+        },
+        {
+          "classError": 0,
+          "className": "crashpad_SessionEndWatcher",
+          "hwnd": 131668
+        },
+        {
+          "classError": 0,
+          "className": "MessageWindowClass",
+          "hwnd": 131678
+        },
+        {
+          "classError": 0,
+          "className": "ATL:00007FFDA651D000",
+          "hwnd": 262602
+        },
+        {
+          "classError": 0,
+          "className": "SecHealth Window Class",
+          "hwnd": 524512
+        },
+        {
+          "classError": 0,
+          "className": "BluetoothNotificationAreaIconWindowClass",
+          "hwnd": 197244
+        },
+        {
+          "classError": 0,
+          "className": "MiracastConnectionWindow",
+          "hwnd": 196842
+        },
+        {
+          "classError": 0,
+          "className": "MS_WebcheckMonitor",
+          "hwnd": 131232
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 131210
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 196792
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 66106
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 66104
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65918
+        },
+        {
+          "classError": 0,
+          "className": "TabletModeCoverWindow",
+          "hwnd": 65916
+        },
+        {
+          "classError": 0,
+          "className": "EdgeUiInputTopWndClass",
+          "hwnd": 65910
+        },
+        {
+          "classError": 0,
+          "className": "Postures Broadcast Listener Class",
+          "hwnd": 65892
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65878
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65876
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65874
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65872
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65866
+        },
+        {
+          "classError": 0,
+          "className": "ApplicationManager_DesktopShellWindow",
+          "hwnd": 65858
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65854
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65838
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65782
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65780
+        },
+        {
+          "classError": 0,
+          "className": "CrossDeviceResumeWindowClass",
+          "hwnd": 65756
+        },
+        {
+          "classError": 0,
+          "className": "COMTASKSWINDOWCLASS",
+          "hwnd": 65744
+        },
+        {
+          "classError": 0,
+          "className": "PushNotificationsPowerManagement",
+          "hwnd": 65682
+        },
+        {
+          "classError": 0,
+          "className": "Windows.UI.Core.CoreWindow",
+          "hwnd": 131098
+        },
+        {
+          "classError": 0,
+          "className": "DDEMLEvent",
+          "hwnd": 131102
+        },
+        {
+          "classError": 0,
+          "className": "DDEMLMom",
+          "hwnd": 131106
+        },
+        {
+          "classError": 0,
+          "className": "Dwm",
+          "hwnd": 65596
+        },
+        {
+          "classError": 0,
+          "className": "CicLoaderWndClass",
+          "hwnd": 65712
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 66164
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_1",
+          "hwnd": 328300
+        },
+        {
+          "classError": 0,
+          "className": "Progman",
+          "hwnd": 65840
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65930
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 786994
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 721098
+        },
+        {
+          "classError": 0,
+          "className": "MSCTFIME UI",
+          "hwnd": 262556
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 393744
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 852258
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 524906
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131560
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131654
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131684
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 262186
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131206
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 196744
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65856
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65784
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65758
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65684
+        },
+        {
+          "classError": 0,
+          "className": "MSCTFIME UI",
+          "hwnd": 65778
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131104
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 66166
+        }
+      ],
+      "label": "session-parent-default"
+    },
+    {
+      "directObserved": {
+        "classError": 0,
+        "className": "Shell_TrayWnd",
+        "hwnd": 262376
+      },
+      "enumSuccess": true,
+      "enumerated": [
+        {
+          "classError": 0,
+          "className": "ForegroundStaging",
+          "hwnd": 65928
+        },
+        {
+          "classError": 0,
+          "className": "ForegroundStaging",
+          "hwnd": 65870
+        },
+        {
+          "classError": 0,
+          "className": "WindowsDashboard",
+          "hwnd": 197212
+        },
+        {
+          "classError": 0,
+          "className": "tooltips_class32",
+          "hwnd": 65848
+        },
+        {
+          "classError": 0,
+          "className": "SunAwtToolkit",
+          "hwnd": 459218
+        },
+        {
+          "classError": 0,
+          "className": "SunAwtToolkit",
+          "hwnd": 1442020
+        },
+        {
+          "classError": 0,
+          "className": "PseudoConsoleWindow",
+          "hwnd": 983156
+        },
+        {
+          "classError": 0,
+          "className": "OleDdeWndClass",
+          "hwnd": 197430
+        },
+        {
+          "classError": 0,
+          "className": "CASCADIA_HOSTING_WINDOW_CLASS",
+          "hwnd": 328192
+        },
+        {
+          "classError": 0,
+          "className": "Windows.UI.Core.CoreWindow",
+          "hwnd": 327822
+        },
+        {
+          "classError": 0,
+          "className": "COMTASKSWINDOWCLASS",
+          "hwnd": 1114274
+        },
+        {
+          "classError": 0,
+          "className": "MessageWindowClass",
+          "hwnd": 328282
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_0",
+          "hwnd": 197232
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_0",
+          "hwnd": 328160
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_0",
+          "hwnd": 131554
+        },
+        {
+          "classError": 0,
+          "className": "Base_PowerMessageWindow",
+          "hwnd": 131672
+        },
+        {
+          "classError": 0,
+          "className": "crashpad_SessionEndWatcher",
+          "hwnd": 131668
+        },
+        {
+          "classError": 0,
+          "className": "MessageWindowClass",
+          "hwnd": 131678
+        },
+        {
+          "classError": 0,
+          "className": "ATL:00007FFDA651D000",
+          "hwnd": 262602
+        },
+        {
+          "classError": 0,
+          "className": "SecHealth Window Class",
+          "hwnd": 524512
+        },
+        {
+          "classError": 0,
+          "className": "BluetoothNotificationAreaIconWindowClass",
+          "hwnd": 197244
+        },
+        {
+          "classError": 0,
+          "className": "MiracastConnectionWindow",
+          "hwnd": 196842
+        },
+        {
+          "classError": 0,
+          "className": "MS_WebcheckMonitor",
+          "hwnd": 131232
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 131210
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 196792
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 66106
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 66104
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65918
+        },
+        {
+          "classError": 0,
+          "className": "TabletModeCoverWindow",
+          "hwnd": 65916
+        },
+        {
+          "classError": 0,
+          "className": "EdgeUiInputTopWndClass",
+          "hwnd": 65910
+        },
+        {
+          "classError": 0,
+          "className": "Postures Broadcast Listener Class",
+          "hwnd": 65892
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65878
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65876
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65874
+        },
+        {
+          "classError": 0,
+          "className": "DummyDWMListenerWindow",
+          "hwnd": 65872
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65866
+        },
+        {
+          "classError": 0,
+          "className": "ApplicationManager_DesktopShellWindow",
+          "hwnd": 65858
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65854
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65838
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65782
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 65780
+        },
+        {
+          "classError": 0,
+          "className": "CrossDeviceResumeWindowClass",
+          "hwnd": 65756
+        },
+        {
+          "classError": 0,
+          "className": "COMTASKSWINDOWCLASS",
+          "hwnd": 65744
+        },
+        {
+          "classError": 0,
+          "className": "PushNotificationsPowerManagement",
+          "hwnd": 65682
+        },
+        {
+          "classError": 0,
+          "className": "Windows.UI.Core.CoreWindow",
+          "hwnd": 131098
+        },
+        {
+          "classError": 0,
+          "className": "DDEMLEvent",
+          "hwnd": 131102
+        },
+        {
+          "classError": 0,
+          "className": "DDEMLMom",
+          "hwnd": 131106
+        },
+        {
+          "classError": 0,
+          "className": "Dwm",
+          "hwnd": 65596
+        },
+        {
+          "classError": 0,
+          "className": "CicLoaderWndClass",
+          "hwnd": 65712
+        },
+        {
+          "classError": 0,
+          "className": "WorkerW",
+          "hwnd": 66164
+        },
+        {
+          "classError": 0,
+          "className": "Chrome_WidgetWin_1",
+          "hwnd": 328300
+        },
+        {
+          "classError": 0,
+          "className": "Progman",
+          "hwnd": 65840
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65930
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 393686
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 786994
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 721098
+        },
+        {
+          "classError": 0,
+          "className": "MSCTFIME UI",
+          "hwnd": 262556
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 393744
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 852258
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 524906
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131560
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131654
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131684
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 262186
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131206
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 196744
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65856
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65784
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65758
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 65684
+        },
+        {
+          "classError": 0,
+          "className": "MSCTFIME UI",
+          "hwnd": 65778
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 131104
+        },
+        {
+          "classError": 0,
+          "className": "IME",
+          "hwnd": 66166
+        }
+      ],
+      "label": "child-after-awt-default"
+    }
+  ],
+  "schemaVersion": 1
+}

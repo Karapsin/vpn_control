@@ -1,0 +1,19 @@
+expected=sys.argv[1] if len(sys.argv) in {3,5} else ''
+mode=sys.argv[2] if len(sys.argv) in {3,5} else ''
+MODES={'--physical-preflight','--observe','--context','--target','--base','--protected','--different-admin-review','--different-admin-approve','--status','--collect'}
+if mode not in ('--python', '--status', '--collect'):raise SystemExit('closed scoped NE6 setup mode required')
+AUTHORIZED_HEAD='7e54eb45a4e8c01b60c52f84d4da03b91a84a18c'
+if re.fullmatch('[0-9a-f]{40}',AUTHORIZED_HEAD) is None or re.fullmatch('[0-9a-f]{40}','b6122f4e5a1bdb4fdad2824db22493b4c7bab08e') is None or AUTHORIZED_HEAD=='b6122f4e5a1bdb4fdad2824db22493b4c7bab08e' or expected!=AUTHORIZED_HEAD:raise SystemExit('only exact authorized current published source is permitted')
+
+def exact_publication(rows,expected):
+    allowed={'refs/heads/dev','refs/heads/ci/'+expected[:12]}
+    parsed=[]
+    for line in rows.splitlines():
+        fields=line.split()
+        if len(fields)!=2 or fields[1]not in allowed or any(ref==fields[1]for _,ref in parsed):return False
+        parsed.append(tuple(fields))
+    return bool(parsed) and any(sha==expected for sha,ref in parsed)
+published=git('ls-remote','--heads','origin','refs/heads/dev','refs/heads/ci/'+expected[:12]).stdout.decode()
+if not exact_publication(published,expected):raise SystemExit('exact current source checkpoint not published')
+
+if mode not in MODES:raise SystemExit('caller mode changed before repository execution')

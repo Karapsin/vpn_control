@@ -101,7 +101,7 @@ def _physical_server(*, historical=False):
             and isinstance(node.args[0].value, str)
         }
         needed = captured | {
-            "affected_agent_tests.py", "affected_agent_test_dependencies.json",
+            "affected_agent_tests.py", "affected_agent_test_dependencies.json", "agent_ci_module_seconds.json",
             "agent_test_runner.py", "native_review_source_closure.py",
             "tool_action_policy.py", "tool_action_policy.json",
         }

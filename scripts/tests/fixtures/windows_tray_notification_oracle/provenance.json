@@ -1,0 +1,11 @@
+{
+  "beforeSourceCommit": "7e54eb45a4e8c01b60c52f84d4da03b91a84a18c",
+  "beforeSourcePath": "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/DesktopTrayNotificationAreaNativeTest.kt",
+  "beforeSourceSha256": "e29d228fe63ff4c75ce949b4dc93e25390ca683bb7ad44dc73c882c041c53b2a",
+  "nativeObservationOperation": "3dbf01b3-8425-4686-a7d7-52d75a6c1927",
+  "nativeObservationTestSource": "6abf5f3d9c3c72d731f0aad59692e1499115704f",
+  "nativeObservationToolSource": "7e54eb45a4e8c01b60c52f84d4da03b91a84a18c",
+  "nativeObservationXmlSha256": "9d9598427ff1a2c38849264703a5cedf0cd04bd6e65527bb38e2e00c730fca3c",
+  "schemaVersion": 1,
+  "win32CensusSha256": "9634a4e1642c42c4d61801e498e172c8bf3eb1210adc2946725485a42b2b20cc"
+}

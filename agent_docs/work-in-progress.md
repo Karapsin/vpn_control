@@ -4,6 +4,123 @@ This is the current parity ledger. Everything below Resumption is retained
 history. Scope remains Windows; other-platform native and visual acceptance is
 deferred and open. No release or host/gateway VPN interruption is authorized.
 
+## Current Windows discovery (2026-12-02)
+
+Baseline `7e54eb45a4e8` reached `dev` with all five required development
+workflows passing. Its 19-check receipt and earlier discovery assets remain
+source-bounded and do not cover this candidate. The next change combines owned transport and
+Windows harness repairs, causal fixtures, test selection, workflow checks and
+this ledger. It needs its own version note, managed pre-push, checkpoint and
+exact-SHA development CI. The managed plan has 18 static checks, up to eight measured-duration affected agent groups, and an
+initial SSH-close gate when selected. The protected-role and tray-oracle
+behavior checks follow Gradle.
+
+Both original managed agent groups reached their 50-minute command bounds. The successor
+uses the measured-duration partition for local affected groups.
+
+The first S5 managed pass exposed failures in the local SOCKS, lease,
+target-fence, SSH, MCP, saved-batch, ADB and durable recovery fixtures. Their detached fixes
+exercise the real loopback, lock, owner and socket boundaries. Failed-first reruns and a fresh pre-push remain due
+after integration. [Failure evidence and routine coverage](parity-failure-regressions.md#s5-managed-pre-push-fixture-failures-2026-12-03).
+
+The failed-first runner `a8facb65` recorded an import error in the historical
+public VM fixture. The detached correction stages the current MCP startup
+resource in the owned copy. Focused replays reached the historical
+source-closure refusal and passed the current-route control. The managed
+failed-first rerun and full pre-push remain due after integration.
+[Startup resource failure proof](parity-failure-regressions.md#s5-failed-first-startup-resource-2026-12-03).
+
+The original failed-first tier closed with exit 1. Fourteen of 16 commands
+passed. The Windows bootstrap fixtures added two failed cases, and the
+detached deadline and isolated source-closure corrections passed focused local
+checks. The managed rerun of both whole failed modules and a fresh full
+pre-push remain due. [Bootstrap failure and terminal evidence](parity-failure-regressions.md#s5-failed-first-bootstrap-deadline-and-source-closure-2026-12-03).
+
+The second failed-first tier passed the bootstrap module with three skips.
+The automatic-program module failed on a test fixture race. Its original
+execution peer recorded the second event after the test's count snapshot.
+The detached routine reproduces that ordering and passes with a real startup
+acknowledgment. The managed rerun of the whole automatic-program module and
+a fresh full pre-push remain due.
+[Popen timeout failure and causal evidence](parity-failure-regressions.md#s5-popen-timeout-event-ordering-2026-12-03).
+
+| Lane | Latest native evidence | Still required |
+| --- | --- | --- |
+| Ordinary Windows `f9895386` | Full S4 desktop run `946c78d8` closed with 1,544 tests, three failures, 83 skips and 289 XML files. Product state, task, archives and runner cleanup were verified. | The native trace proves broad enumeration omits the stable shell taskbar; the explicit direct-child test oracle still needs its native rerun. The protected ACL fixture needs an enabled administrator or SYSTEM token. Discovery run `3dbf01b3` tests local commit `6abf5f3d` through the unchanged published S4 coordinator; its collected result retains the two tray failures and the correctly scoped protected-role skip. Final source needs a passing full DIRECT run and a frozen-sweep MCP twin. |
+| Update Windows `580311c7` | Target 2.3.4 install and genuine reset `ce7e1359` to the verified 209-file 2.2.15 base passed and closed. Protected run `110710fe` found unowned SearchHost before the fault plant, install or prompt and closed with the base unchanged. | The original is `failed`. A separate S4 discovery request uses positive stock desktop settlement before a new case. All 14 update variants and final current-source evidence remain open. |
+| Reboot Windows `41fda4d9` | Namespace, expiry, long lease, cancel, finite counter, full idle, reviewed locked frames and protected unlock passed. One reboot `580f6b8d` was independently confirmed by the advanced 19:01:48.500Z boot with the same VM, route and account identity. | Signed-out reference and sign-in, fresh seven-category idle, enrolled aliases and the three ordered product reboot pairs remain open. Two ancillary source-stage refusals are retained; they do not revoke the positive reboot observation or prove postboot idle. |
+| UAC Windows `3edca302` | Native diagnostics isolated the suspended compiler image refusal, proved the retained-handle query and executed causal Windows PowerShell 5.1 RED/GREEN. Separate corrected SYSTEM proof `d131a07b` passed all three unchanged protected diagnostic ACL/readback/duplicate cases with complete cleanup. | The original UAC scene `0a07df7c` is closed but failed. Its complete fixed-source capture, matching crops and verified close still need a published-source native rerun. |
+
+Scoped VPN discovery still needs DIRECT runs for `resources-grant`,
+`sibling-grant`, and `stage-squat`. Ordinary `f9895386` can be reused after
+the desktop run closes and cleanup is verified. The VPN profile and exact
+discovery MSI install still need admission, along with the fixture-local
+broker review. Add the sibling-grant MCP artifact allowlist entry and the
+`exact-child-stop` matrix mapping only after successful DIRECT sibling proof.
+The MCP native pass remains open.
+
+The host boot changed to `9d86a1fc` and the old route was positively ended before
+separately qualified route `5df613ce` was selected. Ended-epoch reservation
+claims were released through stock proof. Old disks, uncertain originals,
+credentials and evidence remain preserved. These four new fixtures have one
+operator each. The approved temporary fifth-VM capacity includes the UAC guest;
+unrelated VM actors remain counted and untouched. No host or gateway VPN change
+is part of this work.
+
+A real local child reproduced a source staging defect: `select.select` rejects
+a writable stdin descriptor above its limit, leaving the generated receiver to
+report `source_stage_header`. The scalable writer retains the existing budget,
+nonblocking byte delivery and cleanup, and records only writer phase, reason,
+descriptor and closure. Six real-pipe controls and the exact old/fixed oracle
+passed. The two native refusals had no retained writer descriptor, so this
+mechanism is proven independently and their precise cause remains unconfirmed.
+Fresh native staging and idle on the published fix remain required.
+
+Caller regressions execute authenticated original and corrected code for the
+lifecycle credential locator, per-effect reservation refresh, setup-mode
+agreement, child QoS, archived context, numeric process names, PowerShell array
+projection and SYSTEM temp policy. The protected preflight now tests foreground
+before any product child and admits the new harness classification only with its
+exact zero-child closing sequence. The authentic S4 receipt with help/version
+children stays `failed`. Required regressions cover malformed evidence and
+unknown, foreign or unsettled desktop responses before case submission.
+
+All 16 Windows document clauses map to eight native procedures. Historical
+procedure coverage exists; their current final receipts are pending. Windows-only
+completion records limited shared coverage. The 57 prior hosted scenes have been
+opened and reviewed, but all 58 current-source visual verdicts, the frozen direct
+Windows matrix, real MCP representatives and admission dry runs remain open.
+No final native acceptance, release, baseline promotion or stable publication is
+claimed.
+
+## Windows UAC capture compiler identity (2026-12-02)
+
+The S4 UAC capture `0a07df7c` refused before recording its first
+bounds edge and later settled closed with no Esc or approval. The
+correlated original helper terminal retained `helper_unknown`. Native
+diagnostic `076be320` then reproduced `compiler_identity` on the owned
+clone with consent and elevated shells absent before and after the read.
+CIM supplied the matching parent, session and SYSTEM owner but no image
+for the suspended compiler. The preserved raw diagnostic begins
+`da77243da7d6` and the matching cleanup record begins `8f0b116de089`.
+The job reported zero active processes and all three handles closed. The separate
+no-resume probe `0d9d731c` read the exact 57-character image from the
+same suspended process handle with job membership proven. Its raw
+output begins `bfb4b26c550e` and its clean closure begins `907dc4ff4649`.
+
+The current change authenticates the compiler image through its retained
+creation handle before resume and preserves the parent, session, owner,
+job and deadline checks. The causal test reuses exact S4 source and the
+observed missing CIM image while running the actual PowerShell bootstrap.
+Windows PowerShell 5.1 operation `7fa4299f` produced RED on exact S4
+and GREEN on the fix, including nine refusal controls. The raw phase data
+begins `72dcf63db450`. A strict offline projection verified the array
+transport wrapper and ran the same routine assertions, with proof
+`bee1b1c47f4f`. Both phases closed their private inputs and temporary
+directories with zero remaining compiler or runner child processes.
+The original native visual capture scenario on fixed source and the
+exact-SHA delivery gate remain open.
+
 ## Hosted checkpoint follow-up (2026-12-02)
 
 Checkpoint `d87169b6d82b` passed all 19 local pre-push checks with 7,502 agent
@@ -203,9 +320,10 @@ query receives the existing budget/context guard, while known handle/allocation
 unwind remains unconditional. Routine Windows GREEN uses actual observer/template
 bytes. New resources-grant and stage-squat discovery are still required. ND4's
 old f497 ready lacks the new expectation and cannot be adopted; original cleanup
-and acceptance remain UNKNOWN. Sibling-grant already has routine composition and
-route tests and a registered MCP recipe. Its DIRECT native proof, matrix mapping
-and successful MCP native proof remain open; do not describe its route as absent.
+and acceptance remain UNKNOWN. Sibling-grant has a DIRECT recipe and executor,
+routine composition and route tests, and the shared MCP route framework. Its
+MCP artifact allowlist entry and `exact-child-stop` matrix mapping are held
+until successful DIRECT proof. Its MCP native pass remains open.
 
 SourceSession owns only configuration/key snapshots registered by its exact
 source-bound automatic binder before guarded constructors/returns. The disposer
@@ -296,9 +414,12 @@ The coverage audit distinguishes absent automation from unexecuted acceptance.
 The matrix explicitly leaves Find Best with an already-active TUN unclaimed:
 existing native cases start from proxy mode or switch into VPN mode. Related
 unit tests cover VPN preconditions and restoration through injected runtimes.
-Exact-child-stop has tests and an MCP route but no matrix mapping or completed
-native proof. Reparse-point stage squats and deterministic connect-first pipe
-attackers have no composed native/MCP variants. Adjacent admission and retained
+Exact-child-stop has routine tests, a DIRECT recipe and the MCP route framework.
+DIRECT native proof, row-specific MCP artifact admission, matrix mapping and
+the MCP native pass remain open. The mapped stage-squat row covers a pre-created
+ordinary directory and canary. Reparse-point stage squats and deterministic
+connect-first pipe attackers remain without composed native/MCP variants.
+Adjacent admission and retained
 helper identity defenses have unit tests; a behavioral test of the broker's
 specific wrong-client-PID branch was not located in the bounded test audit.
 Update traffic checks sample before and after; these samples do not prove exact

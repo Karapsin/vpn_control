@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import copy
 import ctypes
 import hashlib
@@ -14,6 +15,7 @@ import tempfile
 import types
 import unittest
 import uuid
+import zipfile
 from unittest import mock
 import xml.etree.ElementTree as ET
 
@@ -23,6 +25,7 @@ from agent_tools import windows_disconnected_cli_cases as disconnected_cases
 from agent_tools import windows_document_cli_cases as document_cases
 from agent_tools import windows_streaming_cli_cases as streaming_cases
 from agent_tools import affected_agent_tests as selector
+from agent_tools import native_scenario_windows
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -1284,7 +1287,7 @@ class DedicatedDispatchPeer:
     def __init__(self, root):
         self.root, self.operation = root, "2c731e91-c158-4e8a-b779-54076ce85229"
         self.calls, self.by_path, self.children = [], {}, []
-        self.request = {"workspace": str(root / "workspace"), "productVersion": "2.2.14",
+        self.request = {"action": "windows-public-update", "workspace": str(root / "workspace"), "productVersion": "2.2.14",
                         "cliPath": str(self.SOURCE_ROOT / "vpn-control-cli.exe")}
         self.result, self.case_error, self.release_error = 0, None, None
         self.modules = {}
@@ -1293,11 +1296,11 @@ class DedicatedDispatchPeer:
         self.foreground, self.processes = None, [{"pid": 1380, "parentPid": 900, "name": "powershell.exe"},
                                                  {"pid": 6084, "parentPid": 1380, "name": "python.exe"}]
 
-    def interactive_desktop(self, processes, refusal):
+    def interactive_desktop(self, processes, refusal, **scope):
         """The real owner guard over this peer's declared foreground and its own pid 6084."""
         self.calls.append(("interactive-desktop", refusal))
         with mock.patch.object(dedicated_owner_module, "foreground_window", lambda: self.foreground, create=True):
-            return dedicated_owner_module.interactive_desktop(self, processes, refusal, 6084)
+            return dedicated_owner_module.interactive_desktop(self, processes, refusal, 6084, **scope)
 
     def child(self, label, argv):
         """Only the installed launcher's --help and --version: a completed call with no custody to keep."""
@@ -1508,7 +1511,9 @@ class DedicatedDriverControls(unittest.TestCase):
                 owner = DedicatedDispatchPeer(Path(self.temp.name)); owner.update(variant)
                 owner.processes.append({"pid": 5400, "parentPid": 700, "name": "StartMenuExperienceHost.exe"})
                 owner.foreground = {"pid": 5400, "className": "Windows.UI.Core.CoreWindow"}
-                with self.assertRaisesRegex(AssertionError, "^update-interactive-desktop-unsettled$"):
+                expected = ("protected-update-shell-unsettled-before-product" if variant == "protected-storage-rejected"
+                            else "update-interactive-desktop-unsettled")
+                with self.assertRaisesRegex(AssertionError, f"^{expected}$"):
                     dedicated_driver.run(owner, "windows-public-update")
                 self.assertNotIn("arm", owner.calls); self.assertNotIn("cases", owner.calls)
                 refused = [call for call in owner.calls if isinstance(call, tuple) and call[0] == "update-interactive-desktop-unsettled"]
@@ -1516,6 +1521,166 @@ class DedicatedDriverControls(unittest.TestCase):
                                                   "owned": False}, "reason": "shell-surface", "promptRequested": False, "replayAllowed": False}],
                                  [value for _, value in refused])
                 self.assertFalse(hasattr(owner, "parked"), "nothing was requested: a known failure, never a park")
+
+    def protected_native_fixture(self):
+        directory = FIXTURES.parent / "windows_protected_preflight_s4"
+
+        def load(name, digest):
+            raw = base64.b64decode((directory / name).read_bytes())
+            self.assertEqual(digest, hashlib.sha256(raw).hexdigest())
+            return raw
+
+        receipt = load("native-receipt.b64", "836e34680adf53206fbcd9ff90588bfbf39268ca9d70ab0738d92db518447f5d")
+        archive = load("native-evidence.b64", "dcebd3ad73202eca8d7d5eca9180987700e76a85011b5cde49f0c5c5c068a031")
+        return json.loads(receipt), archive
+
+    def protected_classification(self, receipt, archive):
+        root = Path(self.temp.name) / str(uuid.uuid4())
+        directory = root / ".runtime/windows-scenarios" / receipt["correlationId"]
+        directory.mkdir(parents=True)
+        (directory / receipt["evidence"]["name"]).write_bytes(archive)
+        return native_scenario_windows._harness_failure(root, receipt["correlationId"], receipt)
+
+    @staticmethod
+    def protected_archive(rows):
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w") as archive:
+            for name, value in rows:
+                archive.writestr(name, json.dumps(value))
+        return stream.getvalue()
+
+    def test_actual_s4_protected_receipt_with_product_probes_stays_failed(self):
+        receipt, archive = self.protected_native_fixture()
+        with zipfile.ZipFile(io.BytesIO(archive)) as evidence:
+            values = [json.loads(evidence.read(name)) for name in evidence.namelist() if name.startswith("event-")]
+        self.assertEqual(["help", "version"], [event["value"]["label"] for event in values if event["kind"] == "child-intent"])
+        self.assertIsNone(self.protected_classification(receipt, archive))
+
+    def produce_protected_search_failure(self, *, holder=None, image="SearchHost.exe"):
+        receipt, actual_archive = self.protected_native_fixture()
+        holder = holder or {"pid": 5940, "className": "Windows.UI.Core.CoreWindow"}
+        owner = self.owner
+        owner.operation = receipt["correlationId"]
+        owner.update("protected-storage-rejected")
+        owner.processes.append({"pid": holder["pid"], "parentPid": 700, "name": image})
+        owner.foreground = holder
+        owner.events, owner.pins = 0, []
+        owner.event = types.MethodType(process_owner.Owner.event, owner)
+        with zipfile.ZipFile(io.BytesIO(actual_archive)) as evidence:
+            started = json.loads(evidence.read("event-000000-owner-started.json"))["value"]
+        owner.event("owner-started", started)
+        try:
+            dedicated_driver.run(owner, "windows-public-update")
+        except AssertionError as error:
+            process_owner.Owner.finish(owner, 1, error)
+        else:
+            self.fail("the actual SearchHost or the declared foreign console must block the protected update")
+        self.assertNotIn("arm", owner.calls)
+        self.assertNotIn("cases", owner.calls)
+        rows = [(path.name, json.loads(path.read_bytes())) for path in sorted(owner.root.glob("event-*.json"))]
+        receipt["task"]["workerEvents"] = len(rows)
+        archive = self.protected_archive(rows)
+        receipt["evidence"]["sha256"] = hashlib.sha256(archive).hexdigest()
+        return receipt, rows, archive
+
+    def test_protected_search_preflight_closes_before_any_product_child_and_classifies(self):
+        receipt, rows, archive = self.produce_protected_search_failure()
+        self.assertFalse([call for call in self.owner.calls if isinstance(call, tuple) and call[0] == "child"],
+                         "the pre-product refusal cannot even launch help or version")
+        self.assertEqual([value["kind"] for _, value in rows],
+                         ["owner-started", "update-interactive-desktop-unsettled", "known-failure-closing",
+                          "known-failure-closed", "owner-terminal"])
+        self.assertEqual("protected-update-shell-unsettled-before-product", self.protected_classification(receipt, archive))
+
+    def test_protected_shell_evidence_rejects_missing_forged_and_product_launch_events(self):
+        receipt, rows, archive = self.produce_protected_search_failure()
+        self.assertEqual("protected-update-shell-unsettled-before-product", self.protected_classification(receipt, archive))
+        self.assertIsNone(self.protected_classification(receipt, archive + b"foreign bytes"))
+        installed_changed = copy.deepcopy(receipt)
+        installed_changed["update"]["installedAfter"]["treeSha256"] = "0" * 64
+        self.assertIsNone(self.protected_classification(installed_changed, archive))
+        root_changed = copy.deepcopy(receipt)
+        root_changed["update"]["fault"]["rootAfter"]["present"] = True
+        self.assertIsNone(self.protected_classification(root_changed, archive))
+        modified = copy.deepcopy(rows)
+        modified[1][1]["value"]["promptRequested"] = True
+        wrong = copy.deepcopy(rows)
+        wrong[2][1]["operationId"] = str(uuid.uuid4())
+        extra = copy.deepcopy(rows)
+        extra.insert(2, ("event-000002-child-intent.json", {"schemaVersion": 1, "kind": "child-intent",
+                      "operationId": receipt["correlationId"], "ordinal": 2, "value": {"label": "help"}}))
+        redundant = ("event-000005-unexpected-owner-record.json", {"schemaVersion": 1, "kind": "unexpected-owner-record",
+                     "operationId": receipt["correlationId"], "ordinal": 5, "value": {}})
+        for chain in (rows[:3] + rows[4:], modified, wrong, rows + [redundant], extra):
+            with self.subTest(events=[item["kind"] for _, item in chain]):
+                copy_receipt = copy.deepcopy(receipt)
+                new = self.protected_archive(chain)
+                copy_receipt["evidence"]["sha256"] = hashlib.sha256(new).hexdigest()
+                copy_receipt["task"]["workerEvents"] = len(chain)
+                self.assertIsNone(self.protected_classification(copy_receipt, new))
+
+    def test_protected_shell_evidence_requires_exact_integer_task_completion_fields(self):
+        receipt, rows, archive = self.produce_protected_search_failure()
+        self.assertEqual("protected-update-shell-unsettled-before-product", self.protected_classification(receipt, archive))
+        for key, bad in (("ownerExitCode", True), ("terminalExitCode", True), ("ownerExitCode", 1.0),
+                         ("terminalExitCode", 1.0), ("workerEvents", True), ("workerEvents", float(len(rows)))):
+            with self.subTest(key=key, bad=bad):
+                altered = copy.deepcopy(receipt)
+                altered["task"][key] = bad
+                self.assertIsNone(self.protected_classification(altered, archive))
+
+    def test_protected_shell_evidence_requires_same_positive_integer_session_in_both_contexts(self):
+        receipt, rows, archive = self.produce_protected_search_failure()
+        self.assertEqual("protected-update-shell-unsettled-before-product", self.protected_classification(receipt, archive))
+
+        def classify(altered, chain):
+            raw = self.protected_archive(chain)
+            altered["evidence"]["sha256"] = hashlib.sha256(raw).hexdigest()
+            return self.protected_classification(altered, raw)
+
+        for value in (True, 2.0, 0, -1, None):
+            with self.subTest(value=value):
+                altered, chain = copy.deepcopy(receipt), copy.deepcopy(rows)
+                for context in (altered["context"], chain[0][1]["value"]["context"]):
+                    if value is None:
+                        context.pop("ordinarySessionId")
+                    else:
+                        context["ordinarySessionId"] = value
+                self.assertIsNone(classify(altered, chain))
+
+        altered, chain = copy.deepcopy(receipt), copy.deepcopy(rows)
+        # Python treats the receipt's integer ID and the owner's float as equal.
+        chain[0][1]["value"]["context"]["ordinarySessionId"] = float(altered["context"]["ordinarySessionId"])
+        self.assertIsNone(classify(altered, chain))
+
+        altered = copy.deepcopy(receipt)
+        altered.pop("context")
+        self.assertIsNone(self.protected_classification(altered, archive))
+        chain = copy.deepcopy(rows)
+        chain[0][1]["value"].pop("context")
+        self.assertIsNone(classify(copy.deepcopy(receipt), chain))
+
+    def test_protected_shell_evidence_does_not_coerce_numeric_zero_to_false(self):
+        receipt, rows, archive = self.produce_protected_search_failure()
+        self.assertEqual("protected-update-shell-unsettled-before-product", self.protected_classification(receipt, archive))
+        with self.subTest(field="rootBefore.present"):
+            altered = copy.deepcopy(receipt)
+            altered["update"]["fault"]["rootBefore"]["present"] = 0
+            self.assertIsNone(self.protected_classification(altered, archive))
+        for row, key in ((1, "promptRequested"), (1, "replayAllowed"), (3, "nativeAcceptanceComplete"), (3, "replayAllowed")):
+            with self.subTest(row=row, key=key):
+                chain = copy.deepcopy(rows)
+                chain[row][1]["value"][key] = 0
+                raw = self.protected_archive(chain)
+                altered = copy.deepcopy(receipt)
+                altered["evidence"]["sha256"] = hashlib.sha256(raw).hexdigest()
+                self.assertIsNone(self.protected_classification(altered, raw))
+
+    def test_protected_foreign_console_retains_generic_failure(self):
+        receipt, rows, archive = self.produce_protected_search_failure(
+            holder={"pid": 5940, "className": "ConsoleWindowClass"}, image="powershell.exe")
+        self.assertNotIn("known-failure-closing", [value["kind"] for _, value in rows])
+        self.assertIsNone(self.protected_classification(receipt, archive))
 
     def test_a_settled_install_records_its_holder_and_a_promptless_row_never_reads_it(self):
         for variant, foreground, seen in (

@@ -1,7 +1,8 @@
 """Complete preserved callers, delayed Unix sockets and returned-body custody."""
 import hashlib,json,os,shutil,subprocess,sys,tempfile,time,unittest,uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 from agent_tools import source_module_loader as loader
 from agent_tools.tests import test_readiness_transport as readiness_fixture
@@ -51,9 +52,28 @@ class AbsoluteDeadlineTests(unittest.TestCase):
             proxy=loader.Adapter(folder,'ssh_transport');session=proxy._session;t=proxy._module
             master=session.load('readiness_ssh_master')
             delayed=f.root/'delay';counter=f.root/'target-count'
+            if delay == 'stage':
+                reached = delayed.with_name('stage-reached')
+                release = delayed.with_name('stage-release')
+                delay_command = (
+                    'len(command)>=7 and len(command[-3])==32 and '
+                    'command[-2].isdigit() and len(command[-1])==64'
+                )
+                delay_body = (
+                    f"     Path({str(reached)!r}).touch()\n"
+                    "     limit=time.monotonic()+12\n"
+                    f"     while not Path({str(release)!r}).exists():\n"
+                    "      if time.monotonic()>=limit:raise RuntimeError('owned_stage_release_missing')\n"
+                    "      time.sleep(.02)\n"
+                )
+            else:
+                delay_command = "'SSH_CONNECTION' in request['command']"
+                delay_body = "     time.sleep(.6)\n"
             source=f.binary.read_text().replace(
                 'result=subprocess.run(command,stdin=subprocess.DEVNULL,capture_output=True,',
-                "if Path("+repr(str(delayed))+").exists() and "+("'SSH_CONNECTION' in request['command']"if delay=='probe'else"len(command)>=7 and len(command[-3])==32 and command[-2].isdigit() and len(command[-1])==64")+(":time.sleep(.6)"if delay=='probe'else":time.sleep(2)")+"\n    result=subprocess.run(command,input=base64.b64decode(request.get('stdin','')),capture_output=True,").replace(
+                f"if Path({str(delayed)!r}).exists() and {delay_command}:\n"
+                + delay_body
+                + "    result=subprocess.run(command,input=base64.b64decode(request.get('stdin','')),capture_output=True,").replace(
                 "client.sendall(json.dumps(request).encode()+b'\\n');reply=receive(client)",
                 "if '-O' not in args:request['stdin']=base64.b64encode(sys.stdin.buffer.read()).decode()\n client.sendall(json.dumps(request).encode()+b'\\n');reply=receive(client)").replace(
                 "   connection.sendall(json.dumps(reply).encode()+b'\\n')",
@@ -94,17 +114,80 @@ class AbsoluteDeadlineTests(unittest.TestCase):
                     self.assertLess(time.monotonic()-started,2)
 
     def test_stage_has_same_total_budget_and_never_starts_original_target(self):
+        # Keep real readiness/custody checks separate from the controlled
+        # stage latency. The stage must receive only the caller's remainder.
+        total_budget = 15
         for original in self.red_phases():
-            with self.caller(original,delay='stage')as(t,plan,admission,delay,counter,f):
-                delay.touch();started=time.monotonic()
+            with self.caller(original, delay='stage') as (transport, plan, _, delay, counter, fixture):
+                stage_reached = delay.with_name('stage-reached')
+                stage_release = delay.with_name('stage-release')
+                automatic = transport._automatic_module()
+                actual_stage = automatic._stage
+                stage_budgets = []
+                budget_reads = []
+
+                def measured_remainder(*args, **kwargs):
+                    entered = time.monotonic()
+                    remaining = actual_remainder(*args, **kwargs)
+                    budget_reads.append((remaining, entered, time.monotonic()))
+                    return remaining
+
+                def stage_after_peer_is_ready(argv, payload, remaining):
+                    stage_budgets.append(remaining)
+                    if not original:
+                        self.assertTrue(budget_reads, 'stage budget was not read from the active deadline')
+                        passed, before, after = budget_reads[-1]
+                        deadline = transport._SUBMISSION_DEADLINE.get()
+                        self.assertEqual(passed, remaining)
+                        self.assertLessEqual(deadline - after, remaining)
+                        self.assertLessEqual(remaining, deadline - before)
+                    deadline_set = False
+
+                    def monotonic():
+                        nonlocal deadline_set
+                        now = time.monotonic()
+                        # The first clock read sets the real stage deadline.
+                        # Age it only after the physical peer receives the stage.
+                        if deadline_set and stage_reached.exists():
+                            if not stage_release.exists():
+                                stage_release.touch()
+                            return now + total_budget + 1
+                        deadline_set = True
+                        return now
+
+                    with mock.patch.object(automatic, 'time', SimpleNamespace(monotonic=monotonic)):
+                        return actual_stage(argv, payload, remaining)
+
+                budget_probe = nullcontext()
+                if not original:
+                    actual_remainder = transport._remaining_timeout
+                    budget_probe = mock.patch.object(transport, '_remaining_timeout', measured_remainder)
+                delay.touch()
+                with budget_probe, mock.patch.object(automatic, '_stage', stage_after_peer_is_ready):
+                    kwargs = {'stdin': subprocess.DEVNULL, 'capture_output': True, 'timeout': total_budget}
+                    if original:
+                        self.assertEqual(0, transport.run_ssh(plan, **kwargs).returncode)
+                    else:
+                        with self.assertRaisesRegex(ValueError, '^automatic_stage_unknown_timeout$'):
+                            transport.run_ssh(plan, **kwargs)
+
+                self.assertTrue(stage_reached.exists(), 'owned peer never received the stage')
+                self.assertTrue(stage_release.exists(), 'stage clock never aged after the peer was ready')
+                self.assertEqual(1, len(stage_budgets))
                 if original:
-                    self.assertEqual(0,t.run_ssh(plan,stdin=subprocess.DEVNULL,capture_output=True,timeout=1.5).returncode)
-                    self.assertTrue(counter.exists())
+                    self.assertGreater(stage_budgets[0], total_budget)
+                    self.assertEqual('once\n', counter.read_text())
                 else:
-                    with self.assertRaises(ValueError):t.run_ssh(plan,stdin=subprocess.DEVNULL,capture_output=True,timeout=1.5)
-                    self.assertFalse(counter.exists());self.assertLess(time.monotonic()-started,3)
-                    journal=f.root/'.rag_index/ssh-automatic-program'/plan.correlation
-                    self.assertTrue((journal/'unknown.json').exists());self.assertFalse((journal/'execution-intent.json').exists())
+                    self.assertGreater(stage_budgets[0], 0)
+                    self.assertLess(stage_budgets[0], total_budget)
+                    self.assertFalse(counter.exists())
+                    journal = fixture.root / '.rag_index/ssh-automatic-program' / plan.correlation
+                    observation = json.loads((journal / 'stage.observation.json').read_bytes())
+                    self.assertGreater(observation['inputBytes'], 0)
+                    self.assertEqual(observation['inputBytes'], observation['sentBytes'])
+                    self.assertEqual({'state': 'unknown', 'replayAllowed': False},
+                                     json.loads((journal / 'unknown.json').read_bytes()))
+                    self.assertFalse((journal / 'execution-intent.json').exists())
 
     def test_returned_private_body_survives_only_readiness_change_without_replay(self):
         private=b'private-input-never-an-exception-or-receipt'

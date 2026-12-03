@@ -187,8 +187,21 @@ class SocksHttpFixtureTest(unittest.TestCase):
     def test_fixture_drains_large_duplex_transfer_after_client_half_close(self) -> None:
         payload = b"\x16\x03\x03" + b"x" * (2 * 1024 * 1024)
         ready = b"upstream-ready"
+        tail_size = 4096
+        prefix_received = threading.Event()
+        tail_pending = threading.Event()
+        release_tail = threading.Event()
 
-        class SlowEchoHandler(socketserver.BaseRequestHandler):
+        class TailGatedFixture(FixtureServer):
+            def record_relay_pending(self, byte_count: int) -> None:
+                super().record_relay_pending(byte_count)
+                if prefix_received.is_set() and not tail_pending.is_set():
+                    # This callback runs after bytes enter the relay queue and before its next write.
+                    tail_pending.set()
+                    if not release_tail.wait(10):
+                        raise TimeoutError("test did not release the buffered tail")
+
+        class HalfCloseEchoHandler(socketserver.BaseRequestHandler):
             def handle(self) -> None:
                 self.request.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
                 self.request.sendall(ready)
@@ -198,15 +211,15 @@ class SocksHttpFixtureTest(unittest.TestCase):
                     if not chunk:
                         break
                     received.extend(chunk)
-                    time.sleep(0.0005)
+                    if len(received) == len(payload) - tail_size:
+                        prefix_received.set()
                 for start in range(0, len(received), 4096):
                     self.request.sendall(received[start:start + 4096])
-                    time.sleep(0.0005)
 
-        upstream = socketserver.ThreadingTCPServer(("127.0.0.1", 0), SlowEchoHandler)
+        upstream = socketserver.ThreadingTCPServer(("127.0.0.1", 0), HalfCloseEchoHandler)
         upstream_thread = threading.Thread(target=upstream.serve_forever, daemon=True)
         upstream_thread.start()
-        server = FixtureServer("127.0.0.1", 0, "fixture-token", forward_host="127.0.0.1", forward_port=upstream.server_address[1])
+        server = TailGatedFixture("127.0.0.1", 0, "fixture-token", forward_host="127.0.0.1", forward_port=upstream.server_address[1])
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -217,10 +230,15 @@ class SocksHttpFixtureTest(unittest.TestCase):
                 client.sendall(b"\x05\x01\x00\x01\x7f\x00\x00\x01" + upstream.server_address[1].to_bytes(2, "big"))
                 self.assertEqual(b"\x05\x00\x00\x01\x7f\x00\x00\x01\x00\x00", receive_exact(client, 10))
                 self.assertEqual(ready, receive_exact(client, len(ready)))
-                client.sendall(payload)
+                client.sendall(payload[:-tail_size])
+                self.assertTrue(prefix_received.wait(10), "upstream did not read the upload prefix")
+                client.sendall(payload[-tail_size:])
+                self.assertTrue(tail_pending.wait(10), "relay did not buffer the upload tail")
                 client.shutdown(socket.SHUT_WR)
+                release_tail.set()
                 self.assertEqual(payload, receive_until_close(client))
         finally:
+            release_tail.set()
             stop_fixture(server, thread)
             upstream.shutdown()
             upstream.server_close()

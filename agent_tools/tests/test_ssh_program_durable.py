@@ -1,4 +1,5 @@
 """Generated SSH callers execute real fixed remote owner and reconnect it."""
+from contextlib import ExitStack
 import hashlib
 import errno
 import importlib.util
@@ -9,6 +10,7 @@ import shutil
 import subprocess
 import py_compile
 import signal
+import socket
 import sys
 import tempfile
 import time
@@ -37,6 +39,8 @@ class DurableProgramExecutionTests(unittest.TestCase):
         binary.write_text('#!'+sys.executable+'\n'+peer_source.read_text());binary.chmod(0o700)
         self.remote_socket=self.root/'remote.sock'
         endpoint=Path(__file__).parent/'fixtures/program_readiness/remote_endpoint.source'
+        if self._testMethodName == 'test_actual_dead_owned_master_recovery_before_red_current_original_job_green':
+            endpoint = self.counter_endpoint(endpoint)
         remote_process=subprocess.Popen([sys.executable,'-B',str(endpoint),str(self.remote_socket)],
             stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         def close_remote():
@@ -70,6 +74,28 @@ class DurableProgramExecutionTests(unittest.TestCase):
         needle="return ['/usr/bin/ssh', '-F', '/dev/null'"
         self.assertEqual(1,original.count(needle))
         transport_source.write_text(original.replace(needle,"return ["+repr(str(binary))+", '-F', '/dev/null'",1))
+
+    def counter_endpoint(self, endpoint):
+        # Retain only operation/mode from the actual fixed receiver carrier.
+        # The owned endpoint still executes the original command unchanged.
+        self.counter_wire_log = self.root / 'counter-wire-log'
+        original = endpoint.read_text()
+        anchor = "   if command[0]=='python3':command[0]=sys.executable"
+        observer = f"""
+   if command[:4]==['python3','-I','-B','-c'] and command[4].startswith('exec('):
+    from ast import literal_eval
+    payload=literal_eval(command[4][5:-1])
+    header=payload.splitlines()[0]
+    if header.startswith('PARAMETERS='):
+     parameters=literal_eval(header.removeprefix('PARAMETERS='))
+     if parameters.get('mode') in ('submit','observe'):
+      with open({str(self.counter_wire_log)!r},'a') as log:
+       log.write(json.dumps({{'operationId':parameters['operationId'],'mode':parameters['mode']}})+'\\n')
+"""
+        self.assertEqual(1, original.count(anchor))
+        owned = self.root / 'counter-endpoint.py'
+        owned.write_text(original.replace(anchor, observer + anchor))
+        return owned
 
     def close_masters(self):
         path=self.root/master.GROUP/'explicit-peer'
@@ -326,31 +352,130 @@ class DurableProgramExecutionTests(unittest.TestCase):
         before=(fixture/'ssh_program_execution.py.source').read_bytes()
         self.assertEqual(json.loads((fixture/'provenance.json').read_bytes())['sha256'],hashlib.sha256(before).hexdigest())
         (source_root/'agent_tools/ssh_program_execution.py').write_bytes(before)
-        def scenario(root):
-            self.operation=str(uuid.uuid4())
-            counter=self.root/('master-counter-'+self.operation)
-            source=("from pathlib import Path\nimport time\np=Path("+repr(str(counter))+")\nwith p.open('x') as out:\n out.write('execution\\n');out.flush()\n for n in range(70):\n  out.write(str(n)+'\\n');out.flush();print(n,flush=True);time.sleep(.05)\n")
-            self.start(self.request(source),root);self.wait_counter(counter)
-            packet=json.loads((self.directory()/'remote-admission.json').read_bytes())
-            original=json.loads((Path(packet['remoteRoot'])/self.operation/'owner.json').read_bytes())['owner']
-            old=master.status(self.root,'explicit-peer')
-            self.assertEqual(old['child']['actor'],keeper.actor(old['child']['pid']))
-            os.kill(old['child']['pid'],signal.SIGTERM)
-            before_lines=len(counter.read_text().splitlines());time.sleep(.15)
-            self.assertGreater(len(counter.read_text().splitlines()),before_lines)
+        def scenario(root, *, previous_dead=None):
+            self.operation = str(uuid.uuid4())
+            counter = self.root / ('master-counter-' + self.operation)
+            gate_path = self.root / ('counter-' + self.operation)
+            source = f"""
+from pathlib import Path
+import socket
+
+with Path({str(counter)!r}).open('x') as out:
+    out.write('execution\\n')
+    out.flush()
+    for n in range(1, 4):
+        out.write(str(n) + '\\n')
+        out.flush()
+        print(n, flush=True)
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as gate:
+            gate.connect({str(gate_path)!r})
+            gate.sendall(bytes([n]))
+            if gate.recv(1) != b'+':
+                raise RuntimeError('counter checkpoint not released')
+"""
             try:
-                result=self.terminal()
-                self.assertEqual(original,result['remoteOwner'])
-                self.assertEqual([str(n).encode() for n in range(70)],self.raw('stdout').splitlines())
-                self.assertEqual(1,counter.read_text().splitlines().count('execution'))
-                new=master.status(self.root,'explicit-peer')
-                self.assertNotEqual(old['recoveryId'],new['recoveryId'])
-                self.assertTrue(Path(old['socketPath']).exists())
-            finally:self.clean_remote_root()
-        with self.assertRaises(AssertionError):scenario(source_root)
-        # Start's internal readiness must restore the dead connection before it
-        # builds any new command, then a second mid-job outage reuses job UUID.
-        scenario(SOURCE_ROOT)
+                with ExitStack() as sockets:
+                    gate = sockets.enter_context(socket.socket(socket.AF_UNIX, socket.SOCK_STREAM))
+                    gate.bind(str(gate_path))
+                    gate.listen(1)
+
+                    def checkpoint(number, deadline):
+                        gate.settimeout(max(.001, deadline - time.monotonic()))
+                        channel, _ = gate.accept()
+                        sockets.enter_context(channel)
+                        channel.settimeout(max(.001, deadline - time.monotonic()))
+                        self.assertEqual(bytes([number]), channel.recv(1))
+                        self.assertEqual(['execution', *map(str, range(1, number + 1))], counter.read_text().splitlines())
+                        return channel
+
+                    self.start(self.request(source), root)
+                    first = checkpoint(1, time.monotonic() + 10)
+                    packet = json.loads((self.directory() / 'remote-admission.json').read_bytes())
+                    remote_root = Path(packet['remoteRoot'])
+                    remote_job = remote_root / self.operation
+                    original = json.loads((remote_job / 'owner.json').read_bytes())['owner']
+                    binding = jobs.MachineBinding.from_dict(packet['binding'])
+                    generation = tuple(packet['generation'])
+                    old = master.status(self.root, 'explicit-peer')
+                    self.assertEqual('ready', old['state'])
+                    self.assertEqual(old['child']['actor'], keeper.actor(old['child']['pid']))
+                    if previous_dead is not None:
+                        self.assertNotEqual(previous_dead, old['recoveryId'])
+
+                    deadline = time.monotonic() + 15
+                    os.kill(old['child']['pid'], signal.SIGTERM)
+                    original_master = master.status(self.root, 'explicit-peer', recovery_id=old['recoveryId'])
+                    while original_master['state'] != 'dead' and time.monotonic() < deadline:
+                        time.sleep(.02)
+                        original_master = master.status(self.root, 'explicit-peer', recovery_id=old['recoveryId'])
+                    self.assertEqual('dead', original_master['state'])
+                    first.sendall(b'+')
+                    second = checkpoint(2, deadline)
+                    self.assertEqual('dead', master.status(self.root, 'explicit-peer', recovery_id=old['recoveryId'])['state'])
+                    self.assertEqual(original, json.loads((remote_job / 'owner.json').read_bytes())['owner'])
+                    if root == SOURCE_ROOT:
+                        new = master.status(self.root, 'explicit-peer')
+                        while (new['state'] != 'ready' or new['recoveryId'] == old['recoveryId']) and time.monotonic() < deadline:
+                            time.sleep(.02)
+                            new = master.status(self.root, 'explicit-peer')
+                        self.assertEqual('ready', new['state'])
+                        self.assertNotEqual(old['recoveryId'], new['recoveryId'])
+                        self.assertEqual(new['child']['actor'], keeper.actor(new['child']['pid']))
+                        running = jobs.observe(remote_root, self.operation, binding, generation=generation)
+                        self.assertEqual(('running', self.operation, original),
+                                         (running['state'], running['operationId'], running['owner']))
+                        self.assertEqual(['execution', '1', '2'], counter.read_text().splitlines())
+
+                    second.sendall(b'+')
+                    third = checkpoint(3, deadline)
+                    third.sendall(b'+')
+                    remaining = deadline - time.monotonic()
+                    self.assertGreater(remaining, 0, 'checkpoint release exhausted the existing recovery budget')
+                    if root != SOURCE_ROOT:
+                        with self.assertRaisesRegex(AssertionError, '^Original owner closed without verified terminal:'):
+                            self.terminal(deadline=remaining)
+                        result = self.observe()
+                        self.assertEqual(('unknown', 'legacy_private_key_custody_unavailable'),
+                                         (result['state'], result['reason']))
+                        directory = self.directory()
+                        raw = (directory / 'terminal.json').read_bytes()
+                        close = json.loads((directory / 'owner-closed.json').read_bytes())
+                        self.assertEqual({'operationId': self.operation, 'sourceClosing': True,
+                                          'terminalSha256': hashlib.sha256(raw).hexdigest()}, close)
+                        retained = json.loads(raw)
+                        self.assertEqual(('unknown', 'original_remote_execution_unverified', 'SshConfigError'),
+                                         (retained['state'], retained['reason'], retained['errorClass']))
+                        diagnostic = (directory / 'failure-diagnostic.private.json').read_bytes()
+                        self.assertEqual(retained['failureDiagnosticSha256'], hashlib.sha256(diagnostic).hexdigest())
+                        failure = json.loads(diagnostic)
+                        self.assertEqual('remote-durable-reconciliation', failure['phase'])
+                        self.assertEqual('Admitted readiness SSH master is unavailable.', failure['exception']['message'])
+                        self.assertFalse(retained['replayAllowed'])
+                        self.assertEqual(old['recoveryId'], master.status(self.root, 'explicit-peer')['recoveryId'])
+                    else:
+                        result = self.terminal(deadline=remaining)
+                        self.assertEqual((self.operation, original), (result['remoteOperationId'], result['remoteOwner']))
+                        self.assertEqual([b'1', b'2', b'3'], self.raw('stdout').splitlines())
+                        self.assertEqual(new['recoveryId'], master.status(self.root, 'explicit-peer')['recoveryId'])
+                    self.assertFalse(result['replayAllowed'])
+                    self.assertTrue(Path(old['socketPath']).exists())
+                    remote = jobs.observe(remote_root, self.operation, binding, generation=generation)
+                    self.assertEqual(('terminal', self.operation, original),
+                                     (remote['state'], remote['operationId'], remote['owner']))
+                    self.assertEqual(['execution', '1', '2', '3'], counter.read_text().splitlines())
+                    wire = [json.loads(line) for line in self.counter_wire_log.read_text().splitlines()]
+                    modes = [entry['mode'] for entry in wire if entry['operationId'] == self.operation]
+                    self.assertEqual(1, modes.count('submit'))
+                    if root == SOURCE_ROOT:
+                        self.assertIn('observe', modes)
+                    return old['recoveryId']
+            finally:
+                self.clean_remote_root()
+
+        last_dead = scenario(source_root)
+        # Current start proves recovery from the historical dead generation
+        # before it builds a new command. A mid-job death then reuses its UUID.
+        scenario(SOURCE_ROOT, previous_dead=last_dead)
 
     def test_three_rejected_master_recoveries_preserve_original_and_project_finite_blocker(self):
         self.start(self.request("print('capture actual readiness source')"));self.terminal();self.clean_remote_root()

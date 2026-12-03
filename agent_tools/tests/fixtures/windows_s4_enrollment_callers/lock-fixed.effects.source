@@ -1,0 +1,75 @@
+                def observe(owner, label, requirements, session_state):
+                    observation = owner.observe(requirements, time.monotonic()+230)
+                    data = asdict(observation)
+                    for key in ("idle_visibility", "idle_blockers"):
+                        data[key] = sorted(data[key])
+                    retain(label+"-observation", data)
+                    facts = retain(label+"-facts", owner.last_facts)
+                    need(observation.transport == "ready" and observation.guest == "running"
+                         and observation.guest_agent and observation.owned and observation.trusted and observation.integrity
+                         and observation.boot == boot and observation.account == sid and observation.connection == ids["connection"]
+                         and observation.ordinary_session == session_state and facts["hostBoot"] == ids["hostBoot"]
+                         and {key:facts["actor"][key] for key in ("pid","startTicks")} == ids["actor"],
+                         "owned-same-Windows-console-state")
+                    return observation, facts
+                def fresh_idle(label, state):
+                    observation, facts = observe(idle_backend, label+"-idle", route_only, state)
+                    need(observation.idle_visibility == readiness.IDLE_VISIBILITY and not observation.idle_blockers
+                         and idle_backend.reservation_proof is not None, "full-current-idle-and-no-blockers")
+                    idle_backend.reservation_proof.guard()
+                    guard()
+                    retain(label+"-running-reservation", idle_backend.reservation_proof.as_dict())
+                    return observation, facts
+                def packet(mode, original=None, frame=0, expected=None):
+                    packet_id = steps[mode] if mode in steps else str(uuid4())
+                    guard()
+                    data = login.program(binding, mode, packet_id, expected_sid=sid, expected=expected,
+                                         original_operation=original, original_frame=frame)
+                    label = f"{mode}-{packet_id}-{frame}"
+                    raw(label+".source.private.py", data)
+                    retain(label+"-intent", {"operationId":packet_id,"originalOperationId":original,
+                                             "expected":expected,"replayAllowed":False})
+                    with transport.admitted_transport(root, host, packet_id, deadline=time.monotonic()+190,
+                                                      requirements=route_only) as scoped:
+                        dispatch.add_dispatch_guard(scoped, guard)
+                        scoped.revalidate()
+                        guard()
+                        argv = transport.build_ssh_argv(transport.load_config(root), host, command=[
+                            "python3", "-I", "-B", "-c", "import base64;exec(base64.b64decode(" +
+                            repr(base64.b64encode(data).decode()) + "))"])
+                        if mode in {"login-lock-fixture", "login-field-capture"}:
+                            idle_backend.reservation_proof.guard()
+                            retain(label+"-last-local-fence", {"operationId":packet_id,
+                                                               "freshReservation":True,"replayAllowed":False})
+                        result = transport.run_ssh(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                                   stderr=subprocess.PIPE, timeout=110, check=False)
+                        raw(label+".stdout.private", result.stdout)
+                        raw(label+".stderr.private", result.stderr)
+                        retain(label+"-callback", {"returnCode":result.returncode,"stdoutBytes":len(result.stdout),
+                                                   "stderrBytes":len(result.stderr)})
+                        need(result.returncode == 0 and not result.stderr and len(result.stdout) <= 6*1024*1024,
+                             "native-locked-reference-packet-refused")
+                        value = retain(label+"-result", json.loads(result.stdout))
+                        guard()
+                        return value
+                observed_effects["priorScreenPin"] = prior_lock["pinnedWallpaperOriginal"]
+                phase = "fresh-full-idle-before-lock"
+                observation, facts = fresh_idle("pre-lock", "ready")
+                need(observation.session == current_idle["observation"]["session"], "exact-original-active-logon")
+                phase = "same-ordinary-one-lock"
+                locked = packet("login-lock-fixture", expected=login.expected_from_facts(facts))
+                need(locked["state"] == "observed" and locked["login"]["state"] == "intentional-lock-submitted",
+                     "lock-ack-missing")
+                observed_effects["lock"] = steps["login-lock-fixture"]
+                locked_state, locked_facts = observe(backend, "locked", interactive, "locked")
+                need(locked_state.session == observation.session, "original-logon-unchanged")
+                phase = "fresh-full-idle-before-capture"
+                current, capture_facts = fresh_idle("pre-capture", "locked")
+                need(current.session == locked_state.session, "original-locked-logon-unchanged")
+                phase = "capture-empty-field-before-credential"
+                captured = packet("login-field-capture", expected=login.expected_from_facts(capture_facts))
+                need(captured["state"] == "observed" and captured["login"]["state"] == "field-capture-observed",
+                     "native-field-frame-capture-unverified")
+                observed_effects["capture"] = steps["login-field-capture"]
+                count = captured["login"]["frames"]
+                need(type(count) is int and 1 <= count <= 32, "stock-original-frame-count")

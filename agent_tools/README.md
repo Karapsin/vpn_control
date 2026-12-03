@@ -64,21 +64,24 @@ Pre-push captures source content before and after checks and refuses to publish
 a new receipt when content changes during validation. Freeze edits, wait for the
 current run to exit, then run a fresh pre-push tier.
 
-The managed agent stage runs the SSH-close gate alone first, then the two halves
-of the hosted CI partition without it (each half is the hosted shards of one
-index parity), each as its own command with the 50-minute bound; a failed
-gate stops what follows. A timed-out command receives SIGTERM, so the agent test
+The managed agent stage runs the SSH-close gate alone first when selected.
+The remaining affected tests use up to eight nonempty groups, with the same
+measured-duration assignment as hosted Fast Checks. Each group retains its own
+50-minute bound. A failed gate stops what follows. A timed-out command receives SIGTERM, so the agent test
 runner stops its worker sessions before the next command starts. Private POSIX
 runner commands go through `managed_agent_check`: one SIGTERM, a 10-second cleanup
 window, then observation to end of output with no SIGKILL, and a real return code
 with `managedAgent` metadata. Every other check gets SIGKILL only after a 30-second
 grace and reports only the original timeout.
 `run_checks(level="failed")` reruns a timed-out, unparsed or import-failed agent
-command once without removed modules: the gate alone if recorded, then the rest
-by index parity in the sorted union of the current selection and those modules.
-For an unchanged selection a recorded half therefore reruns as itself; a
-changed selection regroups it, and regrouping runs the selector once per pass.
-Recorded failed modules still narrow their rerun.
+command once without removed modules. The gate runs alone if recorded.
+For the rest, partition the current selection and surviving recorded modules
+with the same weights and keep only surviving members of the recorded row in
+each group. A row recorded under the same weighted plan reruns unchanged when
+the selection, duration table, and shard count are unchanged. Legacy rows
+or changed plan inputs can redistribute a row across shards. Regrouping runs
+the selector once per pass. Parsed
+failures still narrow the rerun to their recorded failing modules.
 
 `affected_agent_tests.py --run` hands the selection's changed paths to the runner
 plan (`changedPaths`), except for `--audit` (with or without `--baseline`) and a

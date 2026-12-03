@@ -1,0 +1,22 @@
+SCENARIOS={'--python': 'windows-python-install'}
+def need(value,reason):
+    if not value:raise ValueError(reason)
+
+need(len(sys.argv)==5,'bound_request_path_and_digest_required');request_path=Path(sys.argv[3]);need(request_path.is_absolute() and request_path.is_relative_to(base) and request_path.resolve(strict=True)==request_path and not request_path.is_symlink(),'request_outside_current_private_packet')
+request_raw=held(str(request_path),sys.argv[4]);request=json.loads(request_raw)
+need(set(request)=={'schemaVersion','sourceSha','mode','plan','epochAdmission','referenceFacts','currentInstallReports','protectedPredecessor','originalStartRequest','originalOwnership','uacAction'} and request['schemaVersion']==1 and request['sourceSha']==expected and request['mode']==mode,'request_binding')
+save('request-consumed.private.json',request_raw)
+
+typed=None
+if mode not in {'--observe','--status','--collect'}:
+    need(type(request['plan'])is dict,'pending_plan_or_packages')
+    preplan=execution.ScenarioPlan.from_mapping(request['plan']);need(preplan.host=='archlinux' and preplan.environment==machine and preplan.scenario_id in set(SCENARIOS.values()) and preplan.bundle_manifest_location_id is not None,'closed_NE6_plan')
+    if mode in SCENARIOS:need(preplan.scenario_id==SCENARIOS[mode],'mode_scenario_mismatch')
+    need(preplan.bundle_hash==BUNDLE_SHA and preplan.artifact_ids.get('bundleManifest')==BUNDLE_ARTIFACT and preplan.bundle_manifest_location_id==BUNDLE_LOCATION,'current_registered_bundle_required')
+    row=windows.RECIPES[preplan.scenario_id];typed=windows.scenario_input(root,preplan,row)
+    # These local canonical checks precede any new guest observation/effect, and are repeated by admit_start.
+    windows.admitted_packages(root,preplan,row,typed)
+
+if mode == '--python':
+    need(preplan.artifact_ids.get('pythonInstaller')=='sha256-edec09c4853aeae9ac36efb8c9f95b6b8e2fee65eee56d9767a8b7c69c574403','exact_authorized_setup_package')
+    need(typed is None,'python_setup_without_product_input')

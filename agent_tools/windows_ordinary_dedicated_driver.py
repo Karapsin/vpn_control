@@ -191,15 +191,20 @@ def run_update(owner, cases, harness):
     # The installed base's own --version under this ordinary token, before any update state or hold: what the
     # host job's installed-package claim of a row that ends with that base rests on (the request's productVersion
     # is the base version). A row that ends with its target has the case ask the target after the update.
-    installed_version(owner)
+    protected = inputs["variant"] == "protected-storage-rejected"
+    if not protected:
+        installed_version(owner)
     if inputs["variant"] not in NO_SYSTEM:
         # Every install asks the product's helper for elevation from the windowless CLI client: behind the Start menu
         # Windows defers that prompt to the taskbar (a75acf02). Before any update state or hold, the owner's one guard
         # refuses an unsettled desktop (a known failure, nothing requested) and records any other holder.
         observer = owner.module(inputs["modules"]["broker_observer"], "_owned_dedicated_desktop_observer")
-        desktop = owner.interactive_desktop(observer.WindowsNative().processes, "update-interactive-desktop-unsettled")
+        desktop = owner.interactive_desktop(observer.WindowsNative().processes, "update-interactive-desktop-unsettled",
+                                            protected_before_product=protected)
         owner.event("update-interactive-desktop", {"interactiveDesktop": desktop, "variant": inputs["variant"],
                                                    "replayAllowed": False})
+    if protected:
+        installed_version(owner)
     hold = update_hold(owner, inputs, harness.SYSTEM_COLLECTOR_CLOSE_HOLD)
     try:
         result = cases.run_update(owner, harness.__dict__)

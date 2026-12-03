@@ -11,7 +11,7 @@ import time
 from types import SimpleNamespace
 import unittest
 
-from agent_tools import affected_agent_tests
+from agent_tools import affected_agent_tests, agent_ci_evidence
 
 SOURCE = Path(__file__).resolve().parents[1] / "mcp_server.py"
 GATE = [sys.executable, "-m", "unittest", "agent_tools.tests.test_ssh_connection_session_close"]
@@ -22,7 +22,7 @@ SELECTION = affected_agent_tests.Selection("0" * 40, ("agent_tools/ssh_transport
 def actual_planner_runner():
     tree = ast.parse(SOURCE.read_bytes(), filename=str(SOURCE))
     names = {"FOCUSED_COMMANDS", "PREPUSH_COMMANDS"}
-    functions = {"_commands_for", "_run_check_commands"}
+    functions = {"_commands_for", "_managed_agent_groups", "_run_check_commands"}
     chosen = []
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in names for t in node.targets):
@@ -32,13 +32,15 @@ def actual_planner_runner():
         elif isinstance(node, ast.FunctionDef) and node.name in functions:
             chosen.append(node)
     observed = {n.name for n in chosen if isinstance(n, ast.FunctionDef)}
-    assert observed == functions and len(chosen) == 4
+    assert observed == functions and len(chosen) == 5
     ns = {"sys": sys, "AGENT_TEST_PYTHON": sys.executable, "Path": Path,
           "hashlib": hashlib, "time": time, "__file__": str(SOURCE),
           "Any": object, "REPO_ROOT": Path("/inert-unused-root"),
           "RECEIPT_PATH": Path("/inert-unused-root/receipt.json"), "affected_agent_tests": affected_agent_tests,
           "managed_agent_check": SimpleNamespace(is_private_command=lambda root, command: False),
           "_agent_test_selection": lambda: SELECTION}
+    ns.update(agent_ci_evidence=agent_ci_evidence, _AGENT_TEST_DURATION_PATH=agent_ci_evidence.DURATIONS,
+              _SELECTOR_IMPORT_BYTES={agent_ci_evidence.DURATIONS: agent_ci_evidence.DURATIONS.read_bytes()})
     exec(compile(ast.Module(body=chosen, type_ignores=[]), str(SOURCE), "exec"), ns)
     return ns
 
@@ -103,6 +105,8 @@ class PrepushSshCloseGateTests(unittest.TestCase):
              ":shared:ui:desktopTest", ":desktopApp:test", ":app:testDebugUnitTest",
              ":app:compileDebugKotlin", ":app:compileDebugAndroidTestKotlin",
              ":app:verifyDebugAndroidTestSignatures"],
+            [sys.executable, "scripts/test_windows_protected_install_role_authority.py"],
+            [sys.executable, "scripts/test_windows_tray_notification_oracle.py"],
             [sys.executable, "scripts/test_desktop_sdk_independence.py"],
             [sys.executable, "scripts/test_windows_native_visual_gradle_configuration.py"],
             [sys.executable, "scripts/test_windows_packaging_graph.py"],
@@ -118,6 +122,8 @@ class PrepushSshCloseGateTests(unittest.TestCase):
 
     def test_missing_changed_reordered_or_duplicate_product_checks_refuse(self):
         native = [sys.executable, "scripts/test_windows_native_visual_gradle_configuration.py"]
+        authority = [sys.executable, "scripts/test_windows_protected_install_role_authority.py"]
+        tray = [sys.executable, "scripts/test_windows_tray_notification_oracle.py"]
         sdk = [sys.executable, "scripts/test_desktop_sdk_independence.py"]
         def remove(commands, selected):
             commands.remove(selected)
@@ -130,7 +136,26 @@ class PrepushSshCloseGateTests(unittest.TestCase):
             commands.remove(native)
             commands.insert(index, native)
             return commands
+        def authority_before_gradle(commands):
+            commands.remove(authority)
+            index = next(i for i, command in enumerate(commands) if command[0] == "./gradlew")
+            commands.insert(index, authority)
+            return commands
+        def tray_before_authority(commands):
+            commands.remove(tray)
+            commands.insert(commands.index(authority), tray)
+            return commands
+        def disabled_tray(commands):
+            commands[commands.index(tray)] = ["true"]
+            return commands
         mutations = (
+            lambda commands: remove(commands, tray),
+            tray_before_authority,
+            disabled_tray,
+            lambda commands: commands + [list(tray)],
+            lambda commands: remove(commands, authority),
+            authority_before_gradle,
+            lambda commands: commands + [list(authority)],
             lambda commands: remove(commands, native),
             lambda commands: remove(commands, [sys.executable, "scripts/check_ui_theme.py"]),
             changed_gradle,

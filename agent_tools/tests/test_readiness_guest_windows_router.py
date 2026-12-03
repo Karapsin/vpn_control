@@ -154,26 +154,62 @@ class GuestWindowsRoutingTests(unittest.TestCase):
 
 class OriginalPosixTargetFenceTests(unittest.TestCase):
     def test_whole_original_reconcile_cannot_recover_different_registered_vm(self):
-        fixture=posix_tests.RegisteredGuestJobsTests('test_real_socket_lost_submission_ack_fresh_caller_observes_once_and_local_tools')
-        fixture.setUp();self.addCleanup(fixture.tearDown)
-        operation=str(uuid4());current.start(fixture.root,'fixture',operation,count=40,interval_seconds=.02)
-        original_fixture=current.registry.registered_fixture.return_value
-        temporary=tempfile.TemporaryDirectory(dir=Path(tempfile.gettempdir()).resolve());self.addCleanup(temporary.cleanup)
-        root=Path(temporary.name);server=Provider(root/'provider.sock')
-        server.observation=replace(server.observation,target='different-vm',machine='different-machine',transport='dead')
-        thread=threading.Thread(target=server.serve_forever,kwargs={'poll_interval':.01},daemon=True);thread.start()
-        self.addCleanup(server.server_close);self.addCleanup(server.shutdown)
-        adapter=SocketAdapter(root/'provider.sock');adapter.backend=original_fixture.adapter.backend
-        (root/'journal').mkdir(mode=0o700)
-        other=SimpleNamespace(target='different-vm',machine='different-machine',adapter=adapter,
-            context=lambda **kwargs:readiness.Context('different-vm','different-machine',adapter,readiness.RecoveryJournal(root/'journal'),**kwargs))
+        fixture = posix_tests.RegisteredGuestJobsTests(
+            'test_real_socket_lost_submission_ack_fresh_caller_observes_once_and_local_tools')
+        fixture.setUp()
+        self.addCleanup(fixture.tearDown)
+        operation = str(uuid4())
+        fixture.drop_submission_ack = True
         try:
-            current.registry.registered_fixture.return_value=other
-            with self.assertRaises(ValueError):subject().reconcile(fixture.root,'fixture',operation)
-            self.assertEqual(server.effects,[],'original retry recovered a different actual provider socket')
+            pending = current.start(fixture.root, 'fixture', operation, count=1, interval_seconds=.01)
         finally:
-            current.registry.registered_fixture.return_value=original_fixture
-            fixture.finish(operation)
+            fixture.drop_submission_ack = False
+        self.assertEqual(('unknown', 'guest_submission_unresolved'), (pending['state'], pending['reason']))
+        self.assertEqual(1, fixture.submissions)
+        original_fixture = current.registry.registered_fixture.return_value
+
+        # The missing ACK keeps local state pending even if the actual remote
+        # owner has already finished. A long timed program is unnecessary.
+        binding = local.MachineBinding.from_dict(pending['binding'])
+        generation = tuple(fixture.namespace['generation'])
+        proof_deadline = time.monotonic() + 8
+        remote = local.observe(fixture.guest, operation, binding, generation=generation)
+        while remote['state'] == 'unknown' and time.monotonic() < proof_deadline:
+            time.sleep(.02)
+            remote = local.observe(fixture.guest, operation, binding, generation=generation)
+        self.assertIn(remote['state'], ('running', 'terminal'), remote)
+        original_owner = remote['owner']
+
+        temporary = tempfile.TemporaryDirectory(dir=Path(tempfile.gettempdir()).resolve())
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        server = Provider(root / 'provider.sock')
+        server.observation = replace(server.observation, target='different-vm', machine='different-machine',
+                                     transport='dead')
+        thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': .01}, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        adapter = SocketAdapter(root / 'provider.sock')
+        adapter.backend = original_fixture.adapter.backend
+        (root / 'journal').mkdir(mode=0o700)
+        other = SimpleNamespace(
+            target='different-vm', machine='different-machine', adapter=adapter,
+            context=lambda **kwargs: readiness.Context(
+                'different-vm', 'different-machine', adapter, readiness.RecoveryJournal(root / 'journal'), **kwargs),
+        )
+        try:
+            self.assertEqual('unknown', current.status(fixture.root, 'fixture', operation)['state'])
+            current.registry.registered_fixture.return_value = other
+            with self.assertRaises(ValueError) as refusal:
+                subject().reconcile(fixture.root, 'fixture', operation)
+            self.assertEqual(server.effects, [], 'original retry recovered a different actual provider socket')
+            self.assertEqual('guest_original_target_changed', str(refusal.exception))
+        finally:
+            current.registry.registered_fixture.return_value = original_fixture
+            terminal = fixture.finish(operation)
+            self.assertEqual(original_owner, terminal['remoteOwner'])
+            self.assertEqual((1, 1, 1), (fixture.submissions, terminal['executions'], terminal['counterValues']))
 
     def test_original_posix_terminal_ignores_new_windows_registry_metadata(self):
         fixture=posix_tests.RegisteredGuestJobsTests('test_real_socket_lost_submission_ack_fresh_caller_observes_once_and_local_tools')

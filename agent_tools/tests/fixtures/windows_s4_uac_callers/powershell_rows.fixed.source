@@ -1,0 +1,9 @@
+def unbox(native, count):
+    projected = deepcopy(native)
+    for phase in ("red", "green"):
+        box = projected[phase]["rows"]
+        if (type(box) is not dict or set(box) != {"value", "Count"} or type(box["Count"]) is not int
+                or box["Count"] != count or type(box["value"]) is not list or len(box["value"]) != count):
+            raise ValueError("exact_windows_powershell_array_wrapper")
+        projected[phase]["rows"] = box["value"]
+    return projected

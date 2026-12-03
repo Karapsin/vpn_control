@@ -16,6 +16,7 @@ function NewVisualCompilerApi {
  Export 'UpdateProcThreadAttribute' 'kernel32.dll' ([bool]) @([IntPtr],[uint32],[IntPtr],[IntPtr],[IntPtr],[IntPtr],[IntPtr])
  Export 'DeleteProcThreadAttributeList' 'kernel32.dll' ([void]) @([IntPtr])
  Export 'CreateProcessW' 'kernel32.dll' ([bool]) @([string],[Text.StringBuilder],[IntPtr],[IntPtr],[bool],[uint32],[IntPtr],[string],[IntPtr],[IntPtr])
+ Export 'QueryFullProcessImageNameW' 'kernel32.dll' ([bool]) @([IntPtr],[uint32],[Text.StringBuilder],[uint32].MakeByRefType())
  Export 'ResumeThread' 'kernel32.dll' ([uint32]) @([IntPtr])
  Export 'WaitForSingleObject' 'kernel32.dll' ([uint32]) @([IntPtr],[uint32])
  Export 'GetExitCodeProcess' 'kernel32.dll' ([bool]) @([IntPtr],[uint32].MakeByRefType())
@@ -63,7 +64,11 @@ function CompileOwned($directory,$controllerSource,$exe){
   # Bind this generation before resume. No inherited handles or standard streams.
   $child=Get-CimInstance Win32_Process -Filter ('ProcessId='+$childPid) -OperationTimeoutSec 3
   $childBirth=Birth (Get-Process -Id $childPid);$owner=Invoke-CimMethod -InputObject $child -MethodName GetOwnerSid -OperationTimeoutSec 3
-  Need ($childBirth -cmatch '^[1-9][0-9]{0,19}$' -and $child.ParentProcessId -eq $PID -and $child.ExecutablePath -ieq $exe -and $child.SessionId -eq (Get-Process -Id $PID).SessionId -and $owner.ReturnValue -eq 0 -and $owner.Sid -ceq 'S-1-5-18') 'compiler_identity'
+  Need ($childBirth -cmatch '^[1-9][0-9]{0,19}$' -and $child.ParentProcessId -eq $PID -and $child.SessionId -eq (Get-Process -Id $PID).SessionId -and $owner.ReturnValue -eq 0 -and $owner.Sid -ceq 'S-1-5-18') 'compiler_identity'
+  # CIM can omit ExecutablePath while this process is suspended. Use the creation handle.
+  $imageCapacity=32768;$image=[Text.StringBuilder]::new($imageCapacity);$imageLength=[uint32]$imageCapacity
+  $imageRead=$native::QueryFullProcessImageNameW($process,[uint32]0,$image,[ref]$imageLength)
+  Need ($imageRead -is [bool] -and $imageRead -and $imageLength -gt 0 -and $imageLength -lt $imageCapacity -and $image.Length -eq $imageLength -and $image.ToString() -ieq $exe) 'compiler_identity'
   $inside=$false;Need ($native::IsProcessInJob($process,$job,[ref]$inside) -and $inside) 'compiler_job_binding'
   Need ($deadline.ElapsedMilliseconds -lt 15000) 'compiler_deadline'
   Need ($native::ResumeThread($thread) -eq 1) 'compiler_resume_unknown'

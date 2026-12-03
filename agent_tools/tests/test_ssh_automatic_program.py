@@ -17,9 +17,11 @@ import py_compile
 from pathlib import Path
 import shlex
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import textwrap
 import types
 import unittest
 import uuid
@@ -246,6 +248,7 @@ class AutomaticProgramTests(unittest.TestCase):
         }
         needed = captured | {
             "mcp_server.py", "affected_agent_tests.py", "affected_agent_test_dependencies.json",
+            "agent_ci_module_seconds.json",
             "agent_test_runner.py", "native_review_source_closure.py", "source_module_loader.py",
             "ssh_transfer.py", "ssh_transport.py", "ssh_automatic_program.py", "private_config_custody.py",
             "readiness.py", "private_inventory_lock.py", "tool_action_policy.py", "tool_action_policy.json",
@@ -370,7 +373,26 @@ class AutomaticProgramTests(unittest.TestCase):
         with mock.patch.dict(sys.modules,{name:old}):exec(compile(raw,old.__file__,'exec'),old.__dict__)
         old.TOOLS=TOOLS
         owner=old.AutomaticProgramTests('runTest');owner.setUp();self.addCleanup(owner.doCleanups)
-        with self.assertRaises(AssertionError):owner.test_registered_public_vm_route_reaches_automatic_real_child_path()
+        # This historical fixture imports today's physical MCP. Only supply
+        # its genuine new startup data file, which is outside _captured_core.
+        # Keep the authenticated old fixture and its readiness path intact.
+        current_resource = TOOLS / "agent_ci_module_seconds.json"
+        raw_resource = current_resource.read_bytes()
+        fixture_mcp = owner.root / "agent_tools" / "mcp_server.py"
+        fixture_resource = fixture_mcp.with_name(current_resource.name)
+
+        def copy_historical_source(source, destination):
+            copied = shutil.copyfile(source, destination)
+            if Path(source) == TOOLS / "mcp_server.py" and Path(destination) == fixture_mcp:
+                with fixture_resource.open("xb") as stream:
+                    stream.write(raw_resource)
+            return copied
+
+        old_shutil = types.SimpleNamespace(copyfile=copy_historical_source)
+        with (mock.patch.object(old, "shutil", old_shutil),
+              self.assertRaisesRegex(AssertionError, "native_source_closure_unavailable")):
+            owner.test_registered_public_vm_route_reaches_automatic_real_child_path()
+        self.assertEqual(raw_resource, fixture_resource.read_bytes())
         self.assertEqual([],owner.peer.events())
 
     def test_registered_public_vm_route_reaches_automatic_real_child_path(self):
@@ -828,30 +850,153 @@ class AutomaticProgramTests(unittest.TestCase):
             transport.popen_ssh(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(count, len(self.peer.events()))
 
+    def _await_popen_execution(self, process, controller):
+        controller.settimeout(5)
+        with controller.makefile("rb") as started:
+            self.assertEqual(process.pid.to_bytes(8, "big"), started.read(8))
+
     def test_popen_timeout_is_not_retried_or_restaged(self):
         _, transport = self.implementation()
-        command = long_command()
-        command = (*command[:4], "import time;time.sleep(2);" + command[4], *command[5:])
-        argv = self.argv(transport, command)
-        with self.peer.environment():
+        controller, actor = socket.socketpair()
+        with controller, actor, self.peer.environment():
+            # Park the single launched program after acknowledging its PID.
+            # Popen can return before the fixture executable logs its command.
+            startup = (
+                f"import os,socket;hold=socket.socket(fileno={actor.fileno()});"
+                "hold.sendall(os.getpid().to_bytes(8,'big'));hold.recv(1);"
+            )
+            command = long_command()
+            command = (*command[:4], startup + command[4], *command[5:])
+            argv = self.argv(transport, command)
             process = transport.popen_ssh(argv, stdin=subprocess.PIPE,
-                                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                          pass_fds=(actor.fileno(),))
             try:
+                actor.close()
+                self._await_popen_execution(process, controller)
+                events = self.peer.events()
+                self.assertEqual(2, len(events))
                 with self.assertRaises(subprocess.TimeoutExpired):
                     process.communicate(b"PUBLIC", timeout=.15)
-                count = len(self.peer.events())
+                self.assertIsNone(process.poll())
                 with self.assertRaises((FileExistsError, ValueError)):
                     transport.popen_ssh(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-                self.assertEqual(count, len(self.peer.events()))
+                self.assertEqual(events, self.peer.events())
             finally:
-                process.kill()
-                process.communicate(timeout=5)
-                transport.finish_ssh(process, failed=True)
-        self.assertEqual(2, len(self.peer.events()))
+                try:
+                    if process.poll() is None:
+                        process.kill()
+                    process.communicate(timeout=5)
+                finally:
+                    transport.finish_ssh(process, failed=True)
+        self.assertIsNotNone(process.returncode)
+        self.assertTrue(all(stream.closed for stream in (process.stdin, process.stdout, process.stderr)))
+        self.assertEqual(events, self.peer.events())
         local = self.root / ".rag_index/ssh-automatic-program" / argv.correlation
         self.assertTrue((local / "execution-intent.json").is_file())
         self.assertTrue((local / "unknown.json").is_file())
         self.assertFalse((local / "submission-returned.json").exists())
+
+    def _popen_with_late_peer_log(self, method):
+        fixture = AutomaticProgramTests("test_popen_timeout_is_not_retried_or_restaged")
+        controller, actor = socket.socketpair()
+        with controller, actor:
+            try:
+                fixture.setUp()
+                transfer, transport = fixture.implementation()
+                events = fixture.peer.events
+                wait_for_execution = fixture._await_popen_execution
+                children = []
+                released = False
+                source = fixture.peer.binary.read_text()
+                before_log = "args=sys.argv[1:];command=args[-1]\n"
+                after_log = "finally:os.close(fd)\n"
+                self.assertEqual((source.count(before_log), source.count(after_log)), (1, 1))
+                gate = (
+                    "import socket\ngate=None\n"
+                    f"if Path({str(fixture.peer.log)!r}).exists():\n"
+                    f" gate=socket.socket(fileno={actor.fileno()});gate.settimeout(5)\n"
+                    " gate.sendall(os.getpid().to_bytes(8,'big'))\n"
+                    " if gate.recv(1)!=b'R':sys.exit(92)\n"
+                )
+                source = source.replace(before_log, before_log + gate)
+                fixture.peer.binary.write_text(source.replace(
+                    after_log, after_log + "if gate is not None:gate.sendall(b'L');gate.close()\n"))
+
+                def launch(argv, **kwargs):
+                    if not children:
+                        kwargs["pass_fds"] = (*kwargs.get("pass_fds", ()), actor.fileno())
+                    child = transport.popen_ssh(argv, **kwargs)
+                    children.append(child)
+                    actor.close()
+                    return child
+
+                def release():
+                    nonlocal released
+                    self.assertFalse(released)
+                    child, = children
+                    self.assertEqual(1, len(events()))
+                    controller.settimeout(5)
+                    with controller.makefile("rb") as gate_input:
+                        self.assertEqual(child.pid.to_bytes(8, "big"), gate_input.read(8))
+                        controller.sendall(b"R")
+                        self.assertEqual(b"L", gate_input.read(1))
+                    self.assertEqual(2, len(events()))
+                    released = True
+
+                def observe_events():
+                    snapshot = events()
+                    if not released:
+                        release()
+                    return snapshot
+
+                def observe_execution(process, channel):
+                    release()
+                    wait_for_execution(process, channel)
+
+                # Only the test fixture gains a gate. All transport methods
+                # still call the original implementation and its real child.
+                observed_transport = types.SimpleNamespace(
+                    load_config=transport.load_config, build_ssh_argv=transport.build_ssh_argv,
+                    popen_ssh=launch, finish_ssh=transport.finish_ssh)
+                fixture.implementation = lambda: (transfer, observed_transport)
+                fixture.peer.events = observe_events
+                fixture._await_popen_execution = observe_execution
+                try:
+                    method(fixture)
+                finally:
+                    for child in children:
+                        if not child._closed:
+                            try:
+                                if child.poll() is None:
+                                    child.kill()
+                                child.communicate(timeout=5)
+                            finally:
+                                transport.finish_ssh(child, failed=True)
+                    self.assertTrue(released)
+                    original, = children
+                    self.assertIsNotNone(original.returncode)
+                    self.assertTrue(original._closed and original._unknown)
+                    self.assertTrue(all(pipe.closed for pipe in (original.stdin, original.stdout, original.stderr)))
+                    self.assertEqual(2, len(events()))
+                    journal, = (fixture.root / ".rag_index/ssh-automatic-program").iterdir()
+                    self.assertFalse(json.loads((journal / "unknown.json").read_bytes())["replayAllowed"])
+                    self.assertFalse((journal / "submission-returned.json").exists())
+            finally:
+                fixture.doCleanups()
+
+    def test_popen_timeout_orders_late_original_peer_event(self):
+        name = "test_popen_timeout_is_not_retried_or_restaged"
+        preserved = FIXTURE / "popen_timeout_late_entry.before.source"
+        evidence = json.loads((FIXTURE / "provenance.json").read_bytes())
+        raw = preserved.read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         evidence["beforeimages"]["test_ssh_automatic_program.py.popen-timeout-late-entry"]["sha256"])
+        preserved_scope = {}
+        exec(compile(textwrap.dedent(raw.decode("utf-8")), str(preserved), "exec"), globals(), preserved_scope)
+        with self.assertRaisesRegex(AssertionError, r"^1 != 2$"):
+            self._popen_with_late_peer_log(preserved_scope[name])
+        self._popen_with_late_peer_log(getattr(type(self), name))
 
     @contextmanager
     def copied_transport_bundle(self, *, custody_symlink=False, before_custody=False):

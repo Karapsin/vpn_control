@@ -35,7 +35,8 @@ class AdapterSourceTests(unittest.TestCase):
                          'managed_check_lease.py','check_output_retention.py','windows_vm_setup_policy.py',
                          'native_workflow_policy.py',
                          'source_module_loader.py','windows_source_custody.py',
-                         'affected_agent_tests.py','affected_agent_test_dependencies.json','agent_test_runner.py'):
+                         'affected_agent_tests.py','affected_agent_test_dependencies.json','agent_test_runner.py',
+                         'agent_ci_evidence.py','agent_ci_module_seconds.json'):
                 shutil.copyfile(source/name,self.sources/name)
             name=self.name+'.mcp_server'
             spec=importlib.util.spec_from_file_location(name,self.sources/'mcp_server.py')

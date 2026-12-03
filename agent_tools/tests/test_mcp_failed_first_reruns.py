@@ -12,6 +12,7 @@ import ast
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
+import gzip
 import hashlib
 import json
 import os
@@ -35,18 +36,26 @@ UNSPLIT = Path(__file__).parent / "fixtures/runner_stdin_isolation/mcp_server.be
 UNIT = [sys.executable, "-m", "unittest"]
 CLOSE = "agent_tools.tests.test_ssh_connection_session_close"
 GATE = UNIT + [CLOSE]
-# Five bulk modules sort before and after the gate. The hosted CI shards alternate
-# over the whole sorted selection, so the gate's slot shifts every later module.
-MODULES = ("agent_tools.tests.test_agent_test_runner", "agent_tools.tests.test_mcp_server", "agent_tools.tests.test_readiness",
-           CLOSE, "agent_tools.tests.test_ssh_transport", "agent_tools.tests.test_windows_ordinary_task")
-HALVES = [UNIT + ["agent_tools.tests.test_agent_test_runner", "agent_tools.tests.test_readiness", "agent_tools.tests.test_ssh_transport"],
-          UNIT + ["agent_tools.tests.test_mcp_server", "agent_tools.tests.test_windows_ordinary_task"]]
+# Six heavier inert modules occupy the first six buckets. Five remaining
+# modules exercise known multiple-module shard and narrowed-failure cases.
+ANCHORS = tuple("agent_tools.tests.test_fixed_duration_%d" % index for index in range(6))
+DURATIONS = {**dict.fromkeys(ANCHORS, 20), "agent_tools.tests.test_agent_test_runner": 9,
+             "agent_tools.tests.test_mcp_server": 8, "agent_tools.tests.test_windows_ordinary_task": 3,
+             "agent_tools.tests.test_readiness": 2}
+DURATION_BYTES = json.dumps({"schemaVersion": 1, "source": "inert multi-module groups",
+                             "defaultSeconds": 1, "modules": DURATIONS}).encode()
+MODULES = tuple(sorted((*ANCHORS, "agent_tools.tests.test_agent_test_runner", "agent_tools.tests.test_mcp_server",
+                        "agent_tools.tests.test_readiness", CLOSE, "agent_tools.tests.test_ssh_transport",
+                        "agent_tools.tests.test_windows_ordinary_task")))
+BULK_SHARDS = [UNIT + ["agent_tools.tests.test_agent_test_runner", "agent_tools.tests.test_readiness", "agent_tools.tests.test_ssh_transport"],
+               UNIT + ["agent_tools.tests.test_mcp_server", "agent_tools.tests.test_windows_ordinary_task"]]
+SHARDS = [*(UNIT + [name] for name in ANCHORS), *BULK_SHARDS]
 SELECTED = UNIT + [name for name in MODULES if name != CLOSE]  # The beforeimage's one bulk command.
 READINESS = UNIT + ["agent_tools.tests.test_readiness"]
 TRANSPORT = UNIT + ["agent_tools.tests.test_ssh_transport"]
 HYGIENE = ["./scripts/check_release_hygiene.sh"]
 NAMES = {"run_checks", "_run_check_commands", "_commands_for", "_record_check_outcome", "_failed_modules", "_failed_commands",
-         "_failure_set_path"}
+         "_failure_set_path", "_managed_agent_groups"}
 # A runner-style child: on SIGTERM it records the signal, writes more than a pipe
 # holds, and stops its worker session as agent_test_runner._stop_workers does;
 # then it exits, or with a linger marker keeps running until only SIGKILL ends it.
@@ -66,9 +75,9 @@ while time.monotonic()<deadline:time.sleep(0.01)
 '''
 
 
-def actual(source, names):
+def actual(source, names, raw=None):
     """The named actual functions; a retained beforeimage must match its provenance."""
-    raw = source.read_bytes()
+    raw = source.read_bytes() if raw is None else raw
     if source in (BEFORE, UNSPLIT):
         provenance = json.loads((source.parent / "provenance.json").read_bytes())
         if provenance["files"]["mcp_server.before.source"]["sha256"] != hashlib.sha256(raw).hexdigest():
@@ -102,7 +111,8 @@ class FailedFirstTests(unittest.TestCase):
             output = (outputs or {}).get(tuple(command)) or (tests_output(["unittest.loader._FailedTest." + name.rsplit(".", 1)[1]
                                                                             for name in broken]) if broken else {})
             return {"ok": not failed, "command": " ".join(command), "returncode": int(failed), **(output if failed else {})}
-        ns.update(_run=inert_run, _agent_test_runtime_command=lambda command, fingerprint: command,
+        ns.update(_SELECTOR_IMPORT_BYTES={server._AGENT_TEST_DURATION_PATH: DURATION_BYTES},
+                  _run=inert_run, _agent_test_runtime_command=lambda command, fingerprint: command,
                   _snapshot_fingerprint=lambda: "a" * 64, _check_runner_source_error=lambda **kwargs: None,
                   _changed_paths=lambda: [], _infer_area=lambda task, area, paths: area or "agent_tools",
                   _git_stdout=lambda argv: "b" * 40, _agent_test_selection=lambda: self.selection, AGENT_TEST_PYTHON=sys.executable,
@@ -137,13 +147,13 @@ class FailedFirstTests(unittest.TestCase):
         return json.loads(path.read_text()) if path.exists() else None
 
     def test_complete_failure_set_failed_first_rerun_then_complete_tier(self):
-        outputs = {tuple(HALVES[0]): tests_output(["agent_tools.tests.test_readiness.Cases.test_one",
+        outputs = {tuple(BULK_SHARDS[0]): tests_output(["agent_tools.tests.test_readiness.Cases.test_one",
                                                     "agent_tools.tests.test_readiness.Cases.test_two"])}
-        ns, calls = self.runner(CURRENT, [HYGIENE, HALVES[0]], outputs)
+        ns, calls = self.runner(CURRENT, [HYGIENE, BULK_SHARDS[0]], outputs)
         result = ns["run_checks"]("agent_tools", "prepush")
         plan = ns["_commands_for"]("agent_tools", "prepush")
         self.assertFalse(result["ok"]);self.assertEqual(plan, calls)
-        self.assertEqual(("failed", [HYGIENE, HALVES[0]], [None, ["agent_tools.tests.test_readiness"]]),
+        self.assertEqual(("failed", [HYGIENE, BULK_SHARDS[0]], [None, ["agent_tools.tests.test_readiness"]]),
                          (self.state()["state"], [row["command"] for row in self.state()["failed"]],
                           [row["modules"] for row in self.state()["failed"]]))
         self.assertFalse((self.directory / "prepush_receipt.json").exists())
@@ -162,8 +172,8 @@ class FailedFirstTests(unittest.TestCase):
         self.assertEqual("clear", self.state()["state"]);self.assertTrue((self.directory / "prepush_receipt.json").exists())
 
     def test_persisting_failure_keeps_only_the_remaining_set_and_refuses_the_complete_tier(self):
-        outputs = {tuple(HALVES[0]): tests_output(["agent_tools.tests.test_ssh_transport.Cases.test_one"])}
-        ns, _ = self.runner(CURRENT, [HYGIENE, HALVES[0]], outputs)
+        outputs = {tuple(BULK_SHARDS[0]): tests_output(["agent_tools.tests.test_ssh_transport.Cases.test_one"])}
+        ns, _ = self.runner(CURRENT, [HYGIENE, BULK_SHARDS[0]], outputs)
         ns["run_checks"]("agent_tools", "prepush")
         narrowed = TRANSPORT
         ns, calls = self.runner(CURRENT, [narrowed], {tuple(narrowed): tests_output(["agent_tools.tests.test_ssh_transport.Cases.test_one"])})
@@ -173,31 +183,31 @@ class FailedFirstTests(unittest.TestCase):
         ns, calls = self.runner(CURRENT, [])
         self.assertEqual("failed-first", ns["run_checks"]("agent_tools", "prepush")["blockers"][0]["phase"]);self.assertEqual([], calls)
 
-    def test_unparsed_or_timed_out_half_reruns_as_the_same_command_the_complete_tier_plans(self):
+    def test_unparsed_or_timed_out_shard_reruns_as_the_same_command_the_complete_tier_plans(self):
         # Neither truncated identities nor a timeout name failed modules; the
-        # half reruns whole, so 'resolved' predicts that the planned half fits.
-        for half, outputs in ((HALVES[0], {tuple(HALVES[0]): tests_output(["agent_tools.tests.test_readiness.Cases.test_one"], truncated=True)}),
-                              (HALVES[1], None)):
-            with self.subTest(half=half[3:]):
-                ns, _ = self.runner(CURRENT, [half], outputs)
+        # shard reruns whole, so 'resolved' predicts that the planned shard fits.
+        for shard, outputs in ((BULK_SHARDS[0], {tuple(BULK_SHARDS[0]): tests_output(["agent_tools.tests.test_readiness.Cases.test_one"], truncated=True)}),
+                              (BULK_SHARDS[1], None)):
+            with self.subTest(shard=shard[3:]):
+                ns, _ = self.runner(CURRENT, [shard], outputs)
                 ns["run_checks"]("agent_tools", "prepush")
-                self.assertEqual([{"command": half, "modules": None}], self.state()["failed"])
+                self.assertEqual([{"command": shard, "modules": None}], self.state()["failed"])
                 ns, calls = self.runner(CURRENT, [])
-                self.assertTrue(ns["run_checks"]("agent_tools", "failed")["ok"]);self.assertEqual([half], calls)
+                self.assertTrue(ns["run_checks"]("agent_tools", "failed")["ok"]);self.assertEqual([shard], calls)
                 ns, calls = self.runner(CURRENT, [])
-                self.assertTrue(ns["run_checks"]("agent_tools", "prepush")["ok"]);self.assertIn(half, calls)
+                self.assertTrue(ns["run_checks"]("agent_tools", "prepush")["ok"]);self.assertIn(shard, calls)
 
-    def test_timed_out_private_runner_with_parsed_failures_reruns_its_whole_half(self):
+    def test_timed_out_private_runner_with_parsed_failures_reruns_its_whole_shard(self):
         # A private runner returns its output after a timeout. Failures parsed so
         # far must not narrow the rerun: modules the timeout cut off would be skipped.
-        half = HALVES[0]
-        outputs = {tuple(half): {**tests_output(["agent_tools.tests.test_readiness.Cases.test_one"]),
+        shard = BULK_SHARDS[0]
+        outputs = {tuple(shard): {**tests_output(["agent_tools.tests.test_readiness.Cases.test_one"]),
                                  "managedAgent": {"timedOut": True}}}
-        ns, _ = self.runner(CURRENT, [half], outputs)
+        ns, _ = self.runner(CURRENT, [shard], outputs)
         ns["run_checks"]("agent_tools", "prepush")
-        self.assertEqual([{"command": half, "modules": None}], self.state()["failed"])
+        self.assertEqual([{"command": shard, "modules": None}], self.state()["failed"])
         ns, calls = self.runner(CURRENT, [])
-        self.assertTrue(ns["run_checks"]("agent_tools", "failed")["ok"]);self.assertEqual([half], calls)
+        self.assertTrue(ns["run_checks"]("agent_tools", "failed")["ok"]);self.assertEqual([shard], calls)
 
     def test_unparsed_agent_commands_rerun_once_in_the_planned_ci_groups(self):
         # The whole retained beforeimage reran an agent command without failed
@@ -207,25 +217,25 @@ class FailedFirstTests(unittest.TestCase):
         before, _ = self.runner(UNSPLIT, [])
         ns, _ = self.runner(CURRENT, [])
         rerun, readiness = ns["_failed_commands"], "agent_tools.tests.test_readiness"
-        # A legacy bulk command reruns as the CI halves, a whole selection gate first.
-        self.assertEqual([SELECTED], before["_failed_commands"](failed(SELECTED)));self.assertEqual(HALVES, rerun(failed(SELECTED)))
-        self.assertEqual([GATE, *HALVES], rerun(failed(UNIT + list(MODULES))))
-        # For an unchanged selection a recorded half reruns as itself, never split
+        # A legacy bulk command reruns as the CI shards, a whole selection gate first.
+        self.assertEqual([SELECTED], before["_failed_commands"](failed(SELECTED)));self.assertEqual(SHARDS, rerun(failed(SELECTED)))
+        self.assertEqual([GATE, *SHARDS], rerun(failed(UNIT + list(MODULES))))
+        # For an unchanged selection a recorded shard reruns as itself, never split
         # further; one fetch of the selection serves every regrouped row.
         fetched = []
         ns["_agent_test_selection"] = lambda: fetched.append(1) or self.selection
-        self.assertEqual(HALVES, rerun(failed(*HALVES)));self.assertEqual(1, len(fetched))
-        for half in HALVES:
-            self.assertEqual([half], rerun(failed(half)))
-        # Parity is over the union of the current selection and the remaining
-        # recorded modules: one that left the selection but still exists is still
-        # rerun and keeps its half whole, while a newly selected module between
-        # recorded ones regroups them as the new CI shards do.
+        self.assertEqual(SHARDS, rerun(failed(*SHARDS)));self.assertEqual(1, len(fetched))
+        for shard in BULK_SHARDS:
+            self.assertEqual([shard], rerun(failed(shard)))
+        # A recorded module that left the current selection still reruns while
+        # its file exists. A new selected module may change bucket assignments
+        # but does not become part of a prior failed row.
         self.selection = selection(name for name in MODULES if name != readiness)
-        self.assertEqual([HALVES[0]], rerun(failed(HALVES[0])))
+        self.assertEqual([BULK_SHARDS[0]], rerun(failed(BULK_SHARDS[0])))
         self.selection = selection(MODULES + ("agent_tools.tests.test_docs_assistant",))
-        self.assertEqual([UNIT + ["agent_tools.tests.test_agent_test_runner"], UNIT + [readiness, "agent_tools.tests.test_ssh_transport"]],
-                         rerun(failed(HALVES[0])))
+        replay = rerun(failed(BULK_SHARDS[0]))
+        self.assertEqual(Counter(BULK_SHARDS[0][3:]), Counter(name for command in replay for name in command[3:]))
+        self.assertNotEqual([BULK_SHARDS[0]], replay)
         # Rows with at most one non-gate module (the gate still runs alone) and rows
         # with recorded modules never consult the selection, so a stale selector
         # refuses only regrouping.
@@ -235,23 +245,23 @@ class FailedFirstTests(unittest.TestCase):
         ns["_agent_test_selection"] = refused
         self.assertEqual([GATE, READINESS, HYGIENE], rerun(failed(GATE, READINESS, HYGIENE)))
         self.assertEqual([GATE, TRANSPORT], rerun(failed(UNIT + [CLOSE, "agent_tools.tests.test_ssh_transport"])))
-        self.assertEqual([TRANSPORT], rerun({"failed": [{"command": HALVES[0], "modules": ["agent_tools.tests.test_ssh_transport"]}]}))
+        self.assertEqual([TRANSPORT], rerun({"failed": [{"command": BULK_SHARDS[0], "modules": ["agent_tools.tests.test_ssh_transport"]}]}))
         with self.assertRaisesRegex(selector.SelectionError, "stale"):
-            rerun(failed(HALVES[1]))
+            rerun(failed(BULK_SHARDS[1]))
         ns["_agent_test_selection"] = lambda: self.selection
         # A removed module is dropped and the rest regroup by the current
         # selection; a row whose modules were all removed is skipped, including a
         # single-module row, which the beforeimage replayed unchanged.
         self.remove(readiness)
-        self.assertEqual([UNIT + ["agent_tools.tests.test_agent_test_runner"], TRANSPORT], rerun(failed(HALVES[0])))
+        self.assertEqual([UNIT + ["agent_tools.tests.test_agent_test_runner", TRANSPORT[3]]], rerun(failed(BULK_SHARDS[0])))
         self.assertEqual([READINESS], before["_failed_commands"](failed(READINESS)));self.assertEqual([], rerun(failed(READINESS)))
-        for name in HALVES[1][3:]:
+        for name in BULK_SHARDS[1][3:]:
             self.remove(name)
-        self.assertEqual([], rerun(failed(HALVES[1])))
+        self.assertEqual([], rerun(failed(BULK_SHARDS[1])))
 
     def test_removed_module_of_an_unparsed_command_resolves_instead_of_wedging(self):
         # A module of a timed-out command is removed before its rerun: of a whole
-        # half, or of a narrowed one-module rerun that timed out in turn. The real
+        # shard, or of a narrowed one-module rerun that timed out in turn. The real
         # runner reports the removed module as unittest.loader._FailedTest, so the
         # whole retained beforeimage reran the row forever; it is dropped once.
         removed = "agent_tools.tests.test_readiness"
@@ -260,7 +270,7 @@ class FailedFirstTests(unittest.TestCase):
             with self.subTest(source=source.name, narrowed=narrowed):
                 self.write(removed);self.selection = selection(MODULES)
                 (self.directory / "managed_check_failures.json").unlink(missing_ok=True)
-                bulk = SELECTED if source == UNSPLIT else HALVES[0]
+                bulk = SELECTED if source == UNSPLIT else BULK_SHARDS[0]
                 ns, _ = self.runner(source, [bulk], {tuple(bulk): tests_output([removed + ".Cases.test_one"])} if narrowed else None)
                 ns["run_checks"]("agent_tools", "prepush")
                 if narrowed:
@@ -274,23 +284,23 @@ class FailedFirstTests(unittest.TestCase):
                     ns["run_checks"]("agent_tools", "failed");states.append(self.state()["state"])
                 self.assertEqual(expected, states)
 
-    def test_import_failure_reruns_its_half_instead_of_resolving_without_commands(self):
+    def test_import_failure_reruns_its_shard_instead_of_resolving_without_commands(self):
         # The real runner reports a module failing at import as
-        # unittest.loader._FailedTest.<name>, which is no planned module: the half
+        # unittest.loader._FailedTest.<name>, which is no planned module: the shard
         # records no failed modules and reruns whole until the import is fixed.
         self.broken = {"agent_tools.tests.test_readiness"}
         ns, _ = self.runner(CURRENT, [])
         ns["run_checks"]("agent_tools", "prepush")
-        self.assertEqual([{"command": HALVES[0], "modules": None}], self.state()["failed"])
+        self.assertEqual([{"command": BULK_SHARDS[0], "modules": None}], self.state()["failed"])
         for fixed, state in ((False, "failed"), (True, "resolved")):
             self.broken = set() if fixed else self.broken
             ns, calls = self.runner(CURRENT, [])
             self.assertEqual(fixed, ns["run_checks"]("agent_tools", "failed")["ok"])
-            self.assertEqual(([HALVES[0]], state), (calls, self.state()["state"]))
+            self.assertEqual(([BULK_SHARDS[0]], state), (calls, self.state()["state"]))
 
     def test_failed_gate_stops_its_consumers_at_every_level(self):
         # The gate runs alone first in the prepush, focused and failed plans (a
-        # legacy whole-selection row reruns as the gate and the CI halves); once
+        # legacy whole-selection row reruns as the gate and the CI shards); once
         # it fails, nothing planned after it is dispatched.
         outputs = {tuple(GATE): tests_output([CLOSE + ".Cases.test_one"])}
         path = self.directory / "managed_check_failures.json"
@@ -302,14 +312,13 @@ class FailedFirstTests(unittest.TestCase):
                                                 "failed": [{"command": UNIT + list(MODULES), "modules": None}]}))
                 ns, calls = self.runner(CURRENT, [GATE], outputs)
                 plan = ns["_commands_for"]("agent_tools", level)
-                self.assertEqual([GATE, *HALVES], [command for command in plan if command[1:3] == ["-m", "unittest"]])
+                self.assertEqual([GATE, *SHARDS], [command for command in plan if command[1:3] == ["-m", "unittest"]])
                 self.assertFalse(ns["run_checks"]("agent_tools", level)["ok"])
                 self.assertEqual(plan[:plan.index(GATE) + 1], calls)
 
-    def test_planner_and_unparsed_reruns_use_the_gate_then_exactly_the_hosted_ci_shards(self):
-        # 0-7, 11 and 809 bulk modules sorting before and after the gate, with
-        # and without it; 809 puts more than 200 modules in each shard. Neither
-        # the plan nor a rerun depends on the selection's or the row's order.
+    def test_planner_and_unparsed_reruns_use_the_gate_then_exactly_the_duration_shards(self):
+        # With or without the gate, a planner and legacy failed row cover the
+        # same modules once, independently of input order.
         pool = (["agent_tools.tests.test_a%04d" % index for index in range(405)] +
                 ["agent_tools.tests.test_z%04d" % index for index in range(404)])
         for module in pool:self.write(module)
@@ -317,9 +326,9 @@ class FailedFirstTests(unittest.TestCase):
             for gated in (False, True):
                 modules = sorted(pool[:(size + 1) // 2] + pool[405:405 + size // 2] + [CLOSE] * gated)
                 self.selection = selection(modules[::-1])
-                shards = [[name for name in selector.shard_selection(self.selection, index, 2).modules if name != CLOSE]
-                          for index in (0, 1)]
-                expected = [GATE] * gated + [UNIT + shard for shard in shards if shard]
+                nongate = sorted(name for name in modules if name != CLOSE)
+                buckets = [nongate[index::selector.CI_SHARD_COUNT] for index in range(selector.CI_SHARD_COUNT)]
+                expected = [GATE] * gated + [UNIT + shard for shard in buckets if shard]
                 ns, _ = self.runner(CURRENT, [])
                 plans = {level: ns["_commands_for"]("agent_tools", level) for level in ("prepush", "focused")}
                 plans["failed"] = ns["_failed_commands"]({"failed": [{"command": UNIT + modules[::-1], "modules": None}] if modules else []})
@@ -334,8 +343,7 @@ class FailedFirstTests(unittest.TestCase):
                         self.assertEqual([GATE] * gated, [command for command in agent if CLOSE in command])
                         if gated:
                             self.assertEqual(GATE, agent[0])
-                        if size >= 3:
-                            self.assertEqual(int(gated) + 2, len(agent))
+                        self.assertEqual(int(gated) + min(size, selector.CI_SHARD_COUNT), len(agent))
 
     def test_duplicate_modules_are_refused_like_the_ci_shards(self):
         self.selection = selection(MODULES + ("agent_tools.tests.test_readiness",))
@@ -346,15 +354,15 @@ class FailedFirstTests(unittest.TestCase):
         refused = ns["run_checks"]("agent_tools", "prepush")
         self.assertEqual("agent-test-selection", refused["blockers"][0]["phase"]);self.assertEqual([], calls)
 
-    def test_whole_before_plans_one_unbounded_bulk_command_current_plans_gate_then_ci_halves(self):
+    def test_whole_before_plans_one_unbounded_bulk_command_current_plans_gate_then_ci_shards(self):
         # The original managed prepush ran the whole selection as one command and
-        # hit its 50-minute bound; each hosted CI half now carries its own bound.
+        # hit its 50-minute bound; each hosted CI shard now carries its own bound.
         unit = lambda plan: [command for command in plan if command[1:3] == ["-m", "unittest"]]
         before, _ = self.runner(UNSPLIT, [])
         current, _ = self.runner(CURRENT, [])
         for level in ("prepush", "focused"):
             self.assertEqual([GATE, SELECTED], unit(before["_commands_for"]("agent_tools", level)))
-            self.assertEqual([GATE, *HALVES], unit(current["_commands_for"]("agent_tools", level)))
+            self.assertEqual([GATE, *SHARDS], unit(current["_commands_for"]("agent_tools", level)))
 
     def test_failed_level_requires_a_recorded_unresolved_failure_set(self):
         ns, calls = self.runner(CURRENT, [])
@@ -371,6 +379,65 @@ class FailedFirstTests(unittest.TestCase):
         self.assertTrue(ns["run_checks"]("agent_tools", "prepush")["ok"]);self.assertEqual(ns["_commands_for"]("agent_tools", "prepush"), calls)
         ns, calls = self.runner(CURRENT, [])
         self.assertEqual("failed-first", ns["run_checks"]("agent_tools", "prepush")["blockers"][0]["phase"]);self.assertEqual([], calls)
+
+
+class ManagedShardBudgetRegression(unittest.TestCase):
+    def test_original_cutoff_shape_is_replaced_by_duration_bounded_exact_coverage(self):
+        directory = Path(__file__).parent / "fixtures/managed_local_shard_budget"
+        record = json.loads((directory / "original-plan.json").read_bytes())
+        authenticated = json.dumps(record, indent=2, sort_keys=True).encode() + b"\n"
+        self.assertEqual("0e5dfc987d4b4263e7c2c886aa5cd048a9ec77bd3bffa19d9a6261b1be7780a2",
+                         hashlib.sha256(authenticated).hexdigest())
+        before = directory / "mcp_server.before.py.gz"
+        raw = gzip.decompress(before.read_bytes())
+        self.assertEqual(record["originalBeforeSourceSha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual("cancelled", record["originalState"])
+        self.assertGreater(record["originalDurationSeconds"], 2999)
+        self.assertGreater(record["originalUnstartedModules"], 0)
+        selected = selection(record["moduleNames"])
+        names = {"_commands_for", "_failed_commands", "_managed_agent_groups"}
+        old = vars(server).copy()
+        exec(actual(before, names, raw), old)
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            fixture_tests = root / "agent_tools" / "tests"
+            fixture_tests.mkdir(parents=True)
+            for name in selected.modules:
+                (fixture_tests / (name.rsplit(".", 1)[1] + ".py")).touch()
+            old.update(REPO_ROOT=root, _agent_test_selection=lambda: selected)
+            with mock.patch.object(server, "REPO_ROOT", root), \
+                    mock.patch.object(server, "_agent_test_selection", return_value=selected):
+                before_commands = old["_commands_for"]("agent_tools", "prepush")
+                after_commands = server._commands_for("agent_tools", "prepush")
+                before_agents = [command for command in before_commands if command[1:3] == ["-m", "unittest"]]
+                after_agents = [command for command in after_commands if command[1:3] == ["-m", "unittest"]]
+                self.assertEqual(2, len(before_agents))
+                self.assertEqual(selector.CI_SHARD_COUNT, len(after_agents))
+                self.assertEqual([command for command in before_commands if command not in before_agents],
+                                 [command for command in after_commands if command not in after_agents])
+                for side, command in zip(("First", "Second"), before_agents):
+                    module_list_bytes = ("\n".join(command[3:]) + "\n").encode()
+                    self.assertEqual(record["original" + side + "ModuleListSha256"],
+                                     hashlib.sha256(module_list_bytes).hexdigest())
+                self.assertEqual(Counter(selected.modules),
+                                 Counter(name for command in after_agents for name in command[3:]))
+                legacy_failure = {"failed": [{"command": before_agents[0], "modules": None}]}
+                self.assertEqual(before_agents[:1], old["_failed_commands"](legacy_failure))
+                replay = server._failed_commands(legacy_failure)
+                self.assertEqual(Counter(before_agents[0][3:]),
+                                 Counter(name for command in replay for name in command[3:]))
+
+        # Compare planned shares against the existing hosted duration margin.
+        # This budget uses tracked estimates. The separately captured cancelled
+        # report above supplies the original managed wall-clock observation.
+        weights, default = server.agent_ci_evidence.parse_module_seconds(
+            server._SELECTOR_IMPORT_BYTES[server._AGENT_TEST_DURATION_PATH])
+        def longest(commands):
+            return max(sum(weights.get(name, default) for name in command[3:]) for command in commands)
+        self.assertGreater(longest(before_agents), 16 * 60)
+        self.assertLessEqual(longest(after_agents), 16 * 60)
+        self.assertLessEqual(longest(replay), 16 * 60)
 
 
 @unittest.skipUnless(os.name == "posix", "POSIX signals and worker sessions")

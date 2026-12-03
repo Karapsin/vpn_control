@@ -1,0 +1,12 @@
+entry = """import ctypes, runpy, sys
+lib = ctypes.CDLL(None)
+lib.pthread_set_qos_class_self_np.argtypes = [ctypes.c_uint, ctypes.c_int]
+lib.pthread_set_qos_class_self_np.restype = ctypes.c_int
+if lib.pthread_set_qos_class_self_np(33, 0) != 0:
+    raise SystemExit('owned qos setup refused before caller')
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name='__main__')
+"""
+
+proc = subprocess.Popen([str(root/".agent_venv/bin/python"),"-I","-B","-c",entry,str(caller),source,
+                         "--context",str(request),sha(request)], cwd=root, stdout=out, stderr=err)

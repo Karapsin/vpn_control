@@ -1,0 +1,67 @@
+{
+  "exactPS51": true,
+  "environmentRestored": true,
+  "privateRootAndScratchVerified": true,
+  "systemSidVerified": true,
+  "testEntrypointInvoked": false,
+  "tempPolicy": {
+    "managedResolution": {
+      "bounded": true,
+      "characters": 22,
+      "classification": "windows-system-temp",
+      "present": true
+    },
+    "originalPredicateFailure": "leaf_process_temp",
+    "originalPredicateMatched": false,
+    "processAfter": {
+      "SystemTemp": {
+        "bounded": true,
+        "characters": 0,
+        "classification": "absent",
+        "present": false
+      },
+      "TEMP": {
+        "bounded": true,
+        "characters": 98,
+        "classification": "own-scratch-exact",
+        "present": true
+      },
+      "TMP": {
+        "bounded": true,
+        "characters": 98,
+        "classification": "own-scratch-exact",
+        "present": true
+      }
+    },
+    "processBefore": {
+      "SystemTemp": {
+        "bounded": true,
+        "characters": 0,
+        "classification": "absent",
+        "present": false
+      },
+      "TEMP": {
+        "bounded": true,
+        "characters": 15,
+        "classification": "other",
+        "present": true
+      },
+      "TMP": {
+        "bounded": true,
+        "characters": 15,
+        "classification": "other",
+        "present": true
+      }
+    },
+    "systemTempValueIntact": true
+  },
+  "workspaceClosed": true,
+  "nativeCorrected": {
+    "managedTempResolvedToOwnedScratch": true,
+    "systemTempOriginalWasAbsent": true,
+    "systemTempBound": true,
+    "systemTempRestored": true,
+    "environmentRestored": true,
+    "privateRootAndScratchVerified": true
+  }
+}

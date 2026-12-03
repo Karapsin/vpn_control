@@ -138,6 +138,10 @@ on:
       - "scripts/rpm_public_update.py"
       - "scripts/test_rpm_public_update.py"
       - "scripts/test_desktop_sdk_independence.py"
+      - "scripts/test_windows_protected_install_role_authority.py"
+      - "scripts/tests/fixtures/windows_protected_install_role_authority/**"
+      - "scripts/test_windows_tray_notification_oracle.py"
+      - "scripts/tests/fixtures/windows_tray_notification_oracle/**"
       - "scripts/test_windows_native_visual_gradle_configuration.py"
       - "scripts/tests/fixtures/windows_native_visual_gradle_classpath/**"
       - "scripts/test_windows_packaging_graph.py"
@@ -305,6 +309,16 @@ jobs:
         env:
           GRADLE_OPTS: ${{ env.GRADLE_BUILD_CACHE_OPTS }}
         run: ./gradlew --continue :shared:model:desktopTest :shared:core:desktopTest :shared:ui:desktopTest :desktopApp:test :app:testDebugUnitTest :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin :app:verifyDebugAndroidTestSignatures
+
+      - name: Verify protected install role authority
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python scripts/test_windows_protected_install_role_authority.py
+
+      - name: Verify Windows tray notification oracle
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python scripts/test_windows_tray_notification_oracle.py
 
       - name: Verify desktop build without Android SDK
         if: ${{ !cancelled() }}

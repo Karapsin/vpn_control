@@ -1,0 +1,7 @@
+def no_original():
+    need(not os.path.lexists(root/'.rag_index/native-scenario-executions'/(plan.correlation_id+'.json')) and not os.path.lexists(root/'.rag_index/native-scenario-windows'/plan.correlation_id),'preexisting_canonical_original_refused')
+no_original();fence=base/('start-'+plan.correlation_id+'.intent.json');fd=os.open(fence,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+start_context={'schemaVersion':1,'sourceSha':expected,'callerSha256':caller_sha,'requestSha256':hashlib.sha256(request_raw).hexdigest(),'originalMode':mode,'stopAfter':original_stop,'plan':plan.as_dict(),'scenarioInput':typed}
+fence_raw=(json.dumps(start_context,sort_keys=True)+'\n').encode()
+with os.fdopen(fd,'wb')as f:f.write(fence_raw);f.flush();os.fsync(f.fileno())
+windows.admit_start(root,plan_data,resolver);guard();no_original();result=executor.start(plan_data);save('start-reply.private.json',result)

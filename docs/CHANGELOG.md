@@ -10,6 +10,8 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Verify GUI lease cleanup when its owner exits during observation.
 - Stabilize Windows checkout and local SSH fixture validation.
 - Stabilize retained-output timeout tests under CI load.
+- Fix Windows native validation, readiness preflight, and bounded source staging.
+- Balance managed agent checks and preserve deterministic local transport validation.
 
 ## 2.3.4 - 2026-11-30
 

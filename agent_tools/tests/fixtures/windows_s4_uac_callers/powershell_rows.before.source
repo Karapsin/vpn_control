@@ -1,0 +1,70 @@
+def need(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+PHASES = ("red", "green")
+CASES = ("native-missing-cim-image", "empty-cim-image", "wrong-handle-image",
+         "image-query-failed", "empty-handle-image", "image-length-overflow", "image-length-mismatch",
+         "wrong-parent", "wrong-session", "owner-query-failed", "wrong-owner-sid")
+HASH_NAMES = ("bootstrapSha256", "controllerSha256", "fixtureSha256", "inertSha256", "inputSha256")
+ABSENCE = ("beforeConsentAbsentAndNoShell", "betweenConsentAbsentAndNoShell", "afterConsentAbsentAndNoShell")
+
+
+def load_envelope(value, proposal):
+    keys = {"schemaVersion", "state", "operationId", "historicalCaptureOperationId", "deploymentId",
+            "qemu", "swtpm", "red", "green", "failure", "replayAllowed", *ABSENCE}
+    need(type(value) is dict and set(value) == keys and type(value["schemaVersion"]) is int and value["schemaVersion"] == 1
+         and value["operationId"] == OP and value["historicalCaptureOperationId"] == OLD and value["deploymentId"] == VM
+         and value["qemu"] == proposal["qemu"] and value["swtpm"] == proposal["swtpm"]
+         and value["replayAllowed"] is False, "exact_causal_native_envelope")
+    need(value["state"] == "causal-pair-observed" and value["failure"] is None
+         and all(value[key] is True for key in ABSENCE), "causal_pair_incomplete")
+    for phase in PHASES:
+        received = value[phase]
+        phase_keys = {"state", "phase", "nonce", "tempClosed", "sourcePinsClosed", "phaseComplete",
+                      "stage", "rows", "replayAllowed", "compilerCensusBefore", "compilerCensusAfter", *HASH_NAMES}
+        expected = proposal["phases"][phase]
+        need(type(received) is dict and set(received) == phase_keys and received["state"] == "causal-observed"
+             and received["phase"] == phase and received["nonce"] == expected["nonce"] and received["stage"] == "closed"
+             and received["tempClosed"] is True and received["sourcePinsClosed"] is True
+             and received["phaseComplete"] is True and received["replayAllowed"] is False
+             and all(received[key] == expected[key] for key in HASH_NAMES), "causal_phase_identity_and_closure")
+        for census in ("compilerCensusBefore", "compilerCensusAfter"):
+            counts = received[census]
+            need(type(counts) is dict and set(counts) == {"directChildren", "knownCompilers"}
+                 and all(type(count) is int and count == 0 for count in counts.values()), "causal_compiler_census")
+        rows = received["rows"]
+        rowkeys = {"case", "accepted", "reason", "calls", "attributesAlive", "jobClosed", "declarations",
+                   "realDeclarationMetadataObserved", "imageDeclarationObserved"}
+        need(type(rows) is list and len(rows) == len(CASES) and
+             all(type(row) is dict and set(row) == rowkeys for row in rows)
+             and tuple(row["case"] for row in rows) == CASES, "exact_causal_fixture_rows")
+        for row in rows:
+            need(type(row["calls"]) is str and len(row["calls"]) <= 1024
+                 and re.fullmatch(r"(?:[a-z][a-z0-9-]{0,63},)+", row["calls"])
+                 and type(row["declarations"]) is str and len(row["declarations"]) <= 1024
+                 and re.fullmatch(r"(?:[A-Za-z][A-Za-z0-9]{0,63},){1,32}", row["declarations"])
+                 and row["realDeclarationMetadataObserved"] is True
+                 and row["attributesAlive"] is False and row["jobClosed"] is True,
+                 "causal_fixture_row_cleanup")
+        if phase == "red":
+            first = rows[0]
+            need(first["accepted"] is False and first["reason"] == "compiler_identity"
+                 and first["imageDeclarationObserved"] is False and "image-query," not in first["calls"]
+                 and "job-bound," not in first["calls"] and "resume," not in first["calls"]
+                 and "terminate-process," in first["calls"] and "terminate-job," in first["calls"],
+                 "causal_red_same_missing_cim_image")
+        else:
+            for row in rows[:2]:
+                calls = row["calls"]
+                need(row["accepted"] is True and row["imageDeclarationObserved"] is True
+                     and calls.count("image-query,") == 1 and "create,image-query,job-bound,resume," in calls,
+                     "causal_green_same_missing_cim_image")
+            for index, row in enumerate(rows[2:], 2):
+                calls = row["calls"]
+                need(row["accepted"] is False and row["reason"] == "compiler_identity" and "job-bound," not in calls
+                     and "resume," not in calls and "terminate-process," in calls and "terminate-job," in calls
+                     and (("create,image-query," in calls) if index < 7 else ("image-query," not in calls)),
+                     "causal_green_fail_closed_controls")
+    return value

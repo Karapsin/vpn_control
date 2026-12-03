@@ -28,9 +28,9 @@ class DesktopWindowsInstallHelperRoleTest {
         runFixture("PreinstallReadinessFailure", 0)
 
     @Test fun protectedPreinstallDiagnosticHasFixedBytesAndStrictAcl() =
-        runFixture("ProtectedPreinstallDiagnosticLeaf", 0)
+        runFixture("ProtectedPreinstallDiagnosticLeaf", 0, protectedOwnerRequired = true)
 
-    private fun runFixture(operation: String, expectedCases: Int) {
+    private fun runFixture(operation: String, expectedCases: Int, protectedOwnerRequired: Boolean = false) {
         assumeTrue(System.getProperty("os.name").startsWith("Windows", true))
         val directory = Files.createTempDirectory("vpn-install-helper-role-")
         val files = listOf(
@@ -47,8 +47,23 @@ class DesktopWindowsInstallHelperRoleTest {
                 val encoded = Base64.getEncoder().encodeToString(path.toString().encodeToByteArray())
                 "([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('$encoded')))"
             }
+            val authorityCheck = if (protectedOwnerRequired) """
+                ${'$'}ProgressPreference='SilentlyContinue'
+                ${'$'}identity=[Security.Principal.WindowsIdentity]::GetCurrent()
+                try {
+                    ${'$'}principal=[Security.Principal.WindowsPrincipal]::new(${'$'}identity)
+                    ${'$'}protectedOwner=${'$'}identity.IsSystem -or ${'$'}principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+                } finally {
+                    ${'$'}identity.Dispose()
+                }
+                if (-not ${'$'}protectedOwner) {
+                    [Console]::WriteLine('FIXED_INSTALL_ROLES_REQUIRES_PROTECTED_OWNER')
+                    exit 77
+                }
+            """.trimIndent() else ""
             val script = """
                 ${'$'}ErrorActionPreference='Stop'
+                $authorityCheck
                 Add-Type -Path @($paths)
                 ${'$'}cases=@([InstallerRoleFixtures]::$operation())
                 if (${'$'}cases.Count -ne $expectedCases) { throw 'Fixed role case count changed' }
@@ -61,6 +76,10 @@ class DesktopWindowsInstallHelperRoleTest {
             try {
                 assertTrue(process.waitFor(45, TimeUnit.SECONDS), "Fixed role fixture timed out")
                 val output = Files.readString(outputFile)
+                if (protectedOwnerRequired && process.exitValue() == 77) {
+                    assertEquals("FIXED_INSTALL_ROLES_REQUIRES_PROTECTED_OWNER", output.trim())
+                    assumeTrue("Protected diagnostic creation requires a SYSTEM or Administrators-enabled token", false)
+                }
                 assertEquals(0, process.exitValue(), output)
                 assertEquals(expectedCases, output.lineSequence().count { it.startsWith("CASE:") }, output)
                 assertTrue(output.contains("FIXED_INSTALL_ROLES_OK:$operation"), output)

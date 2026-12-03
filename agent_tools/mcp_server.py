@@ -83,13 +83,16 @@ local_build_environment = _captured_core('local_build_environment')
 managed_check_lease = _captured_core('managed_check_lease')
 check_output_retention = _captured_core('check_output_retention')
 managed_agent_check = _captured_core('managed_agent_check')
+agent_ci_evidence = _captured_core('agent_ci_evidence')
 windows_vm_setup_policy = _captured_core('windows_vm_setup_policy')
 native_workflow_policy = _captured_core('native_workflow_policy')
 _SOURCE_MODULE_LOADER = _captured_native_sources()
+_AGENT_TEST_DURATION_PATH = Path(__file__).resolve().with_name("agent_ci_module_seconds.json")
 _SELECTOR_IMPORT_BYTES = {
     path: path.read_bytes()
     for path in (Path(__file__).resolve().with_name("affected_agent_tests.py"),
-                 Path(__file__).resolve().with_name("affected_agent_test_dependencies.json"))
+                 Path(__file__).resolve().with_name("affected_agent_test_dependencies.json"),
+                 _AGENT_TEST_DURATION_PATH)
 }
 _SELECTOR_IMPORT_DIGESTS = {path: hashlib.sha256(raw).hexdigest() for path, raw in _SELECTOR_IMPORT_BYTES.items()}
 _SELECTOR_SOURCE_PATH = Path(__file__).resolve().with_name("affected_agent_tests.py")
@@ -282,6 +285,8 @@ PREPUSH_COMMANDS = [
         ":app:compileDebugAndroidTestKotlin",
         ":app:verifyDebugAndroidTestSignatures",
     ],
+    [sys.executable, "scripts/test_windows_protected_install_role_authority.py"],
+    [sys.executable, "scripts/test_windows_tray_notification_oracle.py"],
     [sys.executable, "scripts/test_desktop_sdk_independence.py"],
     [sys.executable, "scripts/test_windows_native_visual_gradle_configuration.py"],
     [sys.executable, "scripts/test_windows_packaging_graph.py"],
@@ -612,6 +617,24 @@ def _record_check_outcome(area: str, level: str, commands: list[list[str]], resu
         _write_json(_failure_set_path(), {"version": 1, "state": "clear", "createdAtEpoch": int(time.time())})
 
 
+def _managed_agent_groups(modules: Sequence[str]) -> list[list[str]]:
+    """Gate first, then a measured-duration partition of the remaining modules."""
+    names = set(modules)
+    if len(names) != len(modules):
+        raise affected_agent_tests.SelectionError("Duplicate global test module")
+    gate = "agent_tools.tests.test_ssh_connection_session_close"
+    groups = [[gate]] if gate in names else []
+    names.discard(gate)
+    if names:
+        try:
+            durations = agent_ci_evidence.parse_module_seconds(_SELECTOR_IMPORT_BYTES[_AGENT_TEST_DURATION_PATH])
+            groups.extend(bucket for bucket in agent_ci_evidence.duration_partition(
+                sorted(names), affected_agent_tests.CI_SHARD_COUNT, durations) if bucket)
+        except ValueError as error:
+            raise affected_agent_tests.SelectionError("Managed shard duration table is unavailable") from error
+    return groups
+
+
 def _failed_commands(failures: dict[str, Any]) -> list[list[str]]:
     """Exactly the recorded failed checks; agent tests rerun only their failed modules."""
     commands = []
@@ -629,21 +652,25 @@ def _failed_commands(failures: dict[str, Any]) -> list[list[str]]:
             command = [command[0], "-m", "unittest", *modules]
         elif command[1:3] == ["-m", "unittest"] and len(command) > 3:
             # A timed-out or unparsed agent command (no failed modules) reruns
-            # once without removed modules, never split recursively: the SSH-close
-            # gate alone when recorded, then the rest by index parity in the sorted
-            # union of the current selection and those modules. While all of them
-            # are still selected, each group is the row's part of one current CI
-            # shard, so for an unchanged selection a recorded shard reruns as
-            # itself. Only two or more non-gate modules consult the selection.
+            # once without removed modules. Partition the union with the current
+            # selection, then keep only surviving modules from this recorded row.
+            # A recorded weighted shard reruns as itself when the selection,
+            # duration table, and shard count are unchanged. Legacy rows may
+            # redistribute across the current weighted shards.
             modules = {name for name in command[3:] if (REPO_ROOT / (name.replace(".", "/") + ".py")).is_file()}
             gate = "agent_tools.tests.test_ssh_connection_session_close"
-            parity = dict.fromkeys(modules, 0)
+            group_input = modules
             if len(modules - {gate}) > 1:
-                selected = set(_agent_test_selection().modules) if selected is None else selected
-                parity = {name: index % 2 for index, name in enumerate(sorted(selected | modules))}
-            groups = [[gate] if gate in modules else []]
-            groups += [[name for name in sorted(modules - {gate}) if parity[name] == side] for side in (0, 1)]
-            commands.extend(command[:3] + group for group in groups if group)
+                if selected is None:
+                    current = _agent_test_selection().modules
+                    selected = set(current)
+                    if len(selected) != len(current):
+                        raise affected_agent_tests.SelectionError("Duplicate global test module")
+                group_input = selected | modules
+            for group in _managed_agent_groups(sorted(group_input)):
+                recorded_group = [name for name in group if name in modules]
+                if recorded_group:
+                    commands.append(command[:3] + recorded_group)
             continue
         commands.append(command)
     return commands
@@ -1152,15 +1179,8 @@ def _commands_for(area: str, level: str) -> list[list[str]]:
         return _failed_commands(_read_json(_failure_set_path()))
     agent = []
     if level == "prepush" or area == "agent_tools":
-        # Separately bounded commands, each with its own timeout: the SSH-close
-        # gate alone first, then the two hosted CI shards without it (sorted,
-        # alternating over the whole selection; duplicates are refused).
-        gate = "agent_tools.tests.test_ssh_connection_session_close"
-        selection = _agent_test_selection()
-        shards = [[name for name in affected_agent_tests.shard_selection(selection, index, 2).modules if name != gate]
-                  for index in (0, 1)]
         agent = [[AGENT_TEST_PYTHON, "-m", "unittest", *group]
-                 for group in ([gate] if gate in selection.modules else [], *shards) if group]
+                 for group in _managed_agent_groups(_agent_test_selection().modules)]
     if level == "prepush":
         commands = [list(command) for command in PREPUSH_COMMANDS]
         commands[3:3] = agent

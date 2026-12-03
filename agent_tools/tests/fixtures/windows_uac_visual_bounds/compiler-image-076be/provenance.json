@@ -1,0 +1,19 @@
+{
+  "beforeSha256": "35a7ad6dc12f9a7f8c1ddd34bf7f138871d02e58f506f106af6498388b9acd71",
+  "beforeSource": "7e54eb45a4e8c01b60c52f84d4da03b91a84a18c",
+  "originalBoundsOperation": "0a07df7c-de54-4431-b07d-74b1b2495548",
+  "nativeDiagnosticTerminalSha256": "da77243da7d64c7d662c19c1ac9846e9a585a94ef3905c60a2bc7f99d96276f9",
+  "nativeDiagnosticClosureSha256": "8f0b116de089ec96b1d6e898f4a191e422bf12d5dc04c38e91563c1e14236b40",
+  "nativeIdentity": {
+    "actualChildPid": 5008,
+    "childParentPid": 1600,
+    "expectedParentPid": 1600,
+    "childSessionId": 0,
+    "expectedParentSessionId": 0,
+    "birthFormat": true,
+    "ownerReturnValue": 0,
+    "systemSidMatches": true,
+    "observedImage": "missing"
+  },
+  "scope": "The native record classifies the CIM image as missing without distinguishing null and empty, so both representations are covered. The inert runner uses its own PID for the observed parent match and a valid deterministic start time for the observed birth-format match. Its handle image is boundary data for the recovered executable gate."
+}

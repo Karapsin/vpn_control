@@ -137,31 +137,70 @@ class CarrierAuthorityTests(unittest.TestCase):
 
     @unittest.skipIf(os.name!='posix' or os.geteuid()==0,'ordinary real retained packets required')
     def test_actual_forged_carrier_cannot_mint_history_from_unsubmitted_packet(self):
-        old = carrier_before_module();accepted = []
-        def action(original,witness,packet,repo):
-            for module in (old,subject):
-                value = module.retain(repo,original,witness);record = value.as_dict()
-                self.assertFalse((Path(record['namespace']['root'])/record['operationId']).exists())
-                fabricated = fabricated_original_reply(module,value);calls = []
-                def forged(*args,**kwargs):
-                    calls.append(True);return subprocess.CompletedProcess([],0,fabricated,b'')
-                left,right = socket.socketpair();right.settimeout(.05)
-                try:
-                    with local_carrier(), mock.patch.object(module.transport,'run_ssh',side_effect=forged):
-                        try:
-                            proof = module.observe_original(repo,value,guard=lambda:None,deadline=time.monotonic()+5)
-                            if proof.as_dict()['historicalBootstrapComplete']:left.sendall(b'forged-history')
-                        except ValueError:pass
-                    try:marker = right.recv(64)
-                    except socket.timeout:marker = b''
-                    accepted.append({'module':'before'if module is old else'current','historyMinted':marker==b'forged-history','carrierCalls':len(calls)})
-                finally:left.close();right.close()
-            self.assertTrue(accepted[0]['historyMinted'],'whole b40 must reproduce original authority gap')
-            self.assertFalse(accepted[1]['historyMinted'],'forged carrier reached historical authority from an unsubmitted original')
-            self.assertEqual(accepted[1]['carrierCalls'],0)
-        try:with_original(self,action)
+        old = carrier_before_module()
+        accepted = []
+
+        def scenario(module):
+            def action(original, witness, packet, repo):
+                deadline = witness._state()['deadline']
+                value = module.retain(repo, original, witness)
+                record = value.as_dict()
+                operation = Path(record['namespace']['root']) / record['operationId']
+                self.assertFalse(operation.exists())
+                fabricated = fabricated_original_reply(module, value)
+                started = time.monotonic()
+                self.assertLess(started, deadline)
+                calls = []
+
+                def forged(*args, **kwargs):
+                    remaining = kwargs['timeout']
+                    self.assertGreater(remaining, 0)
+                    self.assertLessEqual(remaining, deadline - started)
+                    self.assertLess(time.monotonic(), deadline)
+                    calls.append(remaining)
+                    return subprocess.CompletedProcess([], 0, fabricated, b'')
+
+                left, right = socket.socketpair()
+                with left, right:
+                    right.setblocking(False)
+                    with local_carrier(), mock.patch.object(module.transport, 'run_ssh', side_effect=forged):
+                        if module is old:
+                            proof = module.observe_original(repo, value, guard=lambda: None, deadline=deadline)
+                            if proof.as_dict()['historicalBootstrapComplete']:
+                                left.sendall(b'forged-history')
+                        else:
+                            with self.assertRaisesRegex(ValueError, '^windows_bootstrap_durable_source_unresolved$'):
+                                module.observe_original(repo, value, guard=lambda: None, deadline=deadline)
+                    try:
+                        marker = right.recv(64)
+                    except BlockingIOError:
+                        marker = b''
+                ended = time.monotonic()
+                self.assertLess(ended, deadline)
+                self.assertFalse(operation.exists())
+                accepted.append({
+                    'module': 'before' if module is old else 'current',
+                    'historyMinted': marker == b'forged-history',
+                    'carrierCalls': len(calls),
+                    'elapsedSeconds': ended - started,
+                    'admittedSecondsAtEntry': deadline - started,
+                    'carrierTimeoutSeconds': calls[0] if calls else None,
+                })
+            return action
+
+        try:
+            # A second ROOT observation belongs to a new fixture. Reusing the
+            # first witness ages its lease, and a new observation cannot replace
+            # the immutable bootstrap packet for the first seed original.
+            with_original(self, scenario(old))
+            with_original(self, scenario(subject))
+            self.assertTrue(accepted[0]['historyMinted'], 'whole b40 must reproduce original authority gap')
+            self.assertEqual(accepted[0]['carrierCalls'], 1)
+            self.assertFalse(accepted[1]['historyMinted'], 'forged carrier reached history from an unsubmitted original')
+            self.assertEqual(accepted[1]['carrierCalls'], 0)
         finally:
-            if os.environ.get('VPN_CONTROL_BOOTSTRAP_CARRIER_DIAGNOSTIC')=='1':print(json.dumps({'kind':'bootstrap-forged-carrier-causal','cases':accepted}))
+            if os.environ.get('VPN_CONTROL_BOOTSTRAP_CARRIER_DIAGNOSTIC') == '1':
+                print(json.dumps({'kind': 'bootstrap-forged-carrier-causal', 'cases': accepted}))
 
 
 def with_original(test, action):
@@ -282,9 +321,22 @@ class RetainedPlanTests(unittest.TestCase):
         if os.environ.get('VPN_CONTROL_BOOTSTRAP_CONTROLLED_GRAPH') != '1':
             DurableEndpointTests._isolated_source_graph(self, seed_request=False);return
         def action(original,witness,packet,repo):
-            value = subject.retain(repo,original,witness)
-            with mock.patch.dict(os.environ, {'VPN_CONTROL_BOOTSTRAP_CARRIER_FAULT':'malformed'}):
-                with self.assertRaises(ValueError):subject.observe_original(repo,value,guard=lambda:None,deadline=time.monotonic()+5)
+            deadline = witness._state()['deadline']
+            value = subject.retain(repo, original, witness)
+            started = time.monotonic()
+            self.assertLess(started, deadline)
+            first_child = len(OWNED_CLOSURES)
+            with carrier_closure(), mock.patch.dict(os.environ, {'VPN_CONTROL_BOOTSTRAP_CARRIER_FAULT': 'malformed'}):
+                with self.assertRaisesRegex(ValueError, '^windows_bootstrap_durable_unresolved$'):
+                    subject.observe_original(repo, value, guard=lambda: None, deadline=deadline)
+            self.assertLess(time.monotonic(), deadline)
+            children = OWNED_CLOSURES[first_child:]
+            self.assertEqual(len(children), 1)
+            child = children[0]
+            self.assertEqual(child['exitCode'], 9)
+            self.assertTrue(child['reaped'])
+            self.assertTrue(child['terminalStreamsClosed'])
+            self.assertFalse(child['sameOriginalBirthPresent'])
             observations = list((subject._ORIGINALS[value][0]/'observations').iterdir());self.assertEqual(len(observations),1)
             directory = observations[0]
             self.assertEqual((directory/'stdout.public').read_bytes(),b'malformed-public-reply\n')
@@ -405,15 +457,47 @@ class DurableEndpointTests(unittest.TestCase):
         # graph. Replacements are retained source-owned native request/carrier
         # roles; every adapter/source/compiled-code guard stays active in child.
         from agent_tools import readiness_windows as windows
-        windows._source_pins()
-        with_original(self,lambda original,witness,packet,repo:subject.retain(repo,original,witness))
+        from agent_tools import source_module_loader
         repository = Path(__file__).resolve().parents[2]
+        self.assertEqual(Path(windows.__file__).resolve(), repository / 'agent_tools/readiness_windows.py')
+        self.assertEqual(Path(source_module_loader.__file__).resolve(), repository / 'agent_tools/source_module_loader.py')
+        pinned = windows._source_pins()
+        with_original(self,lambda original,witness,packet,repo:subject.retain(repo,original,witness))
         sources = {}
         for module in tuple(sys.modules.values()):
             filename = getattr(module,'__file__',None)
             if filename:
                 path = Path(filename).resolve()
                 if path.is_relative_to(repository) and path.suffix == '.py':sources[str(path.relative_to(repository))] = path.read_bytes()
+        # Freeze the two actual producer entrypoints and their lazy imports in
+        # a fresh namespace. Package attributes in the parent can outlive their
+        # module-cache entries, including guest RPC's function-local import.
+        producer = source_module_loader.SourceSession(repository / 'agent_tools', 'readiness_windows')
+        try:
+            self.assertEqual(producer.module._source_pins(), pinned)
+            producer.load('windows_guest_input')
+            for filename, expected in pinned.items():
+                producer.held.read(filename, expected['sha256'], tuple(expected['generation']))
+            # These known script inputs also need to exist as physical files,
+            # including the creator's separately embedded storage source.
+            script_inputs = ('scripts/version_metadata.py', 'scripts/native_fixture_storage.py',
+                             'scripts/capture_visual_windows_qemu.py')
+            for relative in script_inputs:
+                path = repository / relative
+                _, expected = producer.module.registry._body(path, private_file=False)
+                producer.held.read(str(path), expected['sha256'], tuple(expected['generation']))
+            producer.guard()
+            for filename, (_, _, _, raw) in producer.held.files.items():
+                path = Path(filename)
+                self.assertTrue(path.suffix == '.py' and
+                                (path.is_relative_to(repository / 'agent_tools') or
+                                 path.is_relative_to(repository / 'scripts')), filename)
+                sources[str(path.relative_to(repository))] = raw
+        finally:
+            producer.close()
+        self.assertTrue(producer.closed)
+        self.assertNotIn(producer.finder, sys.meta_path)
+        self.assertFalse(any(name == producer.prefix or name.startswith(producer.prefix + '.') for name in sys.modules))
         for relative in ('agent_tools/tool_action_policy.json',):sources[relative] = (repository/relative).read_bytes()
         from agent_tools import windows_vm_media as media
         import importlib.metadata
@@ -449,11 +533,38 @@ class DurableEndpointTests(unittest.TestCase):
             root = Path(temporary)
             for name,raw in sources.items():
                 path = root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw);path.chmod(0o600)
-            guard='import sys;sys.path.insert(0,'+repr(str(root))+');from agent_tools import readiness_windows as windows;windows._source_pins();print("actual_nested_dependency_guard_green")'
+            startup = f'''import sys
+from pathlib import Path
+root = Path({str(root)!r})
+repository_packages = ('agent_tools', 'scripts')
+sys.path[:] = [str(root), *(entry for entry in sys.path
+                          if not any((Path(entry or '.') / name).is_dir() for name in repository_packages))]
+import agent_tools, scripts
+for package in (agent_tools, scripts):
+    assert {{Path(path).resolve() for path in package.__path__}} == {{root / package.__name__}}
+'''
+            guard = startup + '''\
+from agent_tools import readiness_windows as windows
+from agent_tools import windows_guest_input
+from scripts import capture_visual_windows_qemu, native_fixture_storage, version_metadata
+pins = windows._source_pins()
+assert Path(windows.__file__).resolve() == root / 'agent_tools/readiness_windows.py'
+assert Path(windows_guest_input.__file__).resolve() == root / 'agent_tools/windows_guest_input.py'
+assert all(Path(path).resolve().is_relative_to(root) for path in pins)
+assert Path(version_metadata.__file__).resolve() == root / 'scripts/version_metadata.py'
+assert Path(native_fixture_storage.__file__).resolve() == root / 'scripts/native_fixture_storage.py'
+assert Path(capture_visual_windows_qemu.__file__).resolve() == root / 'scripts/capture_visual_windows_qemu.py'
+for name, module in tuple(sys.modules.items()):
+    if name.partition('.')[0] in repository_packages:
+        origin = getattr(module, '__file__', None)
+        assert origin is None or Path(origin).resolve().is_relative_to(root), name
+        assert all(Path(path).resolve().is_relative_to(root) for path in getattr(module, '__path__', ())), name
+print("actual_nested_dependency_guard_green")
+'''
             preflight=run_owned([sys.executable,'-I','-B','-c',guard],capture_output=True,timeout=10)
             self.assertEqual(preflight.returncode,0,(preflight.stdout+preflight.stderr).decode())
             if preflight_only:return
-            command = 'import sys,unittest,json;sys.path.insert(0,'+repr(str(root))+');from agent_tools.tests import test_windows_bootstrap_durable as tests;result=unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromName('+repr('agent_tools.tests.test_windows_bootstrap_durable.'+type(self).__name__+'.'+self._testMethodName)+'));print(json.dumps(tests.OWNED_CLOSURES));raise SystemExit(not result.wasSuccessful())'
+            command = startup+'import unittest,json;from agent_tools.tests import test_windows_bootstrap_durable as tests;result=unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromName('+repr('agent_tools.tests.test_windows_bootstrap_durable.'+type(self).__name__+'.'+self._testMethodName)+'));print(json.dumps(tests.OWNED_CLOSURES));raise SystemExit(not result.wasSuccessful())'
             env = dict(os.environ,VPN_CONTROL_BOOTSTRAP_CONTROLLED_GRAPH='1')
             result = run_owned([sys.executable,'-I','-B','-c',command],capture_output=True,timeout=30,env=env)
             OWNED_CLOSURES.extend(json.loads(result.stdout))
@@ -542,6 +653,39 @@ class DurableEndpointTests(unittest.TestCase):
 
     def test_fresh_original_observation_after_guest_reboot_keeps_original_boot_historical(self):
         self._scenario({'boot':'2026-10-21T03:04:05.0000000Z'})
+
+
+@unittest.skipIf(os.name != 'posix' or os.geteuid() == 0, 'ordinary local source preflight')
+class SourceGraphPreflightTests(unittest.TestCase):
+    def test_actual_preflight_uses_pins_when_readiness_module_is_uncached(self):
+        windows = importlib.import_module('agent_tools.readiness_windows')
+        guest = importlib.import_module('agent_tools.windows_guest_input')
+        capture_module = importlib.import_module('scripts.capture_visual_windows_qemu')
+        uncached = {module.__name__: module for module in (windows, guest, capture_module)}
+        closure_start = len(OWNED_CLOSURES)
+        capture_start = len(NESTED_CAPTURES)
+        try:
+            for name, module in uncached.items():
+                self.assertIs(sys.modules.pop(name), module)
+            from agent_tools import readiness_windows as retained
+            from agent_tools import windows_guest_input as retained_guest
+            from scripts import capture_visual_windows_qemu as retained_capture
+            self.assertIs(retained, windows)
+            self.assertIs(retained_guest, guest)
+            self.assertIs(retained_capture, capture_module)
+            self.assertFalse(uncached.keys() & sys.modules.keys())
+            self.assertIn(str(Path(windows.__file__)), retained._source_pins())
+            DurableEndpointTests._isolated_source_graph(self, seed_request=False, preflight_only=True)
+            self.assertFalse(uncached.keys() & sys.modules.keys())
+        finally:
+            sys.modules.update(uncached)
+        closure, = OWNED_CLOSURES[closure_start:]
+        self.assertTrue(closure['reaped'])
+        self.assertFalse(closure['sameOriginalBirthPresent'])
+        self.assertTrue(closure['terminalStreamsClosed'])
+        self.assertEqual(closure['exitCode'], 0)
+        capture, = NESTED_CAPTURES[capture_start:]
+        self.assertEqual(base64.b64decode(capture['stdoutBase64']), b'actual_nested_dependency_guard_green\n')
 
 
 if __name__ == '__main__':unittest.main()

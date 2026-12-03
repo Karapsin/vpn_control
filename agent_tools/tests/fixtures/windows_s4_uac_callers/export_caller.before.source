@@ -1,0 +1,26 @@
+def need(flag, reason):
+    if not flag:
+        raise ValueError(reason)
+
+
+def actor_and_epoch():
+    need(os.getuid() == os.geteuid() == EXACT_UID, "original_read_principal")
+    with open("/proc/sys/kernel/random/boot_id", "rb") as stream:
+        need(stream.read(65).decode("ascii").strip() == BOOT, "original_read_host_epoch")
+    facts = []
+    for pid, birth, executable_prefix in ACTORS:
+        path = "/proc/" + str(pid) + "/stat"
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(stream.fileno())
+            raw = stream.read(1025)
+            need(stat.S_ISREG(info.st_mode) and info.st_uid == EXACT_UID
+                 and len(raw) <= 1024, "original_actor_proc_identity")
+        first, rest = raw.split(b"(", 1)
+        command, tail = rest.rsplit(b") ", 1)
+        fields = tail.split()
+        need(first.strip() == str(pid).encode() and command.startswith(executable_prefix.encode())
+             and len(fields) >= 20 and int(fields[19]) == birth and fields[0] not in (b"Z", b"X"),
+             "original_actor_birth_or_state")
+        facts.append({"pid": pid, "startTicks": birth, "uid": info.st_uid})
+    return facts

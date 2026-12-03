@@ -298,12 +298,14 @@ scripts/capture_visual_windows_qemu.py -text
 /agent_tools/tests/fixtures/windows_parked_snapshot/** -text
 /agent_tools/tests/fixtures/windows_status_caller_credential/** -text
 /agent_tools/tests/fixtures/windows_uac_visual_bounds/** -text
+/scripts/tests/fixtures/windows_protected_install_role_authority/DesktopWindowsInstallHelperRoleTest.S4.before.source -text
 /agent_tools/tests/fixtures/windows_parity_checkout_bytes/** -text
 /agent_tools/tests/fixtures/parked_observer_initialization/** -text
 /agent_tools/tests/fixtures/ci_temporal_guards/provenance.json -text
 
 # Exact Gradle configuration failure beforeimage, hashed by its causal check.
 /scripts/tests/fixtures/windows_native_visual_gradle_classpath/** -text
+/scripts/tests/fixtures/windows_tray_notification_oracle/** -text
 
 # Original reboot caller fragments and their byte-authenticated provenance.
 /agent_tools/tests/fixtures/windows_reboot_observation_continuation/** -text
@@ -352,3 +354,11 @@ scripts/capture_visual_windows_qemu.py -text
 
 # The journal-scope regression authenticates these exact public fixture bytes.
 /agent_tools/tests/fixtures/ordinary_wake_journal_scope/*.json -text
+
+# Exact S4 native caller beforeimages and their byte-authenticated receipts.
+/agent_tools/tests/fixtures/windows_s4_enrollment_callers/** -text
+/agent_tools/tests/fixtures/windows_s4_update_callers/** -text
+/agent_tools/tests/fixtures/windows_s4_uac_callers/** -text
+/agent_tools/tests/fixtures/windows_protected_preflight_s4/*.b64 -text
+/agent_tools/tests/fixtures/source_file_stage_writer/** -text
+/agent_tools/tests/fixtures/windows_s4_uac_system_temp/** -text

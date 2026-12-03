@@ -52,6 +52,8 @@ GRADLE_CACHE_ENV = "        env:\n          GRADLE_OPTS: ${{ env.GRADLE_BUILD_CA
 GRADLE_CACHE_POLICY = "Set up Gradle build cache"
 GRADLE_RESTORE_POLICY = "Read Gradle cache restore policy"
 NATIVE_VISUAL_REGRESSION = "Verify native visual Gradle configuration regression"
+PROTECTED_ROLE_AUTHORITY = "Verify protected install role authority"
+TRAY_NOTIFICATION_ORACLE = "Verify Windows tray notification oracle"
 
 
 def steps(source, job="fast-checks"):
@@ -228,12 +230,27 @@ class WorkflowInterpreterOrderTests(unittest.TestCase):
         self.assertEqual((set(original) - set(HYGIENE_DUPLICATES) - set(AGENT_STEPS) - {VISUAL_BEFORE})
                          | {"Install qemu-img for agent fixtures", "Test real Linux TPM ownership census",
                             "Test real Linux creator pre-VM root census", VISUAL_NOW, GRADLE_CACHE_POLICY,
-                            GRADLE_RESTORE_POLICY, NATIVE_VISUAL_REGRESSION}, set(current))
+                            GRADLE_RESTORE_POLICY, NATIVE_VISUAL_REGRESSION, PROTECTED_ROLE_AUTHORITY,
+                            TRAY_NOTIFICATION_ORACLE}, set(current))
         self.assertEqual("""      - name: Verify native visual Gradle configuration regression
         if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: python scripts/test_windows_native_visual_gradle_configuration.py""".strip(),
                          current[NATIVE_VISUAL_REGRESSION].strip())
+        self.assertEqual("""      - name: Verify protected install role authority
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python scripts/test_windows_protected_install_role_authority.py""".strip(), current[PROTECTED_ROLE_AUTHORITY].strip())
+        self.assertEqual(position(source, "Run fast unit tests") + 1, position(source, PROTECTED_ROLE_AUTHORITY))
+        self.assertEqual("""      - name: Verify Windows tray notification oracle
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python scripts/test_windows_tray_notification_oracle.py""".strip(), current[TRAY_NOTIFICATION_ORACLE].strip())
+        self.assertEqual(position(source, PROTECTED_ROLE_AUTHORITY) + 1, position(source, TRAY_NOTIFICATION_ORACLE))
+        self.assertIn('      - "scripts/test_windows_tray_notification_oracle.py"', source)
+        self.assertIn('      - "scripts/tests/fixtures/windows_tray_notification_oracle/**"', source)
+        self.assertIn('      - "scripts/test_windows_protected_install_role_authority.py"', source)
+        self.assertIn('      - "scripts/tests/fixtures/windows_protected_install_role_authority/**"', source)
         self.assertLess(position(source, "Verify desktop build without Android SDK"),
                         position(source, NATIVE_VISUAL_REGRESSION))
         self.assertLess(position(source, NATIVE_VISUAL_REGRESSION),
@@ -264,7 +281,23 @@ class WorkflowInterpreterOrderTests(unittest.TestCase):
         current = dict(steps(source))
         native = current[NATIVE_VISUAL_REGRESSION]
         without = source.replace(native, "", 1)
+        authority = current[PROTECTED_ROLE_AUTHORITY]
+        without_authority = source.replace(authority, "", 1)
+        tray = current[TRAY_NOTIFICATION_ORACLE]
+        without_tray = source.replace(tray, "", 1)
         mutations = (
+            without_tray,
+            without_tray.replace(authority, tray + authority, 1),
+            source.replace(tray, tray + tray, 1),
+            source.replace(tray, tray.replace("!cancelled()", "success()"), 1),
+            source.replace(tray, tray.replace("timeout-minutes: 5", "timeout-minutes: 1"), 1),
+            source.replace(tray, tray.replace("python scripts/", "true # python scripts/"), 1),
+            without_authority,
+            source.replace(authority, authority.replace("timeout-minutes: 5", "timeout-minutes: 1"), 1),
+            source.replace(authority, authority.replace("!cancelled()", "success()"), 1),
+            source.replace(authority, authority.replace("python scripts/", "true # python scripts/"), 1),
+            without_authority.replace(current["Run fast unit tests"], authority + current["Run fast unit tests"], 1),
+            source.replace(authority, authority + authority, 1),
             source.replace(current["Check release hygiene"], "", 1),
             without,
             source.replace("run: python scripts/test_windows_native_visual_gradle_configuration.py",

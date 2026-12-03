@@ -1,0 +1,49 @@
+# Loaded only after the canonical body has passed its original digest check.
+def run_job(rt, plan, files):
+    def require_closed(ok, reason):
+        if not ok:
+            raise ValueError(reason)
+
+    def original_record(path, limit=131072):
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            current = os.fstat(stream.fileno())
+            raw = stream.read(limit + 1)
+            named = os.stat(path, follow_symlinks=False)
+            require_closed((current.st_dev, current.st_ino) == (named.st_dev, named.st_ino)
+                and stat.S_ISREG(current.st_mode) and not stat.S_IMODE(current.st_mode) & 0o077
+                and current.st_uid == os.geteuid() and 0 < len(raw) == current.st_size <= limit,
+                "original_read_custody")
+        return json.loads(raw, object_pairs_hook=_unique)
+
+    expected = CENSUS_BINDING
+    require_closed(plan["operationId"] == expected["operationId"] and plan["machine"] == expected["deploymentId"]
+        and plan["scenarioId"] == "windows-ordinary-qualification" and plan["stopAfter"] == "context"
+        and plan["packages"] == {} and plan["product"] is None
+        and _host_boot() == expected["hostBoot"] and str(rt.root) == expected["vmRoot"], "census_scope")
+    old = expected["originalContext"]
+    prior = original_record(Path(expected["originalData"]) / "job-exit.json")
+    require_closed(prior["operationId"] == old and prior["exitCode"] == 0, "original_context_exit")
+    context_prefix = "direct-guest-" + str(uuid.uuid5(uuid.UUID(old), "context"))
+    live_context = rt.root / (context_prefix + ".terminal.json")
+    archived = rt.root / VM_ROOT_ARCHIVE / old / live_context.name
+    previous = "10000000-0000-4000-8000-000000000002"
+    previous_data = Path(plan["dataDirectory"]).parent / ("protected-root-read-" + previous)
+    previous_prefix = "direct-guest-" + str(uuid.uuid5(uuid.UUID(previous), "protected-root-absence-tree"))
+    fenced = [rt.root / (previous_prefix + "." + leaf + ".json") for leaf in ("intent","ack","terminal")]
+    fenced += [rt.root / VM_ROOT_ARCHIVE / previous / original.name for original in fenced]
+    require_closed(not os.path.lexists(live_context) and archived.resolve(strict=True) == archived
+         and not os.path.lexists(previous_data) and not any(os.path.lexists(path) for path in fenced),
+         "previous_bridge_refused_before_any_guest_intent_and_context_is_stock_archived")
+    original_terminal = original_record(archived)
+    archive_proof = {"originalContextId":old,"originalContextLivePathAbsent":True,
+        "archivePath":str(archived),"earlierPreflightId":previous,"earlierNativeGuestIntentAbsent":True,
+        "earlierLocalHostDataAbsent":True}
+    stored = decode_stdout(original_terminal)
+    facts = stored["sessionFacts"]
+    observed = {"hardwareUuid":stored["hardwareUuid"], "machineGuid":stored["machineGuid"].lower(),
+        "bootFileTimeUtc":stored["bootFileTimeUtc"], "bootIdentifier":stored["bootIdentifier"],
+        "profileRoot":stored["profileRoot"], "ordinarySid":facts["expectedSid"], "ordinarySessionId":facts["console"]}
+    require_closed(observed == expected["nativeContext"] and facts["tokenSid"] == observed["ordinarySid"]
+        and str(facts["console"]) + ":" + str(facts["session"]["Logon"]) == expected["session"]
+        and stored["systemToken"][:2] == ["S-1-5-18", "0"], "original_context_actor")

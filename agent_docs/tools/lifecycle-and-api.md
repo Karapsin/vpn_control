@@ -1061,12 +1061,11 @@ skips, subtests and incomplete children remain visible. Windows named checks use
 serial stdout timing. This bounds local test execution; it does not change remote
 agent concurrency.
 
-Managed `run_checks` (prepush, and focused `agent_tools`) plans the selected
-modules as separately bounded commands: the SSH-close gate alone first as plain
-`unittest`, then the two halves of the `shard_selection` partition (sorted and
-alternating over the whole selection, duplicates refused) without the gate, each
-half in its own runner. Hosted Fast Checks runs the same partition as six shard
-jobs, so each half is exactly the hosted shards of its index parity. Every
+Managed `run_checks` (prepush, and focused `agent_tools`) runs the SSH-close gate
+alone first when selected. It then partitions the remaining affected modules
+into up to eight nonempty groups with the tracked duration table and
+longest-first, least-loaded assignment. Hosted Fast Checks uses the same
+assignment for its eight complete-suite shards when its CI gate opens. Every
 command has the 50-minute managed bound, and a failed gate stops the commands
 planned after it. On timeout `_run` sends SIGTERM,
 so the runner's cancellation handler stops its worker sessions before the next
@@ -1079,11 +1078,12 @@ original timeout, even when drained text output does not decode. A timed-out,
 unparsed or import-failed command
 (`unittest.loader._FailedTest`) records no failed modules;
 `run_checks(level="failed")` reruns it once without removed modules and never
-splits it recursively: the gate alone when it was recorded, then the remaining
-modules by index parity in the sorted union of the current selection and those
-modules. While every remaining module is still selected, each group is the
-row's part of one current half, so for an unchanged selection a recorded
-half reruns as itself; a changed selection regroups it. A row whose modules
+splits it recursively. The gate runs alone if recorded. For the remaining
+modules, partition the current selection and surviving recorded modules by
+the same weights. Each resulting group retains only surviving members of the
+recorded row. A row recorded under the same weighted plan reruns unchanged
+when the selection, duration table, and shard count are unchanged. Legacy rows
+or changed plan inputs can redistribute a row across shards. A row whose modules
 were all removed, including a single-module row, is skipped. Regrouping two or
 more non-gate modules runs the selector once per pass, so a selector refusal
 blocks that pass with the `agent-test-selection` blocker.

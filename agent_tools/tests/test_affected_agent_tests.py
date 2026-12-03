@@ -14,6 +14,7 @@ import shlex
 import unittest
 from unittest import mock
 from agent_tools import affected_agent_tests as selector
+from agent_tools import agent_ci_evidence
 
 class DependencySelectionTests(unittest.TestCase):
     def sources(self):
@@ -910,6 +911,24 @@ with mock.patch.object(selector,'snapshot',side_effect=AssertionError('snapshot 
 """.replace('__NAME__',repr(name))
                 result=subprocess.run([sys.executable,'-c',code],cwd=root,capture_output=True,text=True)
                 self.assertEqual(0,result.returncode,result.stderr)
+    def test_managed_duration_source_drift_refuses_before_planning(self):
+        for name in ('agent_ci_evidence.py', 'agent_ci_module_seconds.json'):
+            with self.subTest(name=name):
+                root = self.isolated_root()
+                code = r"""
+from pathlib import Path
+from unittest import mock
+from agent_tools import mcp_server as server
+path = Path('agent_tools') / __NAME__
+path.write_bytes(path.read_bytes() + b'\n')
+with mock.patch.object(server, '_commands_for', side_effect=AssertionError('stale planning')):
+    answer = server.run_checks(area='agent_tools', level='prepush', dry_run=True)
+assert answer['blockers'] == [{'phase': 'check-source', 'state': 'changed-after-load'}], answer
+""".replace('__NAME__', repr(name))
+                result = subprocess.run([sys.executable, '-B', '-c', code], cwd=root,
+                                        capture_output=True, text=True)
+                self.assertEqual(0, result.returncode, result.stderr)
+
     def test_metadata_changed_after_actual_parse_read_is_refused_before_lease(self):
         self.run_control('metadata')
     def test_selector_changed_after_actual_compile_is_refused_before_lease(self):
@@ -919,19 +938,22 @@ class ActualPlannerPolicyTests(unittest.TestCase):
     def actual(self,selection):
         source=Path(__file__).resolve().parents[1]/'mcp_server.py';tree=ast.parse(source.read_bytes());chosen=[]
         for n in tree.body:
-            if isinstance(n,ast.FunctionDef) and n.name=='_commands_for':chosen.append(n)
+            if isinstance(n,ast.FunctionDef) and n.name in {'_commands_for', '_managed_agent_groups'}:chosen.append(n)
             elif isinstance(n,(ast.Assign,ast.AnnAssign)) and any(isinstance(t,ast.Name) and t.id in {'FOCUSED_COMMANDS','PREPUSH_COMMANDS'} for t in (n.targets if isinstance(n,ast.Assign) else [n.target])):chosen.append(n)
         ns={'sys':sys,'AGENT_TEST_PYTHON':sys.executable,'REPO_ROOT':source.parents[1],'affected_agent_tests':selector,'_agent_test_selection':lambda:selection}
+        ns.update(agent_ci_evidence=agent_ci_evidence, _AGENT_TEST_DURATION_PATH=agent_ci_evidence.DURATIONS,
+                  _SELECTOR_IMPORT_BYTES={agent_ci_evidence.DURATIONS: agent_ci_evidence.DURATIONS.read_bytes()})
         exec(compile(ast.Module(chosen,[]),str(source),'exec'),ns);return ns
     def test_actual_product_prepush_omits_agent_commands(self):
         ns=self.actual(selector.Selection('a',('Feature.kt',),(),2))
         self.assertFalse(any('unittest' in c for c in ns['_commands_for']('desktop','prepush')))
     def test_actual_focused_runs_selected_modules(self):
-        # The SSH-close gate alone first, then the two hosted CI shards without it.
-        names=['agent_tools.tests.test_'+name for name in ('a','b','ssh_connection_session_close','t','x','z')];unit=[sys.executable,'-m','unittest']
-        selection=selector.Selection('a',('agent_tools/leaf.py',),tuple(names),9);ns=self.actual(selection)
-        halves=[[name for name in selector.shard_selection(selection,index,2).modules if name!=names[2]] for index in (0,1)]
-        self.assertEqual([[names[0],names[4]],[names[1],names[3],names[5]]],halves)
-        self.assertEqual([unit+[names[2]],*(unit+half for half in halves),['./scripts/check_docs_hygiene.sh']],ns['_commands_for']('agent_tools','focused'))
+        names = ['agent_tools.tests.test_policy_fixture_' + name for name in ('a', 'b', 't', 'x', 'z')]
+        gate = 'agent_tools.tests.test_ssh_connection_session_close'
+        unit = [sys.executable, '-m', 'unittest']
+        selection = selector.Selection('a', ('agent_tools/leaf.py',), (gate, *reversed(names)), 9)
+        ns = self.actual(selection)
+        self.assertEqual([unit + [gate], *(unit + [name] for name in names), ['./scripts/check_docs_hygiene.sh']],
+                         ns['_commands_for']('agent_tools', 'focused'))
 
 if __name__=='__main__':unittest.main()

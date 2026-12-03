@@ -1,0 +1,30 @@
+{
+  "causalityLimit": "Native input descriptor numbers and writer errors were not retained. The two native refusals are preserved historical evidence only. The controlled real local high-FD receiver proves the independent stock writer defect.",
+  "files": {
+    "direct.before.source": {
+      "bytes": 16263,
+      "path": "agent_tools/ssh_source_file_stage_direct.py",
+      "sha256": "f67a567bb5623096c5f478ba9d989b917ad93b07748383bfc5d64184c048adb0"
+    }
+  },
+  "fixtureScope": "Local POSIX temporary directories and real owned Python children, no native fixture, SSH, secrets or replay.",
+  "independentLocalReproductionSha256": "1bd8fdb46da7f42867cd1aa07ceff92679640c45c99fc38cb09b6693f568ca98",
+  "nativeOwnedFailures": {
+    "postRebootSeparateResource": {
+      "correlationId": "f6b89b5cab8b4389bc4011858bd97490",
+      "reason": "source_stage_header",
+      "receiverCode": 64,
+      "receiverRawSha256": "aefb96973d5782f59ea12385afbe680f558543d2e4e057f5dcd95f06b0cee403",
+      "terminalSha256": "b8194a33034f610cd30d570614439c3ce20a47299e0afa4db92eb0f069597b88"
+    },
+    "postRebootStockObserverResource": {
+      "correlationId": "d009ea06a6674a7a87062118b6d3705c",
+      "reason": "source_stage_header",
+      "receiverCode": 64,
+      "receiverRawSha256": "c1bc0dc10866b97aa52bf226e8f9c4b419a9cdc499f782485f84988dab2d8e6e",
+      "terminalSha256": "1855cd3d05ed57877dde4c734b269c3650ebd9360b2cedab1a631541ea10b6df"
+    }
+  },
+  "schemaVersion": 1,
+  "sourceCommit": "7e54eb45a4e8c01b60c52f84d4da03b91a84a18c"
+}

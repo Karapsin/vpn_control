@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 public static class InertCompiler {
  public static string Case="", Calls="", Exe="", Directory="", Declarations="";
- public static int ParentPid;
+ public static int ParentPid, ChildPid=4242;
  public static bool Expired=false, AttributesAlive=false, JobClosed=false, Resumed=false,Terminated=false;
  public static byte[] Output;
  static IntPtr attribute,jobValue;
@@ -29,7 +29,18 @@ public static class InertCompiler {
   if(!limits||!AttributesAlive||jobValue==IntPtr.Zero||Marshal.ReadIntPtr(jobValue)!=(IntPtr)101||Marshal.ReadIntPtr(si,plain)!=attribute||Marshal.ReadInt32(si)!=plain+IntPtr.Size||inherit||flags!=0x08080004||Marshal.ReadInt32(si,IntPtr.Size==8?60:44)!=0||exe!=Exe)throw new Exception("unsafe_unowned_create");
   if(Case=="created-late")Expired=true;
   if(Case=="create-unknown")return false; // Outcome stays UNKNOWN even with a later job0 observation.
-  Marshal.WriteIntPtr(pi,0,(IntPtr)201);Marshal.WriteIntPtr(pi,IntPtr.Size,(IntPtr)202);Marshal.WriteInt32(pi,IntPtr.Size*2,4242);return true;
+  Marshal.WriteIntPtr(pi,0,(IntPtr)201);Marshal.WriteIntPtr(pi,IntPtr.Size,(IntPtr)202);Marshal.WriteInt32(pi,IntPtr.Size*2,ChildPid);return true;
+ }
+ public static bool QueryFullProcessImageNameW(IntPtr process,uint flags,StringBuilder image,ref uint length){
+  Hit("image-query");
+  if(process!=(IntPtr)201||flags!=0||image.Capacity!=32768||length!=(uint)image.Capacity||Resumed)
+   throw new Exception("identity_query_not_bound_to_suspended_handle");
+  if(Case=="image-query-failed")return false;
+  string value=Case=="wrong-handle-image"?@"C:\Other\powershell.exe":Case=="empty-handle-image"?"":Exe;
+  image.Append(value);
+  length=Case=="image-length-overflow"?(uint)image.Capacity:(uint)value.Length;
+  if(Case=="image-length-mismatch")length++;
+  return true;
  }
  public static bool IsProcessInJob(IntPtr process,IntPtr job,ref bool inside){Hit("job-bound");if(Case=="bound-late")Expired=true;inside=Case!="job-binding";return true;}
  public static uint ResumeThread(IntPtr thread){Hit("resume");if(Case=="resume-refused")return 0xffffffff;Resumed=true;File.WriteAllBytes(Path.Combine(Directory,"launcher.dll"),Output);return 1;}

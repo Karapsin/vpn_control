@@ -243,25 +243,88 @@ class AdbJobTests(unittest.TestCase):
         self.assertEqual(b'original\n',value['stdout'])
         self.assertEqual(0,value['exitCode'])
 
+    def counter_checkpoint(self, gate, path, expected):
+        channel, _ = gate.accept()
+        self.addCleanup(channel.close)
+        channel.settimeout(5)
+        self.assertEqual(b'P' if expected is None else b'C', channel.recv(1))
+        if expected is None:
+            self.assertFalse((path / 'counter').exists())
+        else:
+            self.assertEqual(f'{expected}\n', (path / 'counter').read_text())
+        return channel
+
+    def resume_counter(self, checkpoint):
+        checkpoint.sendall(b'+')
+        checkpoint.close()
+
+    def start_paused_counter(self):
+        # Keep the real generated counter and owner. Only fixture Toybox signals
+        # handoff around the first rename and pauses the counter's own sleep.
+        gate_path = self.root / 'count.sock'
+        gate = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(gate.close)
+        gate.bind(str(gate_path))
+        gate.listen(1)
+        gate.settimeout(5)
+        boundary = f"""
+def counter_boundary(tag):
+ import socket
+ with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as gate:
+  gate.connect({str(gate_path)!r})
+  gate.sendall(tag)
+  if gate.recv(1)!=b'+':raise SystemExit(1)
+if command=='mv' and args==['counter.tmp','counter'] and Path('counter.tmp').read_text()==str(1)+chr(10):
+ counter_boundary(b'P')
+if command=='sleep' and args==['.04']:
+ counter_boundary(b'C')
+ raise SystemExit
+"""
+        toybox = self.peer.tools.read_text()
+        anchor = "if command=='id':"
+        self.assertEqual(1, toybox.count(anchor))
+        self.peer.tools.write_text(toybox.replace(anchor, boundary + anchor))
+
+        original = self.peer.original(jobs.counter_program(steps=3, interval='.04'))
+        self.assertEqual('pending', jobs.submit(self.peer.executor, original)['state'])
+        path = Path(original.guest.path) / original.operation_id
+        before_counter = self.counter_checkpoint(gate, path, None)
+        running = jobs.observe(self.peer.executor, original)
+        self.assertEqual('running', running['state'])
+        owner = running['owner']
+        self.assertGreater(owner['pid'], 1)
+        self.assertFalse((path / 'counter').exists(), 'running status alone is not counter readiness')
+        self.resume_counter(before_counter)
+        first = self.counter_checkpoint(gate, path, 1)
+        return original, path, gate, first, owner
+
+    def assert_original_counter_running(self, original, path, owner, expected):
+        status = jobs.observe(self.peer.executor, original)
+        self.assertEqual(('running', original.operation_id, owner),
+                         (status['state'], status['operationId'], status['owner']))
+        self.assertEqual(f'{expected}\n', (path / 'counter').read_text())
+
+    def finish_paused_counter(self, original, path, gate, second, owner):
+        self.resume_counter(second)
+        third = self.counter_checkpoint(gate, path, 3)
+        self.resume_counter(third)
+        terminal = self.peer.terminal(original)
+        self.assertEqual((original.operation_id, owner), (terminal['operationId'], terminal['owner']))
+        self.assertEqual(b'counter 1\ncounter 2\ncounter 3\n', terminal['stdout'])
+        self.assertEqual(b'owner-start\nowner-terminal\n', terminal['stderr'])
+        self.assertEqual(0, terminal['exitCode'])
+        self.assertFalse(terminal['replayAllowed'])
+        self.assertEqual('once\n', (path / 'executions').read_text())
+        self.assertEqual([len(original.program.source)], [row['input'] for row in self.peer.requests if row['input']])
+
     def test_connection_loss_during_counter_keeps_same_guest_owner_and_progress(self):
-        original=self.peer.original(jobs.counter_program(steps=40,interval='.04'))
-        jobs.submit(self.peer.executor,original)
-        deadline=time.monotonic()+5;before=None
-        while time.monotonic()<deadline:
-            before=jobs.observe(self.peer.executor,original)
-            if before['state']=='running' and (Path(original.guest.path)/original.operation_id/'counter').exists():break
-        self.assertEqual('running',before['state'])
-        actor=before['owner'];path=Path(original.guest.path)/original.operation_id
-        progress=int((path/'counter').read_text())
-        # A fresh connection generation does not become a new job identity.
-        self.peer.connection='adb:owned:after-disconnect'
-        time.sleep(.35)
-        self.assertGreater(int((path/'counter').read_text()),progress)
-        after=jobs.observe(self.peer.executor,original)
-        self.assertEqual(actor,after['owner'])
-        terminal=self.peer.terminal(original)
-        self.assertEqual(40,len(terminal['stdout'].splitlines()))
-        self.assertEqual('once\n',(path/'executions').read_text())
+        original, path, gate, first, owner = self.start_paused_counter()
+        self.assert_original_counter_running(original, path, owner, 1)
+        self.peer.connection = 'adb:owned:after-disconnect'
+        self.resume_counter(first)
+        second = self.counter_checkpoint(gate, path, 2)
+        self.assert_original_counter_running(original, path, owner, 2)
+        self.finish_paused_counter(original, path, gate, second, owner)
 
     def test_concurrent_admission_never_launches_two_owners(self):
         original=self.peer.original();results=[]
@@ -390,26 +453,22 @@ os.execv=execv;sys.argv=sys.argv[1:];runpy.run_path(sys.argv[0],run_name='__main
         self.assertEqual([operation],unknown['unknownJobs'])
 
     def test_actual_socket_outage_preserves_original_counter_then_reconnects(self):
-        original=self.peer.original(jobs.counter_program(steps=40,interval='.04'))
-        jobs.submit(self.peer.executor,original)
-        before=jobs.observe(self.peer.executor,original)
-        path=Path(original.guest.path)/original.operation_id
-        deadline=time.monotonic()+5
-        while not (path/'counter').exists() and time.monotonic()<deadline:time.sleep(.02)
-        progress=int((path/'counter').read_text())
-        offline=self.root/'adb-offline.sock';self.peer.socket_path.rename(offline)
+        original, path, gate, first, owner = self.start_paused_counter()
+        self.assert_original_counter_running(original, path, owner, 1)
+        offline = self.root / 'adb-offline.sock'
+        self.peer.socket_path.rename(offline)
         try:
-            with self.assertRaisesRegex(jobs.AndroidJobError,'transport_unknown'):
-                jobs.observe(self.peer.executor,original)
-            time.sleep(.3)
-            self.assertGreater(int((path/'counter').read_text()),progress)
-        finally:offline.rename(self.peer.socket_path)
-        self.peer.connection='adb:owned:restored'
-        terminal=self.peer.terminal(original)
-        self.assertEqual(40,len(terminal['stdout'].splitlines()))
-        if before['owner']['pid']:
-            self.assertEqual(before['owner'],terminal['owner'])
-        self.assertEqual('once\n',(path/'executions').read_text())
+            with self.assertRaisesRegex(jobs.AndroidJobError, 'transport_unknown'):
+                jobs.observe(self.peer.executor, original)
+            self.resume_counter(first)
+            second = self.counter_checkpoint(gate, path, 2)
+            self.assertFalse(self.peer.socket_path.exists())
+            self.assertEqual(f"{owner['pid']}\n{owner['birth']}\n", (path / 'owner').read_text())
+        finally:
+            offline.rename(self.peer.socket_path)
+        self.peer.connection = 'adb:owned:restored'
+        self.assert_original_counter_running(original, path, owner, 2)
+        self.finish_paused_counter(original, path, gate, second, owner)
 
     def test_fresh_local_client_observes_original_sealed_result(self):
         original=self.peer.original();fixture='controlled-adb';operation=original.operation_id

@@ -4,8 +4,9 @@ No selected-channel fallback or remote caller execution is exposed. Original
 channel/job history is never modified. Complete bytes are saved before transfer.
 """
 from __future__ import annotations
-import hashlib,json,os,re,selectors,select,stat,subprocess,threading,time
+import hashlib,json,os,re,selectors,stat,subprocess,threading,time
 from pathlib import Path
+from selectors import DefaultSelector as _InputSelector
 from . import ssh_direct_nested_channel as direct,ssh_transport as transport
 from . import ssh_source_file_stage as files
 from . import android_qualified_cli_observation as capture_module
@@ -14,6 +15,7 @@ from .android_qualified_cli_observation import OuterCustody
 _LOADED_SHA=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 _FILES_SHA=hashlib.sha256(Path(files.__file__).read_bytes()).hexdigest()
 _CAPTURE_SHA=hashlib.sha256(Path(capture_module.__file__).read_bytes()).hexdigest()
+_SOURCE_WRITE_BUDGET = 60.0
 
 # This loader runs only the hash-pinned gateway staging driver, not the supplied
 # caller. The gateway driver can only publish that caller's bytes on Arch.
@@ -51,6 +53,7 @@ class FileCapture(OuterCustody):
         if type(capture_limit)is not int or capture_limit not in (65536,16*1024**2):raise ValueError('file_capture_limit')
         self._reserve();self.capture_limit=capture_limit
         self.writer_errors=[];self.writer=None
+        self._writer_details = {"state":"not_started","phase":None,"reason":None,"stdinFd":None}
         try:
             self.child=subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE,bufsize=0)
@@ -65,19 +68,71 @@ class FileCapture(OuterCustody):
         if type(payload)is not bytes or not 0<len(payload)<=files.MAX_SOURCE_BYTES+4096:
             raise ValueError('source_stage_payload_bound')
         def write():
-            view=memoryview(payload);deadline=time.monotonic()+60
+            stream = self.child.stdin
+            view = memoryview(payload)
+            deadline = time.monotonic() + _SOURCE_WRITE_BUDGET
+            descriptor = None
+            failure = None
+            phase = "register"
             try:
-                while view:
-                    if time.monotonic()>=deadline:raise TimeoutError('source_writer_deadline')
-                    if self.child.poll()is not None:raise BrokenPipeError('source_writer_child_exited')
-                    if not select.select([],[self.child.stdin],[],.05)[1]:continue
-                    count=self.child.stdin.write(view[:files.CHUNK_BYTES])
-                    if count:view=view[count:]
-                self.child.stdin.flush()
-            except (OSError,ValueError,TimeoutError) as error:
-                self.writer_errors.append(type(error).__name__)
-            finally:self.child.stdin.close()
+                descriptor = stream.fileno()
+                self._writer_details = {"state":"running","phase":phase,"reason":None,"stdinFd":descriptor}
+                # The coordinator can hold many source descriptors. A select()
+                # fd_set would turn a valid pipe into an empty remote stdin.
+                with _InputSelector() as writable:
+                    writable.register(descriptor, selectors.EVENT_WRITE)
+                    while view:
+                        phase = "wait"
+                        left = deadline - time.monotonic()
+                        if left <= 0:
+                            raise TimeoutError("source_writer_deadline")
+                        if self.child.poll() is not None:
+                            raise BrokenPipeError("source_writer_child_exited")
+                        if not writable.select(min(left, .05)):
+                            continue
+                        if time.monotonic() >= deadline:
+                            raise TimeoutError("source_writer_deadline")
+                        phase = "write"
+                        try:
+                            count = os.write(descriptor, view[:files.CHUNK_BYTES])
+                        except (BlockingIOError, InterruptedError):
+                            continue
+                        if count <= 0:
+                            raise OSError("source_writer_no_progress")
+                        view = view[count:]
+                    phase = "flush"
+                    stream.flush()
+            except (OSError, ValueError) as error:
+                failure = (phase, self._writer_error(error))
+            finally:
+                try:
+                    stream.close()
+                except (OSError, ValueError) as error:
+                    close_reason = self._writer_error(error)
+                    if failure is None:
+                        failure = ("close", close_reason)
+                if failure is None:
+                    self._writer_details = {"state":"complete","phase":"closed","reason":None,"stdinFd":descriptor}
+                else:
+                    failed_phase, reason = failure
+                    self._writer_details = {"state":"failed","phase":failed_phase,"reason":reason,"stdinFd":descriptor}
         self.writer=threading.Thread(target=write,daemon=True);self.writer.start()
+
+    def _writer_error(self, error):
+        self.writer_errors.append(type(error).__name__)
+        if isinstance(error, TimeoutError):
+            return "deadline"
+        if isinstance(error, BrokenPipeError):
+            return "peer_closed"
+        if isinstance(error, ValueError):
+            return "descriptor_invalid"
+        return "io_error"
+
+    def writer_receipt(self):
+        """This local diagnostic retains no input payload, bytes, hash or text."""
+        child = self.child
+        stdin = child.stdin if child is not None else None
+        return {**self._writer_details, "stdinClosed":stdin is not None and stdin.closed}
 
 
 def _retain(directory,name,value):
@@ -110,6 +165,7 @@ def _run(directory,argv,payload,label,*,file_output=False):
         final=custody.snapshot()
         _retain(directory,label+'-terminal.json',final)
         for name,raw in custody.raw.items():_retain(directory,label+'-'+name+'.private',bytes(raw))
+        _retain(directory,label+'-writer.json',custody.writer_receipt())
     if (not capture['complete'] or capture['timeout'] or capture['overflow'] or capture['captureErrors'] or final['captureErrors'] or custody.writer.is_alive()
             or custody.writer_errors or final['returnCode']!=0 or custody.raw['stderr']):
         raise ValueError('source_stage_'+label+'_unverified')
