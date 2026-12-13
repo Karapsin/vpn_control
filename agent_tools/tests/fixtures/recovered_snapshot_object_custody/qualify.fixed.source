@@ -1,0 +1,11 @@
+def qualify_snapshot_repository(root, expected_head, expected_base):
+    alternate = root / '.git/objects/info/alternates'
+    if alternate.exists() or alternate.is_symlink():
+        raise RuntimeError('snapshot_external_object_store')
+    if git(root, 'rev-parse', '--verify', 'HEAD').decode().strip() != expected_head:
+        raise RuntimeError('snapshot_head_changed')
+    if git(root, 'rev-parse', '--verify', 'origin/dev').decode().strip() != expected_base:
+        raise RuntimeError('snapshot_base_ref_changed')
+    if git(root, 'merge-base', 'origin/dev', 'HEAD').decode().strip() != expected_base:
+        raise RuntimeError('snapshot_base_ancestry_changed')
+

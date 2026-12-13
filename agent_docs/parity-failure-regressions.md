@@ -121,6 +121,37 @@ failed-first run. Original Gradle rerun, complete managed validation and exact-S
 CI remain required. Private evidence is under
 `.runtime/recovery-20261213/sdk-mount-failure/`.
 
+### Isolated snapshot inherits an external Git object store
+
+After the corrected SDK mounts passed the genuine failed-first Gradle commands,
+full pre-push operation `46cd12f5-2a19-423a-8156-662a1a237343` refused before
+commands at `merge-base origin/dev HEAD`. The source clone borrowed its parent
+repository's objects; ordinary snapshot clone flags preserved that alternate,
+whose target was unavailable in the isolated namespace. The refusal and exact
+old private clone statement are preserved. No zero-command result is a pass.
+
+`test_recovered_snapshot_object_custody` uses actual temporary Git repositories.
+The original clone fails its unchanged merge-base oracle when only its owned
+upstream object store is hidden. `--dissociate` passes the same oracle, retains
+no alternate, passes full object checking, and leaves the original borrowing
+repository unchanged. Separate prelaunch guards require the exact HEAD, base
+ref and ancestry and refuse any external alternate. The five-case routine and
+byte-exact fixture are enrolled in normal selection. This is a private runner
+repair; final managed checks must run against the new frozen source. Evidence
+is under `.runtime/recovery-20261213/snapshot-alternates-failure/`.
+
+### Exact Gradle log fixtures and source whitespace
+
+A local source-whitespace pass rejected trailing spaces in the two preserved
+SDK failure streams. Their bytes match checkpoint `00b673cb`; neither log was
+trimmed. The checker now recognizes only their exact path/hash pairs through
+its existing historical-byte table. The ordinary source checker remains strict.
+`test_source_whitespace` executes an actual RED on the preserved old checker,
+GREEN on the correction, and refusals for each changed archive and an unlisted
+copy. Original checker bytes, failure output and proof are retained under
+`.runtime/recovery-20261213/sdk-mount-whitespace-failure/`. This local failure
+record does not imply a completed CI result.
+
 ### S5 full R4 managed failures and query lifetime repair (2026-12-04)
 
 Original full pre-push `b4b6b084` completed all 27 commands and closed failed:

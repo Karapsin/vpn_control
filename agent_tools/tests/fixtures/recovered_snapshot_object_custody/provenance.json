@@ -1,0 +1,21 @@
+{
+  "files": {
+    "clone.before.source": {
+      "bytes": 190,
+      "sha256": "808e9ec44c4aa64f29970938ebc4e1a713957626b87bcb3174d6f87854493296"
+    },
+    "clone.fixed.source": {
+      "bytes": 205,
+      "sha256": "7327027980fa64d2f754f502b1b4ed6afc9aaa3a308029903761303099249ad8"
+    },
+    "qualify.fixed.source": {
+      "bytes": 671,
+      "sha256": "ca86d755d8b49bbf5abc955fe647db90b7389a0dae18582a8bb023c0ed118f18"
+    }
+  },
+  "originalOperationId": "prepush-46cd12f5-2a19-423a-8156-662a1a237343",
+  "originalRefusal": "Git selection failed: merge-base origin/dev HEAD",
+  "originalRunnerSha256": "126f60155ad0b76ff62243303e61d327d18f6fb43235989cc4de43567f2bde60",
+  "schemaVersion": 1,
+  "scope": "Actual retained clone invocation wrapped for execution against owned temporary Git repositories. Source objects are hidden only in that owned fixture. No SSH or product runtime is used."
+}

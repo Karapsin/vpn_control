@@ -5,6 +5,10 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 
 ## Unreleased
 
+- Preserve exact Gradle failure logs through hash-bound whitespace exceptions while rejecting changed evidence.
+
+## 2.3.7 - 2026-12-13
+
 - Validate managed worker source bindings before starting validation.
 - Guard managed post-update validation with a fresh pinned source-loader scope.
 - Fix recovery test source bindings and failed-check evidence collection.
@@ -14,6 +18,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Keep receiver completion tests independent of diagnostic timeouts and arm timeout probes after progress.
 - Isolate creator closure fixtures from unrelated host process-census changes while retaining real-process coverage.
 - Validate recovered namespace SDK mounts against existing base packages and license files.
+- Materialize borrowed Git objects before isolated validation snapshots and verify their exact refs.
 
 ## 2.3.6 - 2026-12-04
 

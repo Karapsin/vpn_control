@@ -8,6 +8,10 @@ import sys
 # These are authenticated historical bytes, not editable source. Every other
 # path, and any changed byte at these paths, remains subject to normal checks.
 HISTORICAL_BYTE_ARCHIVES = {
+    "agent_tools/tests/fixtures/recovered_namespace_sdk_mounts/original-stderr.txt":
+        "780f4fdcaf2ab2f9ffaca18bb034e1fa54c3e1c682116a957f0843f17f65d536",
+    "agent_tools/tests/fixtures/recovered_namespace_sdk_mounts/original-stdout.txt":
+        "000c55698ef4fd4831eb1fcefa4917209363e1211b4d9590c5a48e1bfaa23250",
     "agent_tools/tests/fixtures/windows_artifact_transfer/qga-helper-length.failed.ps1.source":
         "e00783a9b9ca9d9d711901703edb387ac7689c070084a06be671cc5ee6ad8ecc",
     "agent_tools/tests/fixtures/windows_cp117_historical_factory/provider_f54029cf.source":

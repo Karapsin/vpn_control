@@ -183,6 +183,32 @@ including Gradle, must seed the next failed-first run; the older `0159` ledger
 cannot replace it. Original Gradle execution and final managed validation
 remain required, followed by exact-SHA development CI.
 
+## Portable snapshot Git object custody
+
+The corrected SDK runner passed the genuine failed-first Gradle commands.
+Its next full pre-push attempt refused during Git selection before any check
+command: the snapshot inherited a Git alternate pointing at the source clone's
+external object store, which was absent inside the isolated namespace. This
+zero-command refusal is preserved and is not a validation pass.
+
+The future private snapshot clone uses `--dissociate` and verifies that no
+alternate remains and that its exact HEAD, base ref and merge-base are valid
+before launch. `test_recovered_snapshot_object_custody` runs real Git in owned
+temporary repositories: the exact old clone flags fail when only the owned
+upstream object store is hidden; the corrected clone still resolves its
+history and leaves the source clone unchanged. The routine also refuses a
+remaining external alternate or a changed snapshot HEAD. Final managed
+validation must restart on the new frozen source and retain the latest failed
+ledger. Original evidence is in
+`.runtime/recovery-20261213/snapshot-alternates-failure/`.
+
+The local source-whitespace check also rejected original trailing spaces in the
+two authenticated Gradle log fixtures. The evidence bytes remain unchanged.
+The existing finite historical-byte table now allows only those exact two
+path/hash pairs; the old checker fails the new oracle, while the corrected
+checker accepts exact logs and still rejects changed bytes or an unlisted copy.
+This was found locally; no CI result is inferred from that observation.
+
 ## Previous recovery checkpoint (2026-12-04; superseded)
 
 The approved application changes and earlier MCP repairs are integrated. The

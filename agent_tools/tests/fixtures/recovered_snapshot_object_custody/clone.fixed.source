@@ -1,0 +1,3 @@
+def clone_repository(source, dest):
+    SOURCE = source
+    subprocess.run(['git','-c','core.hooksPath=/dev/null','clone','--no-hardlinks','--dissociate','--no-checkout',str(SOURCE),str(dest)],check=True)

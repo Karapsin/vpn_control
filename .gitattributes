@@ -19,6 +19,7 @@ visual-tests/baselines/**/*.png filter=lfs diff=lfs merge=lfs -text
 /agent_tools/tests/fixtures/managed_forensic_failed_envelope/provenance.json -text
 /agent_tools/tests/fixtures/receiver_completion_clock/** -text
 /agent_tools/tests/fixtures/recovered_namespace_sdk_mounts/** -text
+/agent_tools/tests/fixtures/recovered_snapshot_object_custody/** -text
 /agent_tools/tests/fixtures/windows_creator_prevm_refusal_recovery/local-facts-census/** -text
 /agent_tools/tests/fixtures/managed_forensic_failed_envelope/raw-batch-postlude.observed-envelope.json -text
 /agent_tools/tests/fixtures/managed_forensic_failed_envelope/raw-batch-postlude-provenance.json -text
@@ -396,3 +397,6 @@ scripts/capture_visual_windows_qemu.py -text
 /agent_tools/tests/fixtures/windows_epoch_setup_policy/** -text
 /agent_tools/tests/fixtures/tmux_query_lifetime/** -text
 /agent_tools/tests/fixtures/recovered_namespace_display_receipt/** -text
+
+# Retained whitespace-checker beforeimage and provenance are exact bytes.
+/scripts/tests/fixtures/sdk_log_whitespace/** -text

@@ -18,6 +18,46 @@ def workflow_command_argv(command):
 
 
 class SourceWhitespaceTest(unittest.TestCase):
+    def test_sdk_log_archives_are_exact_and_changed_bytes_refuse(self):
+        import hashlib
+        import json
+        import types
+        repository = pathlib.Path(__file__).resolve().parents[1]
+        selected = checker
+        if os.environ.get("SOURCE_WHITESPACE_SDK_LOGS_BEFORE") == "1":
+            folder = repository / "scripts/tests/fixtures/sdk_log_whitespace"
+            raw = (folder / "checker.before.source").read_bytes()
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), json.loads((folder / "provenance.json").read_bytes())["sha256"])
+            selected = types.ModuleType("sdk_whitespace_before")
+            exec(compile(raw, str(folder / "checker.before.source"), "exec"), selected.__dict__)
+        names = ["agent_tools/tests/fixtures/recovered_namespace_sdk_mounts/original-stderr.txt",
+                 "agent_tools/tests/fixtures/recovered_namespace_sdk_mounts/original-stdout.txt"]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = pathlib.Path(temporary)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            for name in names:
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((repository / name).read_bytes())
+            self.assertEqual([], selected.violations(root))
+            for name in names:
+                with self.subTest(archive=name):
+                    path = root / name
+                    original = path.read_bytes()
+                    path.write_bytes(original + b"changed \n")
+                    self.assertEqual([name], selected.violations(root))
+                    path.write_bytes(original)
+            (root / "unlisted.log").write_bytes((root / names[0]).read_bytes())
+            self.assertEqual(["unlisted.log"], selected.violations(root))
+
+    def test_original_checker_rejects_authentic_sdk_logs(self):
+        result = unittest.TestResult()
+        with mock.patch.dict(os.environ, {"SOURCE_WHITESPACE_SDK_LOGS_BEFORE": "1"}):
+            type(self)("test_sdk_log_archives_are_exact_and_changed_bytes_refuse").run(result)
+        self.assertEqual((result.testsRun, len(result.failures), len(result.errors)), (1, 1, 0))
+        self.assertIn("original-stderr.txt", result.failures[0][1])
+        self.assertIn("original-stdout.txt", result.failures[0][1])
+
     def test_actual_fast_checks_boundary_preserves_only_authenticated_archives(self):
         repository = pathlib.Path(__file__).resolve().parents[1]
         # Fast Checks runs the whitespace check once, through release hygiene.

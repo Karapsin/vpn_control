@@ -8118,6 +8118,12 @@
         "agent_tools/tests/fixtures/recovered_namespace_sdk_mounts/"
       ]
     },
+    "agent_tools/tests/test_recovered_snapshot_object_custody.py": {
+      "reason": "Use actual owned Git repositories to reproduce an inherited alternate object store disappearing inside an isolated snapshot. Preserve the exact old clone flags, verify independent materialization and prelaunch ref guards, and leave the source borrowing repository unchanged.",
+      "scopes": [
+        "agent_tools/tests/fixtures/recovered_snapshot_object_custody/"
+      ]
+    },
     "agent_tools/tests/test_recovery_route_source_custody.py": {
       "reason": "Exact reviewed physical complete-server counterfactual: copies six literal captured core policies and finite runner/source dependencies; three recovery adapters and their policy are inert generated temporary fixtures. The optional test-only source override runs preserved original complete-server RED and does not expand repository source authority. The current copied MCP also captures the finite managed_agent_check.py owner at startup.",
       "scopes": [

@@ -1,0 +1,6 @@
+{
+  "sourceCommit": "00b673cb053f813e90cd1e2af4cf892a129a2f43",
+  "sourcePath": "scripts/check_source_whitespace.py",
+  "sha256": "0894ef5d6a37e7df2d8198253c971d87deb6d51478b93e5fdcb5beddab74ebcd",
+  "cause": "Two authentic retained Gradle streams contain original trailing whitespace. The old checker lacks their exact hash-qualified archive entries."
+}
