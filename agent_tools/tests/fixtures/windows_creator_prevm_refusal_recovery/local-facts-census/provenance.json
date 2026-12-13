@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "96ba5a88cad9d87b93b73940840a731812445646",
+  "files": {
+    "test.before.source": {
+      "path": "agent_tools/tests/test_windows_creator_prevm_refusal_recovery.py",
+      "sha256": "bcde51caa8108f0891d594c5ce730c73dd1376303185bd86f2e1c473f4422fd8",
+      "bytes": 167645
+    }
+  },
+  "originalFailure": {
+    "runner": "5c89d7e0-1b8d-4777-8893-ff104ea184c4",
+    "test": "CreatorPreVmClosure.test_authorization_requires_current_held_facts_freshness_and_budget",
+    "line": 1268,
+    "actualReason": "proof_mismatch",
+    "expectedReason": "other_machine_journal_present"
+  },
+  "derivation": "Exact unchanged test source from the completed153-module selected pass. A subsequent standalone execution reproduced the same earlier-proof refusal at the first local-evidence subcase.",
+  "causalControl": "The same complete local-fact and positive-closure methods run with one owned non-dumpable same-account child appearing after their initial proof. Both beforeimage oracles fail when the real process census changes. Fixed algorithm fixtures default to the existing controlled actor census; all six dedicated real-/proc tree constructions explicitly retain stub_actors=False.",
+  "limits": "Only the fixture actor census is isolated. Real Linux census tests, production proof freshness/budget/refusal guards, and zero-effect requirements remain unchanged. The child is created and reaped locally; no native VM or VPN action."
+}

@@ -17,6 +17,9 @@ visual-tests/baselines/**/*.png filter=lfs diff=lfs merge=lfs -text
 # Historical source fixtures retain the exact bytes named by their provenance.
 /agent_tools/tests/fixtures/**/*.source -text
 /agent_tools/tests/fixtures/managed_forensic_failed_envelope/provenance.json -text
+/agent_tools/tests/fixtures/receiver_completion_clock/** -text
+/agent_tools/tests/fixtures/recovered_namespace_sdk_mounts/** -text
+/agent_tools/tests/fixtures/windows_creator_prevm_refusal_recovery/local-facts-census/** -text
 /agent_tools/tests/fixtures/managed_forensic_failed_envelope/raw-batch-postlude.observed-envelope.json -text
 /agent_tools/tests/fixtures/managed_forensic_failed_envelope/raw-batch-postlude-provenance.json -text
 /agent_tools/tests/fixtures/windows_ordinary_task/original-task.xml -text

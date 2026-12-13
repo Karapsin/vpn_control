@@ -1,5 +1,6 @@
 """Whole actual receiver protocol real-child timeout diagnosis, local only.
-Seams: finite 2400s->0.2s clock with optional child output completion;
+Seams: explicit timeout cases use a finite 2400s->0.2s clock; completion
+cases retain the actual receiver clock under the unchanged local 3s watchdog;
 fixed sudo/root worker replaced by harmless Python child; explicit local
 UID/GID503→1000 primitive metadata projection. No source/guest/fence authority claimed.
 """
@@ -8,7 +9,13 @@ from pathlib import Path
 from agent_tools.tests.fixtures import android_component_receiver_timeout as fixture
 SHA=fixture.ORIGIN_RECEIVER_SHA256
 class ReceiverTimeout(unittest.TestCase):
- def exercise(self,child,payload=b'nonsecret-fixture-source',receiver_source=None,*,shrink_collection_deadline=True,collection_ready=None):
+ def timeout_marker(self):
+  # This marker is written after the progress under test, before its deliberate
+  # sleep. Process startup is outside the artificial collection budget.
+  temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
+  ready=Path(temporary.name)/'payload-progress-ready'
+  return ready,f"open({str(ready)!r},'xb').close();"
+ def exercise(self,child,payload=b'nonsecret-fixture-source',receiver_source=None,*,shrink_collection_deadline=False,collection_ready=None):
   raw=fixture.REMOTE_SOURCE.encode();self.assertEqual(hashlib.sha256(raw).hexdigest(),SHA);tree=ast.parse(raw if receiver_source is None else receiver_source)
   assignments={'EXPECTED_BYTES':len(payload),'EXPECTED_SHA':hashlib.sha256(payload).hexdigest(),'ROOT_BOOT':'unused-local-fixture'}
   counts={name:0 for name in assignments};popen=0;deadline=0;principal=0
@@ -16,9 +23,10 @@ class ReceiverTimeout(unittest.TestCase):
    self.assertTrue(shrink_collection_deadline)
    loops=[node for node in ast.walk(tree) if isinstance(node,ast.While) and ast.unparse(node.test)=='opened or writer is not None']
    self.assertEqual(len(loops),1)
-   arm=(f"if not fixture_deadline_armed and os.path.isfile({str(collection_ready)!r}):\n"
+   arm=("if not fixture_deadline_armed:\n"
         " deadline=time.monotonic()+.2\n"
-        " fixture_deadline_armed=True")
+        f" if os.path.isfile({str(collection_ready)!r}):\n"
+        "  fixture_deadline_armed=True")
    loops[0].body[:0]=ast.parse(arm).body
    tree.body.insert(0,ast.parse('fixture_deadline_armed=False').body[0])
   for node in ast.walk(tree):
@@ -35,14 +43,17 @@ class ReceiverTimeout(unittest.TestCase):
   result=subprocess.run([sys.executable,'-I','-B','-c',ast.unparse(tree)],input=b'nonsecret-password-fixture\n'+payload,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=3)
   self.assertEqual(result.returncode,0,result.stderr.decode());self.receiver_stdout=result.stdout;self.receiver_stderr=result.stderr
   if receiver_source is None:self.assertEqual(result.stderr,b'')
+  if collection_ready is not None:self.assertTrue(Path(collection_ready).is_file())
   lines=result.stdout.splitlines();terminal=json.loads(lines[0]);streams={b'out':bytearray(),b'err':bytearray()}
   for line in lines[1:]:name,data=line.split(b':',1);streams[name].extend(base64.b64decode(data,validate=True))
   return terminal,streams
  def test_buffered_native_progress_is_lost_before_final_print(self):
-  terminal,streams=self.exercise("import sys,time;sys.stdin.buffer.read();sys.stdout.write('BUFFERED-NONSECRET');time.sleep(1)")
+  ready,mark=self.timeout_marker()
+  terminal,streams=self.exercise("import sys,time;sys.stdin.buffer.read();sys.stdout.write('BUFFERED-NONSECRET');"+mark+"time.sleep(1)",shrink_collection_deadline=True,collection_ready=ready)
   self.assertEqual((terminal['failure'],terminal['returncode'],terminal['stdoutBytes']),('ValueError',-9,0));self.assertEqual(streams[b'out'],b'');self.assertNotIn('baseline_remote_collection_timeout',str(terminal))
  def test_flushed_progress_survives_same_timeout(self):
-  terminal,streams=self.exercise("import sys,time;sys.stdin.buffer.read();print('FLUSHED-NONSECRET',flush=True);time.sleep(1)")
+  ready,mark=self.timeout_marker()
+  terminal,streams=self.exercise("import sys,time;sys.stdin.buffer.read();print('FLUSHED-NONSECRET',flush=True);"+mark+"time.sleep(1)",shrink_collection_deadline=True,collection_ready=ready)
   self.assertEqual((terminal['failure'],terminal['returncode']),('ValueError',-9));self.assertEqual(streams[b'out'],b'FLUSHED-NONSECRET\n');self.assertEqual(terminal['stdoutBytes'],18)
  def test_complete_child_closes_protocol_without_timeout(self):
   terminal,streams=self.exercise("import sys;sys.stdin.buffer.read();print('COMPLETE-NONSECRET',flush=True)")
@@ -74,8 +85,9 @@ class ReceiverTimeout(unittest.TestCase):
    prefix="import os,stat\nLIMIT_STATE=[(4096,4096)]\nclass StatPrincipal:\n def __init__(self,value):self.value=value\n def __getattr__(self,name):return (1000 if stat.S_ISFIFO(self.value.st_mode)else 0) if name in ('st_uid','st_gid') else 1 if name=='st_nlink' and stat.S_ISFIFO(self.value.st_mode) else getattr(self.value,name)\ndef fixture_fstat(fd):return StatPrincipal(os.fstat(fd))\ndef fixture_stat(*args,**kwargs):return StatPrincipal(os.stat(*args,**kwargs))\n"
   return prefix+'exec('+repr(ast.unparse(tree))+',globals())'
  def test_whole_root_boot_withholds_flushed_native_stdout_on_receiver_timeout(self):
-  payload=b"print('NATIVE-FLUSHED-NONSECRET',flush=True);__import__('time').sleep(1)"
-  terminal,streams=self.exercise(self.root_child(payload),payload)
+  ready,mark=self.timeout_marker()
+  payload=("print('NATIVE-FLUSHED-NONSECRET',flush=True);"+mark+"__import__('time').sleep(1)").encode()
+  terminal,streams=self.exercise(self.root_child(payload),payload,shrink_collection_deadline=True,collection_ready=ready)
   self.assertEqual((terminal['failure'],terminal['returncode'],terminal['stdoutBytes']),('ValueError',-9,0));self.assertEqual(streams[b'out'],b'')
  def test_whole_root_boot_releases_output_after_checked_close(self):
   payload=b"print('NATIVE-FLUSHED-NONSECRET',flush=True)"
@@ -83,6 +95,7 @@ class ReceiverTimeout(unittest.TestCase):
   self.assertEqual((terminal['failure'],terminal['returncode']),(None,0),streams[b'err'].decode());self.assertEqual(streams[b'out'],b'NATIVE-FLUSHED-NONSECRET\n')
 class FiniteReceiverDiagnostic(unittest.TestCase):
  exercise=ReceiverTimeout.exercise
+ timeout_marker=ReceiverTimeout.timeout_marker
  def composer(self):
   raw=fixture.FINITE_DIAGNOSTIC_COMPOSER_SOURCE.encode()
   self.assertEqual(hashlib.sha256(raw).hexdigest(),fixture.FINITE_DIAGNOSTIC_COMPOSER_SHA256)
@@ -94,10 +107,11 @@ class FiniteReceiverDiagnostic(unittest.TestCase):
   self.assertTrue(self.receiver_stderr.startswith(marker));self.assertEqual(self.receiver_stderr.count(b'\n'),1)
   return json.loads(self.receiver_stderr[len(marker):])
  def test_actual_receiver_timeout_literal_retained_without_terminal_schema_change(self):
-  child="import sys,time;sys.stdin.buffer.read();time.sleep(1)"
-  old,_=self.exercise(child)
+  ready,mark=self.timeout_marker();child="import sys,time;sys.stdin.buffer.read();"+mark+"time.sleep(1)"
+  old,_=self.exercise(child,shrink_collection_deadline=True,collection_ready=ready)
   self.assertEqual(self.receiver_stderr,b'');self.assertNotIn('baseline_remote_collection_timeout',str(old))
-  new,_=self.exercise(child,receiver_source=self.composer()(fixture.REMOTE_SOURCE))
+  ready,mark=self.timeout_marker();child="import sys,time;sys.stdin.buffer.read();"+mark+"time.sleep(1)"
+  new,_=self.exercise(child,receiver_source=self.composer()(fixture.REMOTE_SOURCE),shrink_collection_deadline=True,collection_ready=ready)
   self.assertEqual(set(old),set(new));self.assertEqual(new['failure'],'ValueError')
   self.assertEqual(self.diagnostic(),{'schema':1,'kind':'component-carrier-failure-diagnostic','stage':'native-collection','type':'ValueError','code':'baseline_remote_collection_timeout','authorityGranted':False})
  def test_private_exception_text_is_not_emitted(self):
@@ -106,7 +120,8 @@ class FiniteReceiverDiagnostic(unittest.TestCase):
   self.assertEqual(changed.count(needle),1)
   for expression,kind in (("ValueError('PRIVATE-FIXTURE-TEXT')",'ValueError'),("TypeError('PRIVATE-FIXTURE-TEXT')",'TypeError')):
    native=changed.replace(needle,'raise '+expression)
-   self.exercise("import sys,time;sys.stdin.buffer.read();time.sleep(1)",receiver_source=native)
+   ready,mark=self.timeout_marker()
+   self.exercise("import sys,time;sys.stdin.buffer.read();"+mark+"time.sleep(1)",receiver_source=native,shrink_collection_deadline=True,collection_ready=ready)
    self.assertEqual(self.diagnostic()['type'],kind);self.assertIsNone(self.diagnostic()['code']);self.assertNotIn(b'PRIVATE-FIXTURE-TEXT',self.receiver_stderr)
  def test_success_keeps_stderr_and_terminal_unchanged(self):
   source=self.composer()(fixture.REMOTE_SOURCE)
@@ -141,7 +156,7 @@ class DurableRootOutput(unittest.TestCase):
    payload=("import sys,time;CARRIER_RECORD_PHASE('entry');"
             "sys.stdout.write('NATIVE-RETAINED-NONSECRET');time.sleep(.3);sys.stdout.write('\\n');sys.stdout.flush();"
             f"open({str(ready)!r},'xb').close();time.sleep(2)").encode()
-   terminal,streams=self.exercise(self.root_child(payload,self.retained_root(root,correlation)),payload,collection_ready=ready)
+   terminal,streams=self.exercise(self.root_child(payload,self.retained_root(root,correlation)),payload,collection_ready=ready,shrink_collection_deadline=True)
    self.assertTrue(ready.is_file())
    self.assertEqual((terminal['returncode'],terminal['failure'],terminal['stdoutBytes']),(-9,'ValueError',0));self.assertEqual(streams[b'out'],b'')
    directory=root/('android-component-carrier-raw-'+correlation);self.assertEqual(directory.stat().st_mode&0o777,0o700)
@@ -298,6 +313,40 @@ class PhaseParserIngress(unittest.TestCase):
     n={};exec(fixture.FINITE_DIAGNOSTIC_COMPOSER_SOURCE,n);parser=n['bind_phase_terminal_parser'](self.parser_namespace()['parse_terminal'],corr,payload,('entry','checked'))
     self.parsed(root,payload,parser,self.receiver_stdout,True)
 
+
+@unittest.skipUnless(__import__('os').name == 'posix', 'The retained receiver is POSIX-only')
+class ReceiverCompletionClock(unittest.TestCase):
+ """Actual completion and flushed-timeout oracles after a .3s child startup."""
+ def run_case(self,case_class,method):
+  import io
+  case=case_class(method);original=case.exercise
+  case.exercise=lambda child,*args,**kwargs:original('import time;time.sleep(.3);'+child,*args,**kwargs)
+  stream=io.StringIO()
+  result=unittest.TextTestRunner(stream=stream,verbosity=2).run(case)
+  return result,stream.getvalue()
+ def test_complete_phase_and_flushed_timeout_ignore_slow_start(self):
+  import types
+  from agent_tools.tests.red_gate import red_required
+  folder=Path(__file__).parent/'fixtures/receiver_completion_clock'
+  path=folder/'test_android_component_receiver_timeout.py.before.source'
+  raw=path.read_bytes();proof=json.loads((folder/'provenance.json').read_bytes())
+  self.assertEqual(hashlib.sha256(raw).hexdigest(),proof['files'][path.name]['sha256'])
+  cases=(('PhaseParserIngress','test_complete_actual_phase_emitter_receiver_parser_green',"Tuples differ: (-9, 'ValueError') != (0, None)"),
+         ('ReceiverTimeout','test_flushed_progress_survives_same_timeout',"bytearray(b'') != b'FLUSHED-NONSECRET\\n'"))
+  if red_required(self,str(path),str(folder/'provenance.json')):
+   before=types.ModuleType('agent_tools.tests._receiver_completion_before')
+   before.__file__=str(path);before.__package__='agent_tools.tests'
+   exec(compile(raw,str(path),'exec',dont_inherit=True),before.__dict__)
+   for name,method,expected in cases:
+    with self.subTest(source='before',case=method):
+     result,log=self.run_case(getattr(before,name),method)
+     self.assertEqual(result.testsRun,1);self.assertEqual(result.errors,[])
+     self.assertEqual(len(result.failures),1,log);self.assertIn(expected,log)
+  for name,method,_ in cases:
+   with self.subTest(source='fixed',case=method):
+    result,log=self.run_case(globals()[name],method)
+    self.assertEqual(result.testsRun,1);self.assertTrue(result.wasSuccessful(),log)
+
 class OriginalEffectPlaneGate(unittest.TestCase):
  """Exact emitted readers/projector on TempFS; no native authority.
  Declared seams: fixed /proc location and host UID/GID principal sets only.
@@ -343,6 +392,7 @@ class ReceiverCollectorDiagnosticIngress(unittest.TestCase):
  Only transport argv is a harmless Python child forwarding produced wire bytes.
  """
  exercise=ReceiverTimeout.exercise
+ timeout_marker=ReceiverTimeout.timeout_marker
  composer=FiniteReceiverDiagnostic.composer
  capture=PhaseParserIngress.capture
  def actual_collector(self):
@@ -352,7 +402,8 @@ class ReceiverCollectorDiagnosticIngress(unittest.TestCase):
   exec(compile(fixture.TERMINAL_PARSER_SOURCE+'\n'+fixture.COLLECTOR_SOURCE,'<actual-source-bound-collector>','exec',dont_inherit=True),n)
   return n['collect']
  def produced_wire(self):
-  self.exercise("import sys,time;sys.stdin.buffer.read();time.sleep(1)",receiver_source=self.composer()(fixture.REMOTE_SOURCE))
+  ready,mark=self.timeout_marker()
+  self.exercise("import sys,time;sys.stdin.buffer.read();"+mark+"time.sleep(1)",receiver_source=self.composer()(fixture.REMOTE_SOURCE),shrink_collection_deadline=True,collection_ready=ready)
   return self.receiver_stdout,self.receiver_stderr
  def state(self,root,out,err):
   code="import base64,sys;sys.stdin.buffer.read();sys.stdout.buffer.write(base64.b64decode(%r));sys.stdout.flush();sys.stderr.buffer.write(base64.b64decode(%r));sys.stderr.flush()"%(base64.b64encode(out).decode(),base64.b64encode(err).decode())

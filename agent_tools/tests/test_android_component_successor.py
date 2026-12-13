@@ -31,7 +31,7 @@ class ComponentSuccessorTests(unittest.TestCase):
                 # documented .2-second timing and local principal/child seams.
                 from agent_tools.tests.test_android_component_receiver_timeout import ReceiverTimeout
                 before = ReceiverTimeout("test_whole_root_boot_releases_output_after_checked_close")
-                before.exercise(before.root_child(payload), payload)
+                before.exercise(before.root_child(payload), payload, shrink_collection_deadline=True)
                 time.sleep(.7)
                 self.assertEqual(marker.read_text().splitlines(), ["start", "complete"])
                 return
@@ -82,7 +82,7 @@ class ComponentSuccessorTests(unittest.TestCase):
             if os.environ.get("VPN_CONTROL_TEST_LEGACY_RECEIVER") == "1":
                 from agent_tools.tests.test_android_component_receiver_timeout import ReceiverTimeout
                 before = ReceiverTimeout("test_complete_child_closes_protocol_without_timeout")
-                before.exercise("import sys;sys.stdin.buffer.read();" + payload.decode())
+                before.exercise("import sys;sys.stdin.buffer.read();" + payload.decode(), shrink_collection_deadline=True)
                 self.assertLessEqual(len(before.receiver_stdout), 8 * 1024 * 1024)
                 return
             op = str(uuid.uuid4())

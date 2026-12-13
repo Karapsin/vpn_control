@@ -1,0 +1,25 @@
+def qualified_sdk_mount_paths(work, run):
+    """Bind existing accepted base SDK packages, keeping staged NDK/CMake separate."""
+    import xml.etree.ElementTree as ET
+    paths={'worktree':work,'phaseEvidence':run,'publishedNdk':SDK/'ndk/28.2.13676358','publishedCmake':SDK/'cmake/3.22.1','basePlatform':BASE_SDK/'platforms/android-35','baseBuildTools':BASE_SDK/'build-tools/35.0.0','baseLicenses':BASE_SDK/'licenses','androidUserHome':HERE/'android-user','gradleUserHome':HERE/'gradle-user','stockGitCredentialConfig':Path('/home/kardinal/.config/gh'),'publishedNode':NODE,'pythonEnvironment':OLD/'worktree/.agent_venv','publishedXvfb':XVFB}
+    required = {
+        'basePlatform': ('package.xml', 'source.properties', 'android.jar'),
+        'baseBuildTools': ('package.xml', 'source.properties', 'aapt2'),
+        'baseLicenses': ('android-sdk-license',),
+    }
+    for role, names in required.items():
+        for name in names:
+            source = paths[role] / name
+            if not source.is_file() or not source.stat().st_size:
+                raise RuntimeError('sdk_mount_required_file:' + role + '/' + name)
+    for role, expected in [('basePlatform', 'platforms;android-35'), ('baseBuildTools', 'build-tools;35.0.0')]:
+        metadata = ET.parse(paths[role] / 'package.xml').getroot()
+        packages = [entry.get('path') for entry in metadata.iter() if entry.tag.rsplit('}', 1)[-1] == 'localPackage']
+        if packages != [expected]:
+            raise RuntimeError('sdk_mount_package_identity:' + role)
+    accepted = [line.strip() for line in (paths['baseLicenses'] / 'android-sdk-license').read_text().splitlines() if line.strip()]
+    if not accepted or not all(len(line) == 40 and all(c in '0123456789abcdef' for c in line) for line in accepted):
+        raise RuntimeError('sdk_mount_existing_license_invalid')
+    if not os.access(paths['baseBuildTools'] / 'aapt2', os.X_OK):
+        raise RuntimeError('sdk_mount_build_tool_not_executable')
+    return paths

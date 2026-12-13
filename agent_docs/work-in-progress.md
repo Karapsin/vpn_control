@@ -132,6 +132,57 @@ The targeted Windows visual session names the same checkpoint. Its hosted
 required for the full Windows visual record. Current private execution state
 and evidence locators are in `.runtime/recovery-20261213/CURRENT-RECOVERY.json`.
 
+## CI receiver-fixture correction after checkpoint 96ba5a88
+
+All four package workflows passed for `96ba5a88cad9d87b93b73940840a731812445646`.
+Fast Checks failed only its seventh agent shard and the dependent coverage gate.
+The complete phase/parser test inherited a 0.2-second diagnostic clock, which
+could kill its harmless child before completion. The fixture now preserves the
+actual receiver clock for completion cases. Deliberate timeout cases arm their
+short clock after a private marker proves the buffered or flushed progress
+under test; the outer three-second watchdog and production sources are unchanged.
+The two successor comparisons retain their explicitly requested legacy clock.
+
+The exact failed test source is retained in `fixtures/receiver_completion_clock/`.
+A real 0.3-second startup pause reproduces the original phase-completion failure
+and lost flushed progress, then both unchanged behavioral oracles pass with the
+corrected fixture. The two complete modules pass 63 tests. The routine causal
+control and beforeimage are enrolled in affected selection. Original CI logs,
+source hashes and isolated proofs are under
+`.runtime/recovery-20261213/ci/96ba5a88cad9d87b93b73940840a731812445646/phase-parser-timeout/`.
+This test-only correction is prepared in an independent clone while the active
+recovery validation retains its immutable source. Exact-SHA delivery and all
+remaining Windows acceptance gates stay open.
+
+## Local fixture and namespace follow-up
+
+The isolated selected pass after the receiver correction completed all 153
+modules: 3,013 tests, one failure and 143 skips, with no errors, leaked children
+or remaining fixture root. Its original report is retained under
+`.runtime/recovery-20261213/ci/96ba5a88cad9d87b93b73940840a731812445646/prevm-authorization/`.
+The creator local-facts test saw an unrelated host process-census change, so the
+production proof guard correctly returned `proof_mismatch` before the intended
+local-journal refusal. A separate positive closure had the same interference.
+Algorithm fixtures now use the existing controlled actor census by default;
+the six dedicated real-`/proc` cases explicitly retain the real census. A routine
+replays both original assertions with an owned non-dumpable child appearing
+after proof creation. The original source fails and the corrected fixtures
+reach their precise intended guards and closure, retaining all effect checks.
+Production proof, time, process and resource guards are unchanged.
+
+The independent managed validation also exposed a private runner mount error:
+three base Android SDK roles pointed at empty `69d2` staging placeholders.
+The original `/opt/android-sdk` leaves match the retained `0159` inode identities.
+Only the future private runner selects those existing platform, build-tools
+and license roots; NDK and CMake keep their separate published source. The
+nine-case routine preserves the original Gradle refusal and proves all three
+wrong-path failures, existing metadata and license-file checks, and acceptance
+of the vendor file's leading blank line without changing its bytes. No SDK
+installation or license acceptance was performed. The newest failed ledger,
+including Gradle, must seed the next failed-first run; the older `0159` ledger
+cannot replace it. Original Gradle execution and final managed validation
+remain required, followed by exact-SHA development CI.
+
 ## Previous recovery checkpoint (2026-12-04; superseded)
 
 The approved application changes and earlier MCP repairs are integrated. The

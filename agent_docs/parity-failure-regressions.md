@@ -58,6 +58,69 @@ live resources. See `tmux-native/paired-proof.json` under the same recovery root
 Windows application acceptance, final managed validation and exact-SHA delivery
 remain required.
 
+### Receiver completion inherits a diagnostic clock (checkpoint 96ba5a88)
+
+Fast Checks run `49149775916`, shard job `151193804283`, failed
+`PhaseParserIngress.test_complete_actual_phase_emitter_receiver_parser_green`:
+the fixture returned `(-9, 'ValueError')` instead of `(0, None)`. The other seven
+shards passed; the coverage gate correctly refused the failed shard. All four
+package workflows passed. Original failed-step logs and the exact test source
+are preserved under `.runtime/recovery-20261213/ci/96ba5a88cad9d87b93b73940840a731812445646/`.
+
+`ReceiverCompletionClock` replays the unchanged phase-completion and flushed
+progress assertions on the authenticated checkpoint beforeimage. A real
+0.3-second child startup pause gives two actual RED failures. The corrected
+fixture gives two GREEN results: completion uses the original receiver clock,
+and explicit timeout cases start their 0.2-second budget only after a private
+progress marker. Buffered and root-buffered cases also prove their payload ran
+before asserting output loss. The original three-second outer watchdog remains;
+no production timeout, source authentication or native guard changes.
+
+The receiver and successor modules pass 63 tests, including this routine causal
+control. Both legacy successor comparisons explicitly preserve their old short
+clock. The new beforeimage and provenance are declared in affected selection
+and kept byte-exact in Git. The correction still requires its own exact-SHA CI;
+it does not close native or Windows acceptance obligations.
+
+### Creator local-fact fixture and ambient process-census drift
+
+Selected pass `5c89d7e0-1b8d-4777-8893-ff104ea184c4` completed 3,013 tests with
+one failure, no errors and 143 skips; all worker, session and fixture cleanup
+closed. The second local-journal subcase expected `other_machine_journal_present`
+but received `proof_mismatch`. A standalone first local-evidence subcase and a
+positive closure also exposed the same ambient process-census interference.
+This is a conservative production refusal, not an authorization defect.
+
+`LocalFactsCensusIsolation` retains the exact original test source and introduces
+one owned same-account non-dumpable child after proof creation. Both unchanged
+original oracles fail on the beforeimage; the corrected fixture reaches the
+precise local-evidence refusal and the positive closure. The negative case
+retains zero authorization, reserve or release calls and its original claim;
+the positive case retains its original single-claim closure assertions. The
+owned child is reaped. Algorithm cases use the existing actor double by default;
+all six dedicated real-`/proc` constructions explicitly keep the original real
+census. The root census class is unchanged. No production guard or budget changed.
+Original reports and causal evidence are under the recovery CI directory's
+`prevm-authorization/` subtree.
+
+### Private namespace mounts empty Android SDK placeholders
+
+The recovered private runner selected empty `69d2` staging leaves for platform
+35, build-tools 35 and licenses. The original Gradle refusal streams and exact
+old selection are retained in `fixtures/recovered_namespace_sdk_mounts/`.
+Three unchanged positive oracles fail on that selection and pass with the
+existing `/opt/android-sdk` base leaves; NDK and CMake remain separately mapped.
+The nine-case routine also requires existing package metadata and files, rejects
+invalid license contents, and preserves the intermediate leading-blank-line
+refusal before accepting the existing vendor file without rewriting it.
+
+This repairs only the private runner and enrolls its executable regression.
+It grants no SDK installation, license acceptance or package success. The newest
+completed failure ledger, including its actual Gradle failures, seeds the next
+failed-first run. Original Gradle rerun, complete managed validation and exact-SHA
+CI remain required. Private evidence is under
+`.runtime/recovery-20261213/sdk-mount-failure/`.
+
 ### S5 full R4 managed failures and query lifetime repair (2026-12-04)
 
 Original full pre-push `b4b6b084` completed all 27 commands and closed failed:

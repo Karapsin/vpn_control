@@ -11,6 +11,9 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Repair recovered validation fixtures and allow the explicit Windows host-epoch recovery start.
 - Prove recovered tmux cleanup and display receipt serialization with causal regressions.
 - Create the forensic test index privately under every process umask.
+- Keep receiver completion tests independent of diagnostic timeouts and arm timeout probes after progress.
+- Isolate creator closure fixtures from unrelated host process-census changes while retaining real-process coverage.
+- Validate recovered namespace SDK mounts against existing base packages and license files.
 
 ## 2.3.6 - 2026-12-04
 

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "96ba5a88cad9d87b93b73940840a731812445646",
+  "ciRun": 49149775916,
+  "ciJob": 151193804283,
+  "failedTest": "agent_tools.tests.test_android_component_receiver_timeout.PhaseParserIngress.test_complete_actual_phase_emitter_receiver_parser_green",
+  "files": {
+    "test_android_component_receiver_timeout.py.before.source": {
+      "path": "agent_tools/tests/test_android_component_receiver_timeout.py",
+      "sha256": "53fa9f000775934f8131b34e677f0702ef5adee8e656101e9d48e144fc9cb365",
+      "bytes": 61745
+    }
+  },
+  "derivation": "Exact git source from the failed CI SHA before changing its test-only receiver deadline default.",
+  "limits": "The deterministic .3s delay is a harmless local child startup seam; no native authority or production timeout change. Actual receiver/root/parser source is retained unchanged, and the outer 3s subprocess watchdog remains."
+}

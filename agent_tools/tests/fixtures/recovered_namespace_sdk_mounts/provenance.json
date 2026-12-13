@@ -1,0 +1,32 @@
+{
+  "beforeDescription": "Exact original paths assignment wrapped in a function for owned filesystem execution; no selection expression changed.",
+  "files": {
+    "original-stderr.txt": {
+      "bytes": 986,
+      "sha256": "780f4fdcaf2ab2f9ffaca18bb034e1fa54c3e1c682116a957f0843f17f65d536"
+    },
+    "original-stdout.txt": {
+      "bytes": 1534,
+      "sha256": "000c55698ef4fd4831eb1fcefa4917209363e1211b4d9590c5a48e1bfaa23250"
+    },
+    "role-selector.before.source": {
+      "bytes": 520,
+      "sha256": "03852612ea566729b12bf6777caaf1f45662236689ee4364a56ff619cbe28502"
+    },
+    "role-selector.fixed.source": {
+      "bytes": 1987,
+      "sha256": "10e75226289d67e530fda6d47f747cb11d5c91af862f7c2b17c23883cc91b37a"
+    },
+    "role-selector.guard-before.source": {
+      "bytes": 1944,
+      "sha256": "c7e605d405ecb8ace2e123e54be56f541e9d01e12ed2a9b9598ef83b9c0ff181"
+    }
+  },
+  "fixedDescription": "Exact helper inserted into the staged future runner; existing base package/license sources are read, never installed or accepted.",
+  "guardBeforeDescription": "The first new prelaunch guard rejected the existing vendor license file leading blank line; this intermediate helper is retained separately from the original mount defect.",
+  "kind": "private-namespace-sdk-role-selection",
+  "originalRunId": "5d58059a-f70d-46c6-a802-5495230e0fad",
+  "originalRunnerSha256": "618b41997c20f1c3a1140ca4c6cccae8b61484a41627bf00167809abc8ccf939",
+  "schemaVersion": 1,
+  "testScope": "Owned temporary files exercise role selection and prelaunch guards. The original Android Gradle command remains required; no Java SDK behavior is emulated."
+}

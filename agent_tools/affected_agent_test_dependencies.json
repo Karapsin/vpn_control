@@ -5980,6 +5980,13 @@
         "agent_tools/readiness_entrypoints.py"
       ]
     },
+    "agent_tools/tests/test_android_component_receiver_timeout.py": {
+      "reason": "Run the same complete phase/parser and flushed-progress timeout oracles after a controlled real child startup pause, against the exact CI-failed test source and the corrected fixture. Keep the original receiver, parser and outer watchdog unchanged.",
+      "scopes": [
+        "agent_tools/tests/fixtures/receiver_completion_clock/test_android_component_receiver_timeout.py.before.source",
+        "agent_tools/tests/fixtures/receiver_completion_clock/provenance.json"
+      ]
+    },
     "agent_tools/tests/test_android_current_census.py": {
       "reason": "Runs actual factory after the same two owned fixture proof checksum substitutions; authentic original9da/current1e15 scanners/projectors and whole beforeimages, actual generated guard, real temporary proc files. Only /proc and explicit owned visibility/clock seams vary; late PIDs are actually read. No native/remote/credential/VM/lease operation runs in tests.",
       "scopes": [
@@ -8103,6 +8110,12 @@
       "reason": "Executes the exact preserved display worker result serializer with a real AF_UNIX peer tuple. It preserves the original TypeError and verifies JSON-safe abstract and pathname addresses without opening a display or running native effects.",
       "scopes": [
         "agent_tools/tests/fixtures/recovered_namespace_display_receipt/"
+      ]
+    },
+    "agent_tools/tests/test_recovered_namespace_sdk_mounts.py": {
+      "reason": "Execute the exact preserved private namespace SDK role selection and corrected prelaunch helper over owned filesystem inputs. Retain original Gradle license-refusal logs, correct base-vs-published role separation, and validate existing package/license contents without installing or accepting licenses.",
+      "scopes": [
+        "agent_tools/tests/fixtures/recovered_namespace_sdk_mounts/"
       ]
     },
     "agent_tools/tests/test_recovery_route_source_custody.py": {

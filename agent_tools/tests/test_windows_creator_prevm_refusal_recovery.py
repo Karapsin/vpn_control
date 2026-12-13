@@ -203,7 +203,7 @@ def overwrite_private(path, raw):
 
 class Tree:
  """One 7e8-shaped consumed claim built only through real code paths."""
- def __init__(self, case, *, live_owner=False, overflow=False, old=None, old_source=None, stub_actors=False):
+ def __init__(self, case, *, live_owner=False, overflow=False, old=None, old_source=None, stub_actors=True):
   self.case, self.tmp = case, tempfile.TemporaryDirectory(dir=Path('/tmp').resolve())
   case.addCleanup(self.cleanup)
   self.base = Path(self.tmp.name)
@@ -1251,6 +1251,7 @@ class CreatorPreVmClosure(unittest.TestCase):
 
  def test_authorization_requires_current_held_facts_freshness_and_budget(self):
   self.remedy()
+  # Isolate held-fact and clock guards; separate Linux tests retain the real process census.
   # Held local facts change while the proof is minted: refused before any authorization (C5).
   tree = Tree(self)
   proof = tree.proof()['proofSha256']
@@ -2473,7 +2474,7 @@ class CreatorPreVmClosure(unittest.TestCase):
   # 65536 descriptor limit runs (b), whose 8200-descriptor holder then refused (c)-(e)).
   # (a) A non-dumpable same-account holder known only by its descriptor (its argv does
   # not name the job): denied, never skipped (M12); only the root census decides.
-  tree = Tree(self)
+  tree = Tree(self, stub_actors=False)
   try:
    child, _ = spawn(tree, "import ctypes,os,time;fd=os.open(os.environ['PREVM_HOLD'],os.O_RDONLY);ctypes.CDLL(None).prctl(4,0,0,0,0);"
     "print('ready',flush=True);time.sleep(60)", env={'PREVM_HOLD': str(tree.job / 'stdout.bin')})
@@ -2485,7 +2486,7 @@ class CreatorPreVmClosure(unittest.TestCase):
   finally:
    tree.cleanup()
   # (a') A non-dumpable holder whose argv names the job is a reference at once: no root census.
-  tree = Tree(self)
+  tree = Tree(self, stub_actors=False)
   try:
    named, _ = spawn(tree, "import ctypes,os,sys,time;fd=os.open(sys.argv[1],os.O_RDONLY);ctypes.CDLL(None).prctl(4,0,0,0,0);"
     "print('ready',flush=True);time.sleep(60)", tree.job / 'stdout.bin')
@@ -2498,7 +2499,7 @@ class CreatorPreVmClosure(unittest.TestCase):
    tree.cleanup()
   # (b) More than 8192 descriptors in one same-account process: typed refusal (M13).
   with self.subTest('descriptor-limit'):
-   tree = Tree(self)
+   tree = Tree(self, stub_actors=False)
    try:
     spawn(tree, "import os,resource,time\nsoft,hard=resource.getrlimit(resource.RLIMIT_NOFILE)\n"
      "if hard!=resource.RLIM_INFINITY and hard<8300:print('skip: descriptor hard limit',hard,flush=True);time.sleep(60)\n"
@@ -2509,14 +2510,14 @@ class CreatorPreVmClosure(unittest.TestCase):
     tree.cleanup()
   # (c) A cwd-only holder and (d) a map-only holder of the original job.
   with self.subTest('cwd-only'):
-   tree = Tree(self)
+   tree = Tree(self, stub_actors=False)
    try:
     spawn(tree, "import time;print('ready',flush=True);time.sleep(60)", cwd=tree.job)
     check(tree, 'actor_reference_present')
    finally:
     tree.cleanup()
   with self.subTest('map-only'):
-   tree = Tree(self)
+   tree = Tree(self, stub_actors=False)
    try:
     spawn(tree, "import mmap,os,sys,time;fd=os.open(sys.argv[1],os.O_RDONLY);m=mmap.mmap(fd,0,prot=mmap.PROT_READ);os.close(fd)\n"
      "print('ready',flush=True);time.sleep(60)", tree.job / 'stdout.bin')
@@ -2524,7 +2525,7 @@ class CreatorPreVmClosure(unittest.TestCase):
    finally:
     tree.cleanup()
   # (e) A same-account zombie is a non-holder bound into P, never into N.
-  tree = Tree(self)
+  tree = Tree(self, stub_actors=False)
   plain = tree.proof()
   self.assertEqual(plain.get('state'), 'proven', explain(tree, plain))
   parent, rows = spawn(tree, "import os,time\npid=os.fork()\nif pid==0:os._exit(0)\ntime.sleep(.5);print('ready',pid,flush=True);time.sleep(60)")
@@ -2666,6 +2667,72 @@ class LinuxRootCensusCausalTests(unittest.TestCase):
      child.kill()
      child.wait(timeout=5)
      child.stdout.close()
+
+
+@unittest.skipUnless(sys.platform.startswith('linux') and os.geteuid() != 0,
+ 'Requires the ordinary Linux same-account non-dumpable process boundary')
+class LocalFactsCensusIsolation(unittest.TestCase):
+ """An unrelated process cannot preempt a local-fact fixture's intended guard."""
+ def run_original_case(self, module, method):
+  import select
+  case=module.CreatorPreVmClosure(method);children=[];first=[];current_spies={};first_tree=[]
+  original_proof,original_close,original_spies=module.Tree.proof,module.Tree.close,module.Tree.spies
+  def proof(tree,*args,**kwargs):
+   value=original_proof(tree,*args,**kwargs)
+   if not first_tree:
+    first_tree.append(tree)
+    child=subprocess.Popen([sys.executable,'-I','-B','-c',
+     "import ctypes,time;assert ctypes.CDLL(None).prctl(4,0,0,0,0)==0;print('READY',flush=True);time.sleep(60)"],
+     stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+    tree.children.append(child);children.append(child)
+    self.assertTrue(select.select([child.stdout],[],[],3)[0],'owned child readiness')
+    self.assertEqual(child.stdout.readline(),b'READY\n');child.stdout.close()
+   return value
+  @contextlib.contextmanager
+  def spies(tree):
+   with original_spies(tree) as calls:
+    current_spies[id(tree)]=calls
+    yield calls
+  def close(tree,*args,**kwargs):
+   value=original_close(tree,*args,**kwargs)
+   if first_tree and tree is first_tree[0] and not first:
+    calls=current_spies[id(tree)]
+    first.append({'state':value['state'],'reason':value['reason'],'authorizationPresent':tree.record(AUTH) is not None,
+     'reserveCalls':len(calls['reserve']),'releaseCalls':len(calls['release']),'claimRetained':tree.own_present(),
+     'nativeActionAllowed':value['nativeActionAllowed'],'replayAllowed':value['replayAllowed']})
+   return value
+  stream=io.StringIO()
+  with mock.patch.object(module.Tree,'proof',proof),mock.patch.object(module.Tree,'close',close),mock.patch.object(module.Tree,'spies',spies):
+   result=unittest.TextTestRunner(stream=stream,verbosity=2).run(case)
+  self.assertEqual(len(children),1);self.assertIsNotNone(children[0].poll(),'owned child must be reaped')
+  self.assertTrue(children[0].stdout.closed)
+  return result,stream.getvalue(),first
+ def test_unrelated_census_change_does_not_hide_local_facts_guard(self):
+  from agent_tools.tests.red_gate import red_required
+  folder=FIXTURES/'local-facts-census';path=folder/'test.before.source'
+  raw=path.read_bytes();provenance=json.loads((folder/'provenance.json').read_bytes())
+  self.assertEqual(sha(raw),provenance['files'][path.name]['sha256'])
+  negative='test_authorization_requires_current_held_facts_freshness_and_budget'
+  positive='test_complete_blocked_original_closes_only_own_prepared_claim_and_retains_socket_cause'
+  def assert_unmutated(records,reason):
+   self.assertEqual(records,[{'state':'refused','reason':reason,'authorizationPresent':False,'reserveCalls':0,'releaseCalls':0,
+    'claimRetained':True,'nativeActionAllowed':False,'replayAllowed':False}])
+  if red_required(self,str(path),str(folder/'provenance.json')):
+   module=types.ModuleType('agent_tools.tests._prevm_local_facts_before')
+   module.__file__=__file__;module.__package__='agent_tools.tests'
+   exec(compile(raw,str(path),'exec',dont_inherit=True),module.__dict__)
+   for method in (negative,positive):
+    with self.subTest(source='before',method=method):
+     result,log,first=self.run_original_case(module,method)
+     self.assertEqual((result.testsRun,len(result.failures),len(result.errors)),(1,1,0),log)
+     assert_unmutated(first,'proof_mismatch')
+  result,log,first=self.run_original_case(sys.modules[__name__],negative)
+  self.assertEqual(result.testsRun,1);self.assertTrue(result.wasSuccessful(),log)
+  assert_unmutated(first,'local_evidence_changed')
+  result,log,first=self.run_original_case(sys.modules[__name__],positive)
+  self.assertEqual(result.testsRun,1);self.assertTrue(result.wasSuccessful(),log)
+  self.assertEqual(first,[{'state':'closed','reason':None,'authorizationPresent':True,'reserveCalls':1,'releaseCalls':1,
+   'claimRetained':False,'nativeActionAllowed':False,'replayAllowed':False}])
 
 
 if __name__ == '__main__':
