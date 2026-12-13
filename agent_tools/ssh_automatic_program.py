@@ -630,6 +630,7 @@ def automatic_submission(argv, *, prelaunch_refusal=None):
     except BaseException:
         argv.close()
         raise
+    owned_carriers = []
     try:
         for path, digest in argv.source_pins:
             held.read(path, digest, max_bytes=MAX_PROGRAM_BYTES)
@@ -702,8 +703,10 @@ def automatic_submission(argv, *, prelaunch_refusal=None):
         is_privileged = prefix[0] in ('sudo', '/usr/bin/sudo')
         ordinary_prefix = _privileged().receiver_prefix(prefix) if is_privileged else prefix
         stage_command = (*ordinary_prefix, '-c', _carrier(_RECEIVER), argv.correlation, str(len(raw)), _sha(raw))
-        stage_argv = _raw(transport.build_ssh_argv(config, argv.host, argv.timeout_seconds, stage_command,
-                                                  argv.ssh_binary, argv.nested_ssh_binary, **({'fresh_direct':True} if argv.fresh_direct else {})))
+        stage_bound = transport.build_ssh_argv(config, argv.host, argv.timeout_seconds, stage_command,
+                                               argv.ssh_binary, argv.nested_ssh_binary, **({'fresh_direct':True} if argv.fresh_direct else {}))
+        owned_carriers.append(stage_bound)
+        stage_argv = _raw(stage_bound)
         guard()
         validated_stage = False
         execution_intent_started = False
@@ -740,8 +743,10 @@ def automatic_submission(argv, *, prelaunch_refusal=None):
                 password = privileged.split_prefix(prefix)[2]
                 execution = privileged.execution_command(prefix, privileged.loader(_COMMON, password=password),
                     _json(receipt).decode(), arguments, argv.correlation, argv.timeout_seconds)
-            submitted = _raw(transport.build_ssh_argv(config, argv.host, argv.timeout_seconds,
-                execution, argv.ssh_binary, argv.nested_ssh_binary, **({'fresh_direct':True} if argv.fresh_direct else {})))
+            execution_bound = transport.build_ssh_argv(config, argv.host, argv.timeout_seconds,
+                execution, argv.ssh_binary, argv.nested_ssh_binary, **({'fresh_direct':True} if argv.fresh_direct else {}))
+            owned_carriers.append(execution_bound)
+            submitted = _raw(execution_bound)
             guard()
             execution_intent_started = True
             write('execution-intent.json', _json({'replayAllowed':False,'receiptSha256':_sha(_json(receipt))}))
@@ -785,8 +790,23 @@ def automatic_submission(argv, *, prelaunch_refusal=None):
                     proof['stageReceiptSha256']) from error
             raise
     finally:
-        try:held.close()
-        finally:argv.close()
+        # All of these snapshots are local custody, never child ownership.
+        # A cleanup error must not strand another plan or replace the original
+        # submission failure (including an unknown child outcome).
+        propagating = sys.exc_info()[0] is not None
+        cleanup_error = None
+        for bound in reversed(owned_carriers):
+            try:
+                if isinstance(bound, PlannedArgv):bound.close()
+                else:transport.close_unused_inline_plan(bound)
+            except BaseException as error:
+                if cleanup_error is None:cleanup_error = error
+        for close in (held.close, argv.close):
+            try:close()
+            except BaseException as error:
+                if cleanup_error is None:cleanup_error = error
+        if cleanup_error is not None and not propagating:
+            raise cleanup_error
 
 
 class SubmittedProcess:

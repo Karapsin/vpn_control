@@ -1861,6 +1861,12 @@
         "agent_tools/readiness.py"
       ]
     },
+    "agent_tools/tests/fixtures/ssh_automatic_inner_plan_lifetime/ssh_automatic_program.py.before.source": {
+      "reason": "Whole exact be8995/96ba automatic transport beforeimage retained as data; the regression extracts only automatic_submission and resolves its dependencies from the current authenticated automatic module. No beforeimage top-level code or alternate sibling helper loads execute.",
+      "scopes": [
+        "agent_tools/ssh_automatic_program.py"
+      ]
+    },
     "agent_tools/tests/fixtures/ssh_automatic_program/residual_transport.before.source": {
       "reason": "Exact complete preserved transport has only fixed package-qualified session/selection imports and the automatic-program helper role. The owning causal test binds its matching preserved implementation graph; no arbitrary package import or current-source authority substitution is permitted.",
       "scopes": [
@@ -8432,6 +8438,12 @@
         "agent_tools/ssh_transport.py",
         "agent_tools/readiness.py",
         "agent_tools/tests/test_ssh_session_transport_routes.py"
+      ]
+    },
+    "agent_tools/tests/test_ssh_automatic_inner_plan_lifetime.py": {
+      "reason": "Run the original owned gateway routine through actual current binders and inert local child transport. AST-extract only automatic_submission from the authenticated exact beforeimage into the current helper namespace for the same zero-live-descriptor RED oracle; no historical whole-module source guard bypass, native connection, or alternate authority.",
+      "scopes": [
+        "agent_tools/tests/fixtures/ssh_automatic_inner_plan_lifetime/"
       ]
     },
     "agent_tools/tests/test_ssh_automatic_program.py": {

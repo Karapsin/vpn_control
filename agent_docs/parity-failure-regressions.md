@@ -174,6 +174,32 @@ This is an independently reproduced fixture defect; it is not asserted to
 explain the old root SSH UNKNOWN cohort. Both original protocol suites and
 production code remain intact. Native acceptance remains a separate gate.
 
+### Automatic transport retains inner fallback descriptors
+
+The completed original 96ba root check had SSH UNKNOWN failures. Its preserved
+747-test SSH prefix reproduced all three terminal probes and captured errno 24
+at the unchanged soft limit of 1024. The original gateway ready routine retained
+ten inner fallback plans and 80 live descriptors after its children completed.
+The two producers are the automatic receiver and execution builders; disposing
+only the outer gateway argv does not close these inner plans.
+
+`ssh_automatic_program.automatic_submission` now disposes every carrier it
+allocates on terminal success or refusal, including an oversized saved plan
+refused before submission. Cleanup attempts every local owner and preserves a
+primary submission exception. It adds no child signal, retry, resource-limit
+change, garbage collection or source-guard exception.
+
+`test_ssh_automatic_inner_plan_lifetime` authenticates the exact be8995 beforeimage,
+which is byte-identical to 96ba, and replays its actual owner function with the
+current authenticated binders and helpers. The same original gateway routine
+and zero-live-descriptor assertion fail on the beforeimage and pass currently.
+Routine controls cover both allocation refusals, stage failure, collection
+lifetime and cleanup-error precedence. Raw original and fixed evidence remain
+under `.runtime/recovery-20261213/validation-monitor/ssh-root-diagnostic/` and
+`.runtime/recovery-20261213/privileged-carrier-clone/.runtime/recovery-20261213/`.
+The original complete SSH prefix must also pass on the committed correction;
+focused causal results alone do not close the cohort failure or native gates.
+
 ### S5 full R4 managed failures and query lifetime repair (2026-12-04)
 
 Original full pre-push `b4b6b084` completed all 27 commands and closed failed:

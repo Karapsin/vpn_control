@@ -231,6 +231,26 @@ serving and two successive original E2BIG cases. Evidence is retained under
 and `.runtime/recovery-20261213/validation-monitor/ssh-root-diagnostic/`.
 The next candidate still requires complete final validation and exact-SHA CI.
 
+## Automatic transport descriptor ownership
+
+The original 96ba root worker's separate SSH UNKNOWN cohort is now traced to
+local descriptor exhaustion: its original 747-test prefix reproduced three
+failures with errno 24 at soft limit 1024. A direct original gateway ready
+routine retained ten inner automatic fallback plans and 80 descriptors. The
+automatic receiver/execution builder owns these plans; closing the outer
+PlannedArgv alone leaves them live.
+
+The correction tracks each inner allocation before validation and disposes
+all owned local snapshots on exit, including prelaunch refusal. Cleanup
+attempts every owner while retaining the primary error and existing UNKNOWN
+journal behavior. Six routine methods preserve actual zero-FD RED/GREEN,
+collection lifetime, allocation failures and cleanup-error precedence. The
+full beforeimage is identical at 96ba and be8995. No child, source, resource
+limit or replay guard is relaxed. The complete original 747-test prefix and
+final exact-SHA checks remain required before calling this cohort resolved.
+Evidence remains with `validation-monitor/ssh-root-diagnostic/`; current
+isolated proof and checks are in the privileged-carrier clone's recovery root.
+
 ## Previous recovery checkpoint (2026-12-04; superseded)
 
 The approved application changes and earlier MCP repairs are integrated. The

@@ -1,0 +1,18 @@
+{
+  "baseCommit": "be8995c5656d6f0548f5a33bc309dd4438f8d065",
+  "sources": [
+    {
+      "path": "agent_tools/ssh_automatic_program.py",
+      "sha256": "b1a90d91f6c7e8432c0472051dc193a08ac411ef19ce5045a5f0156864257551",
+      "bytes": 44256
+    }
+  ],
+  "originalFailure": "Full original96 882-module worker: gateway ready publication UNKNOWN. Same52-module prefix: errno24 EMFILE at soft1024; original gateway routine retained80 private-plan FDs after completed children.",
+  "nativeFailureClaimed": false,
+  "replay": {
+    "symbol": "automatic_submission",
+    "method": "Exact preserved function AST in the current authenticated binder/helper namespace; same gateway routine and zero-live-descriptor oracle for RED and GREEN.",
+    "scope": "Local automatic transport custody only; no historical native acceptance asserted."
+  },
+  "alsoMatchesCommit": "96ba5a88cad9d87b93b73940840a731812445646"
+}
