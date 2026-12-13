@@ -6,6 +6,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 ## Unreleased
 
 - Preserve exact Gradle failure logs through hash-bound whitespace exceptions while rejecting changed evidence.
+- Join owned ADB and privileged SSH fixture listener threads before cleanup.
 
 ## 2.3.7 - 2026-12-13
 

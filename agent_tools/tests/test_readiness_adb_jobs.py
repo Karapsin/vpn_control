@@ -109,9 +109,9 @@ os.execv(path,[path,*args])
 '''.replace('__PROJECT__',repr(str(Path(__file__).resolve().parents[2]))).replace('__PROC__',repr(str(self.proc))).replace('__BOOT__',repr(self.boot)))
         self.tools.chmod(0o700)
         self.runtime=jobs.ShellRuntime('/bin/sh',str(self.tools),str(self.prop),str(self.proc),str(self.parent))
-        self.listener=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);self.listener.bind(str(self.socket_path));self.listener.listen(10)
+        self.listener=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);self.listener.bind(str(self.socket_path));self.listener.listen(10);self.listener.settimeout(.1)
         self.stopped=False;self.requests=[];self.children=[];self.failures=[];self.lose_ack=False
-        threading.Thread(target=self.serve,daemon=True).start()
+        self.listener_thread=threading.Thread(target=self.serve,daemon=True);self.listener_thread.start()
         self.binary.write_text('#!'+sys.executable+'\n'+r'''
 import json,os,socket,struct,sys
 s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);s.connect(__SOCKET__)
@@ -138,6 +138,7 @@ os.write(1,out);os.write(2,err);raise SystemExit(code)
     def serve(self):
         while not self.stopped:
             try:channel,_=self.listener.accept()
+            except socket.timeout:continue
             except OSError:return
             threading.Thread(target=self.handle,args=(channel,),daemon=True).start()
 
@@ -161,6 +162,8 @@ os.write(1,out);os.write(2,err);raise SystemExit(code)
 
     def close(self):
         self.stopped=True;self.listener.close()
+        self.listener_thread.join(timeout=2)
+        if self.listener_thread.is_alive():raise AssertionError('controlled_adb_listener_not_stopped')
         # Signal only exact owned test workers still live, not coordinator/VMs.
         for path in self.parent.glob('vpn-control-jobs-*/*/owner'):
             try:

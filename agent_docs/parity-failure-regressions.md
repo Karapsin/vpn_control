@@ -152,6 +152,28 @@ copy. Original checker bytes, failure output and proof are retained under
 `.runtime/recovery-20261213/sdk-mount-whitespace-failure/`. This local failure
 record does not imply a completed CI result.
 
+### Owned Unix fixture listeners survive their temporary roots
+
+Fast Checks at `dcc27d33` failed
+`PrivilegedCarrierTests.test_actual_kernel_e2big_password_carrier_file_fallback`
+with exit 97 and a missing fixture sudo shim. The whole original sequence gives
+19 failures in 20 cases: the closed first listener remains in accept and later
+handles another fixture's socket via a reused descriptor. Per-stage socket
+addresses and fixture identities prove this is listener ownership, not a cached
+command inference. Current bounded accept and close/join give 20 passes.
+
+`test_ssh_privileged_listener_lifetime` authenticates the exact dcc beforeimage,
+observes a real accept, proves old close leaves the thread alive, then rescues
+only that owned listener so RED itself leaks nothing. The same closure oracle
+passes on the correction; fixed idle serving and successive original kernel
+E2BIG cases also pass. Its observed beforeimage failure is Linux-scoped.
+
+`test_readiness_adb_fixture_lifetime` separately proves the equivalent ADB
+listener leak and current closure, including repeats and owned RED rescue.
+This is an independently reproduced fixture defect; it is not asserted to
+explain the old root SSH UNKNOWN cohort. Both original protocol suites and
+production code remain intact. Native acceptance remains a separate gate.
+
 ### S5 full R4 managed failures and query lifetime repair (2026-12-04)
 
 Original full pre-push `b4b6b084` completed all 27 commands and closed failed:

@@ -209,6 +209,28 @@ path/hash pairs; the old checker fails the new oracle, while the corrected
 checker accepts exact logs and still rejects changed bytes or an unlisted copy.
 This was found locally; no CI result is inferred from that observation.
 
+## Owned fixture listener closure
+
+Checkpoint `dcc27d33` passed all four package workflows. Its fifth agent shard
+exposed a privileged-carrier fixture failure: after one case closed, the old
+listener thread accepted the next fixture's socket through a reused descriptor
+and tried its deleted sudo shim. Twenty sequential original cases reproduced
+19 failures; an accepted-socket trace binds the old fixture object to the new
+socket address. The fix makes accept interruptible and joins the listener
+before its private directory can be removed. The same 20 original cases pass.
+
+The ADB fixture independently had the same unjoined listener lifetime. Its
+actual blocked-accept closure oracle fails on the preserved source and passes
+with the bounded accept and join. This does not establish the cause of the
+separate old root SSH UNKNOWN cohort. Both fixtures retain their actual command,
+protocol and source checks; no production transport or native effect changed.
+Routine beforeimage controls rescue only their own old socket after recording
+RED and prove no old thread remains. The privileged controls also exercise idle
+serving and two successive original E2BIG cases. Evidence is retained under
+`.runtime/recovery-20261213/ci/dcc27d3383faa50b944e2105c99944d2c1e6cc2e/privileged-carrier/`
+and `.runtime/recovery-20261213/validation-monitor/ssh-root-diagnostic/`.
+The next candidate still requires complete final validation and exact-SHA CI.
+
 ## Previous recovery checkpoint (2026-12-04; superseded)
 
 The approved application changes and earlier MCP repairs are integrated. The

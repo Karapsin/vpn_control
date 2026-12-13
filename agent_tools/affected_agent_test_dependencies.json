@@ -7603,6 +7603,13 @@
         "agent_tools/tests/fixtures/qemu_projection_birth/provenance.json"
       ]
     },
+    "agent_tools/tests/test_readiness_adb_fixture_lifetime.py": {
+      "reason": "Execute the original owned Unix listener fixture and its exact beforeimage at the real blocked accept/close boundary. Verify thread closure before temporary root cleanup with an owned duplicate socket reserved solely to rescue RED; no native SSH, ADB device or VM authority.",
+      "scopes": [
+        "agent_tools/tests/test_readiness_adb_jobs.py",
+        "agent_tools/tests/fixtures/readiness_adb_fixture_lifetime/"
+      ]
+    },
     "agent_tools/tests/test_readiness_guest_jobs.py": {
       "reason": "The only original facade source is the exact guest_unsubmitted_boot_before/readiness_guest_jobs.py fixture. Current and before whole callers use the real fixed guest protocol and explicit controlled registry/agent seams; public MCP and CLI paths remain subject to their canonical policies.",
       "scopes": [
@@ -9031,6 +9038,13 @@
         "agent_tools/private_config_custody.py",
         "agent_tools/tests/fixtures/windows_native_packet_recipe/mcp_server.source",
         "agent_tools/tests/fixtures/nested_directory_membership/original-ee4-remote.before.source"
+      ]
+    },
+    "agent_tools/tests/test_ssh_privileged_listener_lifetime.py": {
+      "reason": "Execute the original owned Unix listener fixture and its exact beforeimage at the real blocked accept/close boundary. Verify thread closure before temporary root cleanup with an owned duplicate socket reserved solely to rescue RED; no native SSH, ADB device or VM authority.",
+      "scopes": [
+        "agent_tools/tests/test_ssh_privileged_program.py",
+        "agent_tools/tests/fixtures/privileged_listener_lifetime/"
       ]
     },
     "agent_tools/tests/test_ssh_privileged_program.py": {

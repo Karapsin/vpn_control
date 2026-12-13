@@ -400,3 +400,7 @@ scripts/capture_visual_windows_qemu.py -text
 
 # Retained whitespace-checker beforeimage and provenance are exact bytes.
 /scripts/tests/fixtures/sdk_log_whitespace/** -text
+
+# Owned listener lifetime regressions preserve exact source and provenance.
+/agent_tools/tests/fixtures/privileged_listener_lifetime/** -text
+/agent_tools/tests/fixtures/readiness_adb_fixture_lifetime/** -text

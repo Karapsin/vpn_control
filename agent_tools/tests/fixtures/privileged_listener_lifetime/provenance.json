@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "dcc27d3383faa50b944e2105c99944d2c1e6cc2e",
+  "files": {
+    "test_ssh_privileged_program.py.before.source": {
+      "path": "agent_tools/tests/test_ssh_privileged_program.py",
+      "sha256": "a131296717739724943465021739fbf71079f61026e9a0f5501c47cf2fc6ae70",
+      "bytes": 21797
+    }
+  },
+  "originalCiRun": 49156353205,
+  "originalCiJob": 151214743525,
+  "originalTest": "PrivilegedCarrierTests.test_actual_kernel_e2big_password_carrier_file_fallback",
+  "observedFailure": "rc97 fixture-guest-failure FileNotFoundError(ENOENT), one stage event and empty current peer failures",
+  "causalEvidence": "20 same-process original cases reproduce19failures. Accepted-socket traces prove a closed prior peer handles the next peer socket through reused listener descriptors.",
+  "limits": "Local Unix fixture ownership only; no production SSH, sudo, VM or VPN behavior is changed.",
+  "observedPlatform": "linux"
+}

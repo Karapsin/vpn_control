@@ -85,7 +85,7 @@ os.execv(sys.executable,[sys.executable,'-I','-B','-c',shim+'\n'+source,*rest])
 '''.replace('__MODE__', repr(str(self.mode))).replace('__CLAIMS__', repr(str(self.claims))))
         self.sudo.chmod(0o700)
         self.listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self.listener.bind(str(self.socket)); self.listener.listen(8)
+        self.listener.bind(str(self.socket)); self.listener.listen(8); self.listener.settimeout(.1)
         self.stop = threading.Event(); self.events=[]; self.failures=[]
         self.thread = threading.Thread(target=self.serve, daemon=True); self.thread.start()
         self.base.binary.write_text('#!'+sys.executable+'\n'+r'''
@@ -111,6 +111,7 @@ os.write(1,out);os.write(2,err);raise SystemExit(code)
     def serve(self):
         while not self.stop.is_set():
             try: connection,_=self.listener.accept()
+            except socket.timeout: continue
             except OSError: return
             threading.Thread(target=self.handle,args=(connection,),daemon=True).start()
 
@@ -152,6 +153,11 @@ os.write(1,out);os.write(2,err);raise SystemExit(code)
 
     def close(self):
         self.stop.set();self.listener.close()
+        # A closed fd can be reused while a blocking accept still owns this
+        # thread. Join before its fixture files or socket address are reused.
+        self.thread.join(timeout=2)
+        if self.thread.is_alive():
+            raise RuntimeError('fixture_listener_close_unknown')
 
     @contextmanager
     def environment(self):
