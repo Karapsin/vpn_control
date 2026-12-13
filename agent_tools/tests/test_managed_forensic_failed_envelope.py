@@ -89,6 +89,7 @@ class FailedForensicEnvelopeTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="forensic-failed-envelope-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
+        (self.root / ".rag_index").mkdir(mode=0o700)
         self.stock = runner(self.root)
         self.commands = [[sys.executable, "-I", "-B", "-c", body] for body in (
             "print('owned_success')",

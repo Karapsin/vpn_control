@@ -6945,6 +6945,13 @@
         "agent_tools/tests/fixtures/managed_forensic_failed_envelope/raw-batch-postlude-provenance.json"
       ]
     },
+    "agent_tools/tests/test_managed_forensic_private_index.py": {
+      "reason": "Runs the identical original forensic capsule test in isolated subprocesses under explicit CI and private umasks, against the exact failing checkpoint test module and its corrected fixture. Production collector checks remain unchanged.",
+      "scopes": [
+        "agent_tools/tests/test_managed_forensic_failed_envelope.py",
+        "agent_tools/tests/fixtures/managed_forensic_failed_envelope/private-index.test-before.source"
+      ]
+    },
     "agent_tools/tests/test_managed_postdelta_loader.py": {
       "reason": "Run authenticated before/fixed managed worker build-environment scopes using real exact stock loader/custody/entry files in an owned local child across an atomic source replacement. Private fixture sources, data and provenance are finite explicit dependencies.",
       "scopes": [

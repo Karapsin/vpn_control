@@ -39,6 +39,25 @@ included in affected selection. These focused passes do not replace managed
 failed-first, full pre-push, original native scenarios or Windows acceptance.
 Earlier failed-run summaries below remain historical evidence.
 
+### Forensic private-index fixture under CI umask (checkpoint bcc3a2f8)
+
+Agent Tools Shard 5 failed the unchanged held-capsule inventory routine because
+its fixture created `.rag_index` with ambient umask: CI produced 0755, whereas
+the real source reader correctly demands 0700. The corrected setup creates the
+index explicitly as private. `test_managed_forensic_private_index` runs the same
+original method in fresh subprocesses: exact checkpoint beforeimage RED under
+022, current GREEN under 022 and 077. Its beforeimage is authenticated in the
+routine test and declared in affected-test selection. Nine focused cases pass;
+production privacy and UID checks remain unchanged. Full original CI log and
+causal proof are retained in `.runtime/recovery-20261213/ci/`.
+
+The original ordinary-duration tmux case now also has a DIRECT and real stdio
+MCP pair at checkpoint bcc3a2f8. Both finish 20 heartbeats with closed local and
+remote actors and absent kernel sockets; retained inert socket names are not
+live resources. See `tmux-native/paired-proof.json` under the same recovery root.
+Windows application acceptance, final managed validation and exact-SHA delivery
+remain required.
+
 ### S5 full R4 managed failures and query lifetime repair (2026-12-04)
 
 Original full pre-push `b4b6b084` completed all 27 commands and closed failed:

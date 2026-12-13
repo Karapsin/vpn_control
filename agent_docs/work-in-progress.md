@@ -89,6 +89,49 @@ was the owned UID/GID-1000 server, GLX was absent, and the server, cookie files,
 socket and lock closed. These are Linux runner prerequisites, not final product
 acceptance. Full managed validation still awaits the final frozen source.
 
+## Continuation after source checkpoint bcc3a2f8
+
+The reviewed recovery work was published only to `ci/bcc3a2f81162` at
+`bcc3a2f811623efe6a70641eb3d333b1e5aa5d16`; this did not advance `dev` or
+complete Windows acceptance. Fresh managed failed-first execution passed all
+five original commands on source fingerprint `992d45b004de`. The complete
+managed pre-push for those bytes runs in an independent snapshot, preserving
+both the original worker and failure ledger. Its receipts remain under
+`.runtime/recovery-20261213/namespace/`.
+
+Exact-SHA CI exposed a separate forensic test-fixture permission defect:
+under umask 022 its `.rag_index` was 0755 while the real reader requires 0700.
+The fixture now creates that directory explicitly. The original failing test
+method reproduced RED on the exact checkpoint beforeimage under 022, then
+passed unchanged with the corrected setup under both 022 and 077. The nine
+focused tests passed. The production reader and UID checks were not changed.
+Original job logs and proof are retained under
+`.runtime/recovery-20261213/ci/bcc3a2f811623efe6a70641eb3d333b1e5aa5d16/`.
+
+A freshly authenticated and selected Pi-to-Arch route permitted the unchanged
+original tmux scenario to pass DIRECT and through actual stdio MCP. Both
+20-heartbeat runs closed their local owners and remote actors; no kernel Unix
+endpoint remains. Inert socket names remain as retained evidence. The paired
+proof is `.runtime/recovery-20261213/tmux-native/paired-proof.json`.
+
+Read-only Windows preflight and installer-media checks passed DIRECT and MCP
+in a separately pinned clean context. No new Windows deployment has started:
+the privileged resource census and creation await the actual host sudo
+credential. All four old disks remain untouched. The office MacBook's known
+repositories and bounded backup search yielded no coordinator records; it has
+no local Time Machine snapshots. Original update host-cache custody was found
+on Arch: `bce7d762-f5e9-4648-a60a-57f8888889a6` is the protected-storage-rejected
+case on package 2.2.15, recorded UNKNOWN with exit 3 at
+`guest_program_deadline:collector-terminal-actors`. Preserve that result and do
+not replay it. Its partial bundle has no complete manifest; no full bundle
+verification or pass is inferred. Collected originals and limits are under
+`.runtime/recovery-20261213/fresh-windows/original-update-bce7d762/`.
+
+The targeted Windows visual session names the same checkpoint. Its hosted
+57-scene capture excludes UAC; all 58 genuine captures and verdicts remain
+required for the full Windows visual record. Current private execution state
+and evidence locators are in `.runtime/recovery-20261213/CURRENT-RECOVERY.json`.
+
 ## Previous recovery checkpoint (2026-12-04; superseded)
 
 The approved application changes and earlier MCP repairs are integrated. The
