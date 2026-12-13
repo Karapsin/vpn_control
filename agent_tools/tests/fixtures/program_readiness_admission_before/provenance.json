@@ -1,0 +1,32 @@
+{
+  "artifacts": {
+    "mcp_ssh_workflow_impl.source": {
+      "bytes": 32689,
+      "firstLine": 3006,
+      "lastLine": 3458,
+      "originalSha256": "19fee16ab34bb5d02dd5848a7c646d8a7de34fd2f393af8cb780bb6577df8a5e",
+      "sha256": "ec602e109bcd805f95d833ada91643935f37a0e44174ad13867cf213ffa525d7",
+      "sourcePath": "agent_tools/mcp_server.py"
+    },
+    "remote_json-returned.before.source": {
+      "bytes": 4886,
+      "firstLine": 1160,
+      "lastLine": 1241,
+      "originalSha256": "3af84ddf59dbf87974a0ae7ad6052e3b80f79a733d418cfe0d35277d48103e7b",
+      "sha256": "ea99051527fca5aa0de700ecaef5b48671daee313d65d6747bca46930a6c2139",
+      "sourcePath": "agent_tools/ssh_program_execution.py"
+    },
+    "ssh_program_execution.py.source": {
+      "bytes": 80344,
+      "firstLine": 1,
+      "lastLine": 1462,
+      "originalSha256": "9855b31735ecce6535e362b1b2a50bf194c297dac8cb7ad81d3cc7bc6c01033a",
+      "sha256": "9855b31735ecce6535e362b1b2a50bf194c297dac8cb7ad81d3cc7bc6c01033a",
+      "sourcePath": "agent_tools/ssh_program_execution.py"
+    }
+  },
+  "nativeFailureCustodySha256": "b7bd9c7ac868bb285a4b86b1cfb491fb3d358000c352a9b213dfefc7d61f0b15",
+  "note": "Exact decorated public dispatch, saved-owner and post-EOF remote observer beforeimages. Only synthetic endpoints are used.",
+  "returnedBodyLocalFailureCustodySha256": "f7b21236c816d9fce5963eb9660a943a7420d77bd59e76d1b150408865b3f4b5",
+  "schemaVersion": 1
+}

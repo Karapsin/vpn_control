@@ -1,0 +1,23 @@
+{
+  "actualClosedPreflightAndPostDeltaTrace": "ValueError: Artifact bytes/generation drift",
+  "files": {
+    "original-and-changed-stock-source.json": {
+      "bytes": 26878,
+      "sha256": "3a47e3809563be3de6cbe83c4fdd8ce060f28c8c7a940232169f2d4123a69f20"
+    },
+    "validate_local_build_environment.before.source": {
+      "bytes": 1110,
+      "sha256": "19196637baf0cacf69b5061126d4b0747bc7eab9299bb554b9a29a958c98a58b"
+    },
+    "validate_local_build_environment.fixed.source": {
+      "bytes": 2198,
+      "sha256": "ce66285d51609d9d7de8c919011a3e97044287c1387aced24e45c34465849762"
+    }
+  },
+  "fixtureLimit": "The unchanged real local build environment is called in an owned inert POSIX fixture. No machine-id adapter, SSH, namespace or other platform effect.",
+  "nativeCustodySha256": "b151b9a7b9b29a7ab71b6c6726debbf5a0a772a7371add1ead56be6e9fa2282e",
+  "operationId": "54ecb0ff-b881-4d00-a8cf-a8c25504ab78",
+  "originalWorkerSha256": "676ad22c5aa464766d18aa7aa14bba38a64909a08b9016b8e0e8cde738fb6b4a",
+  "physicalPostdeltaObservationSha256": "0b5d8a10981a9b845c895af17c5bf82573c0c23f6d25d1d1a043fb3ea51023e2",
+  "sameStockBootstrapFunctionBothGenerationsSha256": "8b2f3cc5ab441e6a7d8c49a2ebcc18e216f04c8df75d091103f91177d483fa86"
+}

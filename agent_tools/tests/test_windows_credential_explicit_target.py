@@ -29,8 +29,16 @@ def mcp_functions(path, root, modules):
     tree = ast.parse(path.read_bytes())
     names = {'_vm_invalid_before_recovery','_vm_workflow_dispatch','_vm_workflow_impl','vm_workflow',
              '_credential_workflow_refusal','_credential_probe_refusal'}
-    nodes = [n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in names]
-    for node in nodes: node.decorator_list=[]
+    nodes = []
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in names:
+            node.decorator_list = []
+            nodes.append(node)
+        elif isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == '_WINDOWS_EPOCH_RECOVERY_ACTIONS'
+            for target in node.targets
+        ):
+            nodes.append(node)
     ns = {'Any':object, 'REPO_ROOT':root,'_agent_module':lambda name:modules[name],
           '_error':lambda tool,reason:{'state':'blocked','reason':reason},
           '_native_response':lambda tool,action,value,inputs:value,

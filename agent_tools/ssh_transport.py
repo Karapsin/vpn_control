@@ -1198,6 +1198,12 @@ def finish_ssh(process, *, failed=False):
         process.finish(failed=failed or sys.exc_info()[0] is not None)
 
 
+def close_unused_inline_plan(argv):
+    """Release one unused local fallback after its consumer closes the child."""
+    if isinstance(argv, BoundInlineArgv) and argv.saved_plan is not None:
+        argv.saved_plan.close()
+
+
 def argv_byte_sizes(argv):
     raw = argv if isinstance(argv, list) else argv.original_argv
     return [len(word.encode('utf-8')) for word in raw]

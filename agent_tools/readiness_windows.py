@@ -300,6 +300,12 @@ class WindowsBackend:
             if reason in {'instance_host_epoch','instance_libvirt_xml_changed','instance_parent_changed','instance_source_changed'}:raise readiness.AdapterBlocked('integrity_mismatch')
             raise readiness.AdapterBlocked('provider_unavailable')
         _need(value.get('machine')==self.machine and value.get('provider')==self.provider,'windows_machine_mismatch')
+        recovered=self.binding['context'].get('epochRecovery')
+        if recovered is not None:
+            actor=value.get('actor')
+            _need(value.get('hostBoot')==recovered['currentHostBoot'] and type(actor)is dict
+                  and all(actor.get(key)==recovered['qemu'][key]for key in ('pid','startTicks','commandSha256')),
+                  'windows_recovered_current_identity_changed')
         if current_managed is not None:
             admitted=current_managed.as_dict()['observation']
             _need(all(value.get(key)==admitted.get(key)for key in ('machine','provider','hostBoot','actor','controlConnection','guest')),
@@ -749,6 +755,9 @@ class WindowsAdapter(providers.ProviderAdapter):
 
 
 def load_registered_fixture(root,fixture_id,descriptor,descriptor_pin):
+    if type(descriptor)is dict and descriptor.get('schemaVersion')==3:
+        from . import windows_vm_epoch_recovery as recovery
+        return recovery.load_registration(root,fixture_id,descriptor,descriptor_pin)
     if type(descriptor)is dict and descriptor.get('schemaVersion')==2:
         return _load_managed_registered_fixture(root,fixture_id,descriptor,descriptor_pin)
     root=Path(root).resolve(strict=True)

@@ -1,0 +1,186 @@
+{
+  "files": {
+    "archive.before.source": {
+      "bytes": 5236,
+      "lineSpans": [
+        [
+          43,
+          44
+        ],
+        [
+          47,
+          49
+        ],
+        [
+          157,
+          163
+        ],
+        [
+          166,
+          187
+        ],
+        [
+          203,
+          257
+        ]
+      ],
+      "parents": [
+        "1c215875ca15d57da2d83c6807b6f54a55ff699c44e28c7977c96c608bf251b6"
+      ],
+      "sha256": "11005ba744546612da70ce10ae065fcde5cdf8f36666690b4482f00273068002"
+    },
+    "archive.fixed.source": {
+      "bytes": 5436,
+      "lineSpans": [
+        [
+          43,
+          44
+        ],
+        [
+          47,
+          49
+        ],
+        [
+          157,
+          163
+        ],
+        [
+          166,
+          187
+        ],
+        [
+          203,
+          261
+        ]
+      ],
+      "parents": [
+        "83ea9cef4d92afbdee4dc0be906fc17148af286e3ee89518f162cd3ab2c0981e"
+      ],
+      "sha256": "96561e8f34f56921ef0fe1806fcc73a0200a6bdcb40068d3941d514748609c5c"
+    },
+    "classpath.before.source": {
+      "bytes": 1484,
+      "lineSpans": [
+        [
+          445,
+          472
+        ]
+      ],
+      "parents": [
+        "3416ef7cd09b50e37b1bba20fa182e16634dbe050823174daedb716c4c78f2d5"
+      ],
+      "sha256": "783fac7b47fb1912d14dd9f72b2daa536388e655319fe0c3b6928a4e091192f6"
+    },
+    "classpath.fixed.source": {
+      "bytes": 3314,
+      "lineSpans": [
+        [
+          1,
+          66
+        ]
+      ],
+      "parents": [
+        "1b20b763dcf50f7dbbda9760a142c305b1f69aaf46f90a76d945796223d2993c"
+      ],
+      "sha256": "1b20b763dcf50f7dbbda9760a142c305b1f69aaf46f90a76d945796223d2993c"
+    },
+    "classpath.guards.source": {
+      "bytes": 301,
+      "lineSpans": [
+        [
+          54,
+          55
+        ],
+        [
+          58,
+          60
+        ],
+        [
+          63,
+          64
+        ],
+        [
+          67,
+          68
+        ]
+      ],
+      "parents": [
+        "3416ef7cd09b50e37b1bba20fa182e16634dbe050823174daedb716c4c78f2d5"
+      ],
+      "sha256": "29b210d56b40bd2601b7d5bf5f1be9421ed48c563a64255ddb973232804e4230"
+    },
+    "discovery.before.source": {
+      "bytes": 260,
+      "lineSpans": [
+        [
+          293,
+          295
+        ]
+      ],
+      "parents": [
+        "208ff8f6906b064d29fe227c337b3692dc811a567b0b9b46ab84d31bdecf55c1"
+      ],
+      "sha256": "1733bb5b5df78b0aad0fd3f5341dc9a302d55a2b09aadbbe582f17822d829638"
+    },
+    "discovery.fixed.source": {
+      "bytes": 881,
+      "lineSpans": [
+        [
+          245,
+          257
+        ]
+      ],
+      "parents": [
+        "eb34706c98977fcd190389e4941bb74567fa9f96200c7fa665d92059f57b44d5"
+      ],
+      "sha256": "0f2072c5de8d8358a09afb30de782dbb87211a380d4206f9b0a0e08b7ec42d21"
+    },
+    "observations.json": {
+      "bytes": 1573,
+      "parents": [
+        "b8596105b2b3294c403352f54a5f08ff5ca9fd7d65da9502ce224ba8ccb10d6f",
+        "d09b05d707c737c768947841961d339208c4855cc8df8d83f30fdaafd42a1380",
+        "4537cc7f42e43df7f6b9c9af6414511b7bd81595a8bb419bcc32d97a6b080e66",
+        "ffbe2a50f9e8f56527d9564dadef8b32011aa12add6498d07e9a49a1224b7c6d",
+        "9dbdd98a0664a55998cc690a7e65df4473f25e4046f5b26b9d5596d0e1887192"
+      ],
+      "sha256": "f80a8b80b9042b5a1e7fe2c046182850ba328aa04ad685726f0063ec559811f9"
+    },
+    "versions.before.source": {
+      "bytes": 202,
+      "lineSpans": [
+        [
+          341,
+          343
+        ]
+      ],
+      "parents": [
+        "cdfdf39d473fcc861de60ae024a416cd81b55e881f1d5c609bf78ded7818e4b6"
+      ],
+      "sha256": "550892387bbaee71731d2566c4c0a510a0cc545d6963c915ed18fbabee931642"
+    },
+    "versions.fixed.source": {
+      "bytes": 211,
+      "lineSpans": [
+        [
+          341,
+          343
+        ]
+      ],
+      "parents": [
+        "f892f9d1edd0a8f6de2206ec84ce1b3c35ef332addcb34e608899eb78b2798a0"
+      ],
+      "sha256": "175d9989b069772e1e36e8313e1bb357872009759809f715558e1fbe9299d8e8"
+    }
+  },
+  "format": 1,
+  "observations": "Public shape or output fields only. The complete discovery result retains actual SDK Manager ID, revision and location rows. The original missing-metadata stdout is byte-exact.",
+  "privateCausalRecords": {
+    "archive": "65e2fd3c3d1c0e6cc2d1873438c6c4797c41eb4c840917f848ee2000d125f818",
+    "classpath": "9dbdd98a0664a55998cc690a7e65df4473f25e4046f5b26b9d5596d0e1887192",
+    "metadata": "e47998fb501ff7789b471c153a938da0df7182be8fbcbde5b9cb552ebe8689b8",
+    "stockPublishedResult": "f5b84f16348325585d94cca6140d921cf7c6a7a86e76493470af7023bc08df19",
+    "version": "7cbe477a30142def611c3536f6a38461d1bd3318d2f033a75cdf9cb0365cac99"
+  },
+  "sourceSpans": "Concatenated exact parent-source line ranges with a newline separator between ranges (one-based inclusive)."
+}

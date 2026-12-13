@@ -1,0 +1,257 @@
+"""Retain the stock local SSH-program owner for one admitted corrected managed validation phase."""
+import contextlib
+import errno
+import hashlib
+import json
+import os
+from pathlib import Path
+import runpy
+import stat
+import subprocess
+import sys
+import threading
+import time
+
+ROOT = Path('/Users/karapsin_de/projects/vpn_control_tool_recovery')
+HERE = Path(__file__).resolve().parent
+OPERATION = HERE.name
+GROUP = ROOT / '.rag_index/ssh-program-execution'
+MCP = ROOT / 'agent_tools/mcp_server.py'
+OWNER = ROOT / 'agent_tools/ssh_program_execution.py'
+BASE = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
+WAIT = subprocess.Popen.wait.__code__
+CAPTURED = {}
+
+
+def require(value, reason):
+    if not value:
+        raise RuntimeError(reason)
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def private_file(name, mode='wb'):
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+    return os.fdopen(os.open(HERE / name, flags, 0o600), mode)
+
+
+def record(name, value):
+    with private_file(name) as output:
+        output.write((json.dumps(value, sort_keys=True, indent=2) + '\n').encode())
+        output.flush()
+        os.fsync(output.fileno())
+
+
+def meta(info):
+    return {
+        'device': info.st_dev, 'inode': info.st_ino, 'mode': oct(stat.S_IMODE(info.st_mode)),
+        'uid': info.st_uid, 'gid': info.st_gid, 'nlink': info.st_nlink, 'bytes': info.st_size,
+        'mtimeNS': info.st_mtime_ns, 'ctimeNS': info.st_ctime_ns,
+        'birthNS': round(info.st_birthtime * 1e9),
+        'type': 'dir' if stat.S_ISDIR(info.st_mode) else 'file' if stat.S_ISREG(info.st_mode) else 'other',
+    }
+
+
+def read_known(path, limit=2_097_152, private=False):
+    fd = os.open(path, BASE | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_uid == os.getuid() and before.st_nlink == 1
+                and before.st_size <= limit and (not private or stat.S_IMODE(before.st_mode) == 0o600),
+                'known_file_identity')
+        with os.fdopen(os.dup(fd), 'rb') as stream:
+            raw = stream.read(limit + 1)
+        require(len(raw) == before.st_size and meta(os.fstat(fd)) == meta(before)
+                == meta(os.lstat(path)), 'known_file_generation')
+        return raw
+    finally:
+        os.close(fd)
+
+
+def absent(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError as error:
+        return error.errno == errno.ESRCH
+    return False
+
+
+def actor(pid):
+    proc = subprocess.run(['/bin/ps', '-p', str(pid), '-o', 'uid=', '-o', 'lstart='],
+                          capture_output=True, check=False, env={**os.environ, 'LC_ALL': 'C'})
+    fields = proc.stdout.decode('ascii').strip().split()
+    require(proc.returncode == 0 and not proc.stderr and len(fields) == 6
+            and int(fields[0]) == os.getuid(), 'local_birth_unproved')
+    return {'pid': pid, 'uid': os.getuid(), 'sessionId': os.getsid(pid),
+            'birthSha256': sha(' '.join(fields[1:]).encode())}
+
+
+def observe_wait(frame, event, argument):
+    if frame.f_code is not WAIT or threading.current_thread().name != 'program-owner-reaper':
+        return
+    process = frame.f_locals.get('self')
+    if type(process) is not subprocess.Popen:
+        return
+    key = id(process)
+    if event == 'call':
+        CAPTURED[key] = {'process': process, 'thread': threading.current_thread(),
+                         'pid': process.pid, 'calledMonoNS': time.monotonic_ns()}
+    elif event == 'return' and key in CAPTURED:
+        CAPTURED[key].update(waitResult=argument, returnedMonoNS=time.monotonic_ns())
+
+
+def start():
+    args = [str(MCP), 'ssh-workflow', 'program-start', '--host', 'archlinux',
+            '--timeout-seconds', '15', '--transfer-file', str(HERE / 'transfer.private.json')]
+    profile = threading.getprofile()
+    restore_argv = sys.argv
+    restore_path = sys.path[:]
+    with private_file('start.stdout.private', 'w') as out, private_file('start.stderr.private', 'w') as err:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            threading.setprofile(observe_wait)
+            try:
+                # Match normal script argv/import path. Stock Python entry sets __main__ and __file__.
+                sys.argv = args
+                sys.path[0] = str(MCP.parent)
+                played = runpy.run_path(str(MCP), run_name='__main__')
+                result = 0 if played else None
+            except SystemExit as exit_result:
+                result = exit_result.code
+            finally:
+                sys.argv = restore_argv
+                sys.path[:] = restore_path
+                threading.setprofile(profile)
+        out.flush()
+        err.flush()
+        os.fsync(out.fileno())
+        os.fsync(err.fileno())
+    return result
+
+
+def public_call(action, name, deadline):
+    argv = [sys.executable, '-B', str(MCP), 'ssh-workflow', action, '--host', 'archlinux',
+            '--timeout-seconds', '15', '--identity-file', str(HERE / 'identity.private.json')]
+    with private_file(name + '.stdout.private') as out, private_file(name + '.stderr.private') as err:
+        cli = subprocess.Popen(argv, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+        while cli.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.25)
+        if cli.poll() is None:
+            record('retained-' + name + '.private.json', {'localStatusPid': cli.pid, 'operationId': OPERATION})
+        rc = cli.wait()
+    value = json.loads(read_known(HERE / (name + '.stdout.private'), private=True))
+    require(value.get('operationId') == OPERATION, 'status_operation_identity')
+    record(name + '.exit.private.json', {'exitCode': rc, 'localPid': cli.pid})
+    return value
+
+
+def main():
+    require(Path.cwd() == ROOT and sys.executable == str(ROOT / '.agent_venv/bin/python'), 'stock_launch_context')
+    review_raw = read_known(HERE / 'REVIEW-UNISSUED.private.json', private=True)
+    require(len(sys.argv)==2 and sha(review_raw)==sys.argv[1],'reviewed_managed_phase_manifest_changed')
+    review=json.loads(review_raw)
+    require(review['operationId']==OPERATION and review['state']=='ROOT_REVIEW_REQUIRED_UNISSUED'
+            and review['phase'] in ('failed','prepush'),'reviewed_managed_phase_identity')
+    source_record=review['finalSourceManifest']
+    admission_record=review['finalValidationAdmission']
+    def root_record(ref):
+        path=ROOT/ref['path']
+        require(path.is_relative_to(ROOT) and path.resolve(strict=True)==path,'final_root_record_path')
+        raw=read_known(path,private=True)
+        require(sha(raw)==ref['sha256'],'root_final_source_or_admission_drift')
+        return raw
+    manifest=json.loads(root_record(source_record))
+    root_record(admission_record)
+    require(manifest['stockFullFingerprint']==review['finalSourceFingerprint'],'final_source_fingerprint_unproved')
+    for path,digest in manifest['paths'].items():
+        source=ROOT/path
+        require(source.resolve(strict=True)==source and source.is_relative_to(ROOT)
+                and sha(read_known(source,limit=8*1024*1024))==digest
+                and stat.S_IMODE(source.lstat().st_mode)==manifest['modes'][path],
+                'frozen_final_source_bytes_or_modes_changed')
+    mcp_pin=sha(read_known(MCP))
+    owner_pin=sha(read_known(OWNER))
+    require(review['mcpSha256']==mcp_pin and review['ownerSha256']==owner_pin,'sealed_stock_owner_source_changed')
+    transfer=read_known(HERE/'transfer.private.json',limit=10*1024*1024,private=True)
+    body=json.loads(transfer)
+    source=read_known(HERE/'source.py.source',limit=8*1024*1024,private=True)
+    require(body['operationId']==OPERATION and body['program']['source'].encode()==source
+            and sha(source)==review['source']['sha256'] and sha(transfer)==review['transfer']['sha256'],
+            'sealed_managed_native_payload_changed')
+    require(not (GROUP/OPERATION).exists(),'fresh_managed_original_operation_exists')
+    record('START-INTENT.private.json',{'operationId':OPERATION,'phase':review['phase'],'root':str(ROOT),
+          'supervisor':actor(os.getpid()),'supervisorSha256':sha(read_known(__file__,private=True)),
+          'reviewSha256':sha(review_raw),'mcpSha256':mcp_pin,'ownerSha256':owner_pin,'sourceSha256':sha(source),
+          'transferSha256':sha(transfer),'sourceFingerprint':review['finalSourceFingerprint'],'replayAllowed':False})
+    start_rc = start()
+    record('start.exit.private.json', {'exitCode': start_rc})
+    result = json.loads(read_known(HERE / 'start.stdout.private', private=True))
+    require(result.get('operationId') == OPERATION, 'start_operation_identity')
+    until = time.monotonic() + 90
+    for count in range(1, 7):
+        if result.get('state') in ('terminal', 'refused') or time.monotonic() >= until:
+            break
+        time.sleep(min(5, max(0, until - time.monotonic())))
+        if time.monotonic() >= until:
+            break
+        result = public_call('program-status', f'status{count}', until)
+        if result.get('state') == 'unknown' and CAPTURED and all(
+                entry['process'].returncode is not None for entry in CAPTURED.values()):
+            break
+    live = [entry['pid'] for entry in CAPTURED.values() if entry['thread'].is_alive()]
+    if live:
+        record('ORIGINAL-HANDLES-RETAINED.private.json', {
+            'operationId': OPERATION, 'localWorkerPids': live, 'lastPublicState': result.get('state'),
+            'furtherStartAllowed': False, 'statusBudgetClosed': True,
+        })
+    for entry in CAPTURED.values():
+        entry['thread'].join()
+    worker_exit = {str(entry['pid']): {'waitResult': entry.get('waitResult'),
+                   'capturedReturnCode': entry['process'].returncode,
+                   'returnedMonoNS': entry.get('returnedMonoNS'), 'localPIDAbsent': absent(entry['pid'])}
+                   for entry in CAPTURED.values()}
+    record('ACTUAL-LOCAL-WAITS.private.json', {'operationId': OPERATION, 'observedWaits': worker_exit})
+    if (GROUP / OPERATION / 'owner.json').exists():
+        published = json.loads(read_known(GROUP / OPERATION / 'owner.json', private=True))
+        require(published.get('operationId') == OPERATION and type(published['actor']['birthSha256']) is str,
+                'owner_birth_receipt_unproved')
+        require(len(worker_exit) == 1 and str(published['actor']['pid']) in worker_exit,
+                'profile_and_published_owner_mismatch')
+        actual = worker_exit[str(published['actor']['pid'])]
+        require(type(actual['waitResult']) is int and actual['waitResult'] == actual['capturedReturnCode']
+                and actual['localPIDAbsent'], 'exact_owner_wait_unproved')
+        record('ACTUAL-OWNER-WAIT-BOUND.private.json', {'operationId': OPERATION,
+               'originalActor': published['actor'], 'localWait': actual, 'cliExit': start_rc})
+    # Collect from the same local journal; this uses the stock status projection.
+    result = public_call('program-collect', 'collect-original', time.monotonic() + 15)
+    record('SUPERVISOR-RESULT.private.json', {'operationId': OPERATION, 'state': result.get('state'),
+           'exitCode': result.get('exitCode'), 'reason': result.get('reason'),
+           'retainedWorkerCount': len(worker_exit), 'stockOriginalExitCode': result.get('exitCode'),
+           'supervisorExitIsCollectionOnly': True})
+    terminal = (result.get('state') == 'terminal' and type(result.get('exitCode')) is int
+                and result.get('capture', {}).get('eof') == {'stdout': True, 'stderr': True}
+                and (GROUP / OPERATION / 'owner-closed.json').is_file()
+                and (HERE / 'ACTUAL-OWNER-WAIT-BOUND.private.json').is_file())
+    print(json.dumps({'operationId': OPERATION, 'state': result.get('state'),
+                      'stockOriginalExitCode': result.get('exitCode'), 'waits': worker_exit,
+                      'collectionClosed': terminal,'supervisorExitIsCollectionOnly': True}, sort_keys=True))
+    if not terminal:
+        raise SystemExit(2)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    finally:
+        # Preserve the stock owner even if a local observation or output check fails.
+        retained = tuple(CAPTURED.values())
+        for entry in retained:
+            entry['thread'].join()
+        if retained and not (HERE / 'ACTUAL-LOCAL-WAITS.private.json').exists():
+            record('EXCEPTION-LOCAL-WAITS.private.json', {
+                'operationId': OPERATION,
+                'observedWaits': {str(entry['pid']): {'waitResult': entry.get('waitResult'),
+                                  'capturedReturnCode': entry['process'].returncode,
+                                  'localPIDAbsent': absent(entry['pid'])} for entry in retained},
+            })

@@ -978,10 +978,27 @@ def namespace_binding(root, target, machine, binding=None):
         _need(not intent_path.exists() and not intent_path.is_symlink(), "windows_job_namespace_admission_unknown")
         return None
     value = registry._json(path)[0]
+    original_binding = binding
+    epoch = binding.get('context',{}).get('epochRecovery') if type(binding) is dict else None
+    if epoch is not None:
+        from pathlib import Path
+        # A retained guest job namespace can be checked on the successor only
+        # through the same deployment's predecessor identity. The subsequent
+        # stock namespace-status packet must confirm the original guest root.
+        from . import windows_vm_epoch_recovery as recovered
+        from .native_vm_spec import FreshWindowsVmSpec
+        spec = FreshWindowsVmSpec.parse(binding['spec'])
+        current = recovered._registered_host_result(Path(root),spec,epoch['operationId'])
+        _need(current==epoch,'windows_job_epoch_owner_changed')
+        previous = {**binding['context'],'hostBootId':epoch['previousHostBoot']}
+        del previous['epochRecovery']
+        historical = {**binding,'context':previous}
+        if value.get('binding')==historical:
+            original_binding=historical
     _need(type(value) is dict and set(value) == {"schemaVersion", "target", "machine", "binding", "enrollment", "receipt", "artifact"}
           and type(value["schemaVersion"]) is int and value["schemaVersion"] == 1
           and value["target"] == target and value["machine"] == machine
-          and (binding is None or value["binding"] == binding), "windows_job_namespace_changed")
+          and (original_binding is None or value["binding"] == original_binding), "windows_job_namespace_changed")
     original = registry._json(intent_path)[0]
     _need(value["enrollment"] == original, "windows_job_namespace_changed")
     _validate_namespace_artifact(root, value)

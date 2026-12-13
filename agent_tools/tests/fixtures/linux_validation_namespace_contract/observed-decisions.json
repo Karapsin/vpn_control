@@ -1,0 +1,228 @@
+{
+  "admission": {
+    "after": "with loader.request_scope(ROOT / 'agent_tools', expected_sources=EXPECTED_SOURCES):\n    master = loader.adapter(ROOT / 'agent_tools', 'readiness_ssh_master')\n",
+    "before": "with loader.request_scope(ROOT / 'agent_tools', expected_sources={str(SOURCE): SOURCE_SHA}):\n    master = loader.adapter(ROOT / 'agent_tools', 'readiness_ssh_master')\n",
+    "fixedPaths": [
+      "agent_tools/android_qualified_cli_observation.py",
+      "agent_tools/check_output_retention.py",
+      "agent_tools/durable_remote_job.py",
+      "agent_tools/native_review_source_closure.py",
+      "agent_tools/private_config_custody.py",
+      "agent_tools/private_inventory_lock.py",
+      "agent_tools/readiness.py",
+      "agent_tools/readiness_nested_channel.py",
+      "agent_tools/readiness_nested_membership.py",
+      "agent_tools/readiness_ssh_master.py",
+      "agent_tools/readiness_transport.py",
+      "agent_tools/source_module_loader.py",
+      "agent_tools/ssh_automatic_program.py",
+      "agent_tools/ssh_channel_inventory_diagnostics.py",
+      "agent_tools/ssh_channel_keeper.py",
+      "agent_tools/ssh_channel_keeper_entry.py",
+      "agent_tools/ssh_channel_selection.py",
+      "agent_tools/ssh_connection_recovery.py",
+      "agent_tools/ssh_connection_session.py",
+      "agent_tools/ssh_direct_nested_channel.py",
+      "agent_tools/ssh_dispatch_admission.py",
+      "agent_tools/ssh_fresh_nested_channel.py",
+      "agent_tools/ssh_nested_socket_noninteractive_observation.py",
+      "agent_tools/ssh_nested_socket_owned_home_observation.py",
+      "agent_tools/ssh_nested_socket_retirement.py",
+      "agent_tools/ssh_nested_socket_route_diagnostic.py",
+      "agent_tools/ssh_program_execution.py",
+      "agent_tools/ssh_program_execution_remote.py",
+      "agent_tools/ssh_recovery_adoption.py",
+      "agent_tools/ssh_transport.py",
+      "agent_tools/tool_action_policy.json",
+      "agent_tools/tool_action_policy.py"
+    ]
+  },
+  "mapping": {
+    "after": "ARGV=['/usr/bin/unshare','--user','--map-current-user','--map-users=0:100000:1',\n      '--map-groups=0:100000:1','--setgid=0','--setuid=0','--',\n      '/usr/bin/python3','-I','-B','-c']\n",
+    "before": "ARGV=['/usr/bin/unshare','--user','--map-current-user','--map-users=0:100000:1',\n      '--map-groups=0:100000:1','--setgroups=deny','--setgid=0','--setuid=0','--',\n      '/usr/bin/python3','-I','-B','-c']\n",
+    "newNativeEffectiveUIDs": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1000,
+        1000,
+        1000
+      ]
+    ],
+    "newNativePolicies": [
+      "allow",
+      "allow"
+    ],
+    "newNativeReturnCode": 0,
+    "newNativeSupplementaryGroups": [
+      [],
+      []
+    ],
+    "oldNativeError": "unshare: write failed /proc/self/setgroups: Operation not permitted\n",
+    "oldNativeReturnCode": 1
+  },
+  "mount": {
+    "actualGIDMap": [
+      [
+        0,
+        100000,
+        1
+      ],
+      [
+        1000,
+        1000,
+        1
+      ]
+    ],
+    "actualUIDMap": [
+      [
+        0,
+        100000,
+        1
+      ],
+      [
+        1000,
+        1000,
+        1
+      ]
+    ],
+    "after": "argv = ['/usr/bin/bwrap','--unshare-pid','--clearenv','--new-session','--die-with-parent',\n        '--setenv','HOME','/home/kardinal','--setenv','PATH','/usr/bin:/bin','--setenv','LC_ALL','C']\nfor system in ('/usr','/etc','/bin','/lib','/lib64'):\n    argv += ['--ro-bind',system,system]\nargv += ['--dev','/dev','--proc','/proc','--perms','1777','--size','67108864','--tmpfs','/tmp',\n         '--tmpfs','/Users','--dir','/Users/karapsin_de','--dir','/Users/karapsin_de/projects',\n         '--ro-bind-fd',str(fd),root,'--chdir','/','--','/usr/bin/python3','-I','-B','-c',DROP,\n         'candidate',operation,json.dumps(host,sort_keys=True)]\n",
+    "afterRoot": "/tmp",
+    "afterRoots": {
+      "/tmp": {
+        "device": 64,
+        "exists": true,
+        "gid": 0,
+        "inode": 1,
+        "mode": "1777",
+        "uid": 0
+      },
+      "/var/tmp": {
+        "exists": false
+      }
+    },
+    "before": "old = collect(['/usr/bin/bwrap','--unshare-user','--unshare-pid','--uid','1000','--gid','1000',\n               '--die-with-parent','--new-session',*env,*system,'--dev','/dev','--proc','/proc',\n               '--tmpfs','/tmp','--tmpfs','/Users','--dir','/Users/karapsin_de',\n               '--dir','/Users/karapsin_de/projects','--ro-bind',str(HOME / OWN / 'worktree'),ROOT,\n               '--chdir',ROOT,'--',ROOT+'/.agent_venv/bin/python','-I','-B','-c',STOCK_PROBE])\n",
+    "beforeReason": "master_socket_root_unavailable",
+    "beforeRoots": {
+      "/tmp": {
+        "device": 64,
+        "exists": true,
+        "gid": 1000,
+        "inode": 1,
+        "mode": "0755",
+        "uid": 1000
+      },
+      "/var/tmp": {
+        "exists": false
+      }
+    },
+    "mapped": "launch = ['/usr/bin/unshare','--user','--map-current-user','--map-users=0:100000:1',\n          '--map-groups=0:100000:1','--setgid=0','--setuid=0','--','/usr/bin/python3','-I','-B',\n          '-c',MAPPED,sys.argv[1],str(work),json.dumps(parent_fact,sort_keys=True)]\ncorrected = collect(launch,(work,))\n"
+  },
+  "sdkAncestors": {
+    "actualBeforeError": "PermissionError: [Errno 13] Permission denied: '/opt/vc-android-sdk/ndk/28.2.13676358'",
+    "actualBeforeOperation": "411246bf-35f1-4d28-9670-6537d012396c",
+    "actualBeforeStdoutSha256": "a62250ce0eca12b01e40815d1175edf9864a73be54b59f273492b0b28fda1123",
+    "after": "\"\"\"Render the pinned namespace argv without launching it.\"\"\"\nfrom pathlib import PurePosixPath\n\nROOT = '/Users/karapsin_de/projects/vpn_control_tool_recovery'\nSDK = '/opt/vc-android-sdk'\nRUN = '/tmp/vc-validation-run'\nPRIVATE_TMP_BYTES = 4 * 1024**3\nHOST_MEMORY_MIN = 16 * 1024**3\nHOST_TMP_AVAILABLE_MIN = 8 * 1024**3\nANDROID_USER = '/var/cache/vc-android-user'\nGRADLE_USER = '/var/cache/vc-gradle-user'\nGH = '/home/kardinal/.config/gh'\nMOUNTS = (\n    ('worktree', 'rw', ROOT),\n    ('phaseEvidence', 'rw', RUN),\n    ('publishedNdk', 'ro', SDK + '/ndk/28.2.13676358'),\n    ('publishedCmake', 'ro', SDK + '/cmake/3.22.1'),\n    ('basePlatform', 'ro', SDK + '/platforms/android-35'),\n    ('baseBuildTools', 'ro', SDK + '/build-tools/35.0.0'),\n    ('baseLicenses', 'ro', SDK + '/licenses'),\n    ('androidUserHome', 'rw', ANDROID_USER),\n    ('gradleUserHome', 'rw', GRADLE_USER),\n    ('stockGitCredentialConfig', 'ro', GH),\n)\nSYSTEM = ('/usr', '/etc', '/bin', '/lib', '/lib64')\n\n\ndef build_bwrap_argv(descriptors, loader, drop_digest, drop_bytes, phase, worker_args, host_resources, powershell):\n    for name, minimum in (('memAvailableBytes', HOST_MEMORY_MIN),\n                          ('hostTmpAvailableBytes', HOST_TMP_AVAILABLE_MIN)):\n        if type(host_resources.get(name)) is not int or host_resources[name] < minimum:\n            raise ValueError('fresh_host_temp_capacity_gate')\n\n    if phase not in ('failed', 'prepush'):\n        raise ValueError('unsupported_stock_phase')\n    mounts = MOUNTS\n    if powershell is not None and 'separateRoot' in powershell:\n        mounts += (('powerShellRoot','ro',powershell['separateRoot']),)\n    if set(descriptors) != {role for role, _, _ in mounts} or not all(\n            type(fd) is int and fd > 2 for fd in descriptors.values()\n    ) or len(set(descriptors.values())) != len(mounts):\n        raise ValueError('mount_descriptor_scope')\n    if not isinstance(loader, str) or not 0 < len(loader.encode()) < 4096 or not 0 < drop_bytes <= 8*1024**2:\n        raise ValueError('small_authenticated_stdin_source_loader_unproved')\n    argv = ['/usr/bin/bwrap', '--unshare-pid', '--clearenv', '--new-session', '--die-with-parent']\n    environment = {\n        'HOME': '/home/kardinal', 'PATH': '/usr/bin:/bin', 'LC_ALL': 'C',\n        'TMPDIR': '/tmp', 'TMP': '/tmp', 'TEMP': '/tmp',\n        'JAVA_HOME': '/usr/lib/jvm/java-17-openjdk',\n        'ANDROID_HOME': SDK, 'ANDROID_SDK_ROOT': SDK, 'ANDROID_USER_HOME': ANDROID_USER,\n        'GRADLE_USER_HOME': GRADLE_USER,\n        'PYTHONDONTWRITEBYTECODE': '1', 'GIT_CONFIG_NOSYSTEM': '1',\n        'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_LFS_SKIP_SMUDGE': '1', 'GIT_TERMINAL_PROMPT': '0',\n        'GH_CONFIG_DIR': GH, 'GH_PROMPT_DISABLED': '1', 'GH_NO_UPDATE_NOTIFIER': '1',\n        'GH_NO_EXTENSION_UPDATE_NOTIFIER': '1',\n    }\n    if powershell is not None:\n        shell_parent=PurePosixPath(powershell['entry']).parent.as_posix()\n        if shell_parent not in environment['PATH'].split(':'):\n            environment['PATH']=shell_parent+':'+environment['PATH']\n    for key, value in environment.items():\n        argv.extend(('--setenv', key, value))\n    for path in SYSTEM:\n        argv.extend(('--ro-bind', path, path))\n    argv.extend(('--dev', '/dev', '--proc', '/proc', '--perms', '1777',\n                 '--size', str(PRIVATE_TMP_BYTES), '--tmpfs', '/tmp',\n                 '--tmpfs', '/Users', '--dir', '/Users/karapsin_de', '--dir', '/Users/karapsin_de/projects',\n                 '--dir', '/home', '--perms', '0700', '--dir', '/home/kardinal',\n                 '--perms', '0700', '--dir', '/home/kardinal/.config'))\n    # FD binds create missing parents with mode 0700 in bubblewrap 0.13.1.\n    # Set up only the synthetic SDK and cache parents before mounting their leaves.\n    for parent in ('/opt', SDK, SDK + '/ndk', SDK + '/cmake', SDK + '/platforms',\n                   SDK + '/build-tools', '/var', '/var/cache'):\n        argv.extend(('--perms', '0755', '--dir', parent))\n    for role, mode, target in mounts:\n        if not PurePosixPath(target).is_absolute():\n            raise ValueError('invalid_mount_destination')\n        flag = '--ro-bind-fd' if mode == 'ro' else '--bind-fd'\n        argv.extend((flag, str(descriptors[role]), target))\n    argv.extend(('--chdir', '/', '--', '/usr/bin/python3', '-I', '-B', '-c',\n                 loader, 'drop-source', drop_digest, str(drop_bytes), phase, *worker_args))\n    return argv\n",
+    "afterRendererSha256": "44a7f37c19a9b1d3a266a56234e4263f2290f8e34e9457f2ed07ccbc88b43380",
+    "before": "\"\"\"Render the pinned namespace argv without launching it.\"\"\"\nfrom pathlib import PurePosixPath\n\nROOT = '/Users/karapsin_de/projects/vpn_control_tool_recovery'\nSDK = '/opt/vc-android-sdk'\nRUN = '/tmp/vc-validation-run'\nPRIVATE_TMP_BYTES = 4 * 1024**3\nHOST_MEMORY_MIN = 16 * 1024**3\nHOST_TMP_AVAILABLE_MIN = 8 * 1024**3\nANDROID_USER = '/var/cache/vc-android-user'\nGRADLE_USER = '/var/cache/vc-gradle-user'\nGH = '/home/kardinal/.config/gh'\nMOUNTS = (\n    ('worktree', 'rw', ROOT),\n    ('phaseEvidence', 'rw', RUN),\n    ('publishedNdk', 'ro', SDK + '/ndk/28.2.13676358'),\n    ('publishedCmake', 'ro', SDK + '/cmake/3.22.1'),\n    ('basePlatform', 'ro', SDK + '/platforms/android-35'),\n    ('baseBuildTools', 'ro', SDK + '/build-tools/35.0.0'),\n    ('baseLicenses', 'ro', SDK + '/licenses'),\n    ('androidUserHome', 'rw', ANDROID_USER),\n    ('gradleUserHome', 'rw', GRADLE_USER),\n    ('stockGitCredentialConfig', 'ro', GH),\n)\nSYSTEM = ('/usr', '/etc', '/bin', '/lib', '/lib64')\n\n\ndef build_bwrap_argv(descriptors, loader, drop_digest, drop_bytes, phase, worker_args, host_resources, powershell):\n    for name, minimum in (('memAvailableBytes', HOST_MEMORY_MIN),\n                          ('hostTmpAvailableBytes', HOST_TMP_AVAILABLE_MIN)):\n        if type(host_resources.get(name)) is not int or host_resources[name] < minimum:\n            raise ValueError('fresh_host_temp_capacity_gate')\n\n    if phase not in ('failed', 'prepush'):\n        raise ValueError('unsupported_stock_phase')\n    mounts = MOUNTS\n    if powershell is not None and 'separateRoot' in powershell:\n        mounts += (('powerShellRoot','ro',powershell['separateRoot']),)\n    if set(descriptors) != {role for role, _, _ in mounts} or not all(\n            type(fd) is int and fd > 2 for fd in descriptors.values()\n    ) or len(set(descriptors.values())) != len(mounts):\n        raise ValueError('mount_descriptor_scope')\n    if not isinstance(loader, str) or not 0 < len(loader.encode()) < 4096 or not 0 < drop_bytes <= 8*1024**2:\n        raise ValueError('small_authenticated_stdin_source_loader_unproved')\n    argv = ['/usr/bin/bwrap', '--unshare-pid', '--clearenv', '--new-session', '--die-with-parent']\n    environment = {\n        'HOME': '/home/kardinal', 'PATH': '/usr/bin:/bin', 'LC_ALL': 'C',\n        'TMPDIR': '/tmp', 'TMP': '/tmp', 'TEMP': '/tmp',\n        'JAVA_HOME': '/usr/lib/jvm/java-17-openjdk',\n        'ANDROID_HOME': SDK, 'ANDROID_SDK_ROOT': SDK, 'ANDROID_USER_HOME': ANDROID_USER,\n        'GRADLE_USER_HOME': GRADLE_USER,\n        'PYTHONDONTWRITEBYTECODE': '1', 'GIT_CONFIG_NOSYSTEM': '1',\n        'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_LFS_SKIP_SMUDGE': '1', 'GIT_TERMINAL_PROMPT': '0',\n        'GH_CONFIG_DIR': GH, 'GH_PROMPT_DISABLED': '1', 'GH_NO_UPDATE_NOTIFIER': '1',\n        'GH_NO_EXTENSION_UPDATE_NOTIFIER': '1',\n    }\n    if powershell is not None:\n        shell_parent=PurePosixPath(powershell['entry']).parent.as_posix()\n        if shell_parent not in environment['PATH'].split(':'):\n            environment['PATH']=shell_parent+':'+environment['PATH']\n    for key, value in environment.items():\n        argv.extend(('--setenv', key, value))\n    for path in SYSTEM:\n        argv.extend(('--ro-bind', path, path))\n    argv.extend(('--dev', '/dev', '--proc', '/proc', '--perms', '1777',\n                 '--size', str(PRIVATE_TMP_BYTES), '--tmpfs', '/tmp',\n                 '--tmpfs', '/Users', '--dir', '/Users/karapsin_de', '--dir', '/Users/karapsin_de/projects',\n                 '--dir', '/home', '--perms', '0700', '--dir', '/home/kardinal',\n                 '--perms', '0700', '--dir', '/home/kardinal/.config'))\n    for role, mode, target in mounts:\n        if not PurePosixPath(target).is_absolute():\n            raise ValueError('invalid_mount_destination')\n        flag = '--ro-bind-fd' if mode == 'ro' else '--bind-fd'\n        argv.extend((flag, str(descriptors[role]), target))\n    argv.extend(('--chdir', '/', '--', '/usr/bin/python3', '-I', '-B', '-c',\n                 loader, 'drop-source', drop_digest, str(drop_bytes), phase, *worker_args))\n    return argv\n",
+    "beforeRendererSha256": "476d13ba55f40afc346c2fe264a782bb6e3ef338b91ff2a35663e9d58bfb7ed4",
+    "bwrapVersion": "0.13.1",
+    "defaultParentPermissions": 493,
+    "implicitFdBindSetupPermissions": 0,
+    "mappedWorkerIdentity": [
+      1000,
+      1000
+    ],
+    "primaryParentDirectorySource": "https://github.com/containers/bubblewrap/blob/v0.13.1/bubblewrap.c",
+    "primarySourceLines": [
+      [
+        187,
+        209
+      ],
+      [
+        1003,
+        1008
+      ],
+      [
+        1110,
+        1110
+      ],
+      [
+        1146,
+        1157
+      ],
+      [
+        1859,
+        1876
+      ],
+      [
+        3050,
+        3050
+      ]
+    ],
+    "publicAncestorPaths": [
+      "/opt",
+      "/opt/vc-android-sdk",
+      "/opt/vc-android-sdk/ndk",
+      "/opt/vc-android-sdk/cmake",
+      "/opt/vc-android-sdk/platforms",
+      "/opt/vc-android-sdk/build-tools",
+      "/var",
+      "/var/cache"
+    ],
+    "supplementaryGroups": [],
+    "virtualParentOwnership": [
+      0,
+      0
+    ]
+  },
+  "sourceDeltaBeforeMode": {
+    "actualClosedFailureSha256": "444f5bf5d305bf1d60057e83214d000a7157413df2d5367a8ba33215be964cc7",
+    "after": "if verified['sha256'] != old:\n    raise RuntimeError('physical_beforeimage_does_not_match_git_blob')\nmode = verified['mode']\n",
+    "afterOrigin": "Focused fixture decision for the previously Git-mode-derived row. The fixture reads verified metadata from its actual local file. Native observation and custody are independently required.",
+    "before": "if name in base['paths']:\n    old = base['paths'][name]\n    mode = base['modes'][name]\nelse:\n    tree = git('ls-tree', 'HEAD', '--', name).decode().strip()\n    if tree:\n        old = sha(git('show', 'HEAD:' + name))\n        mode = int(tree.split()[0], 8) & 0o777\n    else:\n        old = None\n        mode = None\n",
+    "beforeOrigin": "Reconstructed from coordinator-retained inline command decision and the actual emitted Final77R2 delta. No original stand-alone producer source file exists.",
+    "nativeBeforeimageObservationSha256": "e84b3f46a195e95c50c1d95fb2e0f4523e605d1e9ef3d2ed9d191e42feb73d7d",
+    "nativeObservationClosureSha256": "eb24a711b1bcd33ad4fb5396578a4b3171ce6630f6b96c2f01d78b6c91a83ea5",
+    "observedModeMismatches": {
+      ".github/workflows/fast-checks.yml": {
+        "deltaBeforeMode": 420,
+        "kind": "file",
+        "matchesDeltaBeforeimage": false,
+        "mode": 384,
+        "nlink": 1,
+        "sha256": "c150d92fa4abc9744539cceb83482e432e5ac8ee0cc97ae2a02911b928147fc9",
+        "uid": 1000
+      },
+      "agent_tools/readiness_transport.py": {
+        "deltaBeforeMode": 420,
+        "kind": "file",
+        "matchesDeltaBeforeimage": false,
+        "mode": 384,
+        "nlink": 1,
+        "sha256": "ef45bb6ee12bd3886e3599d8269b9bc241826ef9791c5e2e06ce6db823833e93",
+        "uid": 1000
+      },
+      "agent_tools/ssh_transport.py": {
+        "deltaBeforeMode": 420,
+        "kind": "file",
+        "matchesDeltaBeforeimage": false,
+        "mode": 384,
+        "nlink": 1,
+        "sha256": "f17402098a85adecc4981a95c844d457847c02dc1e0cc589e36f892bf0a0d182",
+        "uid": 1000
+      }
+    },
+    "originalDeltaSha256": "09725900c982fe565a547e15ef03e74955ba762026c4aa7b021c11babe48c6ad",
+    "originalWorkerSourceSha256": "b8380ee8a1c070dd5f176673966b926800089601f27085a7571a6eb365594f67",
+    "workerGuard": "            info = path.lstat()\n            require(stat.S_ISREG(info.st_mode) and info.st_uid == 1000 and info.st_nlink == 1\n                    and (info.st_mode & 0o777) == row['beforeMode'] and sha(path.read_bytes()) == row['beforeSha256'],\n                    'final_delta_beforeimage_changed')\n",
+    "workerGuardSha256": "7998b054bde0a97a3f5248df5566f37f5545591b23b4c1f30b009b46fabf1be1",
+    "workerGuardSourceLines": [
+      142,
+      145
+    ]
+  }
+}

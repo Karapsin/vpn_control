@@ -536,3 +536,8 @@ Historical counts and fixed campaign actions remain source-bounded references.
 ### Fixed c32 historical baseline admission
 
 [Full procedure](../agent_docs/tools/parity-worker-recipes.md#fixed-c32-historical-baseline-admission).
+
+Use the finite `windows-vm-epoch-recovery-*` VM workflow actions to recover an
+existing owned linked Windows disk after a positively ended host boot and to
+register a current observation alias. See the [existing-disk recovery
+procedure](../agent_docs/tools/visual-and-platform-evidence.md#recover-an-owned-windows-fixture-after-the-host-reboot).

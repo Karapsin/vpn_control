@@ -1,0 +1,38 @@
+{
+  "actualRetainedRawInputs": {
+    "start.exit.private.json": {
+      "bytes": 20,
+      "sha256": "01614b0e7bf86220a2287c6fd76f9b3a5c06913c2e0762c9eb3958c397f0bbee"
+    },
+    "start.stdout.private": {
+      "bytes": 1380,
+      "sha256": "1c044a4aab5497646bbbafe7fcfabb63372dfd32715674337aad50ad04b6f130"
+    },
+    "status1.stdout.private": {
+      "bytes": 1331,
+      "sha256": "59ebdaf996e7b68357ee96ea2767dc23137bf20d91fd06a04f2311270fceeec0"
+    }
+  },
+  "canonicalProgramJournalPresent": false,
+  "files": {
+    "foreground-supervisor.before.source": {
+      "bytes": 12765,
+      "sha256": "65f113348a6980175602b981c5dc855e3d3476cdd4a9e8511c0f746ac29edd12"
+    },
+    "foreground-supervisor.fixed.source": {
+      "bytes": 14456,
+      "sha256": "e112da0e5672cc166c9630703a8ee60d38fe7c6d8bf9d75df0ee81c231810d78"
+    },
+    "observed-stock-start-and-status.json": {
+      "bytes": 1169,
+      "sha256": "3e18fe44484d29e70e6628c4ff2c98f2437beac09b47863fea717b12f703c591"
+    }
+  },
+  "fixtureDescription": "The two authenticated supervisor sources are exact. JSON keeps the exact observed protocol fields used by the original and repaired continuation. Machine-local evidence paths and failure-tracking metadata are omitted from the public fixture. Original raw digests are preserved.",
+  "nativeLimit": "The inert local Python CLI returns the observed messages. Underlying native readiness latency and successful managed phase execution remain separately measured.",
+  "operationId": "08c7aebc-57a4-4e23-b2af-ea9a12d26efd",
+  "originalCapturedType": "readiness_deadline",
+  "originalCustodySha256": "139c1fbe532ec8e9ec204765b49e6b9fb34bef7bcf9f8d4c504c00f30d4866af",
+  "originalPureControlSha256": "3789295fd0fb1223be7eeae1dd6e211465a1f44cbc1e170356de8e7676ec702e",
+  "originalSourceFingerprint": "df073d1e5c0c6fa93621f2eba4984fc093d9506233497757361bac82467d2bd5"
+}

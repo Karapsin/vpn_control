@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from argparse import Namespace
+import hashlib
 import inspect
 from datetime import datetime, timezone
 import json
@@ -11,10 +13,12 @@ import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from types import SimpleNamespace
+from types import CodeType, SimpleNamespace
 from unittest import mock
 
 from agent_tools import agent_ci_evidence, mcp_server
+from agent_tools.tests import red_gate
+from scripts import visual_region, visual_regression, visual_review
 
 try:
     from mcp import ClientSession, StdioServerParameters
@@ -632,221 +636,203 @@ class WorkflowWatchTest(unittest.TestCase):
                 else:
                     self.assertIn("unrecognized diagnostic at end", excerpt)
 
+    def _completed_visual_review(self, root: Path, sha: str) -> str:
+        visual_tests = root / "visual-tests"
+        visual_tests.mkdir()
+        manifest = visual_tests / "scenes.json"
+        environments = visual_tests / "environments.json"
+        platforms = list(visual_review.PLATFORMS)
+        scene_id = "main"
+        manifest.write_text(json.dumps({
+            "schema_version": 1,
+            "scenes": [{"id": scene_id, "platforms": platforms, "geometry_required": False}],
+        }), encoding="utf-8")
+        environments.write_text(json.dumps({
+            "platforms": {platform: {"canonical_environment": "attestation test"} for platform in platforms},
+        }), encoding="utf-8")
+        with (
+            mock.patch.object(visual_review, "ROOT", root),
+            mock.patch.object(visual_review, "MANIFEST_PATH", manifest),
+            mock.patch.object(visual_review, "ENVIRONMENTS_PATH", environments),
+            mock.patch.object(visual_review, "SESSION_ROOT", root / ".rag_index/visual-review-sessions"),
+            mock.patch.object(visual_review, "RECEIPT_ROOT", root / ".rag_index/visual-review-receipts"),
+            mock.patch.object(visual_review, "_git", side_effect=lambda *args: sha if args == ("rev-parse", "HEAD") else ""),
+            mock.patch.object(visual_review.visual_platform, "MANIFEST_PATH", manifest),
+            mock.patch.object(visual_review.visual_platform, "ENVIRONMENTS_PATH", environments),
+        ):
+            visual_review.start_review(sha, platforms, release=True)
+            image = visual_regression.PngImage(2, 1, bytes((70, 0, 0, 255)) * 2)
+            for platform in platforms:
+                actual = root / "actual" / platform
+                actual.mkdir(parents=True)
+                screenshot = actual / visual_region.image_name(scene_id)
+                if platform == "windows":
+                    frames = [actual / name for name in ("first.png", "second.png")]
+                    for frame in frames:
+                        visual_regression.write_png(frame, image)
+                    visual_region.crop_frames(
+                        platform=platform, scene_id=scene_id, frames=frames, output=actual,
+                        region={
+                            "schema_version": 1, "platform": platform, "scene": scene_id, "frame_size": [2, 1],
+                            "parts": [{"role": "dialog", "target": {"kind": "fixture", "locator": "owned-dialog"},
+                                       "rect": [0, 0, 1, 1]}],
+                            "occlusion": {"status": "clear"},
+                        },
+                    )
+                else:
+                    visual_regression.write_png(screenshot, image)
+                visual_review.visual_platform.stamp_capture(platform, sha, "local", actual, [scene_id])
+                baselines = root / "baselines"
+                baseline = baselines / platform / screenshot.name
+                baseline.parent.mkdir(parents=True)
+                baseline.write_bytes(screenshot.read_bytes())
+                reports = root / "reports"
+                self.assertEqual(0, visual_regression.verify(Namespace(
+                    manifest=manifest, platform=platform, baseline_dir=baselines, actual_dir=actual, report_dir=reports,
+                )))
+                visual_review.ingest_report(sha, platform, reports / platform / "report.json", actual)
+            visual_review.record_reviews(sha, [
+                {"platform": platform, "scene_id": scene_id, "verdict": "pass", "notes": ""} for platform in platforms
+            ])
+            return visual_review.complete_review(sha)["receipt_sha256"]
+
+    def _read_visual_attestation(self, root: Path, sha: str, statuses: list[dict], *, before: CodeType | None = None) -> dict:
+        with (
+            mock.patch.object(mcp_server, "REPO_ROOT", root),
+            mock.patch.object(mcp_server, "VISUAL_RECEIPT_ROOT", root / ".rag_index/visual-review-receipts"),
+            mock.patch.object(mcp_server, "_run", side_effect=[
+                command_result(stdout="owner/repo"),
+                command_result(stdout=json.dumps(statuses)),
+            ]) as run,
+        ):
+            if before is None:
+                result = mcp_server._visual_attestation(sha)
+            else:
+                namespace = dict(vars(mcp_server))
+                exec(before, namespace)
+                result = namespace["_visual_attestation"](sha)
+        self.assertEqual(2, run.call_count)
+        self.assertEqual(["gh", "api", f"repos/owner/repo/commits/{sha}/statuses", "--paginate"], run.call_args.args[0])
+        return result
+
+    @staticmethod
+    def _matching_visual_status(digest: str) -> dict:
+        return {"id": 10, "context": "vpn-control/agent-visual", "state": "success",
+                "description": f"Agent reviewed 4/4 scenes; receipt {digest[:16]}"}
+
     def test_visual_attestation_binds_receipt_manifest_and_commit_status(self) -> None:
         sha = "a" * 40
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            visual_root = root / ".rag_index/visual-review-receipts"
-            visual_root.mkdir(parents=True)
-            test_root = root / "visual-tests"
-            test_root.mkdir()
-            manifest = test_root / "scenes.json"
-            environments = test_root / "environments.json"
-            manifest.write_text(
-                json.dumps({"schema_version": 1, "scenes": [{"id": "main", "platforms": ["android"]}]}),
-                encoding="utf-8",
-            )
-            environments.write_text("{}\n", encoding="utf-8")
-            payload = {
-                "schema_version": 1,
-                "target_sha": sha,
-                "release": True,
-                "platforms": ["android", "linux", "windows", "macos"],
-                "manifest_sha256": mcp_server._json_file_digest(manifest),
-                "environments_sha256": mcp_server._json_file_digest(environments),
-                "scenes": {
-                    "android/main": {"automation": "pass", "review": "pass"},
-                },
-            }
-            digest = mcp_server._json_digest(payload)
-            (visual_root / f"{sha}.json").write_text(
-                json.dumps({**payload, "receipt_sha256": digest}), encoding="utf-8",
-            )
-            statuses = [
-                {
-                    "context": "vpn-control/agent-visual",
-                    "state": "success",
-                    "description": f"Agent reviewed 1/1 scenes; receipt {digest[:16]}",
-                },
-            ]
-            with (
-                mock.patch.object(mcp_server, "REPO_ROOT", root),
-                mock.patch.object(mcp_server, "VISUAL_RECEIPT_ROOT", visual_root),
-                mock.patch.object(
-                    mcp_server,
-                    "_run",
-                    side_effect=[
-                        command_result(stdout="owner/repo"),
-                        command_result(stdout=json.dumps(statuses)),
-                    ],
-                ),
-            ):
-                result = mcp_server._visual_attestation(sha)
+            root = Path(temporary).resolve()
+            digest = self._completed_visual_review(root, sha)
+            status = self._matching_visual_status(digest)
+            result = self._read_visual_attestation(root, sha, [status])
 
-        self.assertFalse(result["blockers"])
+        self.assertEqual([], result["blockers"])
         self.assertEqual(digest, result["receipt_sha256"])
+        self.assertEqual(status, result["status"])
 
     def test_visual_attestation_rejects_status_for_other_receipt(self) -> None:
         sha = "a" * 40
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            visual_root = root / ".rag_index/visual-review-receipts"
-            visual_root.mkdir(parents=True)
-            test_root = root / "visual-tests"
-            test_root.mkdir()
-            manifest = test_root / "scenes.json"
-            environments = test_root / "environments.json"
-            manifest.write_text(
-                json.dumps({"schema_version": 1, "scenes": [{"id": "main", "platforms": ["android"]}]}),
-                encoding="utf-8",
-            )
-            environments.write_text("{}\n", encoding="utf-8")
-            payload = {
-                "target_sha": sha,
-                "release": True,
-                "platforms": ["android", "linux", "windows", "macos"],
-                "manifest_sha256": mcp_server._json_file_digest(manifest),
-                "environments_sha256": mcp_server._json_file_digest(environments),
-                "scenes": {"android/main": {"automation": "pass", "review": "pass"}},
-            }
-            digest = mcp_server._json_digest(payload)
-            (visual_root / f"{sha}.json").write_text(
-                json.dumps({**payload, "receipt_sha256": digest}), encoding="utf-8",
-            )
-            with (
-                mock.patch.object(mcp_server, "REPO_ROOT", root),
-                mock.patch.object(mcp_server, "VISUAL_RECEIPT_ROOT", visual_root),
-                mock.patch.object(
-                    mcp_server,
-                    "_run",
-                    side_effect=[
-                        command_result(stdout="owner/repo"),
-                        command_result(
-                            stdout=json.dumps(
-                                [{
-                                    "context": "vpn-control/agent-visual",
-                                    "state": "success",
-                                    "description": "receipt bbbbbbbbbbbbbbbb",
-                                }],
-                            ),
-                        ),
-                    ],
-                ),
-            ):
-                result = mcp_server._visual_attestation(sha)
+            root = Path(temporary).resolve()
+            digest = self._completed_visual_review(root, sha)
+            wrong_digest = "b" * 64 if digest[:16] != "b" * 16 else "c" * 64
+            result = self._read_visual_attestation(root, sha, [self._matching_visual_status(wrong_digest)])
 
-        self.assertTrue(any(blocker["phase"] == "visual_status" for blocker in result["blockers"]))
+        self.assertEqual(["visual_status"], [blocker["phase"] for blocker in result["blockers"]])
 
     def test_visual_attestation_uses_latest_status_for_context(self) -> None:
         sha = "a" * 40
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            visual_root = root / ".rag_index/visual-review-receipts"
-            visual_root.mkdir(parents=True)
-            test_root = root / "visual-tests"
-            test_root.mkdir()
-            manifest = test_root / "scenes.json"
-            environments = test_root / "environments.json"
-            manifest.write_text(
-                json.dumps({"schema_version": 1, "scenes": [{"id": "main", "platforms": ["android"]}]}),
-                encoding="utf-8",
-            )
-            environments.write_text("{}\n", encoding="utf-8")
-            payload = {
-                "target_sha": sha,
-                "release": True,
-                "platforms": ["android", "linux", "windows", "macos"],
-                "manifest_sha256": mcp_server._json_file_digest(manifest),
-                "environments_sha256": mcp_server._json_file_digest(environments),
-                "scenes": {"android/main": {"automation": "pass", "review": "pass"}},
-            }
-            digest = mcp_server._json_digest(payload)
-            (visual_root / f"{sha}.json").write_text(
-                json.dumps({**payload, "receipt_sha256": digest}), encoding="utf-8",
-            )
-            statuses = [
-                {
-                    "id": 10,
-                    "context": "vpn-control/agent-visual",
-                    "state": "success",
-                    "description": f"receipt {digest[:16]}",
-                },
-                {
-                    "id": 11,
-                    "context": "vpn-control/agent-visual",
-                    "state": "failure",
-                    "description": "review restarted",
-                },
-            ]
-            with (
-                mock.patch.object(mcp_server, "REPO_ROOT", root),
-                mock.patch.object(mcp_server, "VISUAL_RECEIPT_ROOT", visual_root),
-                mock.patch.object(
-                    mcp_server,
-                    "_run",
-                    side_effect=[
-                        command_result(stdout="owner/repo"),
-                        command_result(stdout=json.dumps(statuses)),
-                    ],
-                ),
-            ):
-                result = mcp_server._visual_attestation(sha)
+            root = Path(temporary).resolve()
+            digest = self._completed_visual_review(root, sha)
+            latest = {"id": 11, "context": "vpn-control/agent-visual", "state": "failure", "description": "review restarted"}
+            unrelated = {"id": 12, "context": "another-check", "state": "success", "description": digest[:16]}
+            result = self._read_visual_attestation(root, sha, [latest, unrelated, self._matching_visual_status(digest)])
 
-        self.assertTrue(any(blocker["phase"] == "visual_status" for blocker in result["blockers"]))
+        self.assertEqual(["visual_status"], [blocker["phase"] for blocker in result["blockers"]])
+        self.assertEqual(latest, result["status"])
 
     def test_visual_attestation_rejects_changed_local_evidence(self) -> None:
         sha = "a" * 40
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            visual_root = root / ".rag_index/visual-review-receipts"
-            visual_root.mkdir(parents=True)
-            test_root = root / "visual-tests"
-            test_root.mkdir()
-            manifest = test_root / "scenes.json"
-            environments = test_root / "environments.json"
-            actual = root / "actual.png"
-            manifest.write_text(
-                json.dumps({"schema_version": 1, "scenes": [{"id": "main", "platforms": ["android"]}]}),
-                encoding="utf-8",
-            )
-            environments.write_text("{}\n", encoding="utf-8")
-            actual.write_bytes(b"reviewed")
-            payload = {
-                "target_sha": sha,
-                "release": True,
-                "platforms": ["android", "linux", "windows", "macos"],
-                "manifest_sha256": mcp_server._json_file_digest(manifest),
-                "environments_sha256": mcp_server._json_file_digest(environments),
-                "reports": {},
-                "scenes": {
-                    "android/main": {
-                        "automation": "pass",
-                        "review": "pass",
-                        "actual": str(actual),
-                        "actual_sha256": mcp_server._file_digest(actual),
-                    },
-                },
-            }
-            digest = mcp_server._json_digest(payload)
-            (visual_root / f"{sha}.json").write_text(
-                json.dumps({**payload, "receipt_sha256": digest}), encoding="utf-8",
-            )
-            actual.write_bytes(b"mutated")
-            with (
-                mock.patch.object(mcp_server, "REPO_ROOT", root),
-                mock.patch.object(mcp_server, "VISUAL_RECEIPT_ROOT", visual_root),
-                mock.patch.object(
-                    mcp_server,
-                    "_run",
-                    side_effect=[
-                        command_result(stdout="owner/repo"),
-                        command_result(stdout="[]"),
-                    ],
-                ),
-            ):
-                result = mcp_server._visual_attestation(sha)
+            root = Path(temporary).resolve()
+            digest = self._completed_visual_review(root, sha)
+            (root / "actual/android/main.png").write_bytes(b"mutated")
+            result = self._read_visual_attestation(root, sha, [self._matching_visual_status(digest)])
 
-        self.assertTrue(any("evidence changed" in blocker["message"] for blocker in result["blockers"]))
+        self.assertIn({"phase": "visual", "message": "visual evidence changed or is missing: android/main actual"}, result["blockers"])
+
+    def test_visual_attestation_rechecks_nested_capture_evidence(self) -> None:
+        fixture = Path(__file__).with_name("fixtures") / "visual_attestation_capture"
+        before = fixture / "visual_attestation.before.source"
+        provenance = fixture / "provenance.json"
+        previous = None
+        if red_gate.red_required(self, before, provenance):
+            record = json.loads(provenance.read_bytes())["files"][before.name]
+            raw = before.read_bytes()
+            self.assertEqual(record["sha256"], hashlib.sha256(raw).hexdigest())
+            previous = compile(raw, str(before), "exec")
+        sha = "a" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            digest = self._completed_visual_review(root, sha)
+            statuses = [self._matching_visual_status(digest)]
+            self.assertEqual([], self._read_visual_attestation(root, sha, statuses)["blockers"])
+            if previous is not None:
+                self.assertEqual([], self._read_visual_attestation(root, sha, statuses, before=previous)["blockers"])
+
+            directory = root / "actual/windows"
+            manifest = directory / "capture-local.json"
+            manifest_bytes = manifest.read_bytes()
+            receipt = root / ".rag_index/visual-review-receipts" / f"{sha}.json"
+            receipt_bytes = receipt.read_bytes()
+            for kind, name in (("frame", visual_region.frame_name("main")), ("region", visual_region.record_name("main"))):
+                with self.subTest(kind=kind):
+                    path = directory / name
+                    original = path.read_bytes()
+                    try:
+                        if kind == "frame":
+                            image = visual_regression.read_png(path)
+                            # Change the pixel outside the reviewed crop.
+                            changed = image.pixels[:4] + bytes((195, 0, 0, 255))
+                            visual_regression.write_png(path, visual_regression.PngImage(image.width, image.height, changed))
+                        else:
+                            # Preserve the parsed record while changing the identity of its reviewed bytes.
+                            path.write_bytes(original + b"\n")
+                        self.assertNotEqual(original, path.read_bytes())
+                        self.assertEqual(manifest_bytes, manifest.read_bytes())
+                        self.assertEqual(receipt_bytes, receipt.read_bytes())
+                        expected = {
+                            "phase": "visual",
+                            "message": f"capture evidence changed or invalid: captured {kind} changed after stamping: windows/main",
+                        }
+                        if previous is not None:
+                            old = self._read_visual_attestation(root, sha, statuses, before=previous)
+                            self.assertEqual([], old["blockers"])
+                            with self.assertRaises(AssertionError):
+                                self.assertIn(expected, old["blockers"])
+                        current = self._read_visual_attestation(root, sha, statuses)
+                        self.assertIn(expected, current["blockers"])
+                    finally:
+                        path.write_bytes(original)
+
+    def test_visual_attestation_requires_every_platform_capture_record(self) -> None:
+        sha = "a" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            digest = self._completed_visual_review(root, sha)
+            self.assertEqual([], self._read_visual_attestation(root, sha, [self._matching_visual_status(digest)])["blockers"])
+            receipt = root / ".rag_index/visual-review-receipts" / f"{sha}.json"
+            payload = json.loads(receipt.read_bytes())
+            del payload["receipt_sha256"]
+            del payload["captures"]["windows"]
+            digest = mcp_server._json_digest(payload)
+            receipt.write_text(json.dumps({**payload, "receipt_sha256": digest}), encoding="utf-8")
+            result = self._read_visual_attestation(root, sha, [self._matching_visual_status(digest)])
+
+        self.assertEqual([{"phase": "visual", "message": "capture provenance is missing for windows"}], result["blockers"])
 
     def test_release_readiness_requires_exact_sha_agent_visual_attestation(self) -> None:
         sha = "a" * 40

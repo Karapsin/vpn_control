@@ -16,6 +16,9 @@ visual-tests/baselines/**/*.png filter=lfs diff=lfs merge=lfs -text
 
 # Historical source fixtures retain the exact bytes named by their provenance.
 /agent_tools/tests/fixtures/**/*.source -text
+/agent_tools/tests/fixtures/managed_forensic_failed_envelope/provenance.json -text
+/agent_tools/tests/fixtures/managed_forensic_failed_envelope/raw-batch-postlude.observed-envelope.json -text
+/agent_tools/tests/fixtures/managed_forensic_failed_envelope/raw-batch-postlude-provenance.json -text
 /agent_tools/tests/fixtures/windows_ordinary_task/original-task.xml -text
 /agent_tools/tests/fixtures/native_wire_event_evidence/*.fragment -text
 /agent_tools/tests/fixtures/windows_cp117_publisher_boundary/*.fragment -text
@@ -113,6 +116,7 @@ agent_tools/tests/fixtures/windows_standard_token/*.ps1 -text
 /agent_tools/tests/fixtures/ssh_unit_readiness/** -text
 /agent_tools/tests/fixtures/windows_host_work_acceptance/** -text
 /scripts/tests/fixtures/readiness_test_seams/** -text
+/scripts/tests/fixtures/android_sdk_harness/** -text
 /agent_tools/tests/fixtures/windows_host_phase_integration/** -text
 /agent_tools/tests/fixtures/windows_host_work/** -text
 /agent_tools/tests/fixtures/tart_public_recipient_guard/public-crops.png -text
@@ -335,6 +339,7 @@ scripts/capture_visual_windows_qemu.py -text
 # Source-owned cleanup and reboot/refusal regressions authenticate these bytes.
 /agent_tools/tests/fixtures/source_saved_plan_lifecycle/*.before.source -text
 /agent_tools/tests/fixtures/source_saved_plan_lifecycle/provenance.json -text
+/agent_tools/tests/fixtures/source_loader_ssh_bootstrap_holder/** -text
 /agent_tools/tests/fixtures/windows_autostart_per_user_trigger/** -text
 /agent_tools/tests/fixtures/windows_explicit_off_configuration/** -text
 /agent_tools/tests/fixtures/windows_persisted_off_intent/** -text
@@ -362,3 +367,29 @@ scripts/capture_visual_windows_qemu.py -text
 /agent_tools/tests/fixtures/windows_protected_preflight_s4/*.b64 -text
 /agent_tools/tests/fixtures/source_file_stage_writer/** -text
 /agent_tools/tests/fixtures/windows_s4_uac_system_temp/** -text
+
+# Source and evidence regressions retain their authenticated bytes on every host.
+/agent_tools/tests/fixtures/windows_exact_child_stop/** -text
+/agent_tools/tests/fixtures/visual_attestation_capture/** -text
+/agent_tools/tests/fixtures/windows_uac_visual_provenance/** -text
+/scripts/tests/fixtures/visual_review_evidence_binding/** -text
+/agent_tools/tests/fixtures/program_readiness_admission_before/** -text
+/agent_tools/tests/fixtures/validation_private_receipt_writer/** -text
+
+/agent_tools/tests/fixtures/inline_plan_lifetime/provenance.json -text
+
+/agent_tools/tests/fixtures/linux_validation_namespace_contract/observed-decisions.json -text
+/agent_tools/tests/fixtures/xvfb_lifecycle_contract/observed-display-decisions.json -text
+/agent_tools/windows_vm_epoch_recovery_worker.py.source -text
+/agent_tools/windows_vm_epoch_recovery_observation.py.source -text
+/agent_tools/tests/fixtures/windows_ended_host_restart/direct-capacity.closed.json -text
+/agent_tools/tests/fixtures/windows_ended_host_restart/direct-leaf-bound.closed.json -text
+/agent_tools/tests/fixtures/managed_supervisor_prestart/** -text
+/agent_tools/tests/fixtures/managed_preflight_final_bindings/** -text
+/agent_tools/tests/fixtures/managed_postdelta_loader/** -text
+/agent_tools/tests/fixtures/managed_forensic_collector_source_bounds/** -text
+
+# Exact historical policy bytes for the public epoch-recovery regression.
+/agent_tools/tests/fixtures/windows_epoch_setup_policy/** -text
+/agent_tools/tests/fixtures/tmux_query_lifetime/** -text
+/agent_tools/tests/fixtures/recovered_namespace_display_receipt/** -text

@@ -1,0 +1,42 @@
+{
+  "case": "9e0a7cbc-f827-47d6-be73-16cce97f06c3",
+  "exactProducerConsumerAuditSha256": "57d3c339537d1777d517077ffb4a604e3c5c3961f290a483e788028869e810e5",
+  "exactWorkerGuardLineRanges": {
+    "worker-after-held-scope.source": [
+      457,
+      458
+    ],
+    "worker-before-held-scope.source": [
+      447,
+      450
+    ]
+  },
+  "files": {
+    "producer.before.source": {
+      "bytes": 227,
+      "sha256": "20e101afb267d8484c042b5cf04bc41bc9e5d376697db4fd62e260b8a1b8b97e"
+    },
+    "producer.fixed.source": {
+      "bytes": 544,
+      "sha256": "e58269eaa2011d3d1bcb0827d4804e4ec82c8d57e44ee4837998702e3b1e9072"
+    },
+    "stock-consumer-sources.json": {
+      "bytes": 29653,
+      "sha256": "fea371cde467bf7f175658cb8d9368d3fc2a08adf804922580e5a24ba5e1a017"
+    },
+    "worker-after-held-scope.source": {
+      "bytes": 229,
+      "sha256": "e39f31d49dacb91ffbc60647769e4eae387a7aa3b06729266971680a96560246"
+    },
+    "worker-before-held-scope.source": {
+      "bytes": 371,
+      "sha256": "96ad190fb098a66071e98bb146ec84e45377b61c1bf34edb51fd38e5ce82ce54"
+    }
+  },
+  "nativeLimit": "Owned source files execute both exact producer and consumer digest guards. No real host-machine adapter, namespace, or managed phase is started.",
+  "nativeOriginalFailure": "KeyError: 'hostMachineSourceSha256' before source delta and managed test setup",
+  "originalFullConsumerSha256": "6a1eab7a8da2a73efdb545983c5b09c72b71fd7a877a6cf594b7cd4200389623",
+  "originalFullProducerSha256": "ed13687f0be96e2eb1227317c9ad9460bf9663357f876f1a19a6e4799afdd952",
+  "originalNativeCustodySha256": "af7260919969d62ae6eee228bb5ef8f190141448c8ea6e411281bfebc58c8514",
+  "proposedFullProducerSha256": "2dc6beeb2fec8913892df6a26d4c0b9de76c5ff6286ebcfb3886ba76397be86d"
+}

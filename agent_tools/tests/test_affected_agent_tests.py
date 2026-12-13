@@ -943,7 +943,16 @@ class ActualPlannerPolicyTests(unittest.TestCase):
         ns={'sys':sys,'AGENT_TEST_PYTHON':sys.executable,'REPO_ROOT':source.parents[1],'affected_agent_tests':selector,'_agent_test_selection':lambda:selection}
         ns.update(agent_ci_evidence=agent_ci_evidence, _AGENT_TEST_DURATION_PATH=agent_ci_evidence.DURATIONS,
                   _SELECTOR_IMPORT_BYTES={agent_ci_evidence.DURATIONS: agent_ci_evidence.DURATIONS.read_bytes()})
-        exec(compile(ast.Module(chosen,[]),str(source),'exec'),ns);return ns
+        futures = [node for node in tree.body if isinstance(node, ast.ImportFrom) and node.module == "__future__"]
+        module = ast.Module(body=[*futures, *chosen], type_ignores=[])
+        exec(compile(module, str(source), "exec", dont_inherit=True), ns)
+        return ns
+
+    def test_extracted_planner_preserves_postponed_annotations(self):
+        ns = self.actual(selector.Selection("a", (), (), 0))
+        self.assertNotIn("Sequence", ns)
+        self.assertEqual("Sequence[str]", ns["_managed_agent_groups"].__annotations__["modules"])
+
     def test_actual_product_prepush_omits_agent_commands(self):
         ns=self.actual(selector.Selection('a',('Feature.kt',),(),2))
         self.assertFalse(any('unittest' in c for c in ns['_commands_for']('desktop','prepush')))

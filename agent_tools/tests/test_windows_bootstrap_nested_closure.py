@@ -59,11 +59,62 @@ else:
         self.assertIn(b'actual_dependency_guard_green',current.stdout)
 
     def test_failed_helper_and_endpoint_cleanup_recorded_before_exception(self):
-        start=len(subject.OWNED_CLOSURES);captures=len(subject.NESTED_CAPTURES)
-        with self.assertRaises(subprocess.TimeoutExpired):
-            subject.run_owned([sys.executable,'-I','-B','-c','import time;print("owned public partial",flush=True);time.sleep(2)'],capture_output=True,timeout=.15)
-        row=subject.OWNED_CLOSURES[start];self.assertTrue(row['reaped']);self.assertFalse(row['sameOriginalBirthPresent']);self.assertTrue(row['terminalStreamsClosed'])
-        saved=subject.NESTED_CAPTURES[captures];self.assertTrue(saved['stdoutAvailable']);self.assertTrue(saved['stdoutComplete']);self.assertGreater(saved['stdoutBytes'],0)
+        import base64
+        import selectors
+        from unittest import mock
+
+        marker = b'owned public partial\n'
+        source = (
+            'import os, sys, threading\n'
+            'print("owned public partial", flush=True)\n'
+            'ready_fd = int(sys.argv[1])\n'
+            'os.write(ready_fd, b"R")\n'
+            'os.close(ready_fd)\n'
+            'threading.Event().wait()\n'
+        )
+        command = [sys.executable, '-I', '-B', '-c', source]
+        real_popen = subprocess.Popen
+
+        def popen_after_flush(args, *other, **options):
+            if args is not command:
+                return real_popen(args, *other, **options)
+            # Start the tested timeout only after this child's flushed stdout.
+            read_fd, write_fd = os.pipe()
+            try:
+                try:
+                    child = real_popen([*args, str(write_fd)], *other, pass_fds=(write_fd,), **options)
+                finally:
+                    os.close(write_fd)
+                try:
+                    with selectors.DefaultSelector() as selector:
+                        selector.register(read_fd, selectors.EVENT_READ)
+                        if not selector.select(timeout=10) or os.read(read_fd, 1) != b'R':
+                            self.fail('controlled helper did not signal flushed stdout before the startup deadline')
+                except BaseException:
+                    with child:
+                        try:
+                            child.kill()
+                        finally:
+                            child.wait()
+                    raise
+                return child
+            finally:
+                os.close(read_fd)
+
+        start = len(subject.OWNED_CLOSURES)
+        captures = len(subject.NESTED_CAPTURES)
+        with mock.patch.object(subprocess, 'Popen', side_effect=popen_after_flush):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                subject.run_owned(command, capture_output=True, timeout=.15)
+        row = subject.OWNED_CLOSURES[start]
+        self.assertTrue(row['reaped'])
+        self.assertFalse(row['sameOriginalBirthPresent'])
+        self.assertTrue(row['terminalStreamsClosed'])
+        saved = subject.NESTED_CAPTURES[captures]
+        self.assertTrue(saved['stdoutAvailable'])
+        self.assertTrue(saved['stdoutComplete'])
+        self.assertEqual(len(marker), saved['stdoutBytes'])
+        self.assertEqual(marker, base64.b64decode(saved['stdoutBase64'], validate=True))
         def action(original,witness,packet,repo):
             vm=Path(original.as_dict()['binding']['spec']['root']);start=len(subject.OWNED_CLOSURES)
             with self.assertRaisesRegex(RuntimeError,'controlled assertion'):

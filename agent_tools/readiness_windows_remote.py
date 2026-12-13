@@ -584,8 +584,12 @@ def validate_binding(binding):
     provider=binding['provider'];spec=FreshWindowsVmSpec.parse(binding['spec']);setup=parse_setup(binding['setup']);context=binding['context']
     if provider not in {'raw-qemu-windows','libvirt-windows'}:
         raise ValueError('windows_packet_action')
-    if type(context)is not dict or not {'hostBootId','pending'}<=set(context)<={'hostBootId','pending','image','network'} or str(UUID(context['hostBootId']))!=context['hostBootId']:
+    if type(context)is not dict or not {'hostBootId','pending'}<=set(context)<={'hostBootId','pending','image','network','epochRecovery'} or str(UUID(context['hostBootId']))!=context['hostBootId']:
         raise ValueError('windows_packet_context')
+    if 'epochRecovery' in context:
+        from .windows_vm_epoch_recovery import validate_running_result
+        if provider!='raw-qemu-windows':raise ValueError('windows_packet_recovered_provider')
+        validate_running_result(context['epochRecovery'],spec,context['hostBootId'])
     if 'image' in context or 'network' in context:
         # Clones keep their exact image binding; image sources their network mode.
         from .windows_vm_image import validate_context_image,validate_context_network

@@ -1,0 +1,44 @@
+{
+  "start": {
+    "admissionGap": {
+      "missingFact": "fresh correlated admission or terminal evidence",
+      "nativeActionAllowed": false,
+      "readOnlyAction": null
+    },
+    "host": "archlinux",
+    "nextAction": {
+      "kind": "resolve_blocker",
+      "reason": "original program outcome requires evidence",
+      "replayAllowed": false,
+      "requiresFreshEvidence": true
+    },
+    "ok": false,
+    "operationId": "08c7aebc-57a4-4e23-b2af-ea9a12d26efd",
+    "reason": "readiness_deadline",
+    "replayAllowed": false,
+    "state": "blocked",
+    "tool": "ssh_workflow"
+  },
+  "startExit": {
+    "exitCode": 1
+  },
+  "status": {
+    "admissionGap": {
+      "missingFact": "fresh correlated admission or terminal evidence",
+      "nativeActionAllowed": false,
+      "readOnlyAction": null
+    },
+    "host": "archlinux",
+    "nextAction": {
+      "kind": "resolve_blocker",
+      "reason": "original program identity is incomplete",
+      "replayAllowed": false,
+      "requiresFreshEvidence": true
+    },
+    "ok": false,
+    "reason": "program_admission_unavailable",
+    "replayAllowed": false,
+    "state": "unknown",
+    "tool": "ssh_workflow"
+  }
+}

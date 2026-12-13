@@ -41,7 +41,9 @@ def actual_planner_runner():
           "_agent_test_selection": lambda: SELECTION}
     ns.update(agent_ci_evidence=agent_ci_evidence, _AGENT_TEST_DURATION_PATH=agent_ci_evidence.DURATIONS,
               _SELECTOR_IMPORT_BYTES={agent_ci_evidence.DURATIONS: agent_ci_evidence.DURATIONS.read_bytes()})
-    exec(compile(ast.Module(body=chosen, type_ignores=[]), str(SOURCE), "exec"), ns)
+    futures = [node for node in tree.body if isinstance(node, ast.ImportFrom) and node.module == "__future__"]
+    module = ast.Module(body=[*futures, *chosen], type_ignores=[])
+    exec(compile(module, str(SOURCE), "exec", dont_inherit=True), ns)
     return ns
 
 

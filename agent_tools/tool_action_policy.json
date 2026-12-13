@@ -329,7 +329,10 @@
       ],
       "expectedTestState": "default",
       "actions": {
-        "windows-vm-deploy-start": "vm_workflow:windows-vm-deploy-status"
+        "windows-vm-deploy-start": "vm_workflow:windows-vm-deploy-status",
+        "windows-vm-epoch-recovery-capture-login": "vm_workflow:windows-vm-epoch-recovery-status",
+        "windows-vm-epoch-recovery-qualify-wake": "vm_workflow:windows-vm-epoch-recovery-status",
+        "windows-vm-epoch-recovery-start": "vm_workflow:windows-vm-epoch-recovery-status"
       }
     },
     {
@@ -424,7 +427,9 @@
         "matrix-retract": "vm_workflow:matrix-retract",
         "matrix-status": "vm_workflow:matrix-status",
         "readiness-providers": "vm_workflow:readiness-providers",
-        "source-review-close": "vm_workflow:source-review-close"
+        "source-review-close": "vm_workflow:source-review-close",
+        "windows-vm-epoch-recovery-register": "vm_workflow:windows-vm-epoch-recovery-register",
+        "windows-vm-epoch-recovery-review-login": "vm_workflow:windows-vm-epoch-recovery-review-login"
       }
     },
     {
@@ -450,7 +455,9 @@
         "windows-cp117-guest-agent-recovery-successor-parser": "vm_workflow:windows-cp117-guest-agent-recovery-successor-parser",
         "windows-cp117-retirement-recovery-parser": "vm_workflow:windows-cp117-retirement-recovery-parser",
         "windows-cp117-source-campaign-parser": "vm_workflow:windows-cp117-source-campaign-parser",
-        "windows-cp117-staged-fixture-retire-parser": "vm_workflow:windows-cp117-staged-fixture-retire-parser"
+        "windows-cp117-staged-fixture-retire-parser": "vm_workflow:windows-cp117-staged-fixture-retire-parser",
+        "windows-vm-epoch-recovery-collect": "vm_workflow:windows-vm-epoch-recovery-collect",
+        "windows-vm-epoch-recovery-status": "vm_workflow:windows-vm-epoch-recovery-status"
       }
     },
     {
@@ -534,7 +541,8 @@
         "windows-vm-deploy-frame": "vm_workflow:windows-vm-deploy-frame-collect",
         "windows-vm-deploy-qualify": "vm_workflow:windows-vm-deploy-qualify-status",
         "windows-vm-deploy-release": "vm_workflow:windows-vm-deploy-status",
-        "windows-vm-deploy-secure": "vm_workflow:windows-vm-deploy-secure-status"
+        "windows-vm-deploy-secure": "vm_workflow:windows-vm-deploy-secure-status",
+        "windows-vm-epoch-recovery-reconcile": "vm_workflow:windows-vm-epoch-recovery-status"
       }
     },
     {
@@ -841,6 +849,10 @@
         "windows-vm-deploy-status": "vm_workflow:windows-vm-deploy-status",
         "windows-vm-disk-probe-status": "vm_workflow:windows-vm-disk-probe-status",
         "windows-vm-driver-fetch-status": "vm_workflow:windows-vm-driver-fetch-status",
+        "windows-vm-epoch-recovery-check-reboot": "vm_workflow:windows-vm-epoch-recovery-check-reboot",
+        "windows-vm-epoch-recovery-login-frame": "vm_workflow:windows-vm-epoch-recovery-login-frame",
+        "windows-vm-epoch-recovery-observe": "vm_workflow:windows-vm-epoch-recovery-observe",
+        "windows-vm-epoch-recovery-preflight": "vm_workflow:windows-vm-epoch-recovery-preflight",
         "windows-vm-fresh-screen-status": "vm_workflow:windows-vm-fresh-screen-status",
         "windows-vm-fresh-status": "vm_workflow:windows-vm-fresh-status",
         "windows-vm-optical-attempt2-close-status": "vm_workflow:windows-vm-optical-attempt2-close-status",

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 from dataclasses import FrozenInstanceError, replace
+import ast
+import hashlib
 import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+from types import ModuleType
 import unittest
 from unittest import mock
 
@@ -178,6 +181,71 @@ class ActionCatalogTests(unittest.TestCase):
         self.assertEqual(reconciliation.requirements,{"transport"})
         self.assertEqual(reconciliation.permitted_recoveries,{"reconnect"})
         self.assertEqual(reconciliation.observation_route,"vm_workflow:readiness-lease-status")
+
+    def test_epoch_action_set_admits_the_closed_family_and_rejects_changes_to_its_bound(self):
+        fixture = ROOT / "agent_tools/tests/fixtures/action_policy_epoch_routes/tool_action_policy.before.source"
+        before = fixture.read_bytes()
+        self.assertEqual(hashlib.sha256(before).hexdigest(), "21aeee81a466aa592ba13b614087f5f687942f39093fca0dfb65f357fd874bc0")
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory).resolve()
+            source = folder / "tool_action_policy.py"
+            source.write_bytes(before)
+            (folder / "tool_action_policy.json").write_bytes(policy.MANIFEST_PATH.read_bytes())
+            module = ModuleType("agent_tools._epoch_action_policy_before")
+            module.__file__ = str(source)
+            module.__package__ = "agent_tools"
+            with mock.patch.dict(sys.modules, {module.__name__: module}):
+                exec(compile(before, str(source), "exec", dont_inherit=True), module.__dict__)
+                with self.assertRaisesRegex(module.ActionPolicyError, "^unbounded_dynamic_action_route:_vm_invalid_before_recovery$"):
+                    module.audit_action_catalog(ROOT)
+
+        prefix = "windows-vm-epoch-recovery-"
+        phases = {"preflight", "start", "status", "collect", "reconcile", "observe", "register", "capture-login",
+                  "login-frame", "review-login", "check-reboot", "qualify-wake"}
+        actions = {prefix + phase for phase in phases}
+        current = (ROOT / "agent_tools/mcp_server.py").read_text()
+        tree = ast.parse(current)
+        limits = policy._epoch_action_sets(tree)
+        for exposed in (policy._dispatch_actions(tree, {"_vm_workflow_dispatch"}, limits),
+                        policy._workflow_cli_actions(tree, "vm_parser", limits)):
+            self.assertEqual(actions, {action for action in exposed if action.startswith(prefix)})
+
+        name = "_WINDOWS_EPOCH_RECOVERY_ACTIONS"
+        declaration = next(node for node in tree.body if isinstance(node, ast.Assign)
+                           and any(isinstance(target, ast.Name) and target.id == name for target in node.targets))
+        literal = ast.get_source_segment(current, declaration.value)
+        self.assertIsNotNone(literal)
+        branch = "\ndef dispatch(action):\n if action in " + name + ":\n  return action.removeprefix('windows-vm-epoch-recovery-')\n"
+        for label, source in {
+                "computed set": name + " = frozenset(environment_actions())" + branch,
+                "foreign known action": name + " = frozenset({'matrix-status'})" + branch,
+                "reassigned": name + " = " + literal + "\n" + name + " = environment_actions()" + branch,
+                "scope shadow": name + " = " + literal + branch.replace("dispatch(action)", f"dispatch(action, {name})"),
+                "unknown sorter": name + " = " + literal + "\nsorted = environment_actions\n" + branch,
+        }.items():
+            with self.subTest(case=label), self.assertRaisesRegex(policy.ActionPolicyError, "^unbounded_epoch_action_set$"):
+                policy._epoch_action_sets(ast.parse(source))
+
+        unbounded = ast.parse(name + " = " + literal + branch +
+                              "\n if action.startswith('outside-'):\n  return action.removeprefix('outside-')\n")
+        with self.assertRaisesRegex(policy.ActionPolicyError, "^unbounded_dynamic_action_route:dispatch$"):
+            policy._audit_dynamic_routes(unbounded, policy._epoch_action_sets(unbounded))
+        rebound = ast.parse(name + " = " + literal + branch.replace(
+            "  return", "  action = environment_action()\n  return"))
+        with self.assertRaisesRegex(policy.ActionPolicyError, "^unbounded_dynamic_action_route:dispatch$"):
+            policy._audit_dynamic_routes(rebound, policy._epoch_action_sets(rebound))
+        dynamic_cli = ast.parse("vm_parser._actions[-1].choices = (*vm_parser._actions[-1].choices, *environment_actions())")
+        with self.assertRaisesRegex(policy.ActionPolicyError, "^unbounded_workflow_cli_choices:vm_parser$"):
+            policy._workflow_cli_actions(dynamic_cli, "vm_parser", limits)
+
+        unknown = prefix + "unknown-case"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._isolated_sources(root)
+            target = root / "agent_tools/mcp_server.py"
+            target.write_text(current.replace(literal, literal.replace("{", "{'" + unknown + "', ", 1), 1))
+            with self.assertRaisesRegex(policy.ActionPolicyError, "missing.*" + unknown):
+                policy.audit_action_catalog(root)
 
     def test_new_unbounded_prefix_suffix_and_adapter_routes_fail_audit(self):
         additions = (

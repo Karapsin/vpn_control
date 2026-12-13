@@ -1,0 +1,13 @@
+{
+  "commit": "06a4c14060b199ec5d52509f395b4ae62ef16c9e",
+  "files": {
+    "visual_attestation.before.source": {
+      "beforeSourceSha256": "ba6c0341a2b87c1a69ac96907f19b080b529b29807fe89f2bb673743fe484c85",
+      "binding": "_visual_attestation",
+      "lines": [1408, 1529],
+      "path": "agent_tools/mcp_server.py",
+      "sha256": "8ac746e9136089beba8f2f94823f249ae27b1649b2b7106e48cda4c1ac0e0baf"
+    }
+  },
+  "schema": "visual-attestation-beforeimage/v1"
+}

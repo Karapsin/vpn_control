@@ -27,6 +27,93 @@ from agent_tools.tests import test_ssh_program_execution as legacy
 SOURCE_ROOT = legacy.SOURCE_ROOT
 
 
+def _await_published_master(root, host, prior_ready, deadline, *, config=None, pause=time.sleep):
+    directory = master._path(root, host)
+    while time.monotonic() < deadline:
+        # Observe a new ready record before trying the lock. Taking the
+        # writer's lock earlier could interfere with the recovery start.
+        if set(directory.glob('*.ready.json')) - prior_ready:
+            with ExitStack() as reader:
+                try:
+                    reader.enter_context(master.locked(root, host))
+                except BlockingIOError:
+                    pass
+                else:
+                    published = set(directory.glob('*.ready.json')) - prior_ready
+                    if len(published) != 1:
+                        raise AssertionError('expected one new ready master generation')
+                    current = master.status(root, host, config)
+                    if current['state'] != 'ready' or directory / (current['recoveryId'] + '.ready.json') not in published:
+                        raise AssertionError('current master differs from completed ready publication')
+                    return current
+        pause(min(.02, max(0, deadline - time.monotonic())))
+    raise AssertionError('replacement master did not publish ready within the recovery budget')
+
+
+@unittest.skipUnless(os.name == 'posix', 'POSIX private generation custody')
+class MasterPointerPublicationTests(unittest.TestCase):
+    def test_ready_master_observation_waits_for_pointer_publication_owner(self):
+        from agent_tools.tests.test_ssh_acceptance_master_polling import ActualMasterPolling
+
+        def exercise(guarded):
+            fixture = ActualMasterPolling('runTest')
+            try:
+                fixture.setUp()
+                fixture.publish('a' * 64)
+                prior_ready = set(fixture.journal.glob('*.ready.json'))
+                pointer = fixture.journal / 'current.json'
+                before = pointer.stat()
+                read = os.read
+                rotations_during_read = []
+                waits = []
+                successor = []
+                with ExitStack() as writer:
+                    writer.enter_context(master.locked(fixture.root, 'controlled'))
+
+                    def publish():
+                        successor.append(fixture.publish('b' * 64))
+
+                    def read_during_publication(fd, count):
+                        raw = read(fd, count)
+                        info = os.fstat(fd)
+                        if (info.st_dev, info.st_ino) == (before.st_dev, before.st_ino) and not successor:
+                            publish()
+                            self.assertNotEqual(before.st_ino, pointer.stat().st_ino)
+                            rotations_during_read.append(os.fstat(fd).st_nlink)
+                        return raw
+
+                    def complete_publication(_):
+                        if not successor:
+                            # No observer may acquire the writer's lock while
+                            # the actual replacement has no ready record.
+                            waits.append('no ready record')
+                            publish()
+                        else:
+                            waits.append('publisher still held')
+                            writer.close()
+
+                    with mock.patch.object(os, 'read', side_effect=read_during_publication):
+                        if not guarded:
+                            with self.assertRaisesRegex(ValueError, '^private generation changed$'):
+                                fixture.status()
+                            self.assertEqual([0], rotations_during_read)
+                        else:
+                            current = _await_published_master(
+                                fixture.root, 'controlled', prior_ready, time.monotonic() + 5,
+                                config=fixture.config, pause=complete_publication)
+                            self.assertEqual(['no ready record', 'publisher still held'], waits)
+                            self.assertEqual([], rotations_during_read)
+                            self.assertEqual(('ready', 'b' * 64, successor[0].pid),
+                                             (current['state'], current['recoveryId'], current['child']['pid']))
+                            self.assertEqual(keeper.actor(successor[0].pid), current['child']['actor'])
+                self.assertEqual('b' * 64, fixture.status()['recoveryId'])
+            finally:
+                fixture.doCleanups()
+
+        exercise(False)
+        exercise(True)
+
+
 @unittest.skipUnless(os.name == 'posix', 'POSIX generated remote owner')
 class DurableProgramExecutionTests(unittest.TestCase):
     def setUp(self):
@@ -402,6 +489,8 @@ with Path({str(counter)!r}).open('x') as out:
                     if previous_dead is not None:
                         self.assertNotEqual(previous_dead, old['recoveryId'])
 
+                    if root == SOURCE_ROOT:
+                        prior_ready = set(master._path(self.root, 'explicit-peer').glob('*.ready.json'))
                     deadline = time.monotonic() + 15
                     os.kill(old['child']['pid'], signal.SIGTERM)
                     original_master = master.status(self.root, 'explicit-peer', recovery_id=old['recoveryId'])
@@ -414,10 +503,7 @@ with Path({str(counter)!r}).open('x') as out:
                     self.assertEqual('dead', master.status(self.root, 'explicit-peer', recovery_id=old['recoveryId'])['state'])
                     self.assertEqual(original, json.loads((remote_job / 'owner.json').read_bytes())['owner'])
                     if root == SOURCE_ROOT:
-                        new = master.status(self.root, 'explicit-peer')
-                        while (new['state'] != 'ready' or new['recoveryId'] == old['recoveryId']) and time.monotonic() < deadline:
-                            time.sleep(.02)
-                            new = master.status(self.root, 'explicit-peer')
+                        new = _await_published_master(self.root, 'explicit-peer', prior_ready, deadline)
                         self.assertEqual('ready', new['state'])
                         self.assertNotEqual(old['recoveryId'], new['recoveryId'])
                         self.assertEqual(new['child']['actor'], keeper.actor(new['child']['pid']))

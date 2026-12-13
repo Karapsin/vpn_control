@@ -9,6 +9,489 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Arch recovery of full pre-push 0159 (2026-12-13)
+
+The surviving original `015905f3-4b14-447c-941a-870465d4f51a` completed all
+27 commands with 22 passes and failures at ordinals 1, 6, 7, 9 and 11. All
+27 receipt hashes and 54 stream size/hash pairs were authenticated against its
+retained result. Both terminal owners closed with exit 1. The captured ledger
+and the retained worktree ledger are byte-identical at SHA-256
+`f342e145b18f350fa596c1607477abf632b943d2e69eac376421f059b65e4d5c`.
+See the [current recovery checkpoint](work-in-progress.md#current-arch-recovery-checkpoint-2026-12-13)
+for the surviving evidence root and exact failed-first selection.
+
+| Failure family | Applied repair and current evidence |
+| --- | --- |
+| Isolated MCP namespace omits the epoch-action assignment | Compile the actual assignment in Android and native-engineering fixture namespaces. Original failures reproduced; corrected modules pass. |
+| Action auditor and pure-gate analysis reject the epoch helper | Inventory the finite immutable action set and extend actual pure-gate coverage without relaxing refusal predicates. Auditor, lease policy and pure-gate modules pass; managed release hygiene remains pending. |
+| Lifecycle and wake fixtures omit current context | Supply the receipt-reader context and binding host-boot/pending fields. Original failures reproduced; corrected lifecycle/PIDFD and wake modules pass locally. |
+| Deployment-release provenance expects old source | Authenticate and reverse only the two reviewed function deltas before comparing historical hashes. Separate dependency entry merged; corrected test passes. |
+| Public epoch-start refused before dispatch | Exact singleton setup-policy exemption. Actual public-route RED retains the original refusal and zero downstream calls; nine new GREEN cases and the combined 25-case suite pass. Historical/forged actions and malformed/source-refused requests remain blocked. |
+| Raw forensic postlude assumes `target` | Preserved before/fixed collector source demonstrates actual RED/GREEN using `targetBoot`. Reconciliation remains separate from the failed validation result. |
+| Fresh display result contains a bytes-valued abstract Unix peer path | Original `7ce8dfe6` failed at final JSON serialization. `test_recovered_namespace_display_receipt` preserves the full worker and traceback, proves actual RED/GREEN with UTF-8 normalization, and retains text/invalid-UTF-8 controls. Separate current-library display `d51ca0cd` passed authentication, owned peer, no-GLX and complete cleanup. This is runner qualification only. |
+
+Beforeimages and fresh results are retained under
+`.runtime/recovery-20261213/patches/` and `.runtime/recovery-20261213/epoch/`.
+The seven-module original baseline had 27 failures and 17 errors in 77 tests;
+the repaired ten-module run passed 191 tests without errors, failures or skips.
+`test_windows_epoch_setup_policy` and its authenticated policy fixture are
+included in affected selection. These focused passes do not replace managed
+failed-first, full pre-push, original native scenarios or Windows acceptance.
+Earlier failed-run summaries below remain historical evidence.
+
+### S5 full R4 managed failures and query lifetime repair (2026-12-04)
+
+Original full pre-push `b4b6b084` completed all 27 commands and closed failed:
+17 passed and ten failed, with all eight worker/session/fixture closures. Its
+exact source fingerprint is `8fee02c6d1e9`, and its genuine new failure ledger
+is `d4a0ec0e131a`. Raw capsules, reports, streams and unfixed beforeimages are
+retained in `full78r4-original-failure-custody`. No managed success receipt is
+inferred from this failed run or from the focused results below.
+
+| Failure or prerequisite | Causal proof, applied repair and remaining gate |
+| --- | --- |
+| Firmware observer fixtures lacked actual trusted firmware leaves | The fixture now creates two real owned `0400` leaves. Both old trust assertions failed; the corrected six-case observer suite passed with its existing Linux-only skip. Direct and generated candidates were exercised. Production firmware policy is unchanged; the original managed module must rerun. |
+| An isolated diagnostic fixture omitted a transitive import | Nine actual import errors became nine passes after adding `ssh_dispatch_admission` to the fixture and explicit selector dependencies. `full78r4-diagnostic-fixture-closure-sol62` retains both cohorts. The original Linux module must rerun. |
+| A malformed HTTP request legitimately received a framed bodyless 400 | The fixture accepts either silence or that precise framing and retains four refusal controls plus a real versioned request. The actual 139-byte original reply fails the old assertion and passes the corrected oracle; focused Python 3.12/3.14 checks passed. Production HTTP handling is unchanged; the native module remains due. |
+| A historical readiness control was composed with the current incompatible adapter | The exact authenticated historical adapter is now a committed fixture with provenance. Both stock historical-RED/current-GREEN routines passed after the actual missing-helper error reproduced locally. No readiness deadline or production guard changed. The genuine failed tier must rerun. |
+| Android collector fixture mixed root-owned directory and parent metadata | A consistent UID 1000 projection at both metadata boundaries reproduces the original failure and passes the corrected fixture. Production collector checks remain unchanged; the original managed scenario remains due. |
+| Android proxy fixture assumed the host supplies `shasum` | An owned Python SHA helper replaces that test-only dependency. Controlled missing-command evidence and two RED/four GREEN results are retained. The original Arch error did not retain its inner stderr, so that original cause remains unproved until native rerun. |
+| The namespace omitted RPM's writable `/var/tmp` and the actual machine identity; Java used an ASCII native locale | The private renderer now supplies a distinct root-owned sticky 64 MiB `/var/tmp`, read-only actual machine identity and `C.UTF-8`; the stock drop validates those mounts. Four old decisions failed and five corrected routine checks passed. Actual namespace/JDK operation `780f0402` closed successfully. Unchanged original RPM6 test `8c17465f` passed; its RPM database warning is nonfatal. Full final managed execution is still due. |
+| Completed tmux queries retained evidence descriptors and unused inline-plan snapshots | Actual diagnostic `8c17465f` captured errno 24 in the original ordinary-duration case. Static review found both ownership defects. Two causal routines failed on the exact unfixed producer and passed on v2, with all four inert children reaped and all ten registered snapshots closed. Four old snapshots were disposed separately after RED and are not counted as product cleanup. `FOCUSED-RED-GREEN.private.json` (`7eb35a781316`) and `root-canonical-v2-integration` retain proof and exact beforeimages. The applied repair closes only completed owned resources, preserves historical evidence tamper checks and retains live prepare ownership. The original uninstrumented Linux case and routine managed enrollment must pass. |
+| Xvfb was absent before the actual Compose scene scenario | Read-only queries proved the exact package, public vendor keyring and all 13 installed dependencies, including actual `libglvnd`/`bash` providers. No product assertion, host installation or display run occurred. Authenticated private acquisition, owned display qualification and the original Compose scenario remain due. |
+
+The tmux focused regressions use bounded ordinary inert children and ownership
+checks. No descriptor-exhaustion, resource-limit or stress experiment is part
+of their proof. The original Arch run did not print the same inner exception;
+the later diagnostic and causal fixture do not retroactively fill that gap.
+`full78r4-qualified-rpm-tmux-sol62` retains the complete later native streams.
+
+All seven repairs are now integrated. Their final source/version
+admission, exact genuine failed-first run, complete managed pre-push, all five
+exact-SHA development workflows and every original Windows native, real MCP,
+58-scene and 16-clause acceptance gate remain required.
+
+### S5 full pre-push safety gate and runner prerequisites (2026-12-04)
+
+The corrected failed-first `57326f7b` passed all 13 original SSH durable
+cases, with zero failures, errors or skips and complete worker closure.
+The subsequent full pre-push `2b73707c` ran four of 27 planned commands
+before its explicit SSH-close safety gate stopped the dependent checks.
+Release hygiene also failed. Original raw command capsules, exact unfixed
+sources and the genuine new failed ledger `64d13c5db87b` are retained in
+`full77r3-original-failure-custody`; no final pre-push receipt was produced.
+
+| Failure type | Causal coverage and remaining gate |
+| --- | --- |
+| The current SSH-close owner retained the previous transport digest | The existing `CloseTests.test_actual_current_source_pin_closes_only_original_outer_master` fails on exact owner `1f5689ed5de9` and passes after its sole transport pin is updated to `f4b222f3632f`. The owned inert child and temporary roots close in both phases; no SSH or live-session signal is used. `PIN-REPAIR-CAUSAL.private.json` (`b57256bfd45a`) retains the actual RED/GREEN. Historical source fixtures are unchanged. The isolated managed gate and hosted Fast Checks already enroll the module; the original failed gate must rerun. |
+| A storage-admission test placed its claim and destination on different filesystems | Real per-device accounting correctly excluded the other-device claim. The test now binds its runtime and empty home to the owned temporary claim filesystem. Available space is sufficient for bare admission but insufficient with the retained 16 GiB claim in both start and bootstrap phases. Actual split-device RED, same-device control and both fixed controls are retained in `full77r3-visual-storage-repair-sol62/evidence/CAUSAL-RED-GREEN.private.json`. The existing routine test is in release hygiene and Fast Checks; production storage policy is unchanged. Original Linux release hygiene must rerun. |
+| Node.js and npm were missing before the artifact-upload selector could install its locked fixture | The exact original stderr says the prerequisite is missing; it establishes no JavaScript selector defect. Read-only `a4f3ab95` found neither public binary pair and no installed `nodejs` or `npm` packages. Its complete native fingerprint and failed ledger matched the original. An isolated authenticated toolchain is required; the existing mandatory prerequisite and fixture execution remain intact. |
+
+The two code repairs do not resolve the genuine failed ledger by themselves.
+Run exactly its recorded failures first, then the full final pre-push and all
+original Windows acceptance and exact-SHA delivery gates.
+
+### S5 Linux managed errors and inline-plan repair (2026-12-04)
+
+The stock SDK operation `69d2ab7c` installed the pinned packages and
+published the checked SDK in the owned Linux toolchain directory. It
+closed with complete outer streams and source closure.
+`STOCK-SDK-INSTALL-PUBLICATION-CLOSURE.private.json` (`f5b84f163483`) pins
+that result. The paired actual namespace check `0fb0f92c` reproduced
+`MasterUnknown` with the UID 1000, mode `0755` socket root. The corrected
+root is UID 0 and sticky `1777`. The worker ran as UID 1000 with no
+capabilities and passed the same preflight. Both sides closed.
+`ACTUAL-PAIRED-MOUNT-PREFLIGHT-CLOSED.private.json` (`7fd09b531ae7`) pins
+the comparison. Routine SDK and namespace harness coverage is in preparation.
+
+Managed failed-first `4bdfd078` ran 13 SSH durable cases. Two passed and
+11 errored. Two traces explicitly reached the native socket-root refusal.
+The inner reasons for the other nine generic readiness errors are
+unproved. The run closed failed with ledger hash `4870467f6951`.
+`ACTUAL-MANAGED-REPORT-COLLECTED.private.json` (`fc39e10fb98c`) and
+`ACTUAL-CASE-ERROR-CLASSIFICATION.private.json` (`e2c549735d60`) pin the
+result and error split. Final managed verification remains due.
+
+The retained original descriptor diagnostic observed errno 24 (SHA-256
+prefix `38c1e0a0c275`). The descriptor-exhaustion experiment remains
+stopped. The applied changes in `readiness_transport.py`,
+`ssh_program_execution.py` and `ssh_transport.py` release unused typed
+inline plans after a positively closed owned child or a proved prelaunch
+refusal. A pending child or foreign carrier retains its original owner.
+
+The bounded five-case original produced three assertion failures and no
+errors. The first repair was rejected after it closed a foreign owner,
+producing one error. The revised repair passed all five. The enrolled
+`test_inline_plan_lifetime` then passed all seven in 1.130 s, including
+disposal before closing the current source-bound session and three
+expected failures on the authentic old paths. The fixture used local
+ownership and descriptor checks, with no network, resource-limit change
+or exhaustion workload. `CANONICAL-INTEGRATION.private.json` (`bdde14e38b43`)
+and the routine fixture provenance (`fce499aaf9d2`) pin the evidence.
+
+Review then found a raw sink close error could skip disposal, and the probe
+added a poll even for ordinary argv. A nested finally and the existing
+successful-wait proof correct those edges. Nine cases passed in 1.029 s;
+the unchanged causal oracle now observes four old failures across seven
+inner cases. Two additional real-binder cases passed in 1.110 s. They use
+actual automatic registration and an instrumented carrier: stable cleanup
+releases both registered snapshots; isolated source drift refuses before
+disposal, then canonical SourceSession closure releases both. No guard is
+bypassed. These focused runs are separate, not a final complete module or
+managed receipt. `REVIEWED-INTEGRATION.private.json` (`24643292bb3e`)
+pins the reviewed source and results.
+
+The SDK harness controls are now enrolled in the existing
+`scripts/test_prepare_android_native_tools.py` release-hygiene suite.
+Four new cases cover flat archive layout with traversal/link controls,
+the observed vendor version, strict package discovery and classpath
+custody. Preserved decisions produced four actual REDs. The integrated
+suite passed all nine cases in 0.263 s. The maintained SDK installer still
+delegates to stock SDK Manager; no bespoke provisioning framework was
+added. The Arch Java API compile failure remains proved by native receipt
+`c01efbdb0b82`, with stock installation and discovery as its actual recovery.
+The portable suite covers the discovery and classpath decisions; it does
+not emulate vendor Java classes or claim to reproduce that compiler API.
+
+`test_linux_validation_namespace_contract` enrolls the exact launch
+assembly, unchanged stock socket policy at observed stat boundaries and
+actual complete SourceSession admission. Its inner RED run fails all
+three original positive oracles. Four integrated cases passed in 0.321 s.
+The setgroups failure was EPERM, not a demonstrated EINVAL. Namespace
+creation, mapped kernel ownership and capability dropping remain proved
+by the actual paired native receipts, not by the inert argv recorder.
+Byte-pinned fixtures, explicit selector dependencies and the existing SDK
+release-hygiene/CI invocation keep both suites routine. Their native
+receipts remain separate from final managed validation.
+
+The first Final77 original native launch `411246bf` closed with exit 1,
+complete streams and verified local wait/source closure before any source
+delta or managed check. Its first sandbox preflight could not stat the NDK
+mount. Bubblewrap 0.13.1 zero-initializes FD-bind SetupOp permissions and
+reduces missing parent permissions to `0700`; those virtual-root ancestors
+block the dropped UID 1000 worker. The source-derived renderer correction
+precreates only public SDK and cache ancestors as `0755`, preserving bound
+leaf ownership and permissions. The same real argv assembly and local
+private-directory mode oracle fails on the retained renderer and passes
+on the correction. All five namespace cases passed privately, including
+four authentic old decision failures. `FAILURE-CUSTODY.private.json`
+(`57b399cae7e8`) and `ROUTINE-ACTUAL-RED-GREEN.private.json`
+(`8128fb1d46e8`) retain the original and causal proof. The POSIX contract
+tests the controlled parent-mode decision; actual dropped-user traversal
+and the original preflight remain required in the corrected native launch.
+A first local driver missed normal module registration for red_gate; that
+KeyError and its correction are preserved without changing the candidate.
+No test or failed ledger result is inferred from the preflight failure.
+
+The corrected original `9e4fea11` passed native namespace and SDK preflight,
+then closed with `final_delta_beforeimage_changed` before its publication
+loop or tests. A bounded read-only original `049bf78a` verified all 27
+beforeimages, complete base fingerprint `61a08a9b8ab1` and unchanged genuine
+failed ledger `4870467f6951`. Exactly three modes differed: fast-checks.yml,
+readiness_transport.py and ssh_transport.py were physical `0600`, while the
+Git-mode-derived delta expected `0644`. All file hashes, UIDs, link counts
+and the other 24 presence/mode decisions matched. The native guard remains
+unchanged; the delta binds physically verified modes without normalizing files.
+
+The source-delta fixture explicitly identifies its old producer decision as
+reconstructed from the retained inline command and emitted delta, not an
+archived original script. A real scratch Git commit records `100644` for a
+`0600` public file; that decision fails the exact retained worker predicate
+(projected only to the test process UID). Verified descriptor metadata
+passes the same predicate without changing source bytes or permissions.
+Wrong-hash controls retain refusal. The focused RED ran in 0.180 s and all
+six routine cases passed in 1.328 s, including five old-decision failures.
+`SOURCE-DELTA-PHYSICAL-MODE-ROUTINE-PROOF.private.json` (`e1f50b57b3c5`)
+and `ROOT-ACTUAL-BEFOREIMAGE-CLOSURE.private.json` (`cd4fa92cf958`)
+retain causal and native evidence. The corrected source-update native flow,
+failed tier and full managed validation still require original results.
+
+The inline-plan repair and tests supersede Final56R2. A fresh final
+source manifest and version metadata are due before managed validation.
+Exact-SHA development CI, published-source native qualification, all 58
+Windows visual verdicts, 16 Windows document cases and native MCP
+acceptance remain open.
+
+### S5 managed repair rerun and Linux qualification (2026-12-03)
+
+The managed failed-first rerun closed in 1,300.028 s with five of six
+checks passing on the unchanged 45-path source. The SSH durable current
+reader of the preserved creator again reached the final 5 s readiness
+deadline. Its cause remains unknown. All four workers were reaped, their
+sessions were absent, their fixture roots were removed and observations
+completed without a descendant leak.
+`repair-failed-first-original/FAILED-FIRST-CLOSED.private.json`
+(`0222c4a62666`) retains the receipt and worker evidence.
+
+Seven owned Darwin native, QoS and Foundation contexts failed timer
+qualification. Nominal 20 ms waits reached maxima of approximately
+219–400 ms across the contexts. A separate owned Mach latency setter
+refused with return code 4 and left its policy pair unchanged. Both
+observations closed. These results qualify neither Darwin timing nor the
+cause of the SSH failure. The two calibration closure hashes begin
+`c9e7241b3e4a` and `10dfc48b6afb`.
+
+The fresh Arch identity and private bubblewrap namespace proved normal
+timing in the host and private parent and fresh-child contexts. A nominal
+20 ms wait measured approximately 20.06 ms, and 50 waits of 100 ms took
+about 5.004 s. The original public namespace operation
+`d099a8fc` also authenticated GitHub API access and obtained positive API
+push permission. Git transport write authority still needs its own proof.
+
+The original public start refused before creating an operation or spawning
+a worker. Planning dropped its READY-qualified route and reached the
+historical selected-provider fallback, which raised `SelectionUnknown`.
+The no-effect comparison admitted the same request with the qualified
+route held throughout planning. The selector, channel, transport and
+direct source files matched in bytes and generation. The underlying
+provider refusal remains unexplained.
+`CAUSAL-ADMISSION-CUSTODY.private.json` (`b7bd9c7ac868`) preserves the
+public refusal, exact unfixed source and no-effect comparison.
+
+The first repair kept qualified routing active at the public parent,
+detached worker and remote observer boundaries. The MCP and owner hashes
+for that native check begin `7d62ed97c391` and `3af84ddf59db`. The original
+previously unsubmitted request completed with exit zero, complete raw streams and
+EOF, source closing and the worker absent.
+`NATIVE-GREEN-CLOSED.private.json` (`68b7c6358b8b`) pins that scenario.
+Four focused checks exercised the exact before and current boundaries and
+passed in 148.903 s on test source hash `0f27b51e9eec`.
+`FOCUSED-CAUSAL-REGRESSION-CLOSED.private.json` (`7da5f1e6654e`) pins that
+causal evidence. The routine enrollment, beforeimages and attributes are
+applied.
+
+The applied supplement adds three guard checks. An exact-argv raw list
+and a different live carrier for the same operation both failed before
+capture. A held-file swap during the final readiness probe let the old
+observer dispatch one local fixture child. The current observer refused
+before dispatch. Real kernel `E2BIG` exercised the saved fallback with the
+original carrier and callback. A late source swap stopped it before
+transfer. All three passed in 62.441 s on test source hash `fb4d53a2350d`.
+`SUPPLEMENTAL-CAUSAL-GUARDS-CLOSED.private.json` (`21ec08772e90`) pins
+those runs. The seven-case revision retained the first four methods byte
+for byte.
+
+The separate post-EOF issue reproduced on owner source `3af84ddf59db` in
+9.218 s with a local inert peer and the stock saved carrier. One receiver
+execution returned exit zero and both streams reached EOF. A connection
+generation change after EOF raised `_RemoteObservationFailed` before
+capture receipt creation. The fixed owner `9e0d00f3eb39` returned the same
+body and a capture receipt in 8.404 s, with one execution and identical
+streams. `ORIGINAL-CAUSAL-RESULT.private.json` (`f7b21236c816`) and
+`FIXED-CAUSAL-RESULT.private.json` (`f6eec2be4588`) retain the probes.
+
+The applied owner repair accepts returned readiness only for the exact
+closed, successful saved operation with both EOFs, no capture errors or
+overflow, and verified source and held-file custody. It records the route
+note with replay forbidden and runs the existing owner JSON validation.
+The two new routine cases passed in 44.507 s. They exercise the exact
+unfixed function, the repaired owner, and refusal for missing owner EOF,
+a held file replaced with identical bytes, and invalid returned connection
+evidence. Each of the five real saved receivers executed once. The added
+beforeimage and four dependency declarations enroll the cases.
+`CAUSAL-AND-ROUTINE-CLOSURE.private.json` (`aed8ed613bed`) and
+`ROOT-RETURNED-REGRESSION-APPLIED.private.json` (`61e0a71309e4`) retain the
+results and integration.
+
+The current test source `5edcedde60be` declares nine cases. Its evidence
+comes from the separate four-, three- and two-case runs. The full current
+module and full pre-push still need their own results. The 51-path source
+completed version, docs and workflow admission at version 2.3.5 with two
+Unreleased notes. The exact stock source fingerprint is `196a09105704`.
+`FINAL51-VALIDATION-ADMISSION.private.json` (`f9edd382691f`) pins this
+admission.
+
+Linux bootstrap `cef44de5` prepared the exact earlier 46-path source and
+its modes with Git HEAD `06a4c14060b1`, verified `origin/dev`
+`7e54eb45a4e8`, the genuine failed-check ledger and a hash-locked Python
+environment. Its stock source fingerprint is `8dbebbf31278`.
+The bootstrap closed with exit zero, complete stream EOF, source closing
+and the worker absent. This was preparation only, with zero tests,
+commits or pushes. `BOOTSTRAP-CLOSED.private.json` (`39c7ad71800f`) pins
+the earlier source cohort and closure.
+
+The proposed Linux managed failed-first program `c1f63765` for the
+earlier 46-path source remains unissued and held.
+`ARCHLINUX-LINUX-MANAGED-FAILED-FIRST-UNISSUED.private.json`
+(`c99212d09c00`) pins that proposal.
+
+The subsequent attempt `41b68b5a` targeted the 51-path source update and
+managed failed-first. Its outer bootstrap receipt read at line 79 refused
+with `owned_record_identity_changed`, before creating a new cache
+leaf, starting bubblewrap, applying the source delta or running tests.
+The original collected program exited 1 with both streams at EOF and
+complete capture. Stderr was 683 bytes with SHA-256 prefix `7da56d20c800`.
+`final51-linux-failed-collect.stdout.private` (`8a4d7de977b1`) pins the
+terminal and stream metadata.
+
+The separate read-only metadata request `7d4d0532` remains unknown.
+Remote admission, terminal state, source closure and the existing
+receipt's metadata were unproved by that request.
+`METADATA-OBSERVATION-UNKNOWN.private.json`
+(`528304579e9c`) pins that outcome.
+
+The later retained observer `41026247` closed with exit 0, both stream
+EOFs, source closure and the original local worker reaped at exit 0.
+It confirmed the bootstrap receipt's original `0644` mode, UID 1000,
+single link, held file identity and exact `cdac154f3059` digest. The
+original failed ledger and 46-path owner bytes also matched; no mode or
+source change occurred. `ACTUAL-READ-ONLY-METADATA-CLOSED.private.json`
+(`1ed8a456f400`) pins that proof. The earlier `7d4d0532` result remains
+unknown; its unchanged journal and absent local owner prove the stock
+worker did not reach submission, while its silent exit cause is unknown.
+
+The exact original writer reproduced mode `0644` under actual umask
+`022`. The stock strict `Snapshot` reader refused the local receipt.
+The corrected writer created it at `0600` and the same reader accepted
+the exact JSON for the test's real UID. Duplicate and symlink destinations
+returned `EEXIST` and their original contents were preserved. One focused
+causal test passed in 0.530 s.
+`PRIVATE-RECEIPT-WRITER-CAUSAL-CLOSED.private.json` (`94369058f1ec`) pins
+the test, now enrolled in `test_private_inventory_lock` with authenticated
+producer fixtures and explicit affected-test dependencies.
+The private writer patch makes the mode explicit at ten private creation
+sites. The strict reader and checkout source-file modes stay in force.
+`WRITER-ONLY-PRIVATE-MODE-CORRECTION.private.json` (`bad3f6562cfe`) pins
+the patch. This local proof leaves the original Linux consumer run open.
+
+Update the owned clone to the final reviewed source before running the
+remaining managed SSH durable module and full pre-push. All five
+development workflows for the exact successor SHA and fresh source and
+package qualification remain due. The open Windows acceptance work
+includes the original native scenarios, all 58 visual verdicts and
+the native MCP twins.
+
+### S5 code-first Windows MCP and visual evidence (2026-12-03)
+
+Code review identified the gaps below. The implementation adds routine
+regressions and preserves the unfixed source and fixture inputs. The managed
+run's new-test evidence and remaining fixture checks are recorded below.
+Native DIRECT discovery and MCP proof still need their own results.
+
+| Code-review gap | Implementation and routine coverage | Private evidence |
+| --- | --- | --- |
+| Sibling-grant lacked MCP artifact admission and the complete matrix mapping. | The route admits the fixed bundle manifest, scenario input and target package. The `exact-child-stop` requirement maps both proxy sibling-off and scoped TUN sibling-grant. The Windows native scenario and matrix tests cover the artifact and reviewed-profile controls, both row halves, missing twins and open real acceptance on journal-only evidence. | `scoped-vpn-exact-child-code-first/CODE-DELIVERY.private.json` `aff1ce64019b2` |
+| UAC capture collection could accept source-unbound evidence. The comparator could reuse an older report when it exited before producing output. | New raise and cancel intents bind exact published source and the original operation. Collection verifies the four same-native receipts, equal nonflat crops, original positive close and the native file hashes. Existing original operations retain their settle and close path and remain diagnostic. Fresh collection and stamping require the exact clean published checkout and selected deployment. Historical reads retain the original packet and resource digests. Canonical framebuffer origin prevents shifted crops. Each comparison uses a fresh directory. The UAC, Windows capture and matrix tests and `scripts/test_visual_platform.py` exercise those cases. | `uac-visual-provenance-beforeimages-06a4c/EXACT-UNFIXED-SOURCE.private.json` `c16dbdaee36d` |
+| Visual review could ingest an older passing report against a fresh capture and complete from stored summaries. | Ingest joins the report's actual image digest to verified capture bytes. Completion rechecks reports, capture files, nested frames and regions, and owned UAC evidence through the public read-only verifier. `scripts/test_visual_review.py` covers stale and changed evidence and preserves valid failure reporting, verifies the report aggregate and binds passing verdicts to the reviewed screenshot and contact hashes. | `visual-review-evidence-binding-sol62/READY-FOR-REVIEW-v2.private.json` `11ae4c7b0112` |
+| MCP attestation could accept a record after its nested evidence changed. | The attestation adapter uses the same read-only session verifier on all four platform evidence records. `test_mcp_server` covers nested frame and region mutation with the outer digest intact, and refusal when a required capture record is missing. | `code-first-mcp-visual/ATTESTATION-REGRESSIONS.private.json` `985df9c39b6c` |
+
+### S5 product-final managed results (2026-12-03)
+
+The original full run closed with 20 passed and six failed checks out of
+26. The 43-path source at version 2.3.5 stayed unchanged, with source
+fingerprint `683e17a8cd99`. The six failed checks represent five distinct
+types because the baseline fixture errors recurred in two checks. All
+eight managed workers were reaped, their sessions ended and their fixture
+roots were removed. `WHOLE-PRODUCT-FINAL-CLOSED.private.json`
+(`1e3aae5bb1c8`) retains the whole failed result and cleanup evidence.
+
+Eight agent groups covered 474 unique modules and 6,593 tests with two
+failures, two errors and 185 skips. `FULL-AGENT-PART-COMPLETE.private.json`
+(`4e349006c1b5`) pins the group results. Of 33 new declarations, 23 have
+successful test events, nine ran in successful unfiltered standalone
+modules and one errored. None were skipped.
+`NEW-REGRESSION-EXECUTION-PROGRESS-v3.private.json` (`34f2373daba7`)
+pins those execution results.
+
+| Observed failure | What the original run established | Private custody |
+| --- | --- | --- |
+| Baseline review fixture | Six errors recurred in release hygiene and the standalone baseline check. Both use synthetic Windows captures that lack the required region evidence. | `ORIGINAL-RELEASE-HYGIENE-FAILURE.private.json` `e3043d86ca0e` |
+| UAC driver fixture | One new method errored because the broad subprocess mock returned no stdout to the local Git head reader. | `ORIGINAL-UAC-DRIVER-FIXTURE-FAILURE.private.json` `6fc830e382bb` |
+| SSH recovery | The third case used the current reader against the preserved original. Its 5 s readiness revalidation reached `readiness_deadline` before the observation child started. The cause remains unknown. | `ORIGINAL-SSH-RECOVERY-FAILURE.private.json` `1617ba2ff370` and `SSH-RECOVERY-INTERPRETATION-CORRECTION.private.json` `a62a1a283b05` |
+| Bootstrap cleanup fixture | The 150 ms helper capture returned zero stdout bytes. The reaping and stream-closure checks passed. The separate endpoint block was unreachable after the byte assertion failed. The original zero-byte cause remains unknown. | `ORIGINAL-BOOTSTRAP-CLEANUP-FAILURE.private.json` `77a66af4e1eb` |
+| ADB overflow beforeimage | The preserved nested test hit `TimeoutExpired` at 20 s. No admission was observed in the retained evidence. The exact nested phase, original owner closure and cause remain unknown. | `ORIGINAL-ADB-PIPE-OVERFLOW-FAILURE.private.json` `aeabe190f47e` |
+
+The SSH diagnostic passed in 85.195 s on the unchanged source and 5 s
+readiness budget. The cause of the original failure remains unproved.
+The diagnostic supports leaving the code and budget as they were.
+`DIAGNOSTIC-CLOSED.private.json` (`ca5c17122085`) and
+`PASSED-SSH-DIAGNOSTIC-ANALYSIS.private.json` (`c6e381ed7ed7`) pin the result.
+
+The ADB diagnostic exited zero and observed the authentic nested old
+overflow RED. It completed cleanup of its fresh fixture on unchanged
+budgets. The original timeout cause and original fixture closure remain
+unknown. Its `DIAGNOSTIC-CLOSED.private.json` (`7c31e7d26e22`) and
+`TIMING-ORACLE-CLOSURE.private.json` (`2831c2791bc7`) retain that distinction.
+
+The three reviewed fixture repairs are applied. They supply the missing
+synthetic region evidence, scope the UAC subprocess mock to the fixture
+child and observe helper stdout flush before capture under the same 150 ms
+timeout. That repair batch brought the change set to 45 paths and changed
+fixture behavior only. `FIXTURE-REPAIRS-APPLIED.private.json` (`33b725b8025d`)
+pins the integration.
+
+All six focused baseline cases passed.
+`focused-fixture-green/baseline-result.private.json` (`fd90cbd67126`)
+pins the run. Two focused agent modules recorded 42 passing tests with
+zero skips. The standalone runner remained incomplete: the `runpy`
+launch omitted the script directory, and the session observer import failed.
+The worker was reaped, its session ended and the fixture root was removed.
+An import-only control reproduced `ModuleNotFoundError` and verified the
+import with the script directory present. The launch diagnosis is recorded
+in `observer-launch-diagnosis/LAUNCH-CAUSE.private.json` (`e6ad4aedecb1`).
+
+The first managed failed-first rerun of the four failed agent modules,
+release hygiene and standalone baseline check completed as recorded above.
+The remaining SSH check and successor delivery and acceptance gates remain open.
+
+### S5 hosted checkpoint failures (2026-12-03)
+
+Fast Checks `47098488551` failed on exact S5 `06a4c14060b1`. Android,
+Linux, Windows and macOS packaging passed. Linux passed on attempt 2
+after a dependency fetch returned HTTP 429. The development gate failed
+and left `dev` at S4. The original gate record
+`S5-CI-GATE-ATTEMPT1.raw.private.json` (`807bcbbc66f2`) and the 16-test,
+six-module inventory `S5-FAST-ACTUAL-FAILED-TESTS.private.json`
+(`69ca8d48ce3a`) are retained under the private S5 integration directory.
+
+| Failed checks | Cause and causal coverage | Private proof |
+| --- | --- | --- |
+| `test_affected_agent_tests` (2), `test_mcp_run_checks_all_failures` (4), `test_mcp_prepush_ssh_close_gate` (6) | The three AST fixtures discarded deferred annotations from the source and raised `NameError: Sequence` on hosted Python 3.12. The fixtures now carry the original future imports and compile without inheriting the surrounding test module's flags. Exact Python 3.12.15 replay produced 24 errors across 12 tests including subtests. All 13 focused checks passed after correction, including the new annotation oracle. The semantic oracle also ran on Python 3.14.3. | `sequence-annotation-fixtures-sol62/CANDIDATE-CUSTODY.private.json` `9ed941acebb6` |
+| `test_dispatch_source_closure` (2) | The S5 MCP planner references the protected-role and tray-oracle scripts, but the checked-in catalog still used the original closure. Both existing equality checks reproduced RED. Stock generation adds both paths to one shared closure used by 415 actions. Twelve other actions retain their closures, and every proof, host and entry point is unchanged. The nine-test module passed and the stock checker found no mismatches or proof problems across 427 actions. | `s5-dispatch-closure-ci-diagnosis-sol62/S5-DISPATCH-CLOSURE-CI-RED-GREEN.private.json` `c78f9ee0732a` |
+| `test_operator_broker_one_use` (1) | The crash fixture created only the final purpose directory with explicit mode `0700`. The broker correctly refused the intermediate directory metadata under umasks `002` and `022`. Creating each directory privately preserves the original consumed-purpose guard and empty directory check. Exact old checks failed at `002` and `022`, and passed at `077`. All 26 corrected tests passed under each umask, including strict ancestor refusals. | `broker-purpose-permissions-local/CAUSAL-RED-GREEN.private.json` `656d58483a67` |
+| `test_ssh_program_durable` (1) | The dead-master fixture read `current.json` during atomic replacement. The snapshot guard correctly detected the changed generation. The fixture waits for a fresh ready record, then takes the existing writer lock and validates the ready process and generation under the same deadline. A real replace reproduced the guard refusal on reversion (1.552 s). The fixed routine passed (1.653 s), and the original full case passed in the isolated Darwin run (39.019 s). | `ssh-master-current-pointer-durable-diagnosis-sol62/DURABLE-MASTER-POINTER-RED-GREEN.private.json` `f50dabe1ecc5` |
+
+The private proofs pin the original trace and unfixed source. The stock
+managed failed tier accepts only local ledger entries, and that ledger is
+clear. After integration, use the stock `agent_tools/agent_test_runner.py`
+in `--serial-stdout` mode. Pass the six whole modules in the table as
+`agent_tools.tests` module names with `--module` and supply the corrected
+tree's snapshot fingerprint with `--source-fingerprint`. Preserve the
+output and exit code and verify the fingerprint stayed unchanged. Record
+this as the hosted failed-first rerun, then run a fresh complete managed
+pre-push and gate the exact successor SHA.
+
+The corrected dispatch catalog changes an executed input under TEST-007.
+Prior final-sweep receipts stay bound to their previous source. These
+corrections leave product build inputs unchanged. Refresh the successor's
+native source measurement and qualify final-sweep eligibility on the new
+published candidate. Current native acceptance remains open.
+
+### S5 hosted failed-first durable fixture follow-up (2026-12-03)
+
+The first direct stock rerun of the six hosted-failed modules ended with
+148 passes and three failures in 450.621 s on unchanged source
+`2fa5b4508d84`. Both 15 s capture collectors reported
+`original_owner_not_yet_observed`. The advancing-job counter was absent at
+the 10 s check before disconnect. The new pointer-publication regression
+passed. The original trace and source are pinned by
+`CI-FAILED6-ORIGINAL-CUSTODY.private.json` (`29eca4c6d92a`).
+A concurrent workflow-status scan overlapped the three failures. The
+fixture worker traces were unavailable after cleanup, and the blocked
+stage and cause remain unknown.
+
+All three cases passed on the same source and deadlines in the quiet
+64.905 s diagnostic. All 11 recorded actors and the runner were absent
+afterward, and the fixture roots were removed.
+`COMBINED-INITIAL-FRONTIERS.private.json` (`2805127ac55d`) pins that
+diagnostic.
+
+The second full serial rerun used the same command, ordered selection and
+source. All 151 tests passed in 389.237 s with zero skips.
+`CI-FAILED6-QUIET2-COMPARISON.private.json` (`68f454c07cf2`) pins the
+comparison. The two results provide direct hosted failed-first evidence.
+A fresh managed pre-push, exact-SHA CI and native qualification remain due.
+
 ### S5 managed pre-push fixture failures (2026-12-03)
 
 The original managed pass retained release-hygiene run
@@ -5312,3 +5795,40 @@ completed native cases. The failed NG5 carrier attempt was rejected by SSH
 argument validation before any process launch; its consumed purpose is retained,
 and a separately reviewed successor requires explicit admission. No original
 unknown operation is relabelled as a pass.
+
+## Host-reboot recovery and owned display qualification (2026-12-04)
+
+Original source, complete streams, child waits and terminal custody remain
+private. These rows identify routine consumers and keep the native proof's
+limits explicit. No row establishes the final Windows acceptance sweep.
+
+| Failure type | Causal routine coverage and native evidence |
+| --- | --- |
+| The e12 outer SSH carrier contained rejected control newlines | `test_linux_e12_foreground_carrier` executes the exact before/fixed command expressions through the stock SSH builder and a tiny digest-bound local child. Before RED and fixed GREEN retain changed-digest refusal. Original `91487e89` was refused before submission; separate `f3e098d2` passed the actual namespace flow. |
+| The private signature verifier treated an unused key's `KEYEXPIRED` status as failure of the valid signer | `test_linux_xvfb_private_prerequisites` consumes the exact retained status/key projections and verifier fragments. Actual RED/GREEN and used-key expiry/revocation/trust/digest controls pass. Original `50d5071d` remains failed; corrected offline verification `2174e110` and publication `0a6ccc11` passed on the retained original archive. |
+| The package-owned XKB alias was rejected as a noncanonical path | The same prerequisite module executes the preserved source against real owned symlinks and held descriptors. Before RED, fixed GREEN and wrong-owner/target/ancestor/generation controls pass. Root ownership and the portable `O_PATH` boundary are explicit test seams. Original publication `30f84b76` failed; `0a6ccc11` passed with the legitimate protected alias. |
+| The display worker inherited `C` after its Java child qualified UTF-8 | `test_xvfb_lifecycle_contract` executes the preserved renderer and worker gates. The original environment fails the positive oracle; the corrected renderer passes. Original `2252054b` failed before Xvfb; fresh namespace `f3e098d2` and complete display `c368a98f` passed with `C.UTF-8`. |
+| The e12 binder compared a connection digest with its raw identity | The same routine module executes the exact source predicate on authenticated input projections. Old RED, corrected GREEN and foreign-connection refusal pass. Original `61fed3fe` refused before seal; later seals and the native `c368a98f` flow accepted the unchanged actual identity. |
+| A libX11 pin overwrote the outer machine-ID generation | The same module executes the captured close decision with real owned file generations. Stable-file RED/GREEN and replacement refusal pass. Original `0b507eb6` failed its outer close guard; `e957f11f` and `c368a98f` passed that unchanged identity guard after the variable repair. |
+| GLX initialization crashed the owned headless Xvfb before readiness | The same module checks the real launch decision and authenticated capability policy: the corrected display disables GLX and rejects an otherwise valid peer advertising it. This does not simulate the NVIDIA/EGL fault. Its driver-specific evidence is original `0b507eb6` and successful `c368a98f`, where the actual authenticated X11 query proved GLX absent and complete cleanup. |
+| Dynamic display selection did not create the assumed selected-display lock | The same module executes the original selected-lock lookup and corrected optional-lock admission on real owned files. Old ENOENT RED, fixed GREEN, foreign-lock refusal and complete named-path closure pass. Original `e957f11f` is retained; `c368a98f` verified authorization, peer, sockets, optional lock ownership and cleanup. |
+| A cold VM-start wrapper let its consumed resource sample age past 60 seconds | Original `4d2aa58f` failed the first stock age guard before VM writers; same-original `91f35bf5` proved unchanged artifacts and no launch. Exact local capacity reconciliation then closed. Separate warm `968bede6` passed the unchanged guard and original native host-power flow. The measured sample-to-local-capture interval fell from 66.111 to 49.329 seconds; it is not the native guard's internal timing. Integrated `test_windows_vm_epoch_recovery` executes the preserved cold exec seam and actual warm start with controlled bootstrap/native timing through the unchanged stock guard: cold RED, warm GREEN. The controlled timing is a routine boundary, not a measured native saving. Native co-resident `c1e9fe95` also passed. |
+| A reviewed MCP source leaf exceeded the private launcher's uniform bound | Original `2f05a0ae` refused the actual 766,062-byte server before loading adapters or contacting the host. The fixed launcher admits up to 1 MiB only for that exact digest-bound leaf; other leaves retain their previous limit. Integrated `test_windows_vm_epoch_recovery` executes the exact before/fixed readers against real owned files, retains digest checks and refuses an unrelated oversized leaf. Actual native `c1e9fe95` passed with the corrected bound. |
+| A private source session used a loader from outside its staged source root | Original `176f3927` retained exactly the custody bootstrap leaf, then the unchanged stock capsule containment guard refused the canonical loader path before intent or worker publication. `test_source_loader_ssh_bootstrap_holder` executes the preserved launcher selector and corrected co-located selector against the real stock capsule. It checks the original partial copy, complete fixed manifest/digests and wrong-digest refusal. Separate native `c1e9fe95` completed successfully after same-original no-launch proof and release. |
+| Instrumenting a returned SSH holder mutated its own bootstrap base class | The same routine module reproduces actual guard recursion and failed cleanup on the preserved loader. The repair leaves the bootstrap holder untouched and guards inherited methods on the exported subclass. Canonical four-case validation passed, including real held reads, source-drift refusal and complete owned descriptor closure. Native `c1e9fe95` then closed its exact original monitor and source scope successfully. |
+| The managed controller queried a nonexistent worker after a pre-submission deadline | Original `08c7aebc` returned `blocked/readiness_deadline` after 16.83 seconds with no program journal or keeper. Tests and the source delta never ran; readiness probes may have run. The precise exhausted admission substep is unproved. `test_managed_supervisor_prestart` executes the exact original and corrected start/continuation with the retained stock response and a real owned local CLI: old unbound-status error RED, corrected refusal retention GREEN. Unknown, existing/dangling journal, captured-owner and foreign-identity controls retain the original holds. The caller now requests the stock-supported 60 seconds; native resource guards are unchanged. The new managed native launch remains required. |
+| The managed producer omitted a source digest required by worker preflight | Original `9e0a7cbc` passed admission, then closed failed at `FINAL['hostMachineSourceSha256']` before source replacement or tests. Complete original nested output and source are retained. `test_managed_preflight_final_bindings` runs exact producer/consumer statements over authenticated stock source bytes and owned files: old missing-key RED, corrected trusted digest GREEN, with wrong module/manifest/launch digest and post-read atomic replacement controls. The private sealer also validates literal worker keys and phase-specific bindings before creating a payload. Actual failed/prepush metadata and PowerShell refusal controls pass locally; the new managed native launch remains required. |
+
+| The managed post-update check reused a cached loader from before source replacement | Original `54ecb0ff` passed preflight, applied and verified its 81-path delta, then the cached loader correctly refused the changed file with `Artifact bytes/generation drift`. Managed checks never started. Complete original source, streams and owner closure are retained; read-only `c84b1162` verified the resulting physical snapshot and unchanged genuine failed ledger. `test_managed_postdelta_loader` executes the exact before/fixed build-environment call with authenticated real loader generations across an atomic replacement: old RED, fresh held module/scope GREEN. Five routine cases retain wrong-pin, live-old-scope, same-byte replacement and closure refusals, and cover the already-current forward baseline. The private launch preparation keeps the historical failed source separate from that verified physical baseline; an actual new failed-tier/pre-push native run is still required. |
+
+| The private failed-check collector applied its artifact cap to tracked source inspection | `31f2af97` stopped before phase reads because its shared 4 MiB constant also bounded source inspection; the established source bound is 128 MiB and three tracked native libraries exceed 4 MiB. Original streams and reader bytes are retained. `test_managed_forensic_collector_source_bounds` reproduces the refusal on a real 5 MiB owned file, then verifies source fingerprinting with separate bounds, unchanged 4 MiB artifact and 8 MiB aggregate limits, and type/owner/link/oversize refusals. Native `0ae83d85` completed source and evidence collection on the same unchanged snapshot. |
+| The private collector treated a stock failed result as a success envelope | `df943f80` reached the authentic failed phase but raised `KeyError: result`; stock errors contain command results and blockers while the separate dry plan owns the logical commands. `test_managed_forensic_failed_envelope` uses real stock planning, child exits 0/7/11, retained capsules and a private check lease: preserved consumer RED, corrected consumer GREEN. It also checks actual return/retention/timeout semantics, malformed receipts and mismatched capsule copies. Native `0ae83d85` collected all 17 references without holds; failed checks remain failed. |
+| Credential-routing AST fixtures omitted a new source-defined action constant | `f5b66f07` recorded four `NameError` errors in two methods of `test_windows_credential_explicit_target`. The preserved test reproduces them against the unchanged current producer. The corrected fixture compiles the real epoch-action assignment with its selected functions; authenticated historical source retains its original behavior. The same two existing routine methods pass without changing selector, private-boundary or original-status assertions. The managed rerun remains required. |
+| Creator provenance expected six changed files after the lifecycle source changed | The same failed-first run recorded one assertion in `test_windows_creator_prevm_refusal_recovery`. Its preserved routine fails on the authentic seven-file byte delta. The correction retains all historical source pins, explicitly refuses an otherwise-current mapping that omits the lifecycle refresh, and admits the exact seven current pins. The same selected routine passes; the managed rerun remains required. |
+
+The complete owned display proof is `c368a98f`; its cleanup closes only its
+own server and temporary namespace. Both restored Windows fixtures have stock
+running reservations. The ordinary fixture's fresh observation `75617111`
+shows a signed-out console. NF5 guest readiness is not established. Current
+readiness aliases, the remaining two owned
+fixtures, final packages, real MCP twins and the final sweep remain open.

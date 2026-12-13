@@ -1,0 +1,61 @@
+DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
+XKB_COMP = "/usr/bin/xkbcomp"
+
+XKB_LOGICAL = "/usr/share/X11/xkb"
+
+XKB_PHYSICAL = "/usr/share/xkeyboard-config-2"
+
+XKB_DIRECTORIES = ("/", "/usr", "/usr/bin", "/usr/share", "/usr/share/X11", XKB_PHYSICAL)
+
+def generation(info):
+    return [info.st_dev, info.st_ino, info.st_uid, info.st_gid, info.st_mode,
+            info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+
+def ensure(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+def check_xkb_inputs(held, pins):
+    expected = pins["generations"]
+    ensure(set(expected) == set(XKB_DIRECTORIES) | {XKB_COMP, XKB_LOGICAL}
+           and pins["aliasTarget"] == XKB_PHYSICAL, "exact stock XKB alias scope")
+    for path, descriptor in held.items():
+        own = os.fstat(descriptor)
+        parent, name = posixpath.split(path)
+        named = os.stat(name, dir_fd=held[parent], follow_symlinks=False) if path != "/" else os.lstat("/")
+        kind = stat.S_ISREG if path == XKB_COMP else stat.S_ISDIR
+        ensure(kind(own.st_mode) and own.st_uid == own.st_gid == 0 and not own.st_mode & 0o022
+               and (path != XKB_COMP or own.st_nlink == 1 and own.st_mode & 0o111)
+               and generation(own) == generation(named) == expected[path],
+               "held protected stock XKB path changed")
+
+    directory = held["/usr/share/X11"]
+    link = os.stat("xkb", dir_fd=directory, follow_symlinks=False)
+    ensure(stat.S_ISLNK(link.st_mode) and link.st_uid == link.st_gid == 0 and link.st_nlink == 1
+           and generation(link) == expected[XKB_LOGICAL]
+           and os.readlink("xkb", dir_fd=directory) == XKB_PHYSICAL
+           and generation(os.stat("xkb", dir_fd=directory, follow_symlinks=False)) == expected[XKB_LOGICAL],
+           "exact stock XKB symlink changed")
+    return {
+        "xkbcomp": {"path": XKB_COMP, "generation": expected[XKB_COMP]},
+        "xkb": {"path": XKB_LOGICAL, "generation": expected[XKB_LOGICAL],
+                "resolved": XKB_PHYSICAL, "physicalGeneration": expected[XKB_PHYSICAL]},
+    }
+
+def hold_xkb_inputs(stack, pins):
+    held = {}
+    for path in (*XKB_DIRECTORIES, XKB_COMP):
+        parent, name = posixpath.split(path)
+        flags = os.O_PATH | os.O_NOFOLLOW if path == XKB_COMP else DIR_FLAGS
+        descriptor = os.open(name, flags, dir_fd=held[parent]) if path != "/" else os.open("/", flags)
+        stack.callback(os.close, descriptor)
+        held[path] = descriptor
+    return held, check_xkb_inputs(held, pins)
+
+for expected, leaf_name, pkg in (("xkbcomp", XKB_COMP, "xorg-xkbcomp"),
+                                 ("xkb", XKB_LOGICAL, "xkeyboard-config")):
+    owner = query(leaf, leaf_path, pacman, expected + "-owner",
+                  ["--query", "--owns", "--", leaf_name])
+    ensure(owner == f"{leaf_name} is owned by {pkg} {CONFIG['installedPackages'][pkg]}\n",
+           "stock XKB dependency ownership")

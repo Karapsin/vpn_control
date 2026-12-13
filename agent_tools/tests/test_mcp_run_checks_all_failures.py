@@ -28,7 +28,8 @@ def planner_runner(source):
         provenance = json.loads((BEFORE.parent / "provenance.json").read_bytes())
         assert hashlib.sha256(raw).hexdigest() == provenance["files"]["mcp_server.before.source"]["sha256"]
     names, functions = {"FOCUSED_COMMANDS", "PREPUSH_COMMANDS"}, {"_commands_for", "_managed_agent_groups", "_run_check_commands"}
-    chosen = [node for node in ast.parse(raw).body
+    tree = ast.parse(raw)
+    chosen = [node for node in tree.body
               if isinstance(node, ast.FunctionDef) and node.name in functions
               or isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in names for t in node.targets)
               or isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id in names]
@@ -39,7 +40,9 @@ def planner_runner(source):
           "_agent_test_selection": lambda: SELECTION}
     ns.update(agent_ci_evidence=agent_ci_evidence, _AGENT_TEST_DURATION_PATH=agent_ci_evidence.DURATIONS,
               _SELECTOR_IMPORT_BYTES={agent_ci_evidence.DURATIONS: agent_ci_evidence.DURATIONS.read_bytes()})
-    exec(compile(ast.Module(body=chosen, type_ignores=[]), str(source), "exec"), ns)
+    futures = [node for node in tree.body if isinstance(node, ast.ImportFrom) and node.module == "__future__"]
+    module = ast.Module(body=[*futures, *chosen], type_ignores=[])
+    exec(compile(module, str(source), "exec", dont_inherit=True), ns)
     return ns
 
 

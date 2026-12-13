@@ -1,0 +1,7 @@
+assert parsed('managed-phase-plan.exit.private.json')=={'reaped':True,'returnCode':0}
+assert parsed('managed-failed.exit.private.json')=={'reaped':True,'returnCode':1}
+assert dry['tool']==stock['tool']=='run_checks' and dry['ok'] is True and stock['ok'] is False
+assert dry['result']['level']==stock['result']['level']=='failed'
+planned=[shlex.split(x) for x in dry['result']['commands']]
+assert planned==[shlex.split(x) for x in stock['result']['commands']]
+rows=stock['command_results']

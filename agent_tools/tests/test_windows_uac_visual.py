@@ -726,7 +726,9 @@ class LocalBase(unittest.TestCase):
         config.write_text(json.dumps({"schemaVersion": 1, "hosts": {"fixture": {"host": "fixture", "port": 22, "user": "tester", "identityFile": str(key), "knownHostsFile": str(known)}}}))
         config.chmod(0o600)
         (self.root / ".runtime").mkdir(mode=0o755)
-        for patcher in (mock.patch.object(transport, "admitted_transport", return_value=nullcontext()),
+        self.publication = {"head": "a" * 40, "reference": "a" * 40, "basis": "origin-dev"}
+        for patcher in (mock.patch.object(visual.committed_source, "require_published_tree", return_value=self.publication),
+                        mock.patch.object(transport, "admitted_transport", return_value=nullcontext()),
                         mock.patch.object(transport, "build_ssh_argv", side_effect=lambda config, host, timeout=30, command=(), ssh_binary="ssh": ["fake-ssh", *command]),
                         mock.patch.object(transport, "run_ssh", side_effect=self.run_ssh)):
             patcher.start()
@@ -763,6 +765,38 @@ class LocalBase(unittest.TestCase):
 
 
 class LocalTests(LocalBase):
+    def test_first_steps_bind_verified_exact_published_commit(self):
+        self.replies = [raised_terminal(), closed_terminal()]
+        self.call()
+        self.call("cancel")
+        directory = self.root / ".runtime/windows-uac-visual" / OPERATION
+        for step, packet in zip(("raise", "cancel"), self.packets):
+            row = json.loads((directory / f"{step}.intent.json").read_bytes())
+            self.assertEqual(self.publication["head"], row["sourceCommit"])
+            self.assertEqual(hashlib.sha256(packet["source"]).hexdigest(), row["sourceSha256"])
+            self.assertIs(row["replayAllowed"], False)
+
+    def test_equivalent_publication_cannot_start_a_fresh_raise(self):
+        self.publication["reference"] = "b" * 40
+        self.assertEqual("uac_visual_source_unpublished", visual.before_contact(self.root, self.inputs())["reason"])
+        self.assertEqual("uac_visual_source_unpublished", self.call()["reason"])
+        self.assertEqual([], self.journal())
+        self.assertEqual([], self.packets)
+
+    def test_legacy_original_still_settles_and_can_close_after_publication_drift(self):
+        self.replies = [subprocess.TimeoutExpired("ssh", 1), raised_terminal(), closed_terminal()]
+        self.assertEqual("unknown", self.call()["state"])
+        directory = self.root / ".runtime/windows-uac-visual" / OPERATION
+        path = directory / "raise.intent.json"
+        row = json.loads(path.read_bytes())
+        row.pop("sourceCommit")
+        path.write_text(json.dumps(row))
+        self.publication["reference"] = "b" * 40
+        self.assertEqual("visual-prompt-raised", self.call()["state"])
+        self.assertEqual("visual-prompt-closed", self.call("cancel")["state"])
+        self.assertNotIn("sourceCommit", json.loads((directory / "cancel.intent.json").read_bytes()))
+        self.assertEqual(["uac-visual-raise", "uac-visual-settle", "uac-visual-cancel"], self.modes())
+
     def test_raise_then_cancel_send_one_packet_each_with_no_stdin_and_no_credential(self):
         frames = [str(uuid.uuid4())]
         self.replies = [raised_terminal(), closed_terminal(framesDuringPrompt=frames)]

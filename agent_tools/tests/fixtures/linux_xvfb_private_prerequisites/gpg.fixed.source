@@ -1,0 +1,124 @@
+def ensure(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+def trust_rows(raw, revoked=False):
+    found = {}
+    for line in raw.decode("ascii").splitlines():
+        line = line.partition("#")[0].strip()
+        if not line:
+            continue
+        tokens = line.split(":")
+        key = tokens[0].upper()
+        ensure(FPR.fullmatch(key) and key not in found, "vendor anchor syntax")
+        if revoked:
+            ensure(len(tokens) == 1 or (len(tokens) == 2 and not tokens[1]),
+                   "vendor revocation syntax")
+        else:
+            ensure(len(tokens) == 3 and tokens[1] in {"4", "5", "6"} and not tokens[2],
+                   "vendor ownertrust syntax")
+        found[key] = None if revoked else int(tokens[1])
+    ensure(found, "empty vendor anchor data")
+    return found
+
+def signing_keys(raw):
+    keys = {}
+    pending = None
+    primary = None
+    for line in raw.decode("utf-8").splitlines():
+        fields = line.split(":")
+        role = fields[0]
+        if role in {"pub", "sub"}:
+            ensure(pending is None and len(fields) > 11
+                   and re.fullmatch("[0-9A-F]{16}", fields[4])
+                   and (role == "pub" or primary is not None), "vendor key listing shape")
+            pending = {"keyId": fields[4], "isPrimary": role == "pub", "validity": fields[1],
+                       "created": fields[5], "expires": fields[6], "capabilities": fields[11]}
+        elif role == "fpr" and pending is not None:
+            fingerprint = fields[9].upper() if len(fields) > 9 else ""
+            ensure(FPR.fullmatch(fingerprint) and fingerprint not in keys
+                   and fingerprint.endswith(pending["keyId"]), "vendor fingerprint")
+            if pending["isPrimary"]:
+                primary = fingerprint
+            keys[fingerprint] = {**pending, "primary": primary}
+            pending = None
+    ensure(keys and pending is None, "empty or incomplete public key inventory")
+    return keys
+
+def signature_time(value, reason):
+    ensure(re.fullmatch(r"[0-9]{1,12}", value), reason)
+    return int(value)
+
+def usable_signature_key(row, signed_at, now):
+    # This colon listing precedes ownertrust import, so unknown validity is
+    # allowed only alongside a separate positively trusted verification.
+    ensure(row["validity"] in {"-", "o", "q", "m", "f", "u"}
+           and "D" not in row["capabilities"], "used key validity")
+    created = signature_time(row["created"], "used key creation time")
+    ensure(0 < created <= signed_at <= now, "used key creation time")
+    if row["expires"]:
+        expires = signature_time(row["expires"], "used key expiry")
+        ensure(now < expires, "used key expiry")
+
+def verify_signature_status(raw, keys, anchors, revoked, now):
+    status = [line.decode("utf-8").split() for line in raw.splitlines() if line.startswith(b"[GNUPG:] ")]
+    # KEYEXPIRED has no signer binding and can refer to unused keyring
+    # subkeys. The scoped expiry/revocation statuses still fail closed.
+    bad = {"BADSIG", "ERRSIG", "NO_PUBKEY", "EXPSIG", "EXPKEYSIG", "REVKEYSIG",
+           "SIGEXPIRED", "KEYREVOKED", "NODATA", "BADARMOR", "FAILURE", "ERROR", "UNEXPECTED"}
+    ensure(all(len(row) >= 2 and row[1] not in bad for row in status), "untrusted signature status")
+    signatures = [row[2:] for row in status if row[1] == "VALIDSIG"]
+    goodness = [row[2:] for row in status if row[1] == "GOODSIG"]
+    trusts = [row[1] for row in status if row[1].startswith("TRUST_")]
+    ensure(len(signatures) == len(goodness) == len(trusts) == 1
+           and trusts[0] in {"TRUST_FULLY", "TRUST_ULTIMATE"}, "unique vendor-trusted signature")
+    fields = signatures[0]
+    ensure(len(fields) in (9, 10) and len(goodness[0]) >= 1, "VALIDSIG or GOODSIG format")
+    signer = fields[0]
+    primary = fields[9] if len(fields) == 10 else signer
+    ensure(signer in keys and primary in keys and keys[primary]["isPrimary"]
+           and keys[signer]["primary"] == primary
+           and signer not in revoked and primary not in revoked
+           and goodness[0][0] == keys[signer]["keyId"]
+           and sum(row["keyId"] == goodness[0][0] for row in keys.values()) == 1
+           and "s" in keys[signer]["capabilities"]
+           and fields[7] in {"8", "9", "10"} and fields[8] == "00",
+           "exact full signer, digest and binary detached signature")
+    signed_at = signature_time(fields[2], "signature creation time")
+    expires = signature_time(fields[3], "signature expiry")
+    ensure(0 < signed_at <= now and (expires == 0 or now < expires), "signature time or expiry")
+    usable_signature_key(keys[signer], signed_at, now)
+    if signer != primary:
+        usable_signature_key(keys[primary], signed_at, now)
+    return {"signingFingerprint": signer, "primaryFingerprint": primary,
+            "digestAlgorithm": fields[7], "signatureClass": fields[8], "trust": trusts[0],
+            "vendorAnchorFingerprints": sorted(anchors), "vendorOwnertrust": anchors}
+
+def verify_signature(parent, leaf_path, gpg, archive_file, signature_file, anchors, revoked):
+    os.mkdir("gnupg", 0o700, dir_fd=parent)
+    home = leaf_path / "gnupg"
+    common = ["--no-options", "--homedir", home, "--batch", "--no-tty",
+              "--no-autostart", "--disable-dirmngr", "--no-auto-key-retrieve",
+              "--auto-key-locate", "local", "--trust-model", "pgp",
+              "--marginals-needed", "3", "--completes-needed", "1", "--status-fd", "1"]
+    run(parent, leaf_path, "vendor-import", gpg,
+        [*common, "--import-options", "import-local-sigs", "--import", leaf_path / "archlinux.gpg"])
+    run(parent, leaf_path, "vendor-list", gpg,
+        [*common, "--with-colons", "--fingerprint", "--fingerprint", "--list-public-keys"])
+    lines = read_small(parent, "vendor-list.stdout.private").splitlines()
+    keys = signing_keys(b"\n".join(line for line in lines if not line.startswith(b"[GNUPG:] ")))
+    key_ids = Counter(row["keyId"] for row in keys.values())
+    for fingerprint in anchors:
+        ensure(fingerprint in keys and keys[fingerprint]["isPrimary"] and fingerprint not in revoked
+               and key_ids[keys[fingerprint]["keyId"]] == 1, "authentic unique vendor anchor")
+    run(parent, leaf_path, "vendor-ownertrust", gpg,
+        [*common, "--import-ownertrust", leaf_path / "archlinux-trusted"])
+    verify = [*common]
+    for fingerprint in sorted(anchors):
+        verify.extend(("--trusted-key", keys[fingerprint]["keyId"]))
+    archive_fd, sig_fd = archive_file.fileno(), signature_file.fileno()
+    run(parent, leaf_path, "signature", gpg,
+        [*verify, "--verify", f"/proc/self/fd/{sig_fd}", f"/proc/self/fd/{archive_fd}"],
+        extra_fds=(archive_fd, sig_fd))
+    return verify_signature_status(read_small(parent, "signature.stdout.private"), keys,
+                                   anchors, revoked, int(time.time()))

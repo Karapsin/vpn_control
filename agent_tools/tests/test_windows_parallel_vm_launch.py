@@ -1,5 +1,6 @@
 """Bounded actual virtual-boot bytes and harmless QEMU reader; no guest boot."""
 import binascii
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -350,6 +351,14 @@ class WholeObserverTest(unittest.TestCase):
         self.correlation=str(uuid.uuid4())
         self.scope=(self.image,self.guests,self.proc,self.binary,self.root,os.getuid())
         self.evidence=parent/('boot-read-'+self.correlation)
+        self.firmware = {
+            'UEFI_CODE': self.root / 'owned-firmware-code.fd',
+            'UEFI_VARS': self.root / 'owned-firmware-vars.fd',
+        }
+        for name, path in self.firmware.items():
+            path.write_bytes(('WholeObserverTest ' + name + '\n').encode('ascii'))
+            path.chmod(0o400)
+        self.enterContext(patch.multiple(launch, **self.firmware))
         alias='/proc/self/fd/' if Path('/proc/self/fd').exists() else '/dev/fd/'
         self.alias=patch.object(launch,'fd_alias',side_effect=lambda fd:alias+str(fd));self.alias.start();self.addCleanup(self.alias.stop)
         # Darwin forbids executing /dev/fd. Only this Linux exec boundary is
@@ -359,9 +368,19 @@ class WholeObserverTest(unittest.TestCase):
             self.exec_alias=patch.object(launch,'binary_alias',side_effect=lambda fd:str(self.binary))
             self.exec_alias.start();self.addCleanup(self.exec_alias.stop)
 
+    def assert_owned_firmware(self, value):
+        expected = [
+            {'path': str(path), 'available': True,
+             'generation': launch.inventory.generation(path.lstat()),
+             'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
+            for path in self.firmware.values()
+        ]
+        self.assertEqual(expected, value['firmwareCandidates'])
+
     def test_actual_whole_observer_retains_prefix_and_false_launch_flags(self):
         value=launch.observed_boot(self.scope,self.expected,self.correlation)
         self.assertEqual(value['state'],'boot-observed');self.assertEqual(value['boot']['bootMode'],'uefi')
+        self.assert_owned_firmware(value)
         self.assertEqual((self.evidence/'boot-prefix.private').read_bytes(),gpt(96*1024**3))
         self.assertEqual(json.loads((self.evidence/'result.json').read_bytes()),value)
         self.assertFalse(value['nativeGuestStarted']);self.assertFalse(value['launchAdmitted'])
@@ -382,6 +401,7 @@ class WholeObserverTest(unittest.TestCase):
         if not Path('/proc/self/fd').exists():namespace['binary_alias']=lambda fd:str(self.binary)
         value=namespace['observed_boot'](self.scope,self.expected,self.correlation)
         self.assertEqual(value['state'],'boot-observed')
+        self.assert_owned_firmware(value)
         self.assertEqual(value['boot']['prefixSha256'],__import__('hashlib').sha256(gpt(96*1024**3)).hexdigest())
         self.assertEqual(value['prefixGeneration'],launch.inventory.generation((self.evidence/'boot-prefix.private').lstat()))
 

@@ -164,8 +164,7 @@ def _captures(receipt: Mapping[str, Any], sha: str, manifest_sha256: str, expect
             _need(scene_id in expected, "windows_visual_scene_unexpected:" + str(scene_id)[:80])
             _need(scene_id not in by_scene, "windows_visual_scene_duplicate:" + scene_id)
             _need(isinstance(files, Mapping) and files.get("actual") == scene_id + ".png", "windows_visual_capture_invalid")
-            by_scene[scene_id] = {"provider": provider, "actualSha256": files.get("actual_sha256"), "folder": path.parent,
-                                  "capture": item["sha256"]}
+            by_scene[scene_id] = {"provider": provider, "files": files, "folder": path.parent, "capture": item["sha256"]}
         captures.append({"provider": provider, "sha256": item["sha256"], "scenes": len(capture["scenes"]),
                          "artifactId": "sha256-" + item["sha256"], "path": path})
     for scene_id in expected:
@@ -173,6 +172,20 @@ def _captures(receipt: Mapping[str, Any], sha: str, manifest_sha256: str, expect
         # VISUAL-003: Windows UAC requires a real local client VM; a hosted runner cannot show a secure desktop.
         _need(scene_id not in secure or by_scene[scene_id]["provider"] == "local", "windows_visual_secure_scene_not_owned:" + scene_id)
     return captures, by_scene
+
+
+def _verify_capture_files(root, target_sha, manifest_sha256, scenes, captures):
+    from scripts import visual_platform
+
+    by_id = {scene["id"]: scene for scene in scenes}
+    for capture in captures:
+        try:
+            visual_platform.verify_capture_manifest(
+                root, PLATFORM, target_sha, capture["path"], manifest_sha256=manifest_sha256, scenes=by_id
+            )
+            _bound_file(capture["path"].as_posix(), capture["sha256"], "windows_visual_evidence_changed:capture")
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise WindowsVisualMatrixError("windows_visual_capture_evidence_invalid:" + str(error)) from None
 
 
 def review(root: Path | str, target_sha: str) -> dict[str, Any]:
@@ -228,15 +241,20 @@ def review(root: Path | str, target_sha: str) -> dict[str, Any]:
         _need(result["baseline_sha256"] == _baseline_at(root, target_sha, scene_id), "windows_visual_baseline_stale:" + scene_id)
         # scene-capture: the reviewed image is the captured one, in its capture's own folder, unchanged since.
         actual = _bound_file(entry.get("actual"), entry["actual_sha256"], "windows_visual_evidence_changed:" + scene_id)
-        _need(capture["actualSha256"] == entry["actual_sha256"] and actual.parent == capture["folder"]
+        files = capture["files"]
+        _need(files.get("actual_sha256") == entry["actual_sha256"] and actual.parent == capture["folder"]
               and actual.name == scene_id + ".png", "windows_visual_evidence_changed:" + scene_id)
         _bound_file(entry.get("contact_sheet"), entry["contact_sha256"], "windows_visual_evidence_changed:" + scene_id)
         if scene.get("geometry_required", True):
-            _bound_file(entry.get("geometry"), entry.get("geometry_sha256"), "windows_visual_evidence_changed:" + scene_id)
+            geometry = _bound_file(entry.get("geometry"), entry.get("geometry_sha256"), "windows_visual_evidence_changed:" + scene_id)
+            _need(geometry == actual.parent / str(files.get("geometry")) and entry["geometry_sha256"] == files.get("geometry_sha256"),
+                  "windows_visual_evidence_changed:" + scene_id)
         documented.append({"id": scene_id, "capability": entry.get("capability"), "provider": capture["provider"],
                            "capture": capture["capture"], "actualSha256": entry["actual_sha256"],
                            "contactSha256": entry["contact_sha256"], "geometrySha256": entry.get("geometry_sha256") or None,
+                           "frameSha256": files.get("frame_sha256"), "regionSha256": files.get("region_sha256"),
                            "baselineSha256": result["baseline_sha256"], "verdict": "pass"})
+    _verify_capture_files(root, target_sha, manifest_sha256, scenes, captures)
     artifacts = []
     for capture in captures:
         try:
@@ -332,17 +350,16 @@ def register_captures(root: Path | str, target_sha: str) -> list[dict[str, Any]]
     _need(isinstance(target_sha, str) and _SHA.fullmatch(target_sha), "windows_visual_sha_invalid")
     root = Path(root).resolve()
     receipt, _ = _receipt(root, target_sha)
-    listed = (receipt.get("captures") or {}).get(PLATFORM)
-    _need(isinstance(listed, list) and listed, "windows_visual_capture_missing")
+    manifest_sha256, _, scenes, secure = _scenes_at(root, target_sha)
+    _need(receipt.get("manifest_sha256") == manifest_sha256, "windows_visual_mixed_sha:manifest")
+    captures, _ = _captures(receipt, target_sha, manifest_sha256, [scene["id"] for scene in scenes], secure)
+    _verify_capture_files(root, target_sha, manifest_sha256, scenes, captures)
     registered = []
-    for item in listed:
-        _need(isinstance(item, Mapping), "windows_visual_capture_missing")
-        path = _bound_file(item.get("path"), item.get("sha256"), "windows_visual_evidence_changed:capture")
-        capture = _json_file(path, "windows_visual_capture_invalid")
-        _need(capture.get("target_sha") == target_sha and capture.get("platform") == PLATFORM, "windows_visual_mixed_sha:capture")
+    for capture in captures:
+        path = capture["path"]
         try:
             registered.append(registry.register_artifact(root, {
-                "platform": PLATFORM, "artifactKind": ARTIFACT_KIND, "localPath": str(path), "sha256": item["sha256"],
+                "platform": PLATFORM, "artifactKind": ARTIFACT_KIND, "localPath": str(path), "sha256": capture["sha256"],
                 "size": path.stat().st_size, "evidenceClass": "local-verified", "sourceSha": target_sha}))
         except (registry.NativeArtifactRegistryError, OSError) as error:
             raise WindowsVisualMatrixError("windows_visual_capture_register_refused:" + path.name) from error

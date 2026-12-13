@@ -5,13 +5,34 @@ import os
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 import time
+import types
+import unittest
 from unittest import mock
 from uuid import uuid4
 
 from agent_tools import ssh_tmux_disconnect_probe as probe
 from agent_tools import ssh_gateway_tmux_master as pins
 from agent_tools.tests import test_ssh_gateway_tmux_master as fixtures
+from agent_tools.tests import red_gate
+
+
+QUERY_FIXTURE = Path(__file__).parent / 'fixtures/tmux_query_lifetime'
+
+
+def query_lifetime_before():
+    """Exact recovered HEAD bytes, not a reconstructed native failure source."""
+    leaf = 'ssh_tmux_disconnect_probe.py.before.source'
+    proof = json.loads((QUERY_FIXTURE / 'provenance.json').read_bytes())['files'][leaf]
+    raw = (QUERY_FIXTURE / leaf).read_bytes()
+    if len(raw) != proof['bytes'] or pins.sha(raw) != proof['sha256']:
+        raise AssertionError('Changed Git beforeimage for tmux query lifetime')
+    name = 'agent_tools._tmux_query_lifetime_before'
+    before = types.ModuleType(name)
+    before.__package__ = 'agent_tools'
+    before.__file__ = str(QUERY_FIXTURE / leaf)
+    return before, raw
 
 
 class DisconnectProbeTests(fixtures.GatewayOwnerTests):
@@ -51,6 +72,18 @@ class DisconnectProbeTests(fixtures.GatewayOwnerTests):
         stage=self.home/'automatic-stage';stage.mkdir(mode=0o700)
         environment=mock.patch.dict(os.environ,{'TMPDIR':str(stage),'TMP':str(stage),'TEMP':str(stage)});environment.start();self.addCleanup(environment.stop)
         self.instances=[];self.addCleanup(self.finish_probes)
+        self.query_lifetime_pairs=[]
+        self.query_lifetime_children=[]
+
+    def remember_query_resources(self, registered):
+        def remember(_owner, pair):
+            registered.append(pair)
+            self.query_lifetime_pairs.append(pair)
+            # Run only after the oracle, including an expected RED. This is
+            # test cleanup, never evidence that the old producer disposed it.
+            for snapshot in pair:
+                self.addCleanup(snapshot.close)
+        return remember
 
     def make(self,hop='gateway'):
         value=probe.Probe(self.home,hop,str(uuid4()));self.instances.append(value);return value
@@ -139,6 +172,139 @@ class DisconnectProbeTests(fixtures.GatewayOwnerTests):
         capsules=list(value.job.glob('query-*'));self.assertEqual(1,len(capsules))
         self.assertTrue((capsules[0]/'receipt.json').exists());self.assertGreater((capsules[0]/'stdout.private').stat().st_size,0)
 
+    def test_completed_query_releases_handles_and_guards_original_raw_evidence(self):
+        value = self.make()
+        directories = {}
+        captures = {}
+        children = self.query_lifetime_children
+        registered = []
+        open_directory = pins.Authority.directory
+        open_capture = pins.Authority.capture
+        automatic = probe.transport._automatic_module()
+
+        def remember_directory(authority, path, *args, **kwargs):
+            result = open_directory(authority, path, *args, **kwargs)
+            if Path(path).parent == value.job:
+                directories[id(result)] = result
+            return result
+
+        def remember_capture(authority, path, *args, **kwargs):
+            result = open_capture(authority, path, *args, **kwargs)
+            if Path(path).parent.parent == value.job:
+                captures[id(result)] = result
+            return result
+
+        reply = b'{"state":"running"}\n'
+
+        def inert_query(argv, **kwargs):
+            self.assertIsInstance(argv, probe.transport.BoundInlineArgv)
+            self.assertIsNotNone(argv.saved_plan)
+            self.assertEqual(registered[-1], (argv.saved_plan.config_custody, argv.saved_plan.key_custody))
+            for snapshot in registered[-1]:
+                snapshot.check()
+            kwargs.pop('preexec_fn')
+            command = f'import sys; sys.stdin.buffer.read(); sys.stdout.buffer.write({reply!r})'
+            child = self.real_popen([os.sys.executable, '-I', '-B', '-c', command], **kwargs)
+            child.args = argv
+            children.append(child)
+            return child
+
+        with (
+            mock.patch.object(pins.Authority, 'directory', new=remember_directory),
+            mock.patch.object(pins.Authority, 'capture', new=remember_capture),
+            mock.patch.object(automatic, '__source_plan_resources__',
+                              side_effect=self.remember_query_resources(registered), create=True),
+            mock.patch.object(probe.subprocess, 'Popen', side_effect=inert_query) as launch,
+        ):
+            self.assertEqual({'state': 'running'}, value._query('observe'))
+            self.assertEqual(0, children[0].returncode)
+            self.assertTrue(children[0].stdin.closed)
+            self.assertTrue(directories)
+            self.assertTrue(captures)
+            self.assertTrue(all(not directory.chain for directory in directories.values()))
+            self.assertTrue(all(captured.fd == -1 for captured in captures.values()))
+            for snapshot in registered[0]:
+                self.assertTrue(snapshot._closed, 'completed query retained its inline fallback')
+                self.assertEqual([], snapshot._fds)
+            capsule, = value.job.glob('query-*')
+            raw = capsule / 'stdout.private'
+            receipt = json.loads((capsule / 'receipt.json').read_bytes())
+            self.assertEqual(reply, raw.read_bytes())
+            self.assertEqual(b'', (capsule / 'stderr.private').read_bytes())
+            self.assertEqual(pins.sha(reply), receipt['stdout']['sha256'])
+            value._guard()
+
+            raw.write_bytes(b'{"state":"prepared"}\n')
+            with self.assertRaisesRegex(ValueError, 'file_changed|query_history_changed'):
+                value._query('observe')
+            self.assertEqual(1, launch.call_count)
+            self.assertEqual(2, len(registered))
+            self.assertTrue(all(snapshot._closed for snapshot in registered[1]))
+
+    def test_prepare_inline_fallback_stays_held_until_its_owned_client_and_sinks_close(self):
+        value = self.make()
+        automatic = probe.transport._automatic_module()
+        registered = []
+        reply = b'{"state":"prepared"}\n'
+
+        def end_local_child(child):
+            if not child.stdin.closed:
+                child.stdin.close()
+            child.wait(timeout=3)
+
+        def inert_prepare(argv, **kwargs):
+            self.assertIsInstance(argv, probe.transport.BoundInlineArgv)
+            self.assertIsNotNone(argv.saved_plan)
+            self.assertEqual(registered[-1], (argv.saved_plan.config_custody, argv.saved_plan.key_custody))
+            kwargs.pop('preexec_fn')
+            command = (
+                'import sys; sys.stdin.buffer.readline(); '
+                f'sys.stdout.buffer.write({reply!r}); sys.stdout.buffer.flush(); '
+                'sys.stdin.buffer.readline()'
+            )
+            child = self.real_popen([os.sys.executable, '-I', '-B', '-c', command], **kwargs)
+            child.args = argv
+            self.query_lifetime_children.append(child)
+            self.addCleanup(end_local_child, child)
+            return child
+
+        def observe_inert_birth(child):
+            self.assertIsNone(child.poll())
+            self.assertIs(child.args, value.client_argv)
+            return {'pid': child.pid, 'birthSha': '0' * 64}
+
+        with (
+            mock.patch.object(automatic, '__source_plan_resources__',
+                              side_effect=self.remember_query_resources(registered), create=True),
+            mock.patch.object(probe.subprocess, 'Popen', side_effect=inert_prepare) as launch,
+            mock.patch.object(probe, '_birth', side_effect=observe_inert_birth),
+        ):
+            self.assertEqual({'state': 'prepared'}, value._query('prepare', keep=True))
+            snapshots, = registered
+            self.assertIsNone(value.client.poll())
+            self.assertEqual(2, len(value.raw_fds))
+            for snapshot in snapshots:
+                snapshot.check()
+                self.assertFalse(snapshot._closed)
+            value.close()
+            self.assertEqual([], value.raw_fds)
+            self.assertIsNone(value.client.poll())
+            for snapshot in snapshots:
+                snapshot.check()
+            value.client.stdin.write(b'end-owned-inert-fixture\n')
+            value.client.stdin.flush()
+            value.client.wait(timeout=3)
+            self.assertEqual(0, value.client.returncode)
+            self.assertFalse(value.client.stdin.closed)
+            for snapshot in snapshots:
+                snapshot.check()
+            value.close()
+            self.assertTrue(value.client.stdin.closed)
+            for snapshot in snapshots:
+                self.assertTrue(snapshot._closed, 'closed prepare retained its inline fallback')
+                self.assertEqual([], snapshot._fds)
+            self.assertEqual(1, launch.call_count)
+
 
     def test_real_output_limit_preserves_raw_and_consumes_prepare(self):
         value=self.make()
@@ -165,3 +331,41 @@ class DisconnectProbeTests(fixtures.GatewayOwnerTests):
 for _name in dir(DisconnectProbeTests):
     if _name.startswith('test_') and _name not in DisconnectProbeTests.__dict__:setattr(DisconnectProbeTests,_name,None)
 del _name
+
+
+@unittest.skipUnless(os.name == 'posix', 'POSIX fixture')
+class QueryLifetimeCausalTests(unittest.TestCase):
+    def test_git_beforeimage_fails_both_current_cleanup_oracles(self):
+        if not red_gate.red_required(
+            self, QUERY_FIXTURE / 'ssh_tmux_disconnect_probe.py.before.source',
+            QUERY_FIXTURE / 'provenance.json',
+        ):
+            return
+        before, raw = query_lifetime_before()
+        names = (
+            'test_completed_query_releases_handles_and_guards_original_raw_evidence',
+            'test_prepare_inline_fallback_stays_held_until_its_owned_client_and_sinks_close',
+        )
+        cases = [DisconnectProbeTests(name) for name in names]
+        result = unittest.TestResult()
+        with mock.patch.dict(sys.modules, {before.__name__: before}):
+            exec(compile(raw, before.__file__, 'exec'), before.__dict__)
+            with mock.patch.object(sys.modules[__name__], 'probe', before):
+                unittest.TestSuite(cases).run(result)
+        self.assertEqual(2, result.testsRun)
+        self.assertEqual([], result.errors, result.errors)
+        self.assertEqual(2, len(result.failures), result.failures)
+        failures = {case._testMethodName: trace for case, trace in result.failures}
+        self.assertIn('AssertionError', failures[names[0]])
+        self.assertIn('directory.chain', failures[names[0]])
+        self.assertIn('value.client.stdin.closed', failures[names[1]])
+        for case in cases:
+            self.assertEqual(1, len(case.query_lifetime_children))
+            for child in case.query_lifetime_children:
+                self.assertEqual(0, child.returncode)
+                self.assertTrue(child.stdin.closed)
+            self.assertEqual(1, len(case.query_lifetime_pairs))
+            for pair in case.query_lifetime_pairs:
+                for snapshot in pair:
+                    self.assertTrue(snapshot._closed)
+                    self.assertEqual([], snapshot._fds)

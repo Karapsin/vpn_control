@@ -1,0 +1,40 @@
+{
+  "files": {
+    "carrier.before.source": {
+      "originLabel": "run_e12_91487e89-07f6-4192-9510-145f43d1c35e.py",
+      "originSha256": "1451916a2994906e984a990c394ac608b432dd39196f3a7c192cfef7b93d23b9",
+      "sha256": "983d1836429ce1357ae63d669f4c202840fe5674304de689ae623f5714ffb769",
+      "sourceSpans": [
+        [
+          219,
+          224
+        ],
+        [
+          225,
+          227
+        ]
+      ]
+    },
+    "carrier.fixed.source": {
+      "originLabel": "run_e12_f3e098d2-8f38-46c8-931e-a10017748887.py",
+      "originSha256": "535d3ed4f94ca9fef0922c381a0fbd70c07f46d17d220e24c8fd534a20763e12",
+      "sha256": "7055631488d254959bd85eb2fbe27a099f59190458397fbf7bba41dac3d4a9ca",
+      "sourceSpans": [
+        [
+          219,
+          224
+        ],
+        [
+          225,
+          227
+        ]
+      ]
+    }
+  },
+  "native": {
+    "beforeNoDispatchOutcomeSha256": "52b99d9f8f37704ab90c404c3ee22d4eaf989ea5f3f6d79d094b04b27bc8ce5c",
+    "originalCausalProofSha256": "dc0214c76d4679944d2305cd0790c9d1102c449ad3d3677d3afdb8d17da14b2c",
+    "positiveFixedOutcomeSha256": "42909d10233a5c332cce86541c50c6808cc0ebc4fea4033e5bdb49c4582be636"
+  },
+  "scope": "Exact dedented outer carrier and stock argv expressions from the two actual bound runners. Full native records remain in private custody."
+}

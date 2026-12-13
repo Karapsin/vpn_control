@@ -377,11 +377,7 @@ class TableTests(unittest.TestCase):
                           RESPONSIVE_ROW},
                          set(windows.RECIPES))
         for name, row in windows.RECIPES.items():
-            if name == "windows-scoped-tun.sibling-grant":
-                # This discovery row stays direct until the native sibling proof.
-                self.assertNotIn(name, ssh_driver.SCENARIO_ARTIFACT_KEYS)
-            else:
-                self.assertEqual(frozenset(row["artifactKeys"]), ssh_driver.SCENARIO_ARTIFACT_KEYS[name])
+            self.assertEqual(frozenset(row["artifactKeys"]), ssh_driver.SCENARIO_ARTIFACT_KEYS[name])
             self.assertIn(name, execution._SCENARIOS)
             self.assertIn(name, execution._COLLECTED_SCENARIOS)
             for relative, _, _ in row["guestFiles"]:

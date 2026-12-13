@@ -89,18 +89,22 @@ only that fail-closed scene one clean retry. This prevents a preceding native sc
 SystemUI transition from either leaking status chrome into `android-camera-qr` or aborting the
 complete release capture.
 
-After the managed Windows guest is ready, capture its secure-desktop scene from the host without exposing or reusing the operator desktop:
+After an owned visual operation has retained two matching native crops and
+verified that its prompt closed, collect it from the same published checkout:
 
 ```bash
 python3 scripts/visual_platform.py capture-local \
   --platform windows \
-  --target qemu:<absolute-configured-disk> \
-  --driver "python3 scripts/capture_visual_windows_qemu.py" \
+  --target deployment:<deployment-id> \
+  --driver "python3 scripts/capture_visual_windows_remote.py --deployment-id <deployment-id> --visual-operation-id <visual-op>" \
   --output build/visual-actual/windows \
   --scene windows-uac
 ```
 
-The Windows VM exposes a loopback-only headless VNC framebuffer; the capture driver uses it for UAC instead of opening a host window. The macOS Tart VM keeps its built-in UI closed and uses the guest's VNC service through `vncdotool` from `agent_tools/requirements-mcp.txt`:
+The UAC proof binds its published source, selected deployment, original operation,
+native bounds receipts, stable frames and verified close. A generic QEMU/VNC
+framebuffer or legacy full-frame output remains diagnostic and cannot stamp this
+scene. The macOS Tart VM keeps its built-in UI closed and uses the guest's VNC service through `vncdotool` from `agent_tools/requirements-mcp.txt`:
 
 ```bash
 python3 scripts/visual_platform.py capture-local \
@@ -284,7 +288,9 @@ python3 scripts/visual_region.py crop --platform windows --scene windows-uac \
   --output build/visual-actual/windows
 ```
 
-Until the route supplies that input, a collected full frame still stamps but `verify` refuses it.
+Until the route supplies trusted bounds and the original source-bound operation,
+the scene cannot be stamped. Historical evidence can be inspected without
+relabelling it as a capture from the current checkout.
 Region capture changes the dimensions of every Windows OS-owned baseline; re-record them only from a
 complete reviewed capture.
 

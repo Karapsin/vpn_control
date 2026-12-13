@@ -1,0 +1,234 @@
+{
+  "files": {
+    "archlinux-revoked": {
+      "originLabel": "Actual public Arch keyring policy",
+      "originSha256": "aafbc33d6be7e200dd6226dbb467623a38a00db431826258bccfaf5cebfef6a1",
+      "sha256": "aafbc33d6be7e200dd6226dbb467623a38a00db431826258bccfaf5cebfef6a1"
+    },
+    "archlinux-trusted": {
+      "originLabel": "Actual public Arch keyring policy",
+      "originSha256": "384c7daf07a89ec6610859142b009ca5c0b3062ed3ab2d3c50629fef9d002e8f",
+      "sha256": "384c7daf07a89ec6610859142b009ca5c0b3062ed3ab2d3c50629fef9d002e8f"
+    },
+    "gpg-status.projection": {
+      "originLabel": "signature.stdout.private",
+      "originSha256": "c7e9939c2f1658e9411617494a19e760e9bd57df53e6438352965af10094fdcf",
+      "sha256": "89fe3d1c0b952e1a27f4ffc491a1d9a6daaf8dbdc0e9f179d4b96a61e036fe5f",
+      "sourceSpans": [
+        [
+          1,
+          1
+        ],
+        [
+          50,
+          50
+        ],
+        [
+          652,
+          652
+        ],
+        [
+          653,
+          653
+        ],
+        [
+          654,
+          654
+        ]
+      ]
+    },
+    "gpg-vendor-keys.projection": {
+      "originLabel": "vendor-list.stdout.private",
+      "originSha256": "378d7a01be28774dffbf76fc32ffc92a1d4b3d429a46e2a07ee0534bae4c3b17",
+      "sha256": "b9298668101b19c6ddcb74a038ad76829a7dd69c111a8281f381726235df7714",
+      "sourceSpans": [
+        [
+          240,
+          240
+        ],
+        [
+          241,
+          241
+        ],
+        [
+          280,
+          280
+        ],
+        [
+          281,
+          281
+        ],
+        [
+          722,
+          722
+        ],
+        [
+          723,
+          723
+        ],
+        [
+          999,
+          999
+        ],
+        [
+          1000,
+          1000
+        ],
+        [
+          1070,
+          1070
+        ],
+        [
+          1071,
+          1071
+        ],
+        [
+          1368,
+          1368
+        ],
+        [
+          1369,
+          1369
+        ]
+      ]
+    },
+    "gpg.before.source": {
+      "originLabel": "acquire_xvfb.py.template",
+      "originSha256": "3d9dabbdc4a13cfc7ee26581fa4fe8a0c57285922e26f009b6a4125bb8f6b17b",
+      "sha256": "504f05b1661135a5e9aea96f2798c1f7d8fbb9574b61e867d6517e73e21c3ab4",
+      "sourceSpans": [
+        [
+          46,
+          48
+        ],
+        [
+          198,
+          215
+        ],
+        [
+          217,
+          234
+        ],
+        [
+          236,
+          282
+        ]
+      ]
+    },
+    "gpg.fixed.source": {
+      "originLabel": "acquire_xvfb.py.template",
+      "originSha256": "e3e41aa256c85b47fe339e33a8429c16f19154130d16d0d93f5a2729046e171b",
+      "sha256": "4eb8e4a24f15e3bf23838feaa31a477e6d658902a59dcb16e2b445da6deec9a8",
+      "sourceSpans": [
+        [
+          45,
+          47
+        ],
+        [
+          197,
+          214
+        ],
+        [
+          216,
+          238
+        ],
+        [
+          241,
+          243
+        ],
+        [
+          246,
+          255
+        ],
+        [
+          258,
+          290
+        ],
+        [
+          293,
+          320
+        ]
+      ]
+    },
+    "observations.json": {
+      "originLabel": "Exact two XKB path component rows plus package-owner outputs; retained GPG read time and signing fields",
+      "originSha256": "4675e3b8ab9c1cea637eeabeb4e8d6ef162a0d32a2e7e1d473e840c20dcb87a6",
+      "sha256": "c0fbc0f98b4c87ad2ca26bb871c3276a5d591d935efd9ae3fb1e6a50138dd565"
+    },
+    "xkb.before.source": {
+      "originLabel": "acquire_xvfb.py.template",
+      "originSha256": "e3e41aa256c85b47fe339e33a8429c16f19154130d16d0d93f5a2729046e171b",
+      "sha256": "a5b559bee6d7c4fb6988f0cd0a3d999dbe061f7dcae21b715c5d0547c7dc8c36",
+      "sourceSpans": [
+        [
+          38,
+          40
+        ],
+        [
+          45,
+          47
+        ],
+        [
+          626,
+          635
+        ]
+      ]
+    },
+    "xkb.fixed.source": {
+      "originLabel": "acquire_xvfb.py.template",
+      "originSha256": "5c41f7ff29af184107cbaaaef9f22238a2a42c60517612db8c9e6e5719b1f6a3",
+      "sha256": "8fb9d3731fa5048664eaeb12dc7419daf22b72b5c8d43bd611eb3e993f15f90d",
+      "sourceSpans": [
+        [
+          30,
+          30
+        ],
+        [
+          32,
+          32
+        ],
+        [
+          33,
+          33
+        ],
+        [
+          34,
+          34
+        ],
+        [
+          35,
+          35
+        ],
+        [
+          42,
+          44
+        ],
+        [
+          49,
+          51
+        ],
+        [
+          110,
+          135
+        ],
+        [
+          137,
+          145
+        ],
+        [
+          668,
+          673
+        ]
+      ]
+    }
+  },
+  "native": {
+    "gpgOriginalFailureAndRecoveredActualStatusSha256": "a20f654c9a3cf20ee9b161941b7f5953a4624a342e368720358da9a628b5a898",
+    "gpgOriginalStockReconciliationClosedSha256": "00dcf74b317e60bac6737f8bac71e296f9af3a4bf5cfcc838f2bcb6a0e13b0c3",
+    "gpgVerifiedQuarantineClosureSha256": "06cb6ed803d0750fdb4731a7a10ebfc4c4edd1b7ae8b84673af3e2ed18f10508",
+    "xkbOriginalFailureAndMetadataSha256": "da19732724d191f2711e1f265fa4eaae4c4d5f50917be1f37d6ad27c440a4527",
+    "xkbOriginalRawStderrSha256": "c6ba612d646c9b5ed7c2334fb3c4e7ed1da7060c6c04aecfb220fb3623579d81",
+    "xkbPublishedClosureSha256": "61c721ce689f5df7e5eb8336662564e43a92e4b8679f801d670ebcaf33af9879"
+  },
+  "scope": "Exact source spans with indentation projected for safe routine execution. GPG fixture retains only byte-identical causal status/key rows and the full public ownertrust and revocation records. Original public status and extension hashes remain bound above. The XKB test instantiates owned real fixture links rather than mutating stock paths."
+}

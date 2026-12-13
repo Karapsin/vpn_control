@@ -1,0 +1,6 @@
+write(leaf,"outcome.private.json",{"state":"observed","operationId":operation,"stockReturnCode":result.returncode,
+        "localSshReaped":True,"streamsComplete":True,"sourcePinsUnchanged":True,"sourceScopeClosed":True,
+        "stdout":{"bytes":len(result.stdout),"sha256":sha(result.stdout)},
+        "stderr":{"bytes":len(result.stderr),"sha256":sha(result.stderr)},
+        "sourceSha256":sha(source),"elapsedSeconds":round(time.monotonic()-start,3),
+        "remoteActor":data["target"],"replayAllowed":False})

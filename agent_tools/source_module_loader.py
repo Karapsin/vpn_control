@@ -299,11 +299,20 @@ class SourceSession:
                 else:session.guard()
         return call
     def instrument(self,cls):
-        if cls in self.instrumented:return
+        # This holder runs guard() itself. Instrumenting it would recurse
+        # through finish() and prevent independent source-session cleanup.
+        custody_type=type(self.held)
+        if cls is custody_type or cls in self.instrumented:return
         self.instrumented.add(cls)
+        methods=dict(vars(cls))
         for base in cls.__bases__:
-            if getattr(base,'__module__','').startswith(self.prefix+'.'):self.instrument(base)
-        for name,value in tuple(vars(cls).items()):
+            if base is custody_type:
+                # Keep the inherited guard on the exported subclass only.
+                for name,value in vars(base).items():
+                    if name not in methods and inspect.getattr_static(cls,name) is value:
+                        methods[name]=value
+            elif getattr(base,'__module__','').startswith(self.prefix+'.'):self.instrument(base)
+        for name,value in methods.items():
             if inspect.isfunction(value):setattr(cls,name,self.wrap(value,cleanup=name in ('close','__exit__','__aexit__','__del__'),destructor=name=='__del__'))
             elif isinstance(value,(staticmethod,classmethod)):setattr(cls,name,type(value)(self.wrap(value.__func__)))
             elif isinstance(value,property):setattr(cls,name,property(*(self.wrap(f) if f else None for f in (value.fget,value.fset,value.fdel)),doc=value.__doc__))

@@ -121,42 +121,60 @@ def observe(root, binding, facts, *, census=None, clock=lambda: time.time_ns()//
         held = _Held(); proof._stack.callback(held.close)
         held.read(str(source_path), hashlib.sha256(raw).hexdigest(), max_bytes=131072)
         proof._guards.extend((held.finish, held.final_identity_pass))
-        intent = proof._read(root/'.rag_index/windows-vm-deploy-intents'/(machine+'.intent.json'))
-        _need(type(intent) is dict and set(intent) == {'spec', 'setup', 'context', 'correlationId', 'mode', 'callerSha256'})
-        _need(intent['mode'] == 'start' and intent['spec'] == binding['spec'] and intent['setup'] == binding['setup'] and intent['context'] == binding['context'])
-        _need(type(intent['correlationId']) is str and re.fullmatch('[0-9a-f]{32}', intent['correlationId']) is not None)
-        _need(type(intent['callerSha256']) is str and re.fullmatch('[0-9a-f]{64}', intent['callerSha256']) is not None)
-        directory = root/'.runtime/windows-vm-deploy'/intent['correlationId']
-        source = proof._read(directory/'caller.py', json_value=False)
-        _need(hashlib.sha256(source).hexdigest() == intent['callerSha256'])
-        wanted = {'SPEC': intent['spec'], 'SETUP': intent['setup'], 'CONTEXT': intent['context'], 'MODE': 'start'}
-        bindings = {}
-        for node in ast.parse(source).body:
-            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id in wanted:
-                name = node.targets[0].id
-                _need(name not in bindings); bindings[name] = ast.literal_eval(node.value)
-        _need(bindings == wanted)
-        request = proof._read(directory/'request.json')
-        _need(type(request) is dict and request.get('spec') == binding['spec'] and request.get('mode') == 'start'
-              and request.get('correlationId') == intent['correlationId'] and request.get('callerSha256') == intent['callerSha256'])
-        closing = proof._read(directory/'closing.json')
-        _need(closing == {'sourceClosing': True, 'correlationId': intent['correlationId']})
-        credentials = root/'.runtime/windows-vm-credentials'/machine
-        prepared = proof._read(credentials/'reservation.private.json')
-        running = proof._read(credentials/'running-reservation.private.json')
-        original = proof._read(credentials/'boot-result.private.json')
-        _need(type(prepared) is dict and prepared.get('hostBootId') == boot)
-        identity = prepared['reservation']['identity']
-        _need(set(identity) == {'reservationId', 'token', 'hostAlias', 'environment', 'operator'})
-        _need(identity['hostAlias'] == spec.host and identity['environment'] == 'windows-'+machine and identity['operator'] == 'windows-vm-deploy')
-        _need(running.get('identity') == identity and running.get('state') == 'reserved'
-              and running.get('reservation') == {'memoryBytes': spec.memory_mib*1024**2, 'allocationState': 'running'})
-        _need(original.get('deploymentId') == machine and original.get('state') == 'booted-observed'
-              and original.get('mode') == 'start' and type(original.get('qemu')) is dict)
-        # A migrated libvirt actor is admitted by the caller's exact original
-        # domain UUID/XML/disk proof. Never force adoption of its old raw PID.
-        if binding['provider'] == 'raw-qemu-windows':
-            _need(original['qemu'] == actor)
+        epoch = binding['context'].get('epochRecovery')
+        if epoch is not None:
+            from . import windows_vm_epoch_recovery as recovered
+            operation = epoch['operationId']
+            _need(binding['provider']=='raw-qemu-windows')
+            _need(recovered._registered_host_result(root,spec,operation)==epoch)
+            capacity = recovered._existing_capacity(root,spec,operation,None)
+            with capacity._existing_journal() as journal:
+                identity = capacity._prepared(journal)['reservation']['identity']
+            # A recovered owner has its own current-boot running claim. Keep
+            # the original deployment's released allocation and intent intact.
+            def guard_current_claim():
+                current = recovered._existing_capacity(root,spec,operation,None)
+                _need(current.running_binding(actor,boot))
+            proof._guards.append(guard_current_claim)
+            source = 'readiness-resources'
+        else:
+            intent = proof._read(root/'.rag_index/windows-vm-deploy-intents'/(machine+'.intent.json'))
+            _need(type(intent) is dict and set(intent) == {'spec', 'setup', 'context', 'correlationId', 'mode', 'callerSha256'})
+            _need(intent['mode'] == 'start' and intent['spec'] == binding['spec'] and intent['setup'] == binding['setup'] and intent['context'] == binding['context'])
+            _need(type(intent['correlationId']) is str and re.fullmatch('[0-9a-f]{32}', intent['correlationId']) is not None)
+            _need(type(intent['callerSha256']) is str and re.fullmatch('[0-9a-f]{64}', intent['callerSha256']) is not None)
+            directory = root/'.runtime/windows-vm-deploy'/intent['correlationId']
+            source = proof._read(directory/'caller.py', json_value=False)
+            _need(hashlib.sha256(source).hexdigest() == intent['callerSha256'])
+            wanted = {'SPEC': intent['spec'], 'SETUP': intent['setup'], 'CONTEXT': intent['context'], 'MODE': 'start'}
+            bindings = {}
+            for node in ast.parse(source).body:
+                if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id in wanted:
+                    name = node.targets[0].id
+                    _need(name not in bindings); bindings[name] = ast.literal_eval(node.value)
+            _need(bindings == wanted)
+            request = proof._read(directory/'request.json')
+            _need(type(request) is dict and request.get('spec') == binding['spec'] and request.get('mode') == 'start'
+                  and request.get('correlationId') == intent['correlationId'] and request.get('callerSha256') == intent['callerSha256'])
+            closing = proof._read(directory/'closing.json')
+            _need(closing == {'sourceClosing': True, 'correlationId': intent['correlationId']})
+            credentials = root/'.runtime/windows-vm-credentials'/machine
+            prepared = proof._read(credentials/'reservation.private.json')
+            running = proof._read(credentials/'running-reservation.private.json')
+            original = proof._read(credentials/'boot-result.private.json')
+            _need(type(prepared) is dict and prepared.get('hostBootId') == boot)
+            identity = prepared['reservation']['identity']
+            _need(set(identity) == {'reservationId', 'token', 'hostAlias', 'environment', 'operator'})
+            _need(identity['hostAlias'] == spec.host and identity['environment'] == 'windows-'+machine and identity['operator'] == 'windows-vm-deploy')
+            _need(running.get('identity') == identity and running.get('state') == 'reserved'
+                  and running.get('reservation') == {'memoryBytes': spec.memory_mib*1024**2, 'allocationState': 'running'})
+            _need(original.get('deploymentId') == machine and original.get('state') == 'booted-observed'
+                  and original.get('mode') == 'start' and type(original.get('qemu')) is dict)
+            # A migrated libvirt actor is admitted by the caller's exact original
+            # domain UUID/XML/disk proof. Never force adoption of its old raw PID.
+            if binding['provider'] == 'raw-qemu-windows':
+                _need(original['qemu'] == actor)
+            source = 'windows-vm-deploy'
         inventory = proof._read(root/'.rag_index/native-environments/reservations.json')
         _need(type(inventory) is dict and set(inventory) == {'version', 'reservations'} and inventory['version'] == 1
               and type(inventory['reservations']) is list and len(inventory['reservations']) <= 1024)
@@ -174,7 +192,7 @@ def observe(root, binding, facts, *, census=None, clock=lambda: time.time_ns()//
         _need(own[0]['allocationState'] == 'running' and own[0]['requestedMemoryBytes'] == spec.memory_mib*1024**2)
         own_evidence = own[0].get('activeJobEvidence')
         _need(own[0].get('activeJob') == 'active' and type(own_evidence) is dict
-              and own_evidence.get('kind') == 'active-job' and own_evidence.get('source') == 'windows-vm-deploy'
+              and own_evidence.get('kind') == 'active-job' and own_evidence.get('source') == source
               and own_evidence.get('outcome') == 'active' and own_evidence.get('reservationId') == identity['reservationId']
               and own_evidence.get('reservationToken') == identity['token'])
         _need(type(census) is dict and census.get('deploymentId') == machine and census.get('mode') == 'host-resources'

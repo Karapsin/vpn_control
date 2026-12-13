@@ -1,0 +1,100 @@
+def _remote_json(config, host, command, directory, ordinal, source_context, held, *, operation=None):
+    """Bounded original SSH observer, retaining each attempt's complete streams.
+
+    Terminating this observer on timeout never terminates its detached remote
+    owner. A replacement observer cannot submit a replacement operation.
+    """
+    attempt = directory / ("remote-attempt-%08d" % ordinal)
+    attempt.mkdir(mode=0o700)
+    capture = _Capture(attempt)
+    def guard_dispatch():
+        source_context.guard()
+        held.finish()
+        held.final_identity_pass()
+
+    with ExitStack() as dispatch_scope:
+        try:
+            guard_dispatch()
+            # Observe/recover the connection separately from the original remote
+            # operation. Core readiness owns its three bounded backoff attempts.
+            route = dispatch_scope.enter_context(_admitted(config, host, operation or _operation(directory.name)))
+            # A reused caller admission must outlive just the guards it previously owned.
+            dispatch_scope.callback(setattr, route, "extra_guards", route.extra_guards)
+            ssh_dispatch_admission.add_dispatch_guard(route, guard_dispatch)
+            command = command() if callable(command) else command
+            argv = transport.build_ssh_argv(config, host, 15, command)
+            # The carrier revalidates this admission, then its held-source guard, before Popen.
+            _check_dispatch_admission(argv, route)
+            guard_dispatch()
+            try:
+                capture.start(argv)
+            except transport.PrelaunchE2Big as error:
+                if capture.child is not None or not isinstance(argv, list) or error.argv_sha256 != transport.argv_sha256(argv):
+                    raise ValueError("program_prelaunch_refusal_binding")
+                refusal = {"operationId": operation or directory.name, "attempt": 0,
+                           "errno": error.errno, "errorClass": "OSError", "childCreated": False,
+                           "programStarted": False, "argvSha256": error.argv_sha256,
+                           "replayAllowed": False}
+                _save(attempt, "prelaunch-refusal.json", refusal)
+                saved = transport.build_saved_program_argv(config, host, 15, command)
+                if tuple(argv) != saved.original_argv:
+                    raise ValueError("program_file_fallback_changed_argv")
+                _save(attempt, "file-fallback-intent.json", {"operationId": operation or directory.name,
+                      "attempt": 1, "reason": "kernel_prelaunch_e2big", "refusalSha256": hashlib.sha256(_json(refusal)).hexdigest(),
+                      "correlationId": saved.correlation, "argvSha256": transport.argv_sha256(saved), "replayAllowed": False})
+                _check_dispatch_admission(saved, route)
+                guard_dispatch()
+                capture.start(saved)
+            _save(attempt, "child.json", _child_record(capture.child, directory.name))
+            deadline = time.monotonic() + 60
+            while not capture.snapshot()["complete"]:
+                capture.step(.05)
+                if time.monotonic() >= deadline:
+                    # Only this newly owned SSH observation child is stopped. The
+                    # remote durable owner is independent and remains untouched.
+                    capture.timeout = True
+                    capture.child.terminate()
+                    capture.finish_unknown()
+                    raise _RemoteObservationFailed("program_remote_observer_timeout")
+            try:
+                capture.finish_naturally()
+            except transport._ReturnedReadinessChanged as error:
+                # The saved carrier already closed its original identity and
+                # source guards. Route loss after EOF cannot erase that reply.
+                returned = capture.snapshot()
+                if (type(error) is not transport._ReturnedReadinessChanged
+                        or error.operation_identity != route.operation_identity
+                        or error.reason not in transport.READ_ONLY_RETRY_REASONS | {"prepared_context_stale"}
+                        or type(capture.child) is not automatic_program.SubmittedProcess
+                        or not capture.closed or not returned["complete"]
+                        or returned["eof"] != {"stdout": True, "stderr": True}
+                        or returned["returnCode"] != 0 or returned["timeout"] or returned["overflow"]
+                        or returned["sendError"] is not None or returned["captureErrors"] or capture.sink_errors):
+                    raise
+                guard_dispatch()
+                _save(attempt, "returned-readiness.json", {
+                    "operationId": error.operation_identity, "reason": error.reason, "replayAllowed": False,
+                })
+            metadata = capture.snapshot()
+            _save(attempt, "capture.json", metadata)
+            if (metadata["returnCode"] != 0 or metadata["overflow"] or metadata["sendError"] is not None):
+                raise _RemoteObservationFailed("program_remote_transport_unavailable")
+            raw = (attempt / "stdout.private").read_bytes()
+            try:
+                value = json.loads(raw, object_pairs_hook=closure._pairs)
+            except (ValueError, UnicodeError):
+                raise _RemoteObservationFailed("program_remote_reply_invalid") from None
+            if type(value) is not dict:
+                raise _RemoteObservationFailed("program_remote_reply_invalid")
+            guard_dispatch()
+            return value, metadata
+        except readiness.ReadinessBlocked as error:
+            if error.reason == "prepared_context_stale":
+                raise _RemoteObservationFailed("program_remote_connection_generation_changed") from None
+            raise
+        except transport.SshConfigError:
+            raise _RemoteObservationFailed("program_remote_connection_generation_changed") from None
+        finally:
+            if capture.child is not None and not capture.closed:
+                capture.finish_unknown()
+            capture.close_raw()

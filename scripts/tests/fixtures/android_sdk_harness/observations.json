@@ -1,0 +1,35 @@
+{
+  "absentManifestRelativeJar": "lib/external/org/glassfish/jaxb/jaxb-runtime/2.3.2/jakarta.activation-api-1.2.1.jar",
+  "cmakeStdout": "cmake version 3.22.1-g37088a8\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).\n",
+  "flatCmakeMember": {
+    "actualModeOctal": "000600",
+    "bytes": 70,
+    "creatorPlatform": 3,
+    "directorySuffix": false,
+    "member": "source.properties"
+  },
+  "installedStockRows": [
+    {
+      "id": "build-tools;35.0.0",
+      "location": "build-tools/35.0.0",
+      "revision": "35.0.0"
+    },
+    {
+      "id": "cmake;3.22.1",
+      "location": "cmake/3.22.1",
+      "revision": "3.22.1"
+    },
+    {
+      "id": "ndk;28.2.13676358",
+      "location": "ndk/28.2.13676358",
+      "revision": "28.2.13676358"
+    },
+    {
+      "id": "platforms;android-35",
+      "location": "platforms/android-35",
+      "revision": "2"
+    }
+  ],
+  "missingMetadataDiscoveryStdout": "Loading package information...                                                  \rLoading local repository...                                                     \r[=========                              ] 25% Loading local repository...       \rInstalled packages:\n  Path                 | Version | Description                | Location            \n  -------              | ------- | -------                    | -------             \n  build-tools;35.0.0   | 35.0.0  | Android SDK Build-Tools 35 | build-tools/35.0.0  \n  platforms;android-35 | 2       | Android SDK Platform 35    | platforms/android-35\n\n",
+  "ninjaStdout": "1.10.2\n"
+}

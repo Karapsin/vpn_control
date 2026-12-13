@@ -4,7 +4,7 @@ identity and request-scoped source loader remain authoritative.
 """
 from __future__ import annotations
 
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 import hashlib
 from functools import wraps
 import json
@@ -27,6 +27,7 @@ from . import readiness
 from . import readiness_transport
 from . import ssh_automatic_program as automatic_program
 from . import ssh_channel_keeper_entry as keeper
+from . import ssh_dispatch_admission
 from . import ssh_program_execution_remote as remote
 from . import ssh_transport as transport
 from .android_qualified_cli_observation import OuterCustody
@@ -206,14 +207,33 @@ def _worker_command(worker, body, root, operation):
     return argv
 
 
-def _reap(process):
+def _reap(process, *, on_wait=None):
+    def recorded_wait():
+        on_wait(process.wait())
+    target = process.wait if on_wait is None else recorded_wait
     try:
-        threading.Thread(target=process.wait, daemon=True, name="program-owner-reaper").start()
+        threading.Thread(target=target, daemon=True, name="program-owner-reaper").start()
     except BaseException:
-        # Thread creation may fail after Popen. Retain this same handle until
-        # terminal instead of detaching it or creating another execution.
-        process.wait()
+        # Retain the same handle if the reaper thread could not start.
+        target()
         raise
+
+def _wait_for_foreground_owner(process,directory,operation,deadline):
+    """Use the original owner until its wait or the stock reaper handoff."""
+    def record_wait(returncode):
+        _save(directory, "foreground-owner-wait.json",
+              {"operationId": operation, "pid": process.pid, "returnCode": returncode})
+    try:
+        wait = process.wait(timeout=max(0,deadline-time.monotonic()))
+    except subprocess.TimeoutExpired:
+        _reap(process,on_wait=record_wait)
+        _save(directory, "foreground-owner-handoff.json",
+              {"operationId":operation,"pid":process.pid,"waitComplete":False})
+    except BaseException:
+        _reap(process,on_wait=record_wait)
+        raise
+    else:
+        record_wait(wait)
 
 class _LegacyProgramCustody(ValueError):
     """An old private-derived receipt is evidence, never fresh authority."""
@@ -652,7 +672,13 @@ def collect(root, host, identity):
 
 
 @_legacy_boundary
-def start(root, host, request, *, source_context=None, durable=True, deadline=None):
+def start(root, host, request, *, source_context=None, durable=True, deadline=None, wait_for_owner=False):
+    if type(wait_for_owner) is not bool:
+        raise ValueError("program_wait_for_owner")
+    if wait_for_owner:
+        import math
+        if type(deadline) not in (int,float) or not math.isfinite(deadline):
+            raise ValueError("program_wait_for_owner_deadline")
     root = Path(root).resolve(strict=True)
     request = _request(host, request)
     operation = request["operationId"]
@@ -666,73 +692,81 @@ def start(root, host, request, *, source_context=None, durable=True, deadline=No
     config = transport.load_config(root)
     if host not in config.hosts or config.hosts[host].user != request["program"]["targetContext"]["principal"]:
         raise ValueError("program_configured_principal")
-    # Readiness owns connection lifecycle; getters stay pure. Bind actual boot
-    # and ordinary SSH account before generating any new execution packet.
-    if durable:
-        _ensure_transport(root, host, operation, expected=request["program"]["targetContext"], deadline=deadline)
-    # Preflight the final configured/nested argv before any operation journal or
-    # launch. Existing transport returns a bound automatic plan when oversized.
-    command = remote.command(request["program"])
-    argv = transport.build_ssh_argv(config, host, 15, command)
-    transport.argv_byte_sizes(argv)
-    with _holding() as held:
-        _, connection_pins = _hold_connection(held, root, host, generation_only=True)
-        try:
-            directory = _directory(root, operation, create=True)
-        except FileExistsError:
-            return _reconcile(root, host, operation, fingerprint)
-        # Fallback may import the existing automatic owner after a definite
-        # kernel no-start refusal. Admit that source closure before submission.
-        automatic = transport._automatic_module()
-        # Canonical direct entrypoints also supply a verified source session.
-        # This static dependency admits the worker's lazy fallback module even
-        # when the parent did not enter through that session's Adapter proxy.
-        if automatic._SOURCE_SHA != automatic_program._SOURCE_SHA:
-            raise ValueError("program_automatic_source_changed")
-        source_context.held.read(str(source_context.directory / "private_config_custody.py"),
-                                 automatic_program._PRIVATE_CONFIG_SHA)
-        capsule, source_pins = _source_capsule(root, directory, source_context)
-        intent = {"schemaVersion": 2, "operationId": operation, "request": request,
-                  "requestSha256": fingerprint, "sourcePins": source_pins, "connectionPins": connection_pins,
-                  "privateConnectionPins": held.private_connection_pins,
-                  "sourceRoot": str(source_context.directory.parent), "capsuleRoot": str(capsule),
-                  "transport": "saved-file" if type(argv).__name__ == "PlannedArgv" else "inline",
-                  "originalArgvSha256": transport.argv_sha256(argv), "originalCommandBounds": _command_bounds(argv), "replayAllowed": False,
-                  **({"durableProtocol": 1} if durable else {})}
-        _save(directory, "intent.json", intent)
-        # A saved local worker holds its own fresh source session until the
-        # original SSH child and both pipes finish. MCP can return meanwhile.
-        directory_pins = {path: list(pin[1]) for path, pin in source_context.held.parents.items()}
-        body = _bootstrap(root, operation, source_context.directory.parent, source_pins, directory_pins)
-        worker = directory / "worker.py"
-        _bytes(directory, "worker.py", body.encode())
-        held.read(str(worker), hashlib.sha256(body.encode()).hexdigest())
-        _save(directory, "spawn-intent.json", {"operationId": operation, "workerSha256": hashlib.sha256(body.encode()).hexdigest(), "replayAllowed": False})
-        logs = []
-        try:
-            for name in ("worker.stdout.private", "worker.stderr.private"):
-                logs.append(os.open(directory / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600))
-            held.finish(); held.final_identity_pass()
-            argv = _worker_command(worker, body.encode(), root, operation)
-            process = subprocess.Popen(argv, stdin=subprocess.DEVNULL,
-                                       stdout=logs[0], stderr=logs[1], cwd=root,
-                                       env={key: value for key, value in os.environ.items() if not key.startswith("DYLD_")})
-            # Retain/reap the exact local keeper child even after this MCP
-            # request returns. This target is the original stdlib bound wait;
-            # it performs no remote operation or source-session call.
-            _reap(process)
-            _save(directory, "owner.json", {"actor": keeper.actor(process.pid), "operationId": operation})
-            held.finish(); held.final_identity_pass()
-        except (OSError, ValueError, subprocess.SubprocessError, RuntimeError):
-            # No fallback is attempted. An exact local Popen E2BIG can later
-            # support a separately recorded prelaunch fallback; stderr cannot.
-            result = _public(intent, "unknown", reason="local_owner_submission_unproved")
-            _save(directory, "submission-unknown.json", result)
-            return result
-        finally:
-            for descriptor in logs:
-                os.close(descriptor)
-    return status(root, host, {"operationId": operation})
+    scope = (_admitted(config, host, operation, expected=request["program"]["targetContext"], deadline=deadline)
+             if durable else nullcontext())
+    with scope as route:
+        # Preflight the final configured/nested argv before any operation journal or
+        # launch. Existing transport returns a bound automatic plan when oversized.
+        command = remote.command(request["program"])
+        argv = transport.build_ssh_argv(config, host, 15, command)
+        transport.argv_byte_sizes(argv)
+        if route is not None:
+            _check_dispatch_admission(argv, route)
+            source_context.guard()
+        with _holding() as held:
+            _, connection_pins = _hold_connection(held, root, host, generation_only=True)
+            try:
+                directory = _directory(root, operation, create=True)
+            except FileExistsError:
+                return _reconcile(root, host, operation, fingerprint)
+            # Fallback may import the existing automatic owner after a definite
+            # kernel no-start refusal. Admit that source closure before submission.
+            automatic = transport._automatic_module()
+            # Canonical direct entrypoints also supply a verified source session.
+            # This static dependency admits the worker's lazy fallback module even
+            # when the parent did not enter through that session's Adapter proxy.
+            if automatic._SOURCE_SHA != automatic_program._SOURCE_SHA:
+                raise ValueError("program_automatic_source_changed")
+            source_context.held.read(str(source_context.directory / "private_config_custody.py"),
+                                     automatic_program._PRIVATE_CONFIG_SHA)
+            capsule, source_pins = _source_capsule(root, directory, source_context)
+            intent = {"schemaVersion": 2, "operationId": operation, "request": request,
+                      "requestSha256": fingerprint, "sourcePins": source_pins, "connectionPins": connection_pins,
+                      "privateConnectionPins": held.private_connection_pins,
+                      "sourceRoot": str(source_context.directory.parent), "capsuleRoot": str(capsule),
+                      "transport": "saved-file" if type(argv).__name__ == "PlannedArgv" else "inline",
+                      "originalArgvSha256": transport.argv_sha256(argv), "originalCommandBounds": _command_bounds(argv), "replayAllowed": False,
+                      **({"durableProtocol": 1} if durable else {})}
+            _save(directory, "intent.json", intent)
+            # A saved local worker holds its own fresh source session until the
+            # original SSH child and both pipes finish. MCP can return meanwhile.
+            directory_pins = {path: list(pin[1]) for path, pin in source_context.held.parents.items()}
+            body = _bootstrap(root, operation, source_context.directory.parent, source_pins, directory_pins)
+            worker = directory / "worker.py"
+            _bytes(directory, "worker.py", body.encode())
+            held.read(str(worker), hashlib.sha256(body.encode()).hexdigest())
+            _save(directory, "spawn-intent.json", {"operationId": operation, "workerSha256": hashlib.sha256(body.encode()).hexdigest(), "replayAllowed": False})
+            logs = []
+            process = None
+            try:
+                for name in ("worker.stdout.private", "worker.stderr.private"):
+                    logs.append(os.open(directory / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600))
+                held.finish(); held.final_identity_pass()
+                argv = _worker_command(worker, body.encode(), root, operation)
+                if route is not None:
+                    transport._remaining_timeout(config=config, host=host)
+                process = subprocess.Popen(argv, stdin=subprocess.DEVNULL,
+                                           stdout=logs[0], stderr=logs[1], cwd=root,
+                                           env={key: value for key, value in os.environ.items() if not key.startswith("DYLD_")})
+                # Retain/reap the exact local keeper child even after this MCP
+                # request returns. This target is the original stdlib bound wait;
+                # it performs no remote operation or source-session call.
+                if not wait_for_owner:
+                    _reap(process)
+                _save(directory, "owner.json", {"actor": keeper.actor(process.pid), "operationId": operation})
+                held.finish(); held.final_identity_pass()
+            except (OSError, ValueError, subprocess.SubprocessError, RuntimeError):
+                # No fallback is attempted. An exact local Popen E2BIG can later
+                # support a separately recorded prelaunch fallback; stderr cannot.
+                result = _public(intent, "unknown", reason="local_owner_submission_unproved")
+                _save(directory, "submission-unknown.json", result)
+                return result
+            finally:
+                for descriptor in logs:
+                    os.close(descriptor)
+                if wait_for_owner and process is not None:
+                    _wait_for_foreground_owner(process,directory,operation,deadline)
+        return status(root, host, {"operationId": operation})
 
 
 class _Capture(OuterCustody):
@@ -1022,10 +1056,13 @@ def worker(root, operation, *, source_context):
                                          private_expected=intent["privateConnectionPins"])
             # The configured private inventory and every imported source remain
             # held by this worker's SourceSession/automatic-submission owner.
-            if intent.get("durableProtocol") == 1:
-                _ensure_transport(root, host, operation)
-            command = remote.command(intent["request"]["program"])
-            argv = transport.build_ssh_argv(config, host, 15, command)
+            scope = (_admitted(config, host, operation)
+                     if intent.get("durableProtocol") == 1 else nullcontext())
+            with scope as route:
+                command = remote.command(intent["request"]["program"])
+                argv = transport.build_ssh_argv(config, host, 15, command)
+                if route is not None:
+                    _check_dispatch_admission(argv, route)
             if intent.get("durableProtocol") != 1 and transport.argv_sha256(argv) != intent["originalArgvSha256"]:
                 raise ValueError("program_route_changed_before_launch")
             held.finish(); held.final_identity_pass()
@@ -1110,10 +1147,39 @@ def _ensure_transport(root, host, operation, *, expected=None, deadline=None):
     required = readiness.Requirements(frozenset({"transport"}), frozenset({"reconnect"}))
     ready = readiness.ensure_ready(context, required, operation)
     readiness.revalidate(context, ready)
+    _check_transport_target(ready, expected)
+    return context, ready
+
+
+def _check_transport_target(ready, expected):
     if expected is not None and (ready.boot != expected["bootId"]
             or ready.account != str(expected["uid"]) + ":" + expected["principal"]):
         raise ValueError("program_target_changed")
-    return context, ready
+
+
+@contextmanager
+def _admitted(config, host, operation, *, expected=None, deadline=None):
+    """Keep the actual current route through planning and any owned dispatch."""
+    current = transport._dispatch_binding(config, host)
+    if current is not None:
+        if current.operation_identity != operation:
+            raise ValueError("program_transport_admission_mismatch")
+        current_deadline = current.context.deadline
+        if deadline is not None and (current_deadline is None or current_deadline > deadline):
+            raise ValueError("program_transport_deadline_mismatch")
+        scope = nullcontext(current)
+    else:
+        scope = transport.admitted_transport(config.root, host, operation, deadline=deadline)
+    with scope as admission:
+        admission.revalidate()
+        _check_transport_target(admission.ready, expected)
+        yield admission
+
+
+def _check_dispatch_admission(argv, admission):
+    if (type(argv) not in (transport.BoundInlineArgv, automatic_program.PlannedArgv)
+            or argv.dispatch_admission is not admission):
+        raise ValueError("program_transport_admission_mismatch")
 
 
 class _RemoteObservationFailed(ValueError):
@@ -1129,69 +1195,105 @@ def _remote_json(config, host, command, directory, ordinal, source_context, held
     attempt = directory / ("remote-attempt-%08d" % ordinal)
     attempt.mkdir(mode=0o700)
     capture = _Capture(attempt)
-    try:
-        source_context.guard(); held.finish(); held.final_identity_pass()
-        # Observe/recover the connection separately from the original remote
-        # operation. Core readiness owns its three bounded backoff attempts.
-        context, ready = _ensure_transport(config.root, host, operation or _operation(directory.name))
-        command = command() if callable(command) else command
-        argv = transport.build_ssh_argv(config, host, 15, command)
-        readiness.revalidate(context, ready)
-        source_context.guard(); held.finish(); held.final_identity_pass()
+    owned_argv = None
+    def guard_dispatch():
+        source_context.guard()
+        held.finish()
+        held.final_identity_pass()
+
+    with ExitStack() as dispatch_scope:
         try:
-            capture.start(argv)
-        except transport.PrelaunchE2Big as error:
-            if capture.child is not None or not isinstance(argv, list) or error.argv_sha256 != transport.argv_sha256(argv):
-                raise ValueError("program_prelaunch_refusal_binding")
-            refusal = {"operationId": operation or directory.name, "attempt": 0,
-                       "errno": error.errno, "errorClass": "OSError", "childCreated": False,
-                       "programStarted": False, "argvSha256": error.argv_sha256,
-                       "replayAllowed": False}
-            _save(attempt, "prelaunch-refusal.json", refusal)
-            saved = transport.build_saved_program_argv(config, host, 15, command)
-            if tuple(argv) != saved.original_argv:
-                raise ValueError("program_file_fallback_changed_argv")
-            _save(attempt, "file-fallback-intent.json", {"operationId": operation or directory.name,
-                  "attempt": 1, "reason": "kernel_prelaunch_e2big", "refusalSha256": hashlib.sha256(_json(refusal)).hexdigest(),
-                  "correlationId": saved.correlation, "argvSha256": transport.argv_sha256(saved), "replayAllowed": False})
-            readiness.revalidate(context, ready)
-            source_context.guard(); held.finish(); held.final_identity_pass()
-            capture.start(saved)
-        _save(attempt, "child.json", _child_record(capture.child, directory.name))
-        deadline = time.monotonic() + 60
-        while not capture.snapshot()["complete"]:
-            capture.step(.05)
-            if time.monotonic() >= deadline:
-                # Only this newly owned SSH observation child is stopped. The
-                # remote durable owner is independent and remains untouched.
-                capture.timeout = True
-                capture.child.terminate()
-                capture.finish_unknown()
-                raise _RemoteObservationFailed("program_remote_observer_timeout")
-        capture.finish_naturally()
-        metadata = capture.snapshot()
-        _save(attempt, "capture.json", metadata)
-        if (metadata["returnCode"] != 0 or metadata["overflow"] or metadata["sendError"] is not None):
-            raise _RemoteObservationFailed("program_remote_transport_unavailable")
-        raw = (attempt / "stdout.private").read_bytes()
-        try:
-            value = json.loads(raw, object_pairs_hook=closure._pairs)
-        except (ValueError, UnicodeError):
-            raise _RemoteObservationFailed("program_remote_reply_invalid") from None
-        if type(value) is not dict:
-            raise _RemoteObservationFailed("program_remote_reply_invalid")
-        source_context.guard(); held.finish(); held.final_identity_pass()
-        return value, metadata
-    except readiness.ReadinessBlocked as error:
-        if error.reason == "prepared_context_stale":
+            guard_dispatch()
+            # Observe/recover the connection separately from the original remote
+            # operation. Core readiness owns its three bounded backoff attempts.
+            route = dispatch_scope.enter_context(_admitted(config, host, operation or _operation(directory.name)))
+            # A reused caller admission must outlive just the guards it previously owned.
+            dispatch_scope.callback(setattr, route, "extra_guards", route.extra_guards)
+            ssh_dispatch_admission.add_dispatch_guard(route, guard_dispatch)
+            command = command() if callable(command) else command
+            argv = transport.build_ssh_argv(config, host, 15, command)
+            # The carrier revalidates this admission, then its held-source guard, before Popen.
+            _check_dispatch_admission(argv, route)
+            owned_argv = argv
+            guard_dispatch()
+            try:
+                capture.start(argv)
+            except transport.PrelaunchE2Big as error:
+                if capture.child is not None or not isinstance(argv, list) or error.argv_sha256 != transport.argv_sha256(argv):
+                    raise ValueError("program_prelaunch_refusal_binding")
+                refusal = {"operationId": operation or directory.name, "attempt": 0,
+                           "errno": error.errno, "errorClass": "OSError", "childCreated": False,
+                           "programStarted": False, "argvSha256": error.argv_sha256,
+                           "replayAllowed": False}
+                _save(attempt, "prelaunch-refusal.json", refusal)
+                saved = transport.build_saved_program_argv(config, host, 15, command)
+                if tuple(argv) != saved.original_argv:
+                    raise ValueError("program_file_fallback_changed_argv")
+                _save(attempt, "file-fallback-intent.json", {"operationId": operation or directory.name,
+                      "attempt": 1, "reason": "kernel_prelaunch_e2big", "refusalSha256": hashlib.sha256(_json(refusal)).hexdigest(),
+                      "correlationId": saved.correlation, "argvSha256": transport.argv_sha256(saved), "replayAllowed": False})
+                _check_dispatch_admission(saved, route)
+                guard_dispatch()
+                capture.start(saved)
+            _save(attempt, "child.json", _child_record(capture.child, directory.name))
+            deadline = time.monotonic() + 60
+            while not capture.snapshot()["complete"]:
+                capture.step(.05)
+                if time.monotonic() >= deadline:
+                    # Only this newly owned SSH observation child is stopped. The
+                    # remote durable owner is independent and remains untouched.
+                    capture.timeout = True
+                    capture.child.terminate()
+                    capture.finish_unknown()
+                    raise _RemoteObservationFailed("program_remote_observer_timeout")
+            try:
+                capture.finish_naturally()
+            except transport._ReturnedReadinessChanged as error:
+                # The saved carrier already closed its original identity and
+                # source guards. Route loss after EOF cannot erase that reply.
+                returned = capture.snapshot()
+                if (type(error) is not transport._ReturnedReadinessChanged
+                        or error.operation_identity != route.operation_identity
+                        or error.reason not in transport.READ_ONLY_RETRY_REASONS | {"prepared_context_stale"}
+                        or type(capture.child) is not automatic_program.SubmittedProcess
+                        or not capture.closed or not returned["complete"]
+                        or returned["eof"] != {"stdout": True, "stderr": True}
+                        or returned["returnCode"] != 0 or returned["timeout"] or returned["overflow"]
+                        or returned["sendError"] is not None or returned["captureErrors"] or capture.sink_errors):
+                    raise
+                guard_dispatch()
+                _save(attempt, "returned-readiness.json", {
+                    "operationId": error.operation_identity, "reason": error.reason, "replayAllowed": False,
+                })
+            metadata = capture.snapshot()
+            _save(attempt, "capture.json", metadata)
+            if (metadata["returnCode"] != 0 or metadata["overflow"] or metadata["sendError"] is not None):
+                raise _RemoteObservationFailed("program_remote_transport_unavailable")
+            raw = (attempt / "stdout.private").read_bytes()
+            try:
+                value = json.loads(raw, object_pairs_hook=closure._pairs)
+            except (ValueError, UnicodeError):
+                raise _RemoteObservationFailed("program_remote_reply_invalid") from None
+            if type(value) is not dict:
+                raise _RemoteObservationFailed("program_remote_reply_invalid")
+            guard_dispatch()
+            return value, metadata
+        except readiness.ReadinessBlocked as error:
+            if error.reason == "prepared_context_stale":
+                raise _RemoteObservationFailed("program_remote_connection_generation_changed") from None
+            raise
+        except transport.SshConfigError:
             raise _RemoteObservationFailed("program_remote_connection_generation_changed") from None
-        raise
-    except transport.SshConfigError:
-        raise _RemoteObservationFailed("program_remote_connection_generation_changed") from None
-    finally:
-        if capture.child is not None and not capture.closed:
-            capture.finish_unknown()
-        capture.close_raw()
+        finally:
+            try:
+                if capture.child is not None and not capture.closed:
+                    capture.finish_unknown()
+            finally:
+                try:
+                    capture.close_raw()
+                finally:
+                    if capture.child is None or capture.closed:
+                        transport.close_unused_inline_plan(owned_argv)
 
 
 def _durable_worker(root, directory, intent, config, source_context, held):
@@ -1337,14 +1439,18 @@ def _reconciled_status(directory, intent, held):
 
 
 @_legacy_boundary
-def reconcile(root, host, identity, *, source_context=None):
+def reconcile(root, host, identity, *, source_context=None, observe_only=False):
     """Network observation of an original durable job after local owner death.
 
     Local status/collect remain observation-only and never call this function.
     Legacy foreground jobs are not recoverable by this protocol. A running
     original local owner is observed, not replaced. This synchronous observer
     can be called again while pending; it never replaces an admitted remote job.
+    Effectful domain owners can forbid even a proven absent same-original
+    submission, while retaining the full existing observation and capture path.
     """
+    if type(observe_only) is not bool:
+        raise ValueError("program_reconcile_observe_only")
     if type(identity) is not dict or set(identity) != {"operationId"}:
         raise ValueError("program_status_identity")
     operation = _operation(identity["operationId"])
@@ -1424,6 +1530,10 @@ def reconcile(root, host, identity, *, source_context=None):
                 raise ValueError("program_remote_reply_binding")
             state = remote_status.get("state")
             if state == "unsubmitted" and remote_status.get("reason") == "admission_absent" and submitted_mode == "observe":
+                if observe_only:
+                    source_context.guard(); held.finish(); held.final_identity_pass()
+                    return _public(intent, "unknown", reason="original_remote_admission_absent_hold",
+                                   remoteOperationId=operation)
                 mode = "submit"
                 continue
             if state == "running" or remote_status.get("reason") == "record_unavailable":

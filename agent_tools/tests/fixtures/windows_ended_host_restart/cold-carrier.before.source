@@ -1,0 +1,2 @@
+argv=[str(R/'agent_tools/mcp_tool.sh'),'ssh-workflow','program-start','--host','archlinux','--timeout-seconds','60','--transfer-file',x['transfer']['path']]
+os.execv(argv[0],argv)

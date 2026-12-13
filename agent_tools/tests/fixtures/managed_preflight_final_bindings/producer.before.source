@@ -1,0 +1,3 @@
+mcp_sha=sha((ROOT/'agent_tools/mcp_server.py').read_bytes())
+assert final['paths'].get('agent_tools/mcp_server.py',mcp_sha)==mcp_sha
+final={**final,'powerShell':powershell,'powerShellRoot':power_root,'mcpSourceSha256':mcp_sha}

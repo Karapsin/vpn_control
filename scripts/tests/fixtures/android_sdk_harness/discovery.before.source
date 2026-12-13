@@ -1,0 +1,3 @@
+    require(all(any(line.split("|", 1)[0].strip() == key for line in listed.splitlines())
+                for key in ("ndk;28.2.13676358", "cmake;3.22.1", "platforms;android-35", "build-tools;35.0.0")),
+            "stock_sdk_manager_exact_discovery_missing")

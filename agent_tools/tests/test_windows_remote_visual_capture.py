@@ -28,9 +28,12 @@ def before_selector():
 
 
 class Fixture:
-    def __init__(self,root):
-        self.root=root;self.deployment=str(uuid.uuid4());self.operation=str(uuid.uuid4());self.start='a'*32;self.journal='b'*32
-        self.folder=root/'.runtime/windows-vm-deploy'/self.journal;self.output=root/'output';self.output.mkdir()
+    def __init__(self,root,*,alternate=False):
+        self.root=root;self.deployment=str(uuid.uuid4());self.operation=str(uuid.uuid4())
+        self.start=uuid.uuid4().hex if alternate else 'a'*32
+        self.journal=uuid.uuid4().hex if alternate else 'b'*32
+        self.folder=root/'.runtime/windows-vm-deploy'/self.journal
+        self.output=root/('alternate-output' if alternate else 'output');self.output.mkdir()
         self.manifest=root/'visual-tests/scenes.json';self.scenes=self.output/'requested-scenes.json'
         self.put(self.manifest,{'schema_version':1,'capture_contract':{'secure_scene_ids':['windows-uac']},'scenes':[{'id':'windows-uac','platforms':['windows'],'geometry_required':False}]},private=False)
         self.put(self.scenes,['windows-uac'],private=False)
@@ -78,12 +81,14 @@ class Fixture:
 
 
 class VisualPairFixture(Fixture):
-    def __init__(self,root):
-        super().__init__(root)
+    def __init__(self,root,*,alternate=False):
+        super().__init__(root,alternate=alternate)
         from agent_tools import windows_uac_visual as visual
         from agent_tools.tests.test_native_vm_spec import request
-        self.visual=visual;self.visual_operation=str(uuid.uuid4())
-        self.spec={**request(),'deploymentId':self.deployment,'host':'fixture','root':'/owned/vm'}
+        self.visual=visual;self.visual_operation=str(uuid.uuid4());self.source_commit='a'*40
+        self.spec={**request(),'deploymentId':self.deployment,'host':'fixture',
+                   'root':'/owned/alternate' if alternate else '/owned/vm'}
+        if alternate:self.spec['vncPort']=5960
         self.setup={'imageName':'Windows 11 Pro','locale':'en-US','user':'recovery','administrator':'fixtureadmin','purpose':'windowsUacVisual'}
         self.binding={'provider':'raw-qemu-windows','spec':self.spec,'setup':self.setup,'context':self.context,'uri':None,'domain':None,'xmlSha256':None}
         source=self.source({'SPEC':self.spec,'SETUP':self.setup,'CONTEXT':self.context,'MODE':'start'})
@@ -97,7 +102,8 @@ class VisualPairFixture(Fixture):
         for step in ('raise','cancel'):
             source=visual.program(self.binding,'uac-visual-'+step,self.visual_operation)
             self.put(self.directory/(step+'.py'),source)
-            self.put(self.directory/(step+'.intent.json'),{'operationId':self.visual_operation,'step':step,'sourceSha256':self.sha(source),'replayAllowed':False})
+            self.put(self.directory/(step+'.intent.json'),{'operationId':self.visual_operation,'step':step,'sourceSha256':self.sha(source),
+                                                        'sourceCommit':self.source_commit,'replayAllowed':False})
         self.consent={'pid':4242,'birth':'134368653100000000','sessionId':1,'ageSeconds':3,
             'windows':[{'hwnd':'123456','pid':4242,'desktop':r'WinSta0\Winlogon','windowClass':'#32770',
                         'rect':[206,106,434,294],'bounds':'dwm-extended-frame','dpi':'per-monitor-v2','collectorSessionId':1,'occluded':False}]}
@@ -115,23 +121,179 @@ class VisualPairFixture(Fixture):
             self.put(self.directory/('capture-%d.ppm'%index),self.raw)
             self.put(self.directory/('capture-%d.png'%index),visual.uac._png(self.raw))
     def collect(self,**changes):
-        return subject.collect_visual(self.root,deployment_id=self.deployment,visual_operation_id=self.visual_operation,
-            manifest=self.manifest,scenes=self.scenes,output=self.output,**changes)
+        args={'deployment_id':self.deployment,'visual_operation_id':self.visual_operation,'manifest':self.manifest,
+              'scenes':self.scenes,'output':self.output,'target_sha':self.source_commit,**changes}
+        return subject.collect_visual(self.root,**args)
+
+    def set_source_commit(self, commit):
+        self.source_commit=commit
+        for step in ('raise','cancel'):
+            path=self.directory/(step+'.intent.json')
+            value=json.loads(path.read_bytes())
+            if commit is None:value.pop('sourceCommit',None)
+            else:value['sourceCommit']=commit
+            self.put(path,value)
 
 
 @unittest.skipUnless(os.name=='posix','POSIX coordinator custody')
 class NativeVisualPairCollectionTests(unittest.TestCase):
     def setUp(self):
         temporary=tempfile.TemporaryDirectory(dir=Path('/tmp').resolve());self.addCleanup(temporary.cleanup)
-        self.f=VisualPairFixture(Path(temporary.name).resolve())
+        self.root=Path(temporary.name).resolve()
+        subprocess.run(['git','-C',str(self.root),'init','-q'],check=True,capture_output=True)
+        self.first_sha=self.commit('original capture source')
+        self.f=VisualPairFixture(self.root)
+        self.f.set_source_commit(self.first_sha)
+        # The isolated Git fixture has no origin or full publication tree. The
+        # clone, terminal, frame and actual checkout gates remain in the test.
+        publication=mock.patch.object(self.f.visual,'_published_visual_source',side_effect=subject._checkout_head)
+        publication.start();self.addCleanup(publication.stop)
+
+    def commit(self, message):
+        subprocess.run(['git','-C',str(self.root),'-c','user.name=Fixture','-c','user.email=fixture@example.invalid',
+                        'commit','-q','--allow-empty','-m',message],check=True,capture_output=True)
+        return subprocess.check_output(['git','-C',str(self.root),'rev-parse','HEAD'],text=True).strip()
     def test_trusted_pair_becomes_crop_full_frame_and_schema_one_record_after_close(self):
         from scripts import visual_region
         value=self.f.collect();record=visual_region.check_scene('windows','windows-uac',self.f.output)
         self.assertEqual([228,188],record['image_size']);self.assertEqual([1280,800],record['frame_size'])
         self.assertEqual(self.f.visual_operation,record['source']['visual_operation_id'])
+        self.assertEqual(self.f.source_commit,record['source']['source_commit'])
+        self.assertEqual(record,subject.verify_collected_visual(self.f.root,self.f.source_commit,self.f.output))
         self.assertEqual(self.f.visual.uac._png(self.f.raw),(self.f.output/'windows-uac.frame.png').read_bytes())
         self.assertTrue(value['regionEvidence']);self.assertTrue(value['promptClosed']);self.assertTrue(value['visualReviewRequired'])
         self.assertEqual(value,self.f.collect())
+
+    def test_canonical_stamp_refuses_to_relabel_the_collected_pair_at_another_sha(self):
+        self.f.collect()
+        successor=self.commit('successor with an unchanged visual packet')
+        with (mock.patch.object(visual_platform,'ROOT',self.f.root),
+              mock.patch.object(visual_platform,'MANIFEST_PATH',self.f.manifest)):
+            with self.assertRaisesRegex(visual_platform.VisualPlatformError,'target does not match checked-out HEAD'):
+                visual_platform.stamp_capture('windows',self.first_sha,'local',self.f.output,['windows-uac'])
+            with self.assertRaisesRegex(visual_platform.VisualPlatformError,'original source commit is absent or differs'):
+                visual_platform.stamp_capture('windows',successor,'local',self.f.output,['windows-uac'])
+            self.assertFalse((self.f.output/'capture-local.json').exists())
+
+    def test_new_collection_refuses_historical_target_but_historical_verification_is_read_only(self):
+        self.f.collect()
+        with (mock.patch.object(visual_platform,'ROOT',self.root),
+              mock.patch.object(visual_platform,'MANIFEST_PATH',self.f.manifest)):
+            stamp=visual_platform.stamp_capture('windows',self.first_sha,'local',self.f.output,['windows-uac'])
+        before={p.name:p.read_bytes() for p in self.f.output.iterdir()}
+        self.commit('different checked-out source')
+        new_output=self.root/'new-output';new_output.mkdir()
+        with self.assertRaisesRegex(ValueError,'target does not match checked-out HEAD'):
+            self.f.collect(output=new_output)
+        self.assertEqual([],list(new_output.iterdir()))
+        with (mock.patch.object(self.f.visual.bounds,'CHILD','different successor collector'),
+              mock.patch.object(self.f.visual.bounds,'LAUNCHER','different successor launcher')):
+            record=subject.verify_collected_visual(self.root,self.first_sha,self.f.output)
+            metadata=visual_platform.verify_capture_manifest(self.root,'windows',self.first_sha,Path(stamp['metadata']),
+                manifest_sha256=visual_platform._json_hash(self.f.manifest),
+                scenes={'windows-uac':{'id':'windows-uac','geometry_required':False}})
+        self.assertEqual(record,metadata['scenes']['windows-uac']['region_record'])
+        self.assertEqual(before,{p.name:p.read_bytes() for p in self.f.output.iterdir()})
+
+    def test_checkout_drift_during_collection_and_stamp_preserves_existing_evidence(self):
+        successor='b'*40
+        with (mock.patch.object(subject,'_checkout_head',side_effect=[self.first_sha,self.first_sha,successor]),
+              self.assertRaisesRegex(ValueError,'checkout changed during emission')):
+            self.f.collect()
+        self.assertEqual([self.f.scenes],list(self.f.output.iterdir()))
+        self.f.collect()
+        before={p.name:p.read_bytes() for p in self.f.output.iterdir()}
+        with (mock.patch.object(visual_platform,'ROOT',self.root),
+              mock.patch.object(visual_platform,'MANIFEST_PATH',self.f.manifest),
+              mock.patch.object(visual_platform,'_head_sha',side_effect=[self.first_sha,self.first_sha,successor]),
+              self.assertRaisesRegex(visual_platform.VisualPlatformError,'checkout changed during stamping')):
+            visual_platform.stamp_capture('windows',self.first_sha,'local',self.f.output,['windows-uac'])
+        self.assertEqual(before,{p.name:p.read_bytes() for p in self.f.output.iterdir()})
+
+    def test_collection_and_stamping_use_the_explicit_checkout_despite_git_environment(self):
+        other=self.root/'redirected-repository';other.mkdir()
+        subprocess.run(['git','-C',str(other),'init','-q'],check=True,capture_output=True)
+        subprocess.run(['git','-C',str(other),'-c','user.name=Fixture','-c','user.email=fixture@example.invalid',
+                        'commit','-q','--allow-empty','-m','other repository'],check=True,capture_output=True)
+        foreign=subprocess.check_output(['git','-C',str(other),'rev-parse','HEAD'],text=True).strip()
+        self.assertNotEqual(self.first_sha,foreign)
+        with (mock.patch.dict(os.environ,{'GIT_DIR':str(other/'.git'),'GIT_WORK_TREE':str(other)}),
+              mock.patch.object(visual_platform,'ROOT',self.root),
+              mock.patch.object(visual_platform,'MANIFEST_PATH',self.f.manifest)):
+            self.f.collect()
+            result=visual_platform.stamp_capture('windows',self.first_sha,'local',self.f.output,['windows-uac'])
+        self.assertEqual(self.first_sha,json.loads(Path(result['metadata']).read_bytes())['target_sha'])
+
+    def test_secure_stamp_refuses_unpublished_worktree_even_when_head_and_packet_match(self):
+        self.f.collect()
+        with (mock.patch.object(visual_platform,'ROOT',self.root),
+              mock.patch.object(visual_platform,'MANIFEST_PATH',self.f.manifest),
+              mock.patch.object(self.f.visual,'_published_visual_source',side_effect=ValueError('source_uncommitted')),
+              self.assertRaisesRegex(visual_platform.VisualPlatformError,'source_uncommitted')):
+            visual_platform.stamp_capture('windows',self.first_sha,'local',self.f.output,['windows-uac'])
+        self.assertFalse((self.f.output/'capture-local.json').exists())
+
+    def test_collected_historical_proof_rejects_a_rewritten_packet_and_its_rehashed_intent(self):
+        self.f.collect()
+        path=self.f.directory/'raise.py'
+        changed=path.read_bytes()+b'\n# changed original packet while preserving its binding literals\n'
+        self.f.put(path,changed)
+        intent=self.f.directory/'raise.intent.json'
+        self.f.put(intent,{**json.loads(intent.read_bytes()),'sourceSha256':self.f.sha(changed)})
+        with self.assertRaisesRegex(ValueError,'source proof differs from the original'):
+            subject.verify_collected_visual(self.root,self.first_sha,self.f.output)
+        record_path=self.f.output/'windows-uac.region.json'
+        record=json.loads(record_path.read_bytes())
+        record['source']['raise_packet_sha256']=self.f.sha(changed)
+        self.f.put(record_path,record)
+        with (mock.patch.object(visual_platform,'ROOT',self.root),
+              mock.patch.object(visual_platform,'MANIFEST_PATH',self.f.manifest)):
+            with self.assertRaisesRegex(visual_platform.VisualPlatformError,'source differs from current owner'):
+                visual_platform.stamp_capture('windows',self.first_sha,'local',self.f.output,['windows-uac'])
+        self.assertFalse((self.f.output/'capture-local.json').exists())
+
+    def test_secure_region_cannot_shift_the_original_frame_origin(self):
+        from scripts import visual_region
+        self.f.collect()
+        record_path=self.f.output/'windows-uac.region.json'
+        record=json.loads(record_path.read_bytes())
+        record['screen']=[-8,0,1272,800]
+        frame_path=self.f.output/'windows-uac.frame.png'
+        image=visual_region.visual_regression.read_png(frame_path)
+        crop,_=visual_region.compose(image,tuple(record['screen']),[tuple(record['parts'][0]['rect'])])
+        visual_region.visual_regression.write_png(self.f.output/'windows-uac.png',crop)
+        self.f.put(record_path,record)
+        self.assertEqual(record,visual_region.check_scene('windows','windows-uac',self.f.output))
+        with self.assertRaisesRegex(ValueError,'region differs from the original'):
+            subject.verify_collected_visual(self.root,self.first_sha,self.f.output)
+
+    def test_driver_cannot_stamp_a_valid_same_source_pair_for_another_owned_deployment(self):
+        other=VisualPairFixture(self.root,alternate=True)
+        other.set_source_commit(self.first_sha)
+        other.collect()
+        environment=self.root/'visual-tests/environments.json'
+        self.f.put(environment,{'platforms':{'windows':{'canonical_environment':'windows11-client-1280x800','local':LOCAL}}})
+        real_run=subprocess.run
+        def run(command,**options):
+            if command[0]=='fixed-test-driver':
+                return subprocess.CompletedProcess(command,0)
+            if command[0]=='git':
+                return real_run(command,**options)
+            raise AssertionError(f'unexpected subprocess in visual driver fixture: {command[0]}')
+        with (mock.patch.object(visual_platform,'ROOT',self.root),
+              mock.patch.object(visual_platform,'MANIFEST_PATH',self.f.manifest),
+              mock.patch.object(visual_platform,'ENVIRONMENTS_PATH',environment),
+              mock.patch.object(visual_platform,'_head_sha',return_value=self.first_sha),
+              mock.patch.dict(os.environ,{'VPN_CONTROL_VISUAL_TARGET_SHA':self.first_sha,'VPN_CONTROL_VISUAL_PROVIDER':'local'}),
+              mock.patch.object(visual_platform.subprocess,'run',side_effect=run)):
+            with self.assertRaisesRegex(visual_platform.VisualPlatformError,'differs from the selected deployment'):
+                visual_platform.run_local_driver('windows','fixed-test-driver',other.output,['windows-uac'],
+                                                  target='deployment:'+self.f.deployment)
+            self.assertFalse((other.output/'capture-local.json').exists())
+            result=visual_platform.run_local_driver('windows','fixed-test-driver',other.output,['windows-uac'],
+                                                    target='deployment:'+other.deployment)
+        self.assertEqual(other.deployment,json.loads(Path(result['metadata']).read_bytes())[
+            'scenes']['windows-uac']['region_record']['source']['deployment_id'])
     def test_open_unknown_or_approved_prompt_is_held_with_no_output(self):
         for changes in ({'state':'visual-prompt-open','promptClosed':False},{'state':'unknown'},{'approvalSucceeded':True},
                         {'deploymentId':str(uuid.uuid4())},{'operationId':str(uuid.uuid4())}):
@@ -171,9 +333,37 @@ class NativeVisualPairCollectionTests(unittest.TestCase):
 
     def test_original_visual_source_must_match_current_reviewed_producer(self):
         path=self.f.directory/'raise.py';source=path.read_bytes()+b'# changed original\n';self.f.put(path,source)
-        self.f.put(self.f.directory/'raise.intent.json',{'operationId':self.f.visual_operation,'step':'raise','sourceSha256':self.f.sha(source),'replayAllowed':False})
+        self.f.put(self.f.directory/'raise.intent.json',{'operationId':self.f.visual_operation,'step':'raise','sourceSha256':self.f.sha(source),
+                                                        'sourceCommit':self.f.source_commit,'replayAllowed':False})
         with self.assertRaisesRegex(ValueError,'current owner'):self.f.collect()
         self.assertFalse((self.f.output/'windows-uac.png').exists())
+
+    def test_matching_packet_bytes_cannot_move_across_published_commits(self):
+        with self.assertRaisesRegex(ValueError,'target does not match checked-out HEAD'):
+            self.f.collect(target_sha='b'*40)
+        self.assertFalse((self.f.output/'windows-uac.png').exists())
+        path=self.f.directory/'cancel.intent.json'
+        self.f.put(path,{**json.loads(path.read_bytes()),'sourceCommit':'b'*40})
+        with self.assertRaisesRegex(ValueError,'source commit is absent or differs'):self.f.collect()
+        self.assertFalse((self.f.output/'windows-uac.png').exists())
+
+    def test_prebinding_collector_accepted_the_same_legacy_pair_without_a_source_commit(self):
+        fixture=Path(__file__).parent/'fixtures/windows_uac_visual_provenance'
+        name='capture_visual_windows_remote.py.before.source'
+        raw=(fixture/name).read_bytes()
+        self.assertEqual(json.loads((fixture/'provenance.json').read_bytes())['files'][name],self.f.sha(raw))
+        before=types.ModuleType('unfixed_visual_provenance_collector')
+        before.__file__=subject.__file__
+        exec(compile(raw,before.__file__,'exec'),before.__dict__)
+        self.f.set_source_commit(None)
+        kwargs={'deployment_id':self.f.deployment,'visual_operation_id':self.f.visual_operation,'manifest':self.f.manifest,
+                'scenes':self.f.scenes,'output':self.f.output}
+        with self.assertRaisesRegex(ValueError,'source commit is absent or differs'):
+            subject.collect_visual(self.f.root,target_sha=self.first_sha,**kwargs)
+        self.assertFalse((self.f.output/'windows-uac.png').exists())
+        with self.assertRaisesRegex(AssertionError,'ValueError not raised'):
+            with self.assertRaises(ValueError):
+                before.collect_visual(self.f.root,**kwargs)
 
 
 @unittest.skipUnless(os.name=='posix','POSIX coordinator custody')
@@ -276,23 +466,22 @@ class RemoteFrameCollectionTests(unittest.TestCase):
 
     def target(self):return 'deployment:'+self.f.deployment
 
-    def test_existing_capture_local_driver_interface_stamps_canonical_output(self):
-        with self.merged_capture() as driver:
-            value=visual_platform.run_local_driver('windows',driver,self.f.output,['windows-uac'],target=self.target())
-        capture=json.loads((self.f.output/'capture-local.json').read_bytes())
-        self.assertEqual('a'*40,capture['target_sha']);self.assertEqual('windows-uac.png',capture['scenes']['windows-uac']['actual'])
-        self.assertEqual(self.f.sha(self.f.image),capture['scenes']['windows-uac']['actual_sha256']);self.assertEqual(1,value['scene_count'])
+    def test_legacy_capture_local_driver_can_collect_a_diagnostic_frame_but_cannot_stamp_it(self):
+        with self.merged_capture() as driver,self.assertRaisesRegex(visual_platform.VisualPlatformError,'windows-uac.frame.png'):
+            visual_platform.run_local_driver('windows',driver,self.f.output,['windows-uac'],target=self.target())
+        self.assertEqual(self.f.image,(self.f.output/'windows-uac.png').read_bytes())
+        self.assertFalse((self.f.output/'capture-local.json').exists())
 
-    def test_documented_capture_local_command_with_relative_output_collects_the_frame(self):
+    def test_legacy_capture_local_command_with_relative_output_cannot_stamp_the_frame(self):
         self.addCleanup(os.chdir,os.getcwd());os.chdir(self.f.root);stdout=io.StringIO()
         with self.merged_capture() as driver,contextlib.redirect_stdout(stdout):
             code=visual_platform.main(['capture-local','--platform','windows','--target',self.target(),'--driver',driver,'--output','output','--scene','windows-uac'])
-        self.assertEqual(0,code,stdout.getvalue());self.assertEqual(1,json.loads(stdout.getvalue())['result']['scene_count'])
+        self.assertEqual(1,code,stdout.getvalue());self.assertIn('windows-uac.region.json',json.loads(stdout.getvalue())['error'])
         self.assertEqual(self.f.image,(self.f.output/'windows-uac.png').read_bytes())
 
     def test_preserved_driver_exits_2_on_the_target_merged_capture_local_appends(self):
         with self.merged_capture(authentic(DRIVER_BEFORE)) as driver,self.child_streams() as runs,self.assertRaisesRegex(visual_platform.VisualPlatformError,'exit code 2'):
-            visual_platform.run_local_driver('windows',driver,self.f.output,['windows-uac'],target='libvirt:'+LOCAL['libvirt_name'])
+            visual_platform.run_local_driver('windows',driver,self.f.output,['windows-uac'],target=self.target())
         self.assertIn(b'unrecognized arguments: --target',runs[0].stderr);self.no_output()
 
     def test_preserved_selector_has_no_family_that_names_a_remote_deployment(self):
@@ -355,10 +544,13 @@ class RemoteFrameCollectionTests(unittest.TestCase):
         self.f.put(self.f.root/'.rag_index/windows-vm-deploy-intents'/(other+'.intent.json'),value)
         disk='qemu:'+str((visual_target.ROOT/LOCAL['qemu_disk']).resolve())
         with self.merged_capture() as driver,self.child_streams() as runs:
-            for target in ('libvirt:'+LOCAL['libvirt_name'],disk,'native:windows','deployment:'+other):
-                with self.subTest(target=target),self.assertRaisesRegex(visual_platform.VisualPlatformError,'exit code 1'):
+            for target in ('libvirt:'+LOCAL['libvirt_name'],disk,'native:windows'):
+                with self.subTest(target=target),self.assertRaisesRegex(visual_platform.VisualPlatformError,'exact owned deployment'):
                     visual_platform.run_local_driver('windows',driver,self.f.output,['windows-uac'],target=target)
-                self.assertIn(b'deployment target mismatch',runs[-1].stderr);self.no_output()
+                self.assertEqual([],runs);self.no_output()
+            with self.assertRaisesRegex(visual_platform.VisualPlatformError,'exit code 1'):
+                visual_platform.run_local_driver('windows',driver,self.f.output,['windows-uac'],target='deployment:'+other)
+            self.assertIn(b'deployment target mismatch',runs[-1].stderr);self.no_output()
             # Selection reads only the last path component; the driver holds every ancestor.
             intents=self.f.intent_path.parent;moved=intents.with_name('moved-intents');intents.rename(moved);intents.symlink_to(moved)
             with self.assertRaisesRegex(visual_platform.VisualPlatformError,'exit code 1'):

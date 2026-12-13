@@ -16,9 +16,10 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 if __package__:
     from . import visual_region, visual_target
@@ -132,14 +133,17 @@ def _json_hash(path: Path) -> str:
 
 
 def _head_sha() -> str:
-    completed = _run(["git", "rev-parse", "HEAD"], timeout=30)
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0")
+    completed = _run(["git", "rev-parse", "HEAD"], timeout=30, env=env)
     value = completed.stdout.strip()
     if completed.returncode != 0 or len(value) != 40:
         raise VisualPlatformError(completed.stderr.strip() or "could not resolve capture HEAD")
     return value
 
 
-def _run(command: list[str], *, timeout: int = 120, input_text: str | None = None) -> subprocess.CompletedProcess[str]:
+def _run(command: list[str], *, timeout: int = 120, input_text: str | None = None,
+         env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         command,
         cwd=ROOT,
@@ -149,6 +153,7 @@ def _run(command: list[str], *, timeout: int = 120, input_text: str | None = Non
         stderr=subprocess.PIPE,
         timeout=timeout,
         check=False,
+        **({"env": env} if env is not None else {}),
     )
 
 
@@ -1209,11 +1214,16 @@ def stamp_capture(
     provider: str,
     output: Path,
     scene_ids: list[str],
+    *,
+    expected_deployment: str | None = None,
 ) -> dict[str, Any]:
     if provider not in {"local", "hosted"}:
         raise VisualPlatformError("capture provider must be local or hosted")
     if len(target_sha) != 40 or any(char not in "0123456789abcdef" for char in target_sha):
         raise VisualPlatformError("capture target SHA must be 40 lowercase hexadecimal characters")
+    secure = platform == "windows" and "windows-uac" in scene_ids
+    if secure and _head_sha() != target_sha:
+        raise VisualPlatformError("secure capture target does not match checked-out HEAD")
     known = {str(scene["id"]): scene for scene in scenes_for(platform)}
     unknown = sorted(set(scene_ids) - set(known))
     if unknown:
@@ -1229,11 +1239,8 @@ def stamp_capture(
             "frame": output / visual_region.frame_name(scene_id),
             "region": output / visual_region.record_name(scene_id),
         }
-        # In-session Windows captures always carry region evidence. The secure-desktop scene's
-        # region comes from its VM capture route, so verify_capture_provenance enforces it there.
-        if any(path.exists() for path in region_paths.values()) or (
-            visual_region.requires_region(platform, scene) and scene.get("required_capability") != "secure_desktop"
-        ):
+        if (any(path.exists() for path in region_paths.values()) or visual_region.requires_region(platform, scene)
+                or (secure and scene_id == "windows-uac")):
             paths.update(region_paths)
         entry: dict[str, Any] = {}
         for kind, path in paths.items():
@@ -1244,8 +1251,12 @@ def stamp_capture(
             entry[f"{kind}_sha256"] = _file_hash(path)
         if "region" in entry and "frame" in entry and (output / f"{scene_id}.png").is_file():
             try:
-                entry["region_record"] = visual_region.check_scene(platform, scene_id, output)
-            except visual_region.RegionEvidenceError as exc:
+                entry["region_record"] = _checked_capture_region(
+                    ROOT, platform, scene_id, provider, target_sha, output, verify_current_source=True)
+                if (secure and scene_id == "windows-uac" and expected_deployment is not None
+                        and entry["region_record"]["source"]["deployment_id"] != expected_deployment):
+                    raise VisualPlatformError("windows-uac proof differs from the selected deployment")
+            except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
                 raise VisualPlatformError(f"capture region evidence is invalid for {platform}/{scene_id}: {exc}") from exc
         files[scene_id] = entry
     if missing:
@@ -1272,15 +1283,55 @@ def stamp_capture(
         "scenes": files,
     }
     metadata_path = output / f"capture-{provider}.json"
-    metadata_path.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    body = json.dumps(metadata, indent=2, sort_keys=True) + "\n"
+    if secure:
+        _write_secure_stamp(metadata_path, body.encode("utf-8"), target_sha)
+    else:
+        metadata_path.write_text(body, encoding="utf-8")
     return {"metadata": str(metadata_path), "scene_count": len(scene_ids)}
 
 
+def _write_secure_stamp(path: Path, body: bytes, target_sha: str) -> None:
+    if _head_sha() != target_sha:
+        raise VisualPlatformError("secure capture checkout changed before stamping")
+    created = None
+    try:
+        with path.open("xb") as stream:
+            stream.write(body)
+            stream.flush()
+            os.fsync(stream.fileno())
+            created = os.fstat(stream.fileno())
+    except FileExistsError:
+        if path.is_symlink() or not path.is_file() or path.read_bytes() != body:
+            raise VisualPlatformError("another secure capture stamp already exists") from None
+    try:
+        if _head_sha() != target_sha:
+            raise VisualPlatformError("secure capture checkout changed during stamping")
+    except (OSError, subprocess.SubprocessError, VisualPlatformError):
+        if created is not None:
+            try:
+                current = path.lstat()
+            except FileNotFoundError:
+                current = None
+            if current is not None and (current.st_dev, current.st_ino, current.st_mtime_ns, current.st_ctime_ns) == (
+                created.st_dev, created.st_ino, created.st_mtime_ns, created.st_ctime_ns
+            ):
+                path.unlink()
+        raise
+
+
 def run_local_driver(platform: str, driver: str, output: Path, scene_ids: list[str], *, target: str | None = None) -> dict[str, Any]:
-    _selected_target(platform, target, capture=True)
+    family, selected = _selected_target(platform, target, capture=True)
+    secure = platform == "windows" and "windows-uac" in scene_ids
+    if secure and family != "deployment-windows":
+        raise VisualPlatformError("windows-uac requires the exact owned deployment target")
     command = shlex.split(driver)
     if not command:
         raise VisualPlatformError("a local capture driver command is required")
+    opening_sha = _head_sha()
+    target_sha = os.environ.get("VPN_CONTROL_VISUAL_TARGET_SHA", "").strip() or opening_sha
+    if target_sha != opening_sha:
+        raise VisualPlatformError("capture target SHA does not equal the checked-out HEAD")
     output.mkdir(parents=True, exist_ok=True)
     scene_file = output / "requested-scenes.json"
     scene_file.write_text(json.dumps(scene_ids, indent=2) + "\n", encoding="utf-8")
@@ -1297,11 +1348,10 @@ def run_local_driver(platform: str, driver: str, output: Path, scene_ids: list[s
     if completed.returncode != 0:
         raise VisualPlatformError(f"local capture driver failed with exit code {completed.returncode}")
     provider = os.environ.get("VPN_CONTROL_VISUAL_PROVIDER", "local").strip() or "local"
-    configured_sha = os.environ.get("VPN_CONTROL_VISUAL_TARGET_SHA", "").strip()
-    target_sha = configured_sha or _head_sha()
     if target_sha != _head_sha():
-        raise VisualPlatformError("capture target SHA does not equal the checked-out HEAD")
-    evidence = stamp_capture(platform, target_sha, provider, output, scene_ids)
+        raise VisualPlatformError("capture target SHA changed during capture")
+    evidence = stamp_capture(platform, target_sha, provider, output, scene_ids,
+                             expected_deployment=selected if secure else None)
     return {
         "platform": platform,
         "provider": provider,
@@ -1309,6 +1359,76 @@ def run_local_driver(platform: str, driver: str, output: Path, scene_ids: list[s
         "output": str(output),
         **evidence,
     }
+
+
+def _checked_capture_region(root: Path, platform: str, scene_id: str, provider: str, target_sha: str,
+                            directory: Path, *, verify_current_source: bool = False) -> dict[str, Any]:
+    if platform == "windows" and scene_id == "windows-uac":
+        if provider != "local":
+            raise VisualPlatformError("windows-uac requires an owned local Windows capture")
+        if __package__:
+            from .capture_visual_windows_remote import verify_collected_visual
+        else:
+            from capture_visual_windows_remote import verify_collected_visual
+        return verify_collected_visual(root, target_sha, directory, verify_current_source=verify_current_source)
+    return visual_region.check_scene(platform, scene_id, directory)
+
+
+def verify_capture_manifest(root: Path, platform: str, target_sha: str, metadata_path: Path, *,
+                            manifest_sha256: str, scenes: Mapping[str, dict[str, Any]]) -> dict[str, Any]:
+    """Recheck one capture subset, including the current bytes of every file it names."""
+    if metadata_path.is_symlink() or not metadata_path.is_file():
+        raise VisualPlatformError(f"visual capture provenance is missing: {metadata_path}")
+    metadata = _read_json(metadata_path)
+    provider = metadata.get("provider")
+    if (
+        metadata.get("schema_version") != 1
+        or metadata.get("platform") != platform
+        or metadata.get("target_sha") != target_sha
+        or metadata.get("manifest_sha256") != manifest_sha256
+        or provider not in ("local", "hosted")
+    ):
+        raise VisualPlatformError(f"capture provenance does not match target: {metadata_path}")
+    environment = metadata.get("environment")
+    if not isinstance(environment, dict) or metadata.get("environment_sha256") != _canonical_hash(environment):
+        raise VisualPlatformError(f"capture environment fingerprint is invalid: {metadata_path}")
+    rows = metadata.get("scenes")
+    if not isinstance(rows, dict) or not rows:
+        raise VisualPlatformError(f"capture provenance has no scenes: {metadata_path}")
+    actual_dir = metadata_path.parent
+    for scene_id, files in rows.items():
+        if scene_id not in scenes or not isinstance(files, dict):
+            raise VisualPlatformError(f"capture provenance has an unexpected scene: {scene_id}")
+        scene = scenes[scene_id]
+        if files.get("actual") != f"{scene_id}.png" or (
+            scene.get("geometry_required", True) and files.get("geometry") != f"{scene_id}.geometry.json"
+        ):
+            raise VisualPlatformError(f"capture provenance lacks canonical scene files: {platform}/{scene_id}")
+        needs_region = visual_region.requires_region(platform, scene) or (platform == "windows" and scene_id == "windows-uac")
+        if needs_region and (
+            files.get("frame") != visual_region.frame_name(scene_id)
+            or files.get("region") != visual_region.record_name(scene_id)
+            or not isinstance(files.get("region_record"), dict)
+        ):
+            raise VisualPlatformError(f"capture provenance lacks region evidence: {platform}/{scene_id}")
+        for kind in ("actual", "geometry", "frame", "region"):
+            if kind not in files and f"{kind}_sha256" not in files:
+                continue
+            raw_path = files.get(kind)
+            digest = files.get(f"{kind}_sha256")
+            if type(raw_path) is not str or raw_path in ("", ".", "..") or Path(raw_path).name != raw_path:
+                raise VisualPlatformError(f"capture provenance path is not a file name: {raw_path}")
+            path = actual_dir / raw_path
+            if path.is_symlink() or not path.is_file() or type(digest) is not str or _file_hash(path) != digest:
+                raise VisualPlatformError(f"captured {kind} changed after stamping: {platform}/{scene_id}")
+        if needs_region:
+            try:
+                region = _checked_capture_region(root, platform, scene_id, provider, target_sha, actual_dir)
+            except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+                raise VisualPlatformError(f"capture region evidence is invalid for {platform}/{scene_id}: {exc}") from exc
+            if region != files["region_record"]:
+                raise VisualPlatformError(f"capture provenance region record differs from its file: {platform}/{scene_id}")
+    return metadata
 
 
 def verify_capture_provenance(platform: str, target_sha: str, actual_dir: Path) -> list[Path]:
@@ -1319,50 +1439,11 @@ def verify_capture_provenance(platform: str, target_sha: str, actual_dir: Path) 
     if not metadata_paths:
         raise VisualPlatformError("visual capture provenance is missing")
     for metadata_path in metadata_paths:
-        metadata = _read_json(metadata_path)
-        if (
-            metadata.get("schema_version") != 1
-            or metadata.get("platform") != platform
-            or metadata.get("target_sha") != target_sha
-            or metadata.get("manifest_sha256") != _json_hash(MANIFEST_PATH)
-        ):
-            raise VisualPlatformError(f"capture provenance does not match target: {metadata_path}")
-        environment = metadata.get("environment")
-        if not isinstance(environment, dict) or metadata.get("environment_sha256") != hashlib.sha256(
-            json.dumps(environment, sort_keys=True, separators=(",", ":")).encode("utf-8"),
-        ).hexdigest():
-            raise VisualPlatformError(f"capture environment fingerprint is invalid: {metadata_path}")
-        files = metadata.get("scenes")
-        if not isinstance(files, dict):
-            raise VisualPlatformError(f"capture provenance has no scenes: {metadata_path}")
-        for scene_id, values in files.items():
-            if scene_id not in expected or not isinstance(values, dict):
-                raise VisualPlatformError(f"capture provenance has an unexpected scene: {scene_id}")
-            for kind in ("actual", "geometry", "frame", "region"):
-                raw_path = str(values.get(kind, ""))
-                expected_hash = str(values.get(f"{kind}_sha256", ""))
-                if not raw_path:
-                    continue
-                if Path(raw_path).name != raw_path:
-                    raise VisualPlatformError(f"capture provenance path is not a file name: {raw_path}")
-                path = actual_dir / raw_path
-                if not path.is_file() or not expected_hash or _file_hash(path) != expected_hash:
-                    raise VisualPlatformError(f"captured {kind} changed after stamping: {platform}/{scene_id}")
-            if visual_region.requires_region(platform, known[scene_id]):
-                # VISUAL-002: the compared image is the target's region and its frame stays as evidence.
-                if (
-                    values.get("frame") != visual_region.frame_name(scene_id)
-                    or values.get("region") != visual_region.record_name(scene_id)
-                    or not isinstance(values.get("region_record"), dict)
-                ):
-                    raise VisualPlatformError(f"capture provenance lacks region evidence: {platform}/{scene_id}")
-                try:
-                    recorded = visual_region.load_record(actual_dir / visual_region.record_name(scene_id))
-                except visual_region.RegionEvidenceError as exc:
-                    raise VisualPlatformError(f"capture region record is unreadable: {platform}/{scene_id}: {exc}") from exc
-                if recorded != values["region_record"]:
-                    raise VisualPlatformError(f"capture provenance region record differs from its file: {platform}/{scene_id}")
-            covered.add(scene_id)
+        metadata = verify_capture_manifest(ROOT, platform, target_sha, metadata_path,
+                                           manifest_sha256=_json_hash(MANIFEST_PATH), scenes=known)
+        if covered.intersection(metadata["scenes"]):
+            raise VisualPlatformError("scene appears in multiple capture providers")
+        covered.update(metadata["scenes"])
     missing = sorted(expected - covered)
     if missing:
         raise VisualPlatformError("capture provenance does not cover every scene: " + ", ".join(missing))
@@ -1371,7 +1452,9 @@ def verify_capture_provenance(platform: str, target_sha: str, actual_dir: Path) 
 
 def verify_and_ingest(platform: str, target_sha: str, actual_dir: Path) -> dict[str, Any]:
     provenance = verify_capture_provenance(platform, target_sha, actual_dir)
-    report_dir = ROOT / "build" / "visual-reports"
+    report_root = ROOT / "build" / "visual-reports"
+    report_root.mkdir(parents=True, exist_ok=True)
+    report_dir = Path(tempfile.mkdtemp(prefix=f"{platform}-{target_sha[:12]}-", dir=report_root))
     verify = _run(
         [
             sys.executable, "scripts/visual_regression.py", "verify", "--platform", platform,
@@ -1382,6 +1465,8 @@ def verify_and_ingest(platform: str, target_sha: str, actual_dir: Path) -> dict[
     report = report_dir / platform / "report.json"
     if not report.is_file():
         raise VisualPlatformError("visual comparator did not produce a report")
+    if verify.returncode not in (0, 1) or _read_json(report).get("passed") is not (verify.returncode == 0):
+        raise VisualPlatformError("visual comparator exit does not match its report")
     ingest = _run(
         [
             sys.executable, "scripts/visual_review.py", "ingest", "--target-sha", target_sha,

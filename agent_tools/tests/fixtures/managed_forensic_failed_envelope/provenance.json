@@ -1,0 +1,20 @@
+{
+  "files": {
+    "failed-envelope-v2.before.source": {
+      "bytes": 489,
+      "sha256": "e05fda83f4389fb496541cb55d100ba05c02df8ca8967786c7c8a08812c3d630"
+    },
+    "failed-envelope-v3.fixed.source": {
+      "bytes": 6524,
+      "sha256": "e9d2831f732b15b159e746d1cb62047573ba8dffcff20404dc90b4141d5419c5"
+    }
+  },
+  "fixedCollectorSha256": "b9f907368307593266ce3be795b4aaccc61ade3aa83858f7f6913b3933007d44",
+  "kind": "original-failed-check-envelope-causal-regression",
+  "originalCollectorSha256": "17d5853469bd8ec1942531a696b1b968b5127743153fca6c016b3eccb6da5619",
+  "originalFailedPhaseId": "f5b66f07-0807-49b4-b5a5-6933c9406898",
+  "originalObservationCustodySha256": "44be6d1bbd1329e6e0510137631bbdc7dbd3bf798762a2f184a4f60ffb3a2cf0",
+  "originalObservationId": "df943f80-0f3a-4fe2-bb20-e2d062cef91c",
+  "originalObservationStderrSha256": "90b8250177350b18d3099664ac8a9bbb75af2037618c09757ced298fb473e5c9",
+  "originalStockProducerSha256": "cde4f457b77efae17afe4d4d33bce47890458157c45493505d8f219c81408cb7"
+}

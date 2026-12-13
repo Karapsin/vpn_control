@@ -365,13 +365,18 @@ class ReviewedBaselineRecordTest(unittest.TestCase):
 
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name).resolve()
         self.manifest = self.root / "scenes.json"
         self.manifest.write_text(json.dumps({
             "schema_version": 1, "capture_contract": {"secure_scene_ids": [], "review_batch_size": 6},
             "scenes": [{"id": scene, "platforms": ["windows"], "geometry_required": False} for scene in ("first", "second")],
         }), encoding="utf-8")
-        (self.root / "environments.json").write_text(json.dumps({"status_context": "vpn-control/agent-visual"}), encoding="utf-8")
+        environments = self.root / "environments.json"
+        environments.write_text(json.dumps({
+            "status_context": "vpn-control/agent-visual",
+            "platforms": {"windows": {"canonical_environment": "portable Windows capture fixture"}},
+        }), encoding="utf-8")
         self.baselines = self.root / "baselines"
         self.actual = self.root / "actual"
         self.reports = self.root / "reports"
@@ -379,44 +384,71 @@ class ReviewedBaselineRecordTest(unittest.TestCase):
         self.new = visual_regression.PngImage(10, 10, bytes((200, 17, 31, 255)) * 100)
         for scene in ("first", "second"):
             visual_regression.write_png(self.baselines / "windows" / f"{scene}.png", self.old)
-        visual_regression.write_png(self.actual / "first.png", self.new)  # The intentional change.
-        visual_regression.write_png(self.actual / "second.png", self.old)
         self.review = _load_visual_review()
+        self.capture = self.review.visual_platform
         self.head = self.SHA
-        self.patches = [
+        for patch in (
             mock.patch.object(self.review, "ROOT", self.root),
             mock.patch.object(self.review, "MANIFEST_PATH", self.manifest),
-            mock.patch.object(self.review, "ENVIRONMENTS_PATH", self.root / "environments.json"),
+            mock.patch.object(self.review, "ENVIRONMENTS_PATH", environments),
             mock.patch.object(self.review, "SESSION_ROOT", self.root / "sessions"),
             mock.patch.object(self.review, "RECEIPT_ROOT", self.root / "receipts"),
             mock.patch.object(self.review, "_git", side_effect=lambda *arguments: self.head if arguments == ("rev-parse", "HEAD") else ""),
-        ]
-        for patch in self.patches:
+            mock.patch.object(self.capture, "MANIFEST_PATH", self.manifest),
+            mock.patch.object(self.capture, "ENVIRONMENTS_PATH", environments),
+        ):
             patch.start()
+            self.addCleanup(patch.stop)
+        self.capture_scene("first", self.new)
+        self.capture_scene("second", self.old)
         self.stamp(self.SHA)
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(1, visual_regression.verify(self.namespace()), "the changed scene fails its comparison")
         self.review.start_review(self.SHA, ["windows"], release=False)
-        self.review.ingest_report(self.SHA, "windows", self.reports / "windows/report.json", self.actual)
-
-    def tearDown(self) -> None:
-        for patch in reversed(self.patches):
-            patch.stop()
-        self.temporary.cleanup()
+        status = self.review.ingest_report(self.SHA, "windows", self.reports / "windows/report.json", self.actual)
+        self.assertEqual(["windows/first"], status["failed_automation"])
+        self.assertEqual(1, status["automated_pass"])
 
     def namespace(self) -> argparse.Namespace:
         return argparse.Namespace(platform="windows", manifest=self.manifest, baseline_dir=self.baselines, actual_dir=self.actual,
                                   report_dir=self.reports, target_sha=self.SHA)
 
-    def stamp(self, sha: str, name: str = "capture-local.json") -> None:
-        environment = {"fixture": True}
-        (self.actual / name).write_text(json.dumps({
-            "schema_version": 1, "platform": "windows", "provider": "local", "target_sha": sha,
-            "manifest_sha256": self.review._json_hash(self.manifest), "environment": environment,
-            "environment_sha256": self.review._canonical_hash(environment),
-            "scenes": {scene: {"actual": f"{scene}.png", "actual_sha256": self.review._file_hash(self.actual / f"{scene}.png")}
-                       for scene in ("first", "second")},
-        }), encoding="utf-8")
+    def capture_scene(self, scene: str, image: visual_regression.PngImage) -> None:
+        # Change only the border between frames so the stock crop must prove a
+        # stable scene while the retained full frame has its own dimensions.
+        width, height = image.width + 2, image.height + 2
+        row_bytes = image.width * 4
+        frames = []
+        for index in (1, 2):
+            pixels = bytearray(bytes((index, 0, 0, 255)) * width * height)
+            for row in range(image.height):
+                offset = ((row + 1) * width + 1) * 4
+                pixels[offset:offset + row_bytes] = image.pixels[row * row_bytes:(row + 1) * row_bytes]
+            frame = self.root / "frames" / scene / f"{index}.png"
+            visual_regression.write_png(frame, visual_regression.PngImage(width, height, bytes(pixels)))
+            frames.append(frame)
+        self.capture.visual_region.crop_frames(
+            platform="windows",
+            scene_id=scene,
+            frames=frames,
+            region={
+                "schema_version": 1,
+                "platform": "windows",
+                "scene": scene,
+                "frame_size": [width, height],
+                "parts": [{
+                    "role": "dialog",
+                    "target": {"kind": "fixture", "locator": scene},
+                    "rect": [1, 1, image.width + 1, image.height + 1],
+                }],
+                "occlusion": {"status": "clear"},
+            },
+            output=self.actual,
+        )
+        self.assertEqual(image, visual_regression.read_png(self.actual / f"{scene}.png"))
+
+    def stamp(self, sha: str, provider: str = "local") -> None:
+        self.capture.stamp_capture("windows", sha, provider, self.actual, ["first", "second"])
 
     def judge(self, first: str = "expected_change", second: str = "pass") -> None:
         self.review.record_reviews(self.SHA, [
@@ -462,7 +494,7 @@ class ReviewedBaselineRecordTest(unittest.TestCase):
         self.head = "d" * 40
         self.assert_refused("checked-out HEAD")
         self.head = self.SHA
-        self.stamp("d" * 40, "capture-hosted.json")
+        self.stamp("d" * 40, "hosted")
         self.assert_refused("not the one the review ingested")
 
     def test_an_image_changed_after_its_review_refuses(self) -> None:

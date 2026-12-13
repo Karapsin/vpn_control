@@ -43,7 +43,9 @@ class ResourceCustodyTests(unittest.TestCase):
                     if late:change()
                     raise OSError('inert transport unknown')
                 inputs={'deploymentId':MACHINE,'operationId':OPERATION,'step':'raise'}
-                with mock.patch.object(module,'_binding',return_value=binding()),mock.patch.object(module.uac,'_send',side_effect=send):
+                with (mock.patch.object(module,'_binding',return_value=binding()),
+                      mock.patch.object(module,'_published_visual_source',return_value='a'*40,create=True),
+                      mock.patch.object(module.uac,'_send',side_effect=send)):
                     if status:
                         result=endpoint.prompt(root,inputs)
                         self.assertEqual(1,len(calls));self.assertIn(result['state'],('refused','unknown'))

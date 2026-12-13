@@ -1,0 +1,26 @@
+{
+  "actualFileBytes": 766062,
+  "actualFileSha256": "5e1e2b6794ec3c7b82e0b2b45e491f40751c9fa18c058ffb90595a7edfb0d329",
+  "authenticRedGreen": [
+    {
+      "reason": "owned_root_review_file",
+      "sourceSha256": "9ea3737e25d37215ec2c7d27570b8fe3de4e8c86647ff07b2fe63205b4fe41ed",
+      "state": "refused"
+    },
+    {
+      "reviewedLeaves": 8,
+      "sourceSha256": "37dd8fd6e3903ead65509a7e35f961fc8ccd6f8edce05afce9fe79db26739588",
+      "state": "accepted"
+    }
+  ],
+  "fixtureHashes": {
+    "direct-leaf.before.source": "54f0dd2d3fb930903914218bad361ec96dc9a133c5941fb2bf01b08d1d0014bf",
+    "direct-leaf.fixed.source": "5e8cd68a1c082b5da3871772b32ba99c02c84c6511a4e37928c4ed0707e985fc"
+  },
+  "nativeDispatch": false,
+  "newServerLimit": 1048576,
+  "observedOriginalOperationId": "2f05a0ae",
+  "oldDefaultLimit": 262144,
+  "otherLimitsUnchanged": true,
+  "rawOriginalRetainedPrivately": true
+}

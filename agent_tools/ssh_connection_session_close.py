@@ -22,7 +22,7 @@ from . import ssh_connection_session as session
 from .private_inventory_lock import Directory, PresentedPath, _generation
 
 _ORIGINAL_SOURCE = 'dd0273609c7537237c159f82cf318745e27e4952ec784c63d251760b38adb887'
-_TRANSPORT_SOURCE = 'f17402098a85adecc4981a95c844d457847c02dc1e0cc589e36f892bf0a0d182'
+_TRANSPORT_SOURCE = 'f4b222f3632ff46c7b58c896b2f71d93d0808b5da8e6129ac56be0d585c7eb70'
 _INVENTORY_SOURCE = '0ef6e2dda29a396a201368e1c3bce2ad52c441a3c9cc8647d8cadce198b73d42'
 _HASH = re.compile(r'[0-9a-f]{64}')
 _LIMIT = 4096

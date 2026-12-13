@@ -229,8 +229,29 @@ class WholeBrokerFenceTests(NoNativeTestCase):
         p=self.root/'.runtime/readiness-windows-leases'/CFG['operations']['leaseAdmission'];p.mkdir(mode=0o700,parents=True)
         self.assert_fenced(invoke(self.root,variant=self.current_variant),'broker_existing_lease_purpose')
     def test_crash_empty_purpose_directory_is_permanent(self):
-        p=self.root/'.runtime/ordinary-broker-bootstrap'/REQUEST['correlationId'];p.mkdir(mode=0o700,parents=True)
+        runtime = self.root / '.runtime'
+        parent = runtime / 'ordinary-broker-bootstrap'
+        purpose = parent / REQUEST['correlationId']
+        # parents=True gives intermediate directories the process's default mode.
+        for directory in (runtime, parent, purpose):
+            directory.mkdir(mode=0o700)
         self.assert_fenced(invoke(self.root,variant=self.current_variant),'broker_purpose_already_consumed')
+        self.assertEqual([], list(purpose.iterdir()))
+
+    def test_unsafe_purpose_ancestors_refuse_without_consuming(self):
+        for ancestor, mode in (('.runtime', 0o775), ('ordinary-broker-bootstrap', 0o755)):
+            with self.subTest(ancestor=ancestor), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                runtime = root / '.runtime'
+                parent = runtime / 'ordinary-broker-bootstrap'
+                runtime.mkdir(mode=0o700)
+                parent.mkdir(mode=0o700)
+                invalid = runtime if ancestor == '.runtime' else parent
+                invalid.chmod(mode)
+                result = invoke(root, variant=self.current_variant)
+                self.assert_fenced(result, 'broker_purpose_directory_metadata')
+                self.assertFalse((parent / REQUEST['correlationId']).exists())
+                self.assertEqual(mode, stat.S_IMODE(invalid.stat().st_mode))
     def test_fresh_whole_function_reaches_real_observe_and_closes_backend(self):
         error,reached,ctx,logs=invoke(self.root,variant=self.current_variant)
         self.assertIsInstance(error,NativeDenied);self.assertEqual(['actual WindowsBackend.observe'],reached)

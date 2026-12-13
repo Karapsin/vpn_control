@@ -12,6 +12,11 @@ import time
 from pathlib import Path
 from typing import Any
 
+if __package__:
+    from . import visual_platform
+else:
+    import visual_platform
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = ROOT / "visual-tests" / "scenes.json"
@@ -210,100 +215,160 @@ def start_review(
     return review_status(target_sha)
 
 
-def ingest_report(target_sha: str, platform: str, report_path: Path, actual_dir: Path) -> dict[str, Any]:
-    session = _load_session(target_sha)
-    if platform not in session["platforms"]:
-        raise VisualReviewError(f"platform is not part of this review: {platform}")
-    report = _read_json(report_path)
-    if report.get("schema_version") != 1 or report.get("platform") != platform:
+def _platform_scenes(
+    session: dict[str, Any], platform: str, manifest: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
+    if _canonical_hash(manifest) != session.get("manifest_sha256"):
+        raise VisualReviewError("scene manifest changed after review start")
+    inventory = manifest.get("scenes")
+    if manifest.get("schema_version") != 1 or not isinstance(inventory, list):
+        raise VisualReviewError("invalid scene manifest")
+    scenes = {}
+    for scene in inventory:
+        if not isinstance(scene, dict) or not isinstance(scene.get("platforms"), list):
+            raise VisualReviewError("invalid scene manifest")
+        if platform not in scene["platforms"]:
+            continue
+        scene_id = scene.get("id")
+        if not isinstance(scene_id, str) or not scene_id or scene_id in scenes:
+            raise VisualReviewError(f"invalid scene manifest inventory: {platform}")
+        scenes[scene_id] = scene
+    expected = {
+        scene["scene_id"]
+        for scene in session["scenes"].values()
+        if scene["platform"] == platform
+    }
+    if not scenes or set(scenes) != expected:
+        raise VisualReviewError(f"review scene inventory differs from the manifest: {platform}")
+    return scenes
+
+
+def _read_report(
+    path: Path, platform: str, scene_ids: set[str], *, expected_hash: str | None = None,
+) -> tuple[dict[str, dict[str, Any]], str]:
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if expected_hash is not None and expected_hash != digest:
+        raise VisualReviewError(f"report evidence changed after ingestion: {platform}")
+    report = json.loads(raw)
+    if not isinstance(report, dict) or report.get("schema_version") != 1 or report.get("platform") != platform:
         raise VisualReviewError("visual report schema or platform mismatch")
     results = report.get("scenes")
     if not isinstance(results, list):
         raise VisualReviewError("visual report scenes must be a list")
-    expected = {
-        value["scene_id"]
-        for value in session["scenes"].values()
-        if value["platform"] == platform
-    }
-    actual_ids = {item.get("id") for item in results if isinstance(item, dict)}
-    if actual_ids != expected:
-        missing = sorted(expected - actual_ids)
-        unexpected = sorted(str(value) for value in actual_ids - expected)
-        raise VisualReviewError(f"report scene mismatch; missing={missing}, unexpected={unexpected}")
-    capture_paths = sorted(actual_dir.glob("capture-*.json"))
-    if not capture_paths:
-        raise VisualReviewError(f"capture provenance is missing for {platform}")
-    captured: set[str] = set()
-    capture_evidence: list[dict[str, str]] = []
-    for capture_path in capture_paths:
-        capture = _read_json(capture_path)
-        if (
-            capture.get("schema_version") != 1
-            or capture.get("target_sha") != target_sha
-            or capture.get("platform") != platform
-            or capture.get("manifest_sha256") != session["manifest_sha256"]
-            or not isinstance(capture.get("environment"), dict)
-            or capture.get("environment_sha256") != _canonical_hash(capture.get("environment"))
-        ):
-            raise VisualReviewError(f"capture provenance does not match review: {capture_path}")
-        capture_scenes = capture.get("scenes")
-        if not isinstance(capture_scenes, dict):
-            raise VisualReviewError(f"capture provenance has no scene inventory: {capture_path}")
-        duplicate = captured.intersection(str(value) for value in capture_scenes)
-        if duplicate:
-            raise VisualReviewError("scene appears in multiple capture providers: " + ", ".join(sorted(duplicate)))
-        for captured_scene, files in capture_scenes.items():
-            if not isinstance(files, dict):
-                raise VisualReviewError(f"capture provenance has invalid files: {captured_scene}")
-            # Region captures also bind their never-compared diagnostic frame and region record.
-            for kind in ("actual", "geometry", "frame", "region"):
-                raw_path = str(files.get(kind, ""))
-                expected_hash = str(files.get(f"{kind}_sha256", ""))
-                if not raw_path:
-                    continue
-                if Path(raw_path).name != raw_path:
-                    raise VisualReviewError(f"capture provenance path is not a file name: {raw_path}")
-                path = actual_dir / raw_path
-                if not path.is_file() or not expected_hash or _file_hash(path) != expected_hash:
-                    raise VisualReviewError(f"captured {kind} changed after stamping: {platform}/{captured_scene}")
-        captured.update(str(value) for value in capture_scenes)
-        capture_evidence.append({"path": str(capture_path.resolve()), "sha256": _file_hash(capture_path)})
-    if captured != expected:
-        raise VisualReviewError(
-            f"capture provenance scene mismatch; missing={sorted(expected - captured)}, "
-            f"unexpected={sorted(captured - expected)}",
-        )
+    by_id = {}
     for item in results:
-        assert isinstance(item, dict)
-        scene_id = str(item["id"])
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("id"), str)
+            or type(item.get("passed")) is not bool
+            or not isinstance(item.get("errors", []), list)
+        ):
+            raise VisualReviewError("visual report has an invalid scene result")
+        scene_id = item["id"]
+        if scene_id in by_id:
+            raise VisualReviewError(f"visual report repeats a scene: {platform}/{scene_id}")
+        by_id[scene_id] = item
+    if by_id.keys() != scene_ids:
+        missing = sorted(scene_ids - by_id.keys())
+        unexpected = sorted(by_id.keys() - scene_ids)
+        raise VisualReviewError(f"report scene mismatch; missing={missing}, unexpected={unexpected}")
+    if (
+        type(report.get("passed")) is not bool
+        or report["passed"] != all(item["passed"] for item in by_id.values())
+    ):
+        raise VisualReviewError(f"report passed flag is inconsistent with its scene results: {platform}")
+    return by_id, digest
+
+
+def _verify_report_image(result: dict[str, Any], actual_sha256: str, key: str) -> None:
+    reported = result.get("actual_sha256")
+    # An infrastructure failure before comparison (for example a missing
+    # baseline) can leave no digest. It can only be recorded as a failure.
+    if (result["passed"] or reported is not None) and reported != actual_sha256:
+        raise VisualReviewError(f"report actual SHA-256 does not match captured screenshot: {key}")
+
+
+def _verify_captures(
+    source_root: Path,
+    session: dict[str, Any],
+    platform: str,
+    scenes: dict[str, dict[str, Any]],
+    captures: object,
+) -> dict[str, tuple[Path, dict[str, Any]]]:
+    if not isinstance(captures, list) or not captures:
+        raise VisualReviewError(f"capture provenance is missing for {platform}")
+    verified: dict[str, tuple[Path, dict[str, Any]]] = {}
+    for record in captures:
+        if not isinstance(record, dict) or not all(
+            isinstance(record.get(key), str) and record[key] for key in ("path", "sha256")
+        ):
+            raise VisualReviewError(f"invalid capture provenance: {platform}")
+        path = Path(record["path"])
+        expected_hash = record["sha256"]
+        if not path.is_file() or path.is_symlink() or _file_hash(path) != expected_hash:
+            raise VisualReviewError(f"capture provenance changed after ingestion: {platform}")
+        try:
+            capture = visual_platform.verify_capture_manifest(
+                source_root, platform, session["target_sha"], path,
+                manifest_sha256=session["manifest_sha256"], scenes=scenes,
+            )
+        except (OSError, ValueError) as exc:
+            raise VisualReviewError(f"capture evidence changed or invalid: {exc}") from exc
+        if _file_hash(path) != expected_hash:
+            raise VisualReviewError(f"capture provenance changed during verification: {platform}")
+        for scene_id, files in capture["scenes"].items():
+            if scene_id in verified:
+                raise VisualReviewError(f"scene appears in multiple capture providers: {platform}/{scene_id}")
+            verified[scene_id] = (path.parent, files)
+    if verified.keys() != scenes.keys():
+        missing = sorted(scenes.keys() - verified.keys())
+        unexpected = sorted(verified.keys() - scenes.keys())
+        raise VisualReviewError(f"capture provenance scene mismatch; missing={missing}, unexpected={unexpected}")
+    return verified
+
+
+def ingest_report(target_sha: str, platform: str, report_path: Path, actual_dir: Path) -> dict[str, Any]:
+    session = _load_session(target_sha)
+    if platform not in session["platforms"]:
+        raise VisualReviewError(f"platform is not part of this review: {platform}")
+    scenes = _platform_scenes(session, platform, _read_json(MANIFEST_PATH))
+    report_path = report_path.resolve()
+    results, report_hash = _read_report(report_path, platform, set(scenes))
+    actual_dir = actual_dir.resolve()
+    capture_evidence = []
+    for path in sorted(actual_dir.glob("capture-*.json")):
+        if not path.is_file() or path.is_symlink():
+            raise VisualReviewError(f"invalid capture provenance file: {path}")
+        capture_evidence.append({"path": str(path), "sha256": _file_hash(path)})
+    captured = _verify_captures(ROOT, session, platform, scenes, capture_evidence)
+    for scene_id, result in results.items():
         key = f"{platform}/{scene_id}"
         entry = session["scenes"][key]
-        actual = (actual_dir / f"{scene_id}.png").resolve()
-        if not actual.is_file():
-            raise VisualReviewError(f"missing actual screenshot: {actual}")
-        contact_raw = item.get("contact_sheet")
+        root, files = captured[scene_id]
+        actual = root / files["actual"]
+        actual_hash = files["actual_sha256"]
+        _verify_report_image(result, actual_hash, key)
+        contact_raw = result.get("contact_sheet")
         contact = Path(str(contact_raw)).resolve() if contact_raw else Path()
-        geometry = (actual_dir / f"{scene_id}.geometry.json").resolve()
+        geometry = root / files["geometry"] if "geometry" in files else None
         entry.update(
             {
-                "automation": "pass" if item.get("passed") is True else "fail",
-                "automation_errors": [str(value) for value in item.get("errors", [])],
+                "automation": "pass" if result["passed"] else "fail",
+                "automation_errors": [str(value) for value in result.get("errors", [])],
                 "actual": str(actual),
-                "actual_sha256": _file_hash(actual),
+                "actual_sha256": actual_hash,
                 "contact_sheet": str(contact) if contact.is_file() else "",
                 "contact_sha256": _file_hash(contact) if contact.is_file() else "",
-                "geometry": str(geometry) if geometry.is_file() else "",
-                "geometry_sha256": _file_hash(geometry) if geometry.is_file() else "",
+                "geometry": str(geometry) if geometry else "",
+                "geometry_sha256": files["geometry_sha256"] if geometry else "",
                 "review": "pending",
                 "review_notes": "",
             },
         )
-        for key in ("reviewed_at_epoch", "reviewed_actual_sha256", "reviewed_contact_sha256"):
-            entry.pop(key, None)
-    session.setdefault("reports", {})[platform] = {
-        "path": str(report_path.resolve()),
-        "sha256": _file_hash(report_path.resolve()),
-    }
+        for field in ("reviewed_at_epoch", "reviewed_actual_sha256", "reviewed_contact_sha256"):
+            entry.pop(field, None)
+    session.setdefault("reports", {})[platform] = {"path": str(report_path), "sha256": report_hash}
     session.setdefault("captures", {})[platform] = capture_evidence
     session["updated_at_epoch"] = int(time.time())
     _write_json(session_path(target_sha), session)
@@ -380,51 +445,92 @@ def review_status(target_sha: str) -> dict[str, Any]:
     }
 
 
-def _verify_session_evidence(session: dict[str, Any]) -> list[str]:
+def verify_session_evidence(
+    session: dict[str, Any],
+    *,
+    root: Path | None = None,
+) -> list[str]:
+    """Read back the nested files bound by a review session or completed receipt."""
+    manifest_path = root / "visual-tests" / "scenes.json" if root is not None else MANIFEST_PATH
+    environments_path = root / "visual-tests" / "environments.json" if root is not None else ENVIRONMENTS_PATH
+    platforms = session.get("platforms")
+    stored_scenes = session.get("scenes")
+    captures = session.get("captures", {})
+    reports = session.get("reports", {})
+    if (
+        not isinstance(platforms, list)
+        or not platforms
+        or any(platform not in PLATFORMS for platform in platforms)
+        or len(set(platforms)) != len(platforms)
+        or not all(isinstance(value, dict) for value in (stored_scenes, captures, reports))
+        or not isinstance(session.get("target_sha"), str)
+        or captures.keys() - set(platforms)
+        or reports.keys() - set(platforms)
+    ):
+        return ["invalid review evidence inventory"]
+    if any(
+        not isinstance(scene, dict)
+        or scene.get("platform") not in platforms
+        or not isinstance(scene.get("scene_id"), str)
+        or key != f"{scene['platform']}/{scene['scene_id']}"
+        for key, scene in stored_scenes.items()
+    ):
+        return ["invalid review scene evidence"]
     errors: list[str] = []
-    expected_top_level = (
-        (MANIFEST_PATH, str(session.get("manifest_sha256", "")), "scene manifest"),
-        (ENVIRONMENTS_PATH, str(session.get("environments_sha256", "")), "environment contract"),
-    )
-    for path, expected, label in expected_top_level:
-        if not path.is_file() or not expected or _json_hash(path) != expected:
-            errors.append(f"{label} changed after review start")
-    for key, scene in session.get("scenes", {}).items():
-        if not isinstance(scene, dict):
-            errors.append(f"invalid scene evidence: {key}")
+    try:
+        manifest = _read_json(manifest_path)
+        if _canonical_hash(manifest) != session.get("manifest_sha256"):
+            raise VisualReviewError("scene manifest changed after review start")
+    except (OSError, ValueError) as exc:
+        return [str(exc)]
+    try:
+        if _json_hash(environments_path) != session.get("environments_sha256"):
+            errors.append("environment contract changed after review start")
+    except (OSError, ValueError) as exc:
+        errors.append(f"environment contract changed after review start: {exc}")
+    for platform in platforms:
+        try:
+            scenes = _platform_scenes(session, platform, manifest)
+            verified = _verify_captures(root or ROOT, session, platform, scenes, captures.get(platform))
+            report = reports.get(platform)
+            if not isinstance(report, dict) or not all(
+                isinstance(report.get(key), str) and report[key] for key in ("path", "sha256")
+            ):
+                raise VisualReviewError(f"missing report evidence: {platform}")
+            results, _ = _read_report(Path(report["path"]), platform, set(scenes), expected_hash=report["sha256"])
+        except (OSError, ValueError) as exc:
+            errors.append(str(exc))
             continue
-        for path_key, hash_key, required in (
-            ("actual", "actual_sha256", True),
-            ("contact_sheet", "contact_sha256", False),
-            ("geometry", "geometry_sha256", scene.get("capability") == "app"),
-        ):
-            raw_path = str(scene.get(path_key, ""))
-            expected = str(scene.get(hash_key, ""))
-            path = Path(raw_path) if raw_path else Path()
-            if required and (not raw_path or not expected):
-                errors.append(f"missing {path_key} evidence: {key}")
-            elif raw_path and (not path.is_file() or not expected or _file_hash(path) != expected):
-                errors.append(f"{path_key} evidence changed after ingestion: {key}")
-    for platform, report in session.get("reports", {}).items():
-        if not isinstance(report, dict):
-            errors.append(f"invalid report evidence: {platform}")
-            continue
-        path = Path(str(report.get("path", "")))
-        expected = str(report.get("sha256", ""))
-        if not path.is_file() or not expected or _file_hash(path) != expected:
-            errors.append(f"report evidence changed after ingestion: {platform}")
-    for platform, captures in session.get("captures", {}).items():
-        if not isinstance(captures, list) or not captures:
-            errors.append(f"missing capture provenance: {platform}")
-            continue
-        for capture in captures:
-            if not isinstance(capture, dict):
-                errors.append(f"invalid capture provenance: {platform}")
-                continue
-            path = Path(str(capture.get("path", "")))
-            expected = str(capture.get("sha256", ""))
-            if not path.is_file() or not expected or _file_hash(path) != expected:
-                errors.append(f"capture provenance changed after ingestion: {platform}")
+        for scene_id, result in results.items():
+            key = f"{platform}/{scene_id}"
+            scene = stored_scenes[key]
+            capture_root, files = verified[scene_id]
+            for kind in ("actual", "geometry"):
+                expected_path = str(capture_root / files[kind]) if kind in files else ""
+                if scene.get(kind) != expected_path or scene.get(f"{kind}_sha256") != files.get(f"{kind}_sha256", ""):
+                    errors.append(f"{kind} evidence changed after ingestion: {key}")
+            try:
+                _verify_report_image(result, files["actual_sha256"], key)
+            except VisualReviewError as exc:
+                errors.append(str(exc))
+            if scene.get("automation") != ("pass" if result["passed"] else "fail"):
+                errors.append(f"automation result differs from its report: {key}")
+            contact = scene.get("contact_sheet")
+            if result["passed"] and scene.get("review") == "pass" and (
+                type(scene.get("reviewed_at_epoch")) is not int
+                or scene["reviewed_at_epoch"] <= 0
+                or scene.get("reviewed_actual_sha256") != files["actual_sha256"]
+                or not contact
+                or not scene.get("contact_sha256")
+                or scene.get("reviewed_contact_sha256") != scene["contact_sha256"]
+            ):
+                errors.append(f"agent verdict is not bound to the reviewed image and contact sheet: {key}")
+            if contact:
+                try:
+                    if not isinstance(contact, str) or _file_hash(Path(contact)) != scene.get("contact_sha256"):
+                        errors.append(f"contact_sheet evidence changed after ingestion: {key}")
+                except OSError:
+                    errors.append(f"contact_sheet evidence changed after ingestion: {key}")
     return errors
 
 
@@ -446,7 +552,7 @@ def complete_review(target_sha: str, *, post_status: bool = False) -> dict[str, 
         blockers.append(f"{status['review_pending']} scenes have not been reviewed by the agent")
     if status["blocking_reviews"]:
         blockers.append(f"{len(status['blocking_reviews'])} agent reviews are blocking")
-    blockers.extend(_verify_session_evidence(session))
+    blockers.extend(verify_session_evidence(session))
     if blockers:
         if post_status and session.get("release"):
             post_commit_status(target_sha, "failure", "; ".join(blockers))

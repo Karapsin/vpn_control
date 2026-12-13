@@ -92,11 +92,16 @@ class ActualCollectorComposition(unittest.TestCase):
    exec(compile(composer['CHILD_COLLECTOR'],'<actual-child-raw-collector>','exec'),backend)
    self.assertIsNone(backend['FAILURE'])
    proof={'collectorRequests':children,'collectorOutputs':copy.deepcopy(backend['collector_outputs']),'collectorRows':copy.deepcopy(backend['collector_rows'])}
+   collector_paths={entry['path'] for entry in proof['collectorOutputs']}
    for entry in [*proof['collectorOutputs'],*proof['collectorRows']]:
     pin=entry['pin'];pin['generation'][3:5]=[0,0]
-    for parent in pin['parents'].values():
-     if parent[3]not in(0,1000):parent[3]=0
-     if parent[4]not in(0,1000):parent[4]=0
+    for path,parent in pin['parents'].items():
+     if path in collector_paths:
+      # The directory appears in its own pin and in every child record.
+      parent[3:5]=[0,0]
+     else:
+      if parent[3]not in(0,1000):parent[3]=0
+      if parent[4]not in(0,1000):parent[4]=0
    validators={'json':json,'Path':Path,'REMOTE_ROOT':str(fixture.case.root),'stat':__import__('stat'),'base64':base64,'hashlib':hashlib,'re':re}
    validators['ast']=ast
    exec(compile(COLLECTOR_COMPOSITION_SOURCE+'\n'+COLLECTOR_PROJECTION_SOURCE,'<actual-child-private-projection>','exec'),validators)

@@ -162,14 +162,18 @@ class ExplicitAndroidResetTargetTests(unittest.TestCase):
         projection = SimpleNamespace(project=lambda action, identity, result: result)
         def dispatch(raw):
             tree = ast.parse(raw)
-            # The dispatcher and the shared refusal helper it calls, when the source has one.
-            functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)
-                         and node.name in {'_vm_workflow_dispatch', '_vpn_permission_reset_refusal'}]
+            # The current dispatcher reads the epoch action set before reaching this route.
+            # The historical dispatcher can be compiled without that assignment.
+            functions = {'_vm_workflow_dispatch', '_vpn_permission_reset_refusal'}
+            nodes = [node for node in tree.body
+                     if isinstance(node, ast.FunctionDef) and node.name in functions
+                     or isinstance(node, ast.Assign) and any(isinstance(target, ast.Name)
+                         and target.id == '_WINDOWS_EPOCH_RECOVERY_ACTIONS' for target in node.targets)]
             namespace = {'Any': object, 'REPO_ROOT': ROOT, 're': re,
                 '_valid_uuid': lambda value: str(UUID(value)) == value,
                 '_error': lambda tool, message: {'state': 'blocked'},
                 '_agent_module': lambda name: module if name == 'android_vpn_permission_reset' else projection}
-            exec(compile(ast.Module(body=functions, type_ignores=[]), '<actual-complete-dispatch>', 'exec'), namespace)
+            exec(compile(ast.Module(body=nodes, type_ignores=[]), '<actual-complete-dispatch>', 'exec'), namespace)
             return namespace['_vm_workflow_dispatch']
         dispatch(before('mcp_server.before.source'))('android-vpn-permission-reset-start', inputs)
         self.assertEqual([{}], calls)  # Actual old dispatch permits implicit A.

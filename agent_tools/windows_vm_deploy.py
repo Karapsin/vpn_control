@@ -659,12 +659,13 @@ def create(root,request,setup,credential_file,*,now_ms=None):
     return {**result,'image':image,'nextAction':None if image is not None else 'generalize-and-capture-after-qualification'}
 
 
-def frame(root,deployment_id,operation_id,*,collect=False):
+def frame(root,deployment_id,operation_id,*,collect=False,fixture_id=None):
     if type(operation_id)is not str or str(uuid.UUID(operation_id))!=operation_id or type(collect)is not bool:raise ValueError('frame_identity')
-    return _original_operation(root,deployment_id,None,'frame-collect' if collect else 'frame',operation_id=operation_id)
+    return _original_operation(root,deployment_id,None,'frame-collect' if collect else 'frame',
+                               operation_id=operation_id,fixture_id=fixture_id)
 
 
-def _original_operation(root,deployment_id,credential_file,mode,*,operation_id=None,payload=None):
+def _original_operation(root,deployment_id,credential_file,mode,*,operation_id=None,payload=None,fixture_id=None):
     """Read one original instance, with its local immutable intent held throughout."""
     if not direct.coordinator_capable():raise ValueError('unsupported_deployment_coordinator')
     if type(deployment_id)is not str or str(uuid.UUID(deployment_id))!=deployment_id:raise ValueError('deployment_identity')
@@ -696,10 +697,25 @@ def _original_operation(root,deployment_id,credential_file,mode,*,operation_id=N
                 if name in bindings:raise ValueError('deployment_source_binding')
                 bindings[name]=ast.literal_eval(node.value)
         if bindings!=wanted:raise ValueError('deployment_source_binding')
+        selected_context=value['context']
+        backend=None
+        if fixture_id is not None:
+            from . import readiness_fixture_registry as registry
+            from . import readiness_windows as windows
+            if mode not in ('frame','frame-collect'):raise ValueError('deployment_recovered_frame_mode')
+            fixture=registry.registered_fixture(root,fixture_id)
+            backend=fixture.adapter.backend
+            if (type(backend)is not windows.WindowsBackend or backend.binding['spec']!=value['spec']
+                    or backend.binding['setup']!=value['setup'] or 'epochRecovery' not in backend.binding['context']):
+                raise ValueError('deployment_recovered_frame_binding')
+            backend._guard()
+            selected_context=backend.binding['context']
         # A second administrator is a clone's only, and generalize removes only the two fixture accounts: no template carries it.
         if mode=='generalize' and type(value['setup'])is dict and 'secondAdministrator' in value['setup']:raise ValueError('generalize_second_administrator')
         options={'operation_id':operation_id} if operation_id is not None else {}
         if payload is not None:options['payload']=payload
-        result=_execute(root,spec,mode,credential_file=credential_file,setup=value['setup'],context=value['context'],**options)
-        held.finish();held.final_identity_pass();return result
+        result=_execute(root,spec,mode,credential_file=credential_file,setup=value['setup'],context=selected_context,**options)
+        held.finish();held.final_identity_pass()
+        if backend is not None:backend._guard()
+        return result
     finally:held.close()

@@ -196,7 +196,11 @@ def _uuid(value: Any, reason: str) -> str:
 
 
 def start_inputs(inputs: Any) -> tuple[str, str, str]:
-    _need(isinstance(inputs, Mapping) and set(inputs) == {"deploymentId", "operationId", "sourceCommit"}, "desktop_test_inputs_invalid")
+    required={"deploymentId","operationId","sourceCommit"}
+    _need(isinstance(inputs,Mapping) and required<=set(inputs)<=required|{"fixtureId"},"desktop_test_inputs_invalid")
+    if "fixtureId" in inputs:
+        _need(type(inputs["fixtureId"])is str and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,95}",inputs["fixtureId"]),
+              "desktop_test_fixture_invalid")
     deployment = _uuid(inputs["deploymentId"], "desktop_test_deployment_invalid")
     operation = _uuid(inputs["operationId"], "desktop_test_operation_invalid")
     _need(type(inputs["sourceCommit"]) is str and _COMMIT.fullmatch(inputs["sourceCommit"]) is not None, "desktop_test_source_commit_invalid")
@@ -625,12 +629,22 @@ def prepared_archives(root: Path, facts: Mapping[str, Any]) -> dict[str, dict[st
     return archives
 
 
-def deployment_binding(root: Path, deployment: str) -> dict[str, Any]:
+def deployment_binding(root: Path, deployment: str, fixture_id=None) -> dict[str, Any]:
     """The deployment this checkout started: an ordinary fixture, never a visual clone or an image template."""
     from . import readiness_windows_registration as registration
     from . import readiness_windows_remote as packets
     try:
-        binding, _, _ = registration.original_binding(root, deployment)
+        if fixture_id is None:
+            binding, _, _ = registration.original_binding(root, deployment)
+        else:
+            from . import readiness_fixture_registry as registry
+            from . import readiness_windows as windows
+            selected=registry.registered_fixture(root,fixture_id)
+            backend=selected.adapter.backend
+            _need(type(backend)is windows.WindowsBackend and "epochRecovery" in backend.binding["context"],
+                  "desktop_test_recovered_fixture_unavailable")
+            backend._guard()
+            binding=backend.binding
     except (OSError, ValueError, KeyError, TypeError):
         raise DesktopTestError("desktop_test_deployment_unknown") from None
     try:
@@ -754,7 +768,7 @@ class DesktopTestDriver(windows.NativeScenarioWindowsDriver):
         _need(record is not None and record["plan"] == plan.as_dict(), "desktop_test_plan_differs")
         files, digest = bundle(self.root)
         _need(digest == plan.bundle_hash, "desktop_test_bundle_differs_from_checkout")
-        binding = deployment_binding(self.root, plan.environment)
+        binding = deployment_binding(self.root, plan.environment, plan.windows_fixture_id)
         _need(binding["spec"]["host"] == plan.host, "desktop_test_deployment_host_differs")
         directory = self._local(plan)
         _private_directory(directory.parent)
@@ -912,14 +926,15 @@ def start(root: Path | str, inputs: Any, *, route: str = "direct", driver: Deskt
     """Admit, stage and submit once. Every refusal here comes before any journal or guest effect."""
     deployment, operation, commit = start_inputs(inputs)
     root = Path(root).resolve(strict=True)
-    binding = deployment_binding(root, deployment)
+    binding = deployment_binding(root, deployment, inputs.get("fixtureId"))
     _need(_record(root, operation) is None and not root.joinpath(*JOURNALS, operation + ".json").exists(), "desktop_test_operation_exists")
     facts = source_facts(root, commit)
     archives = prepared_archives(root, facts)
     files, bundle_hash = bundle(root)
     plan = execution.ScenarioPlan.from_mapping({
         "scenarioId": SCENARIO_ID, "host": binding["spec"]["host"], "environment": deployment, "bundleHash": bundle_hash,
-        "correlationId": operation, "artifactIds": {role + "Archive": "sha256-" + archives[role]["sha256"] for role in ARCHIVE_ROLES}})
+        "correlationId": operation, "artifactIds": {role + "Archive": "sha256-" + archives[role]["sha256"] for role in ARCHIVE_ROLES},
+        **({"windowsFixtureId":inputs["fixtureId"]} if "fixtureId" in inputs else {})})
     driver = driver or DesktopTestDriver(root, route=route)
     staged = driver.stage_archives(plan, archives)
     desktop = {"sourceCommit": commit, "jdk": {"root": JDK["root"], "javaVersion": JDK["javaVersion"]},

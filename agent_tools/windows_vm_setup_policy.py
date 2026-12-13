@@ -64,6 +64,9 @@ def refusal(action,inputs=None):
     # explicit inputs and no historical guest defaults. Named input/credential
     # primitives are outside these historical campaign families.
     if action.startswith(('windows-vm-deploy-','windows-msi-fixture-')):return None
+    # This explicit ended-host recovery validates its original deployment and
+    # operation; it cannot select one of the retired historical defaults.
+    if action == 'windows-vm-epoch-recovery-start':return None
     if action in RETIRED_SETUP_ACTIONS:reason='historical_windows_vm_setup_retired'
     elif (action in RETIRED_UNBOUND_DISCOVERY or action.startswith(HISTORICAL_FAMILIES) and action.endswith(('-start','-rebase'))
           or action in RETIRED_TRANSFER_PHASES and type(inputs)is dict and type(inputs.get('phase'))is str and inputs['phase'] in RETIRED_TRANSFER_PHASES[action]):

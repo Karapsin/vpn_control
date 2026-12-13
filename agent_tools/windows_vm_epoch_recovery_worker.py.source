@@ -1,0 +1,436 @@
+"""Execute only the saved, single Windows disk recovery. Filled by the reviewed sealer."""
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import pwd
+import socket
+import shutil
+import stat
+import struct
+import subprocess
+import time
+
+
+def need(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def generation(info):
+    return [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+            info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+
+
+def bounded_read(path, maximum):
+    with open(path, 'rb') as stream:
+        raw = stream.read(maximum + 1)
+    need(len(raw) <= maximum, 'bounded_recovery_read')
+    return raw
+
+
+def actor_birth(pid):
+    fields = bounded_read('/proc/'+str(pid)+'/stat',8192).rsplit(b')',1)[1].split()
+    need(len(fields)>19 and fields[0] not in (b'X',b'Z'), 'recovery_actor_inactive')
+    return int(fields[19])
+
+
+def owner_actor(child, argv, executable):
+    expected=b'\0'.join(os.fsencode(word) for word in argv)+b'\0'
+    birth=actor_birth(child.pid)
+    base='/proc/'+str(child.pid)
+    actual=bounded_read(base+'/cmdline',32768)
+    need(actual==expected and os.stat(base).st_uid==os.getuid() and
+         generation(os.stat(base+'/exe'))==generation(os.fstat(executable)) and actor_birth(child.pid)==birth,
+         'recovery_actor_birth_or_executable_changed')
+    return {'pid':child.pid,'startTicks':birth,'commandSha256':sha(actual)}
+
+
+def publish(directory_fd, name, row):
+    flags=os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC
+    with os.fdopen(os.open(name,flags,0o600,dir_fd=directory_fd),'wb') as stream:
+        stream.write((json.dumps(row,sort_keys=True,separators=(',',':'))+'\n').encode('ascii'))
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.fsync(directory_fd)
+
+
+def find_named_endpoints(spec):
+    root=spec['root']
+    wanted={root+'/'+name for name in ('qmp.sock','qga.sock','swtpm.sock')}
+    for line in bounded_read('/proc/net/unix',2*1024**2).splitlines()[1:]:
+        fields=line.split(maxsplit=7)
+        need(len(fields)<8 or os.fsdecode(fields[7]) not in wanted,'live_unix_endpoint')
+    for table in ('/proc/net/tcp','/proc/net/tcp6'):
+        for line in bounded_read(table,2*1024**2).splitlines()[1:]:
+            fields=line.split()
+            need(fields[3]!=b'0A' or int(fields[1].split(b':')[1],16)!=spec['vncPort'],'live_vnc_listener')
+
+
+def prove_tpm_lock_absent(expected):
+    device,inode=expected[:2]
+    for line in bounded_read('/proc/locks',2*1024**2).splitlines():
+        for field in line.split():
+            pieces=field.split(b':')
+            if len(pieces)==3:
+                need((int(pieces[0],16),int(pieces[1],16),int(pieces[2]))!=(
+                    os.major(device),os.minor(device),inode),'live_tpm_state_lock')
+
+
+def prove_process_disk_owners(actor, expected, backing):
+    base=Path('/proc')/str(actor['pid'])
+    descriptors=tuple((base/'fd').iterdir())
+    need(len(descriptors)<=8192,'recovery_disk_owner_bound')
+    observed=set()
+    observed_backing=False
+    for desc in descriptors:
+        try:
+            item=desc.stat()
+            inode=(item.st_dev,item.st_ino)
+            if inode not in expected and inode!=tuple(backing[:2]):
+                continue
+            rows=bounded_read(base/'fdinfo'/desc.name,8192).splitlines()
+            flags,=(line.split()[1] for line in rows if line.startswith(b'flags:'))
+            access=int(flags,8)&os.O_ACCMODE
+            if inode in expected and access!=os.O_RDONLY:
+                observed.add(inode)
+            if inode==tuple(backing[:2]):
+                need(access==os.O_RDONLY and generation(item)==backing,'recovery_backing_writable_or_changed')
+                observed_backing=True
+        except FileNotFoundError:
+            continue
+    need(observed==expected and observed_backing and actor_birth(actor['pid'])==actor['startTicks'],
+         'recovery_disk_or_backing_owner_missing')
+
+
+def prove_tpm_endpoint(path, actor):
+    info=path.lstat()
+    need(stat.S_ISSOCK(info.st_mode) and info.st_uid==os.getuid(),'recovery_tpm_socket_mode')
+    entries=tuple((Path('/proc')/str(actor['pid'])/'fd').iterdir())
+    need(len(entries)<=8192,'recovery_tpm_socket_bound')
+    socket_inodes=set()
+    for row in bounded_read('/proc/net/unix',2*1024**2).splitlines()[1:]:
+        fields=row.split(maxsplit=7)
+        if (len(fields)==8 and fields[4]==b'0001' and int(fields[3],16)&0x10000
+                and os.fsdecode(fields[7])==str(path)):
+            socket_inodes.add(int(fields[6]))
+    need(len(socket_inodes)==1,'recovery_tpm_endpoint_ambiguous')
+    matches=[]
+    for entry in entries:
+        try:
+            fd=entry.stat()
+            if stat.S_ISSOCK(fd.st_mode) and fd.st_ino in socket_inodes:
+                matches.append(fd.st_ino)
+        except FileNotFoundError:
+            continue
+    need(len(matches)==1 and actor_birth(actor['pid'])==actor['startTicks']
+         and generation(path.lstat())==generation(info),'recovery_tpm_owner_missing')
+
+
+def observe_qemu(socket_path, qemu, expected_firmware, machine):
+    with socket.socket(socket.AF_UNIX) as conn:
+        conn.settimeout(2)
+        conn.connect(str(socket_path))
+        peer=struct.unpack('3i',conn.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))
+        need(peer[:2]==(qemu['pid'],os.getuid()),'recovery_qmp_peer_changed')
+        with conn.makefile('rwb',buffering=0) as wire:
+            def read():
+                line=wire.readline(65537)
+                need(0<len(line)<=65536,'recovery_qmp_line_bound')
+                return json.loads(line)
+            need('QMP' in read(),'recovery_qmp_greeting')
+            answers={}
+            for index,command in enumerate(('qmp_capabilities','query-uuid','query-status','query-fdsets')):
+                wire.write((json.dumps({'execute':command,'id':index})+'\n').encode())
+                for _ in range(16):
+                    item=read()
+                    if item.get('id')==index:
+                        answers[command]=item['return']
+                        break
+                else:
+                    raise ValueError('recovery_qmp_reply_missing')
+            need(answers['query-uuid']=={'UUID':machine} and answers['query-status']['status']=='running',
+                 'recovery_qmp_machine_or_power')
+            matched=[row for row in answers['query-fdsets'] if row.get('fdset-id')==1]
+            need(len(matched)==1 and len(matched[0]['fds'])==1,'recovery_qmp_firmware_fdset')
+            asset=matched[0]['fds'][0]
+            need(asset['opaque']=='asset:firmwareCode' and type(asset['fd']) is int and asset['fd']>2
+                 and generation(os.stat('/proc/'+str(qemu['pid'])+'/fd/'+str(asset['fd'])))==expected_firmware,
+                 'recovery_qmp_firmware_changed')
+
+
+def open_log(directory_fd,name):
+    return os.open(name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600,dir_fd=directory_fd)
+
+
+def main():
+    spec=START_CFG['spec']
+    uid=START_CFG['uid']
+    boot=START_CFG['currentBoot']
+    root=Path(spec['root'])
+    operation=START_CFG['operationId']
+    # The Linux host job calls this once. The root-local per-epoch leaf also
+    # fences a new UUID from consuming the same fixture boot again.
+    account=pwd.getpwuid(uid)
+    need(os.getresuid()==(uid,uid,uid) and uid>0 and root.parent==Path(account.pw_dir)
+         and root.resolve()==root and START_CFG['originalBoot']!=boot,'host_recovery_principal')
+    def epoch():
+        need(bounded_read('/proc/sys/kernel/random/boot_id',128).decode().strip()==boot
+             and sha(bounded_read('/etc/machine-id',256))==START_CFG['hostMachineSha256'],
+             'host_recovery_epoch_changed')
+    epoch()
+    dirs=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC
+    flags=os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC|os.O_NONBLOCK
+    with contextlib.ExitStack() as custody:
+        def held(path, expected, mode=flags, parent=None):
+            fd=os.open(path,mode,dir_fd=parent)
+            custody.callback(os.close,fd)
+            current=generation(os.fstat(fd))
+            info=os.stat(path,dir_fd=parent,follow_symlinks=False)
+            need(current[:len(expected)]==expected==generation(info)[:len(expected)],'recovery_held_file_changed')
+            return fd
+        home_fd=held(account.pw_dir,START_CFG['homeIdentity'],dirs)
+        root_fd=held(root.name,START_CFG['rootIdentity'],dirs,home_fd)
+        intent_fd=held('intent.json',START_CFG['originalIntentGeneration'],parent=root_fd)
+        fcntl.flock(intent_fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        original=os.read(intent_fd,65537)
+        need(len(original)<=65536 and sha(original)==START_CFG['originalIntentSha256'],
+             'host_recovery_original_intent_changed')
+        record=json.loads(original)
+        need(record['spec']==spec and record['hostBootId']==START_CFG['originalBoot']
+             and record['rootIdentity']==START_CFG['rootIdentity'],'host_recovery_original_binding_changed')
+        for name,pin in START_CFG['mutable'].items():
+            held(name,pin,parent=root_fd)
+        tpm_fd=held('tpm',START_CFG['tpm']['identity'],dirs,root_fd)
+        need(set(os.listdir(tpm_fd))==set(START_CFG['tpm']['files']),'host_recovery_tpm_listing_changed')
+        for name,pin in START_CFG['tpm']['files'].items():
+            held(name,pin,parent=tpm_fd)
+        for name in ('stop-intent.json','stop-result.json'):
+            need(not os.path.lexists(root/name),'intentional_vm_stop_present')
+        names=os.listdir(root_fd)
+        need(set(name for name,pin in START_CFG['endpoints'].items() if pin is not None)<={'swtpm.sock'},
+             'only_owned_stale_tpm_endpoint_admitted')
+        need(len(names)<=4096 and not any(name.startswith(('existing-start-','host-epoch-recovery-'))
+                for name in names),'prior_fixture_lifecycle_unreconciled')
+        executables={name:held(detail['path'],detail['generation']) for name,detail in START_CFG['executables'].items()}
+        firmware_pin=START_CFG['firmware']['generation']
+        firmware_fd=held(START_CFG['firmware']['asset']['path'],firmware_pin)
+        for name,fd in [*executables.items(),('firmware',firmware_fd)]:
+            maximum=32*1024*1024 if name!='firmware' else START_CFG['firmware']['asset']['bytes']
+            expected=START_CFG['executables'][name]['sha256'] if name!='firmware' else START_CFG['firmware']['asset']['sha256']
+            os.lseek(fd,0,os.SEEK_SET)
+            digest=hashlib.sha256()
+            size=0
+            while True:
+                data=os.read(fd,1024*1024)
+                if not data:
+                    break
+                size+=len(data)
+                need(size<=maximum,'recovery_public_input_bound')
+                digest.update(data)
+            need(digest.hexdigest()==expected,'recovery_public_input_changed')
+        backing_path=Path(START_CFG['backingPath'])
+        backing_fd=held(backing_path,START_CFG['backingGeneration'])
+        def storage_identity(firmware_only=False):
+            need(generation(os.fstat(root_fd))[:5]==generation(root.lstat())[:5]==START_CFG['rootIdentity']
+                 and generation(os.fstat(backing_fd))==generation(backing_path.lstat())==START_CFG['backingGeneration'],
+                 'recovery_root_or_backing_changed')
+            need(generation(os.fstat(firmware_fd))==generation(Path(START_CFG['firmware']['asset']['path']).lstat())
+                 ==firmware_pin,'recovery_secure_firmware_changed')
+            if not firmware_only:
+                for name,pin in START_CFG['mutable'].items():
+                    need(generation(os.stat(name,dir_fd=root_fd,follow_symlinks=False))==pin,
+                         'recovery_mutable_before_writer_changed')
+
+        admission=START_CFG['capacity']
+        def capacity_fresh():
+            epoch()
+            _start_capacity(spec,{'hostBootId':boot},admission,admission['census'],
+                            resource_measurement(admission['census']),operation)
+        try:
+            capacity_fresh()
+        except ValueError as error:
+            if str(error)!='instance_lifecycle_capacity_unavailable':
+                raise
+            # This is the only supported same-original capacity no-launch
+            # refusal. No VM/storage/socket mutation has been reached here.
+            print(json.dumps({'state':'capacity-refused-before-vm-start','operationId':operation,
+                'deploymentId':spec['deploymentId'],'hostBootId':boot,
+                'sourceProofSha256':START_CFG['sourceProofSha256'],
+                'nativeMutationStarted':False,'replayAllowed':False},sort_keys=True),flush=True)
+            raise SystemExit(1)
+        # The consumed privileged VM visibility is current. Hold the private
+        # TPM lock identity and resample exact network endpoints before any write.
+        actual=[{key:row[key] for key in ('pid','startTicks','uid','commandSha256')}
+                for row in admission['census']['vms']]
+        need(sorted(actual,key=lambda row:row['pid'])==START_CFG['validatedRunningActors'],
+             'epoch_recovery_live_fixture_inventory_changed')
+        STORAGE.require_fixture_storage('windows','start',root,writable_growth_bytes=spec['diskGiB']*1024**3)
+        prove_tpm_lock_absent(START_CFG['tpm']['files']['.lock'])
+        find_named_endpoints(spec)
+        for name,pin in START_CFG['endpoints'].items():
+            if pin is None:
+                need(not os.path.lexists(root/name),'endpoint_appeared')
+            else:
+                info=os.stat(name,dir_fd=root_fd,follow_symlinks=False)
+                need(generation(info)==pin and stat.S_ISSOCK(info.st_mode)
+                     and info.st_uid==uid and info.st_nlink==1,'stale_endpoint_changed')
+        epoch()
+        owner_leaf='host-epoch-recovery-'+boot
+        os.mkdir(owner_leaf,0o700,dir_fd=root_fd)
+        owner_fd=os.open(owner_leaf,dirs,dir_fd=root_fd)
+        custody.callback(os.close,owner_fd)
+        publish(owner_fd,'intent.json',{'operationId':operation,'deploymentId':spec['deploymentId'],
+                 'boot':boot,'priorBoot':START_CFG['originalBoot'],'sourceProofSha256':START_CFG['sourceProofSha256'],
+                 'replayAllowed':False})
+        os.fsync(root_fd)
+        # Legacy deployments did not create a StoragePlans claim. First
+        # adoption may add this proven existing disk; it never resets another
+        # claim or revives an uncertain pre-existing writer claim.
+        storage=STORAGE.StoragePlans(root.parent/'.cache/vpn-control-fixture-storage')
+        storage_id='windows-'+spec['deploymentId']
+        custody.enter_context(storage._locked())
+        state=storage._read()
+        need(storage_id not in state['plans'],'existing_storage_claim_requires_original_reconciliation')
+        storage_plan={'platform':'windows','directory':str(root),
+                      'disks':[{'path':str(root/'disk.qcow2'),'capacityBytes':spec['diskGiB']*1024**3}],
+                      'workingBytes':STORAGE._WORKING_GIB['start']['windows']*1024**3,
+                      'writerPid':os.getpid(),'state':'pending','stagingBytes':0}
+        coverage = {'plans': dict(state['plans'])}
+        ancillary_capacity = 0
+        for owner in START_CFG['validatedStorageOwners']:
+            claim=state['plans'].get(owner['storageId'])
+            need(claim is not None and claim['state'] in ('pending','retained')
+                 and claim['platform']=='windows' and claim['writerPid']==owner['pid']
+                 and claim['directory']==owner['root']
+                 and {entry['path'] for entry in claim['disks']}=={owner['root']+'/disk.qcow2'},
+                 'epoch_recovery_running_storage_owner_changed')
+            peer = Path(owner['root'])
+            proc = Path('/proc')/str(owner['pid'])
+            need(peer.parent==Path(account.pw_dir) and peer!=root
+                 and proc.stat().st_uid==owner['uid']==uid
+                 and actor_birth(owner['pid'])==owner['startTicks']
+                 and sha(bounded_read(proc/'cmdline',32768))==owner['commandSha256'],
+                 'epoch_recovery_running_owner_changed')
+            peer_fd = held(peer.name,owner['rootIdentity'],dirs,home_fd)
+            for name,pin in owner['mutable'].items():
+                # Disk and UEFI contents belong to the live writer. Bind only
+                # the original file identity, link count and fixed UEFI length.
+                held(name,pin[:7] if name=='uefi-vars.fd' else pin[:6],parent=peer_fd)
+            prove_process_disk_owners(owner,{tuple(pin[:2]) for pin in owner['mutable'].values()},
+                                      owner['backingGeneration'])
+            vars_path = str(peer/'uefi-vars.fd')
+            vars_capacity = owner['mutable']['uefi-vars.fd'][6]
+            need(0<vars_capacity<=64*1024**2 and vars_capacity<=claim['workingBytes'],
+                 'epoch_recovery_running_uefi_capacity_unproved')
+            ancillary_capacity += vars_capacity
+            # The original claim includes this working budget. For the new
+            # admission also charge the exact UEFI capacity independently
+            # while proving every writable descriptor in the checked view.
+            coverage['plans'][owner['storageId']] = dict(claim,disks=[*claim['disks'],
+                         {'path':vars_path,'capacityBytes':vars_capacity}])
+        _storage_vm_coverage(coverage,admission['census'],actor_birth)
+        storage._validate(storage_id,storage_plan)
+        state['plans'][storage_id]=storage_plan
+        coverage['plans'][storage_id]=storage_plan
+        free = storage._check(coverage,'windows','start',root,storage_id)
+        need(free['freeBytes']>=free['requiredBytes']+ancillary_capacity,
+             'epoch_recovery_running_uefi_capacity_unavailable')
+        storage_identity()
+        capacity_fresh()
+        storage._save(state)
+        publish(owner_fd,'storage-admission.json',{'operationId':operation,'fixtureId':storage_id,
+                'disk':str(root/'disk.qcow2'),'state':'pending','writerPid':os.getpid(),
+                'coResidentUefiCapacityBytes':ancillary_capacity,'replayAllowed':False})
+        os.mkdir('previous-endpoints',0o700,dir_fd=owner_fd)
+        os.fsync(owner_fd)
+        endpoints_fd=os.open('previous-endpoints',dirs,dir_fd=owner_fd)
+        custody.callback(os.close,endpoints_fd)
+        capacity_fresh()
+        find_named_endpoints(spec)
+        for name,pin in START_CFG['endpoints'].items():
+            if pin is not None:
+                info=os.stat(name,dir_fd=root_fd,follow_symlinks=False)
+                need(generation(info)==pin and not os.listdir(endpoints_fd),'stale_endpoint_fence')
+                os.rename(name,name,src_dir_fd=root_fd,dst_dir_fd=endpoints_fd)
+                after=os.stat(name,dir_fd=endpoints_fd,follow_symlinks=False)
+                need(generation(after)[:8]==pin[:8],'stale_endpoint_generation_changed')
+        os.fsync(endpoints_fd)
+        os.fsync(root_fd)
+        env={'PATH':'/usr/bin:/bin','LANG':'C','LC_ALL':'C','HOME':account.pw_dir}
+        def launch(name,argv,fd,pass_fds=()):
+            argv_sha=sha(b'\0'.join(os.fsencode(word) for word in argv)+b'\0')
+            publish(owner_fd,name+'.intent.json',{'operationId':operation,'argvSha256':argv_sha,'replayAllowed':False})
+            descriptor=open_log(owner_fd,name+'.log')
+            try:
+                child=subprocess.Popen(argv,executable='/proc/self/fd/'+str(fd),
+                    stdin=subprocess.DEVNULL,stdout=descriptor,stderr=descriptor,start_new_session=True,
+                    cwd=root,env=env,pass_fds=(fd,*pass_fds))
+            finally:
+                os.close(descriptor)
+            # This is the actual child PID from Popen, even if its first birth
+            # or endpoint observation fails. Never retry a consumed start.
+            publish(owner_fd,name+'.spawned.json',{'operationId':operation,'pid':child.pid,
+                    'argvSha256':argv_sha,'replayAllowed':False})
+            try:
+                owner=owner_actor(child,argv,fd)
+            except (OSError,ValueError):
+                terminal=child.poll()
+                publish(owner_fd,name+'.initial-observation.json',{'operationId':operation,'pid':child.pid,
+                       'state':'actor-unresolved' if terminal is None else 'child-exit-observed',
+                       'returnCode':terminal,'replayAllowed':False})
+                raise
+            publish(owner_fd,name+'.actor.json',owner)
+            return child,owner
+        def ready(child, endpoint, owner, argv, executable):
+            deadline=time.monotonic()+10
+            while not (root/endpoint).is_socket():
+                need(child.poll() is None and time.monotonic()<deadline,'original_launch_observation_unavailable')
+                time.sleep(.05)
+            need(child.poll() is None and owner_actor(child,argv,executable)==owner,'original_launch_owner_changed')
+        tpm_argv=START_CFG['tpmArgv']
+        storage_identity()
+        need(generation(os.fstat(tpm_fd))[:5]==generation((root/'tpm').lstat())[:5]==START_CFG['tpm']['identity']
+             and set(os.listdir(tpm_fd))==set(START_CFG['tpm']['files']),'recovery_tpm_parent_before_writer_changed')
+        for name,pin in START_CFG['tpm']['files'].items():
+            need(generation(os.stat(name,dir_fd=tpm_fd,follow_symlinks=False))==pin,
+                 'recovery_tpm_file_before_writer_changed')
+        prove_tpm_lock_absent(START_CFG['tpm']['files']['.lock'])
+        capacity_fresh()
+        tpm,tpm_owner=launch('swtpm',tpm_argv,executables['swtpm'])
+        ready(tpm,'swtpm.sock',tpm_owner,tpm_argv,executables['swtpm'])
+        prove_tpm_endpoint(root/'swtpm.sock',tpm_owner)
+        qemu_argv=[arg.replace('{firmware-code-fd}',str(firmware_fd)) for arg in START_CFG['qemuArgv']]
+        storage_identity()
+        capacity_fresh()
+        qemu,owner=launch('qemu',qemu_argv,executables['qemu'],(firmware_fd,))
+        storage_plan['writerPid']=owner['pid']
+        storage._save(state)
+        ready(qemu,'qmp.sock',owner,qemu_argv,executables['qemu'])
+        observe_qemu(root/'qmp.sock',owner,firmware_pin,spec['deploymentId'])
+        prove_process_disk_owners(owner,{tuple(pin[:2]) for pin in START_CFG['mutable'].values()},
+                                  START_CFG['backingGeneration'])
+        storage_identity(firmware_only=True)
+        prove_tpm_endpoint(root/'swtpm.sock',tpm_owner)
+        need(owner==owner_actor(qemu,qemu_argv,executables['qemu'])
+             and tpm_owner==owner_actor(tpm,tpm_argv,executables['swtpm']),'recovery_running_owner_changed')
+        epoch()
+        result={'state':'vm-running-observed','deploymentId':spec['deploymentId'],'operationId':operation,
+                'previousHostBoot':START_CFG['originalBoot'],'currentHostBoot':boot,
+                'qemu':owner,'swtpm':tpm_owner,'stockStorageClaim':storage_id,
+                'stockStorageWriterPid':owner['pid'],'guestReady':False,'replayAllowed':False}
+        need(generation(os.fstat(intent_fd))==START_CFG['originalIntentGeneration']
+             and sha(os.pread(intent_fd,65536,0))==START_CFG['originalIntentSha256'],
+             'recovery_original_intent_changed_at_close')
+        publish(owner_fd,'result.json',result)
+    print(json.dumps(result,sort_keys=True))
+
+
+if __name__=='__main__':
+    main()

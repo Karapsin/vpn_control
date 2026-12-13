@@ -42,7 +42,54 @@ def _vm_main():
             while offset<len(raw):offset+=os.write(fd,raw[offset:])
             os.fsync(fd)
         finally:os.close(fd)
+    def recovered_role(name):
+        # The native restart retains original deployment actor files unchanged.
+        # Only the admitted current epoch result can select its successor roles.
+        expected=CONTEXT['epochRecovery']
+        require(expected['currentHostBoot']==CONTEXT['hostBootId']
+                and expected['deploymentId']==SPEC['deploymentId'],'instance_recovered_epoch_scope')
+        base=root/('host-epoch-recovery-'+CONTEXT['hostBootId'])
+        parent=os.open(base,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
+        try:
+            info=os.fstat(parent)
+            require(info.st_uid==os.geteuid() and stat.S_IMODE(info.st_mode)==0o700
+                    and structure(info)==structure(os.lstat(base)),'instance_recovered_owner_root')
+            def read_receipt(leaf):
+                fd=os.open(leaf,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=parent)
+                try:
+                    first=os.fstat(fd)
+                    require(first.st_uid==os.geteuid() and first.st_mode==stat.S_IFREG|0o600
+                            and first.st_nlink==1 and 0<first.st_size<=8192,'instance_recovered_owner_record')
+                    raw=os.read(fd,8193)
+                    require(len(raw)==first.st_size and generation(first)==generation(os.fstat(fd))
+                            ==generation(os.stat(leaf,dir_fd=parent,follow_symlinks=False)),
+                            'instance_recovered_owner_record_changed')
+                    return json.loads(raw)
+                finally:os.close(fd)
+            require(read_receipt('result.json')==expected,'instance_recovered_actor_result_changed')
+            role=name.removesuffix('-started.json')
+            row=read_receipt(role+'.actor.json')
+            require(type(row)is dict and set(row)=={'pid','startTicks','commandSha256'}
+                    and row==expected[role] and structure(info)==structure(os.lstat(base)),
+                    'instance_recovered_actor_changed')
+        finally:os.close(parent)
+        pid=row['pid'];proc=pathlib.Path('/proc',str(pid))
+        require(proc.stat().st_uid==os.geteuid() and birth(pid)==row['startTicks'],
+                'instance_recovered_actor_changed')
+        with (proc/'cmdline').open('rb')as stream:raw=stream.read(32769)
+        require(0<len(raw)<=32768 and raw.endswith(b'\0') and hashlib.sha256(raw).hexdigest()==row['commandSha256'],
+                'instance_recovered_actor_changed')
+        binary=os.stat(proc/'exe')
+        executable={'qemu':'qemu-system-x86_64','swtpm':'swtpm'}[role]
+        require(binary.st_uid==0 and not binary.st_mode&0o022
+                and os.path.realpath(proc/'exe')=='/usr/bin/'+executable,'instance_recovered_executable_changed')
+        value=dict(row,argv=[os.fsdecode(word)for word in raw[:-1].split(b'\0')],
+                   executableGeneration=list(generation(binary)))
+        process(value)
+        return value
     def read(name):
+        if 'epochRecovery' in CONTEXT and name in ('qemu-started.json','swtpm-started.json'):
+            return recovered_role(name)
         path=root/name;private(path);fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
         try:
             info=os.fstat(fd);require(info.st_size<=65536,'instance_receipt_bound');raw=os.read(fd,65537)
@@ -171,7 +218,9 @@ def _vm_main():
     def instance_intent():
         private(root,True);intent=read('intent.json')
         require(type(intent)is dict and set(intent)=={'schemaVersion','spec','setup','hostBootId','rootIdentity','assetIdentities'} and type(intent['schemaVersion'])is int and intent['schemaVersion']==1,'instance_intent_fields')
-        require(intent['spec']==SPEC and intent['setup']==SETUP and intent['hostBootId']==CONTEXT['hostBootId'] and intent['rootIdentity']==list(structure(os.lstat(root))),'instance_intent')
+        expected_boot=CONTEXT['epochRecovery']['previousHostBoot'] if 'epochRecovery' in CONTEXT else CONTEXT['hostBootId']
+        require(intent['spec']==SPEC and intent['setup']==SETUP and intent['hostBootId']==expected_boot
+                and intent['rootIdentity']==list(structure(os.lstat(root))),'instance_intent')
         require(type(intent['assetIdentities'])is dict and set(intent['assetIdentities'])=={'firmwareCode','installer','drivers'},'instance_asset_receipt')
         return intent
     def observed():
@@ -185,7 +234,14 @@ def _vm_main():
         owns(pid,root/'qmp.sock',True);owns(tpid,root/'swtpm.sock',True)
         state=qmp('query-status');sets=qmp('query-fdsets')
         require(type(sets)is list,'instance_asset_descriptors')
-        for name,expected in intent['assetIdentities'].items():
+        assets=intent['assetIdentities']
+        if 'epochRecovery' in CONTEXT:
+            # The reviewed disk-only restart does not reconnect install media.
+            # Reclose the actual secure firmware and its retained QEMU FD.
+            firmware=SPEC['assets']['firmwareCode']
+            fd,_=pin(firmware['path'],firmware['sha256'],firmware['bytes'])
+            assets={'firmwareCode':{'set':1,'generation':list(generation(os.fstat(fd)))}}
+        for name,expected in assets.items():
             require(type(expected)is dict and set(expected)=={'set','generation'} and type(expected['set'])is int and
                     expected['set']==('firmwareCode','installer','drivers').index(name)+1 and type(expected['generation'])is list and
                     len(expected['generation'])==9 and all(type(x)is int and x>=0 for x in expected['generation']) and
@@ -400,6 +456,17 @@ def console_key_plan(text):
     return result
 
 
+def _inspection_epoch(context,operation,*,original=None,collect=False):
+    epoch=context.get('epochRecovery')
+    if epoch is None:return None
+    scope={'operationId':operation,'hostBoot':epoch['currentHostBoot'],'recoveryOperationId':epoch['operationId'],
+           'actor':epoch['qemu']}
+    if collect and (type(original)is not dict or original.get('operationId')!=operation
+                    or original.get('epochCapture')!=scope):
+        raise ValueError('instance_frame_original_epoch_unproved')
+    return scope
+
+
 def inspection_program(request,setup,context,operation_id,*,probe=False,frame=None,return_frame=False,read_existing=False):
     """Emit an ordinary-host observer from canonical code and typed data only.
 
@@ -412,8 +479,12 @@ def inspection_program(request,setup,context,operation_id,*,probe=False,frame=No
     spec=FreshWindowsVmSpec.parse(request);setup=parse_setup(setup)
     if (type(operation_id)is not str or str(uuid.UUID(operation_id))!=operation_id or any(type(v)is not bool for v in (probe,return_frame,read_existing))
             or read_existing and (probe or frame is not None or not return_frame)
-            or type(context)is not dict or not {'hostBootId','pending'}<=set(context)<={'hostBootId','pending','image','network'} or type(context['pending'])is not list
+            or type(context)is not dict or not {'hostBootId','pending'}<=set(context)<={'hostBootId','pending','image','network','epochRecovery'} or type(context['pending'])is not list
             or type(context['hostBootId'])is not str or str(uuid.UUID(context['hostBootId']))!=context['hostBootId']):raise ValueError('instance_inspection_inputs')
+    if 'epochRecovery' in context:
+        from .windows_vm_epoch_recovery import validate_running_result
+        validate_running_result(context['epochRecovery'],spec,context['hostBootId'])
+        if probe:raise ValueError('instance_recovered_frame_read_only')
     if 'image' in context or 'network' in context:
         from .windows_vm_image import validate_context_image,validate_context_network
         try:
@@ -431,6 +502,7 @@ def inspection_program(request,setup,context,operation_id,*,probe=False,frame=No
     body='\n'.join(ast.get_source_segment(source,n) for n in nodes)
     leaf='setup-frame-'+uuid.UUID(operation_id).hex+'.png'
     text='SPEC='+repr(spec.as_dict())+'\nSETUP='+repr(setup)+'\nCONTEXT='+repr(context)+'\n'
+    text+=inspect.getsource(_inspection_epoch)+'\n'
     text+='OPERATION_ID='+repr(operation_id)+'\nLEAF='+repr(leaf)+'\nPLAN='+repr(plan)+'\nPROBE='+repr(probe)+'\nFRAME_INPUT='+repr(frame)+'\nRETURN_FRAME='+repr(return_frame)+'\nREAD_EXISTING='+repr(read_existing)+'\ndef inspect_instance():\n'
     text+=''.join('    '+line+'\n' for line in body.splitlines())
     text+='''    try:
@@ -439,6 +511,9 @@ def inspection_program(request,setup,context,operation_id,*,probe=False,frame=No
             require(current==CONTEXT['hostBootId'],'instance_host_epoch')
         global FRAME_INPUT
         epoch();chain();before=observed()
+        capture_name='inspection-'+OPERATION_ID+'.intent.json'
+        if 'epochRecovery' in CONTEXT and (READ_EXISTING or FRAME_INPUT is not None):
+            _inspection_epoch(CONTEXT,OPERATION_ID,original=read(capture_name),collect=True)
         if READ_EXISTING:
             receipt=read('inspection-'+OPERATION_ID+'.result.json')
             require(type(receipt)is dict and set(receipt)=={'frame','bytes','sha256'} and receipt['frame']==LEAF
@@ -460,7 +535,10 @@ def inspection_program(request,setup,context,operation_id,*,probe=False,frame=No
                               **FRAME_INPUT,'base64':base64.b64encode(raw).decode(),'nativeActionAllowed':False,'replayAllowed':False}))
             return
         require(not os.path.lexists(root/LEAF),'instance_frame_exists')
-        save('inspection-'+OPERATION_ID+'.intent.json',{'schemaVersion':1,'operationId':OPERATION_ID,'probe':PROBE,'before':before})
+        intent={'schemaVersion':1,'operationId':OPERATION_ID,'probe':PROBE,'before':before}
+        frame_scope=_inspection_epoch(CONTEXT,OPERATION_ID)
+        if frame_scope is not None:intent['epochCapture']=frame_scope
+        save(capture_name,intent)
         if PROBE:
             require(not before['guestAgentReady'],'instance_probe_not_needed')
             def key(codes):

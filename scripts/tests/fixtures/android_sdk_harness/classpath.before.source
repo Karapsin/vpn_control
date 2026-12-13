@@ -1,0 +1,28 @@
+def pin_stock_manager():
+    prefix = BASE / "cmdline-tools/latest"
+    launcher = prefix / "bin/sdkmanager"
+    main_jar = prefix / "lib/sdkmanager-classpath.jar"
+    files = {str(launcher): sha256(read_system_file(launcher, BLOCK)).hexdigest()}
+    pending = [main_jar]
+    total = 0
+    while pending:
+        path = pending.pop()
+        if str(path) in files:
+            continue
+        require(len(files) < 128 and path.is_relative_to(prefix / "lib"), "stock_sdk_classpath_scope")
+        raw = read_system_file(path, 128 * BLOCK)
+        total += len(raw)
+        require(total <= 512 * BLOCK, "stock_sdk_classpath_bytes")
+        files[str(path)] = sha256(raw).hexdigest()
+        with zipfile.ZipFile(BytesIO(raw)) as jar:
+            info = jar.getinfo("META-INF/MANIFEST.MF")
+            require(info.file_size <= 128 * 1024, "stock_sdk_jar_manifest_bound")
+            manifest = jar.read(info).decode("utf-8").replace("\r\n", "\n").replace("\n ", "")
+        for line in manifest.splitlines():
+            if not line.startswith("Class-Path: "):
+                continue
+            for member in line[len("Class-Path: "):].split():
+                require(re.fullmatch(r"[a-zA-Z0-9._+@/-]+\.jar", member) and not member.startswith("/"),
+                        "stock_sdk_classpath_entry")
+                pending.append(Path(os.path.normpath(path.parent / member)))
+    return {"files": files, "jarBytes": total, "launcher": str(launcher), "entryJar": str(main_jar)}

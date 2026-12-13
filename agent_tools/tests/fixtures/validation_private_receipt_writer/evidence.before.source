@@ -1,0 +1,6 @@
+def evidence(name, data):
+    raw = (json.dumps(data, sort_keys=True, indent=2) + '\n').encode()
+    with (CACHE / name).open('xb') as out:
+        out.write(raw)
+        out.flush()
+        os.fsync(out.fileno())

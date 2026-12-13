@@ -1,0 +1,10 @@
+def create_private(path):
+    return os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), 'wb')
+
+
+def evidence(name, data):
+    raw = (json.dumps(data, sort_keys=True, indent=2) + '\n').encode()
+    with create_private(CACHE / name) as out:
+        out.write(raw)
+        out.flush()
+        os.fsync(out.fileno())

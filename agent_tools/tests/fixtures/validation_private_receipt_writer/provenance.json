@@ -1,0 +1,62 @@
+{
+  "artifacts": {
+    "evidence.before.source": {
+      "bytes": 214,
+      "original": "archlinux-linux-validation-worker.py.source",
+      "originalSha256": "e096500c6724d57750d2efedec28ff183edc4311ccad554bc394080c549b7b07",
+      "sha256": "e25847553a93e110ec1f3a58913f668563e6794ee70f9638deb443a04824c99f",
+      "spans": [
+        {
+          "firstLine": 34,
+          "lastLine": 39,
+          "sha256": "e25847553a93e110ec1f3a58913f668563e6794ee70f9638deb443a04824c99f",
+          "symbol": "evidence"
+        }
+      ]
+    },
+    "evidence.current.source": {
+      "bytes": 348,
+      "original": "archlinux-linux-validation-worker.py.source.private",
+      "originalSha256": "0ead8e954937ac3e849c7864414fb5bdb1028711cb5e066552d696067155d7df",
+      "sha256": "ae912b5055f614d67c0336e07ac81189e83959d6f08dd81beb7c5f1199842004",
+      "spans": [
+        {
+          "firstLine": 34,
+          "lastLine": 35,
+          "sha256": "8475e2f103fcfd108752ce33c9e099c42171479a1e03eaf17105b440391e75ee",
+          "symbol": "create_private"
+        },
+        {
+          "firstLine": 38,
+          "lastLine": 43,
+          "sha256": "018ab793cc0caf11f14793019237e19598bde7fa5ea25904adebc2c1cac09022",
+          "symbol": "evidence"
+        }
+      ]
+    },
+    "native_reader.source": {
+      "bytes": 634,
+      "original": "archlinux-linux-validation-final51-failed-v2.py.source",
+      "originalSha256": "02232f1937a942d396df6c4bf802bdf72a8eb9614ba076e020f69dbd8b7cea6a",
+      "sha256": "49a714f08f28e04c663b631cb129c382708c041162306ef5ff676a3714382866",
+      "spans": [
+        {
+          "firstLine": 27,
+          "lastLine": 29,
+          "sha256": "6d49a00fcfeda34e9ac1f49c6a9fd458add6041f221e4840461513284bec93aa",
+          "symbol": "require"
+        },
+        {
+          "firstLine": 44,
+          "lastLine": 52,
+          "sha256": "7218df5d2b4f18052d5c789cee298fb712d7172a80eca6b1775d9809caecc988",
+          "symbol": "private_file"
+        }
+      ]
+    }
+  },
+  "nativeReader": "Authenticated provenance only. It requires the original native UID; the local test uses the stock strict current-owner Snapshot.",
+  "nativeUid": 1000,
+  "schemaVersion": 1,
+  "testConsumer": "agent_tools.private_inventory_lock.Snapshot"
+}

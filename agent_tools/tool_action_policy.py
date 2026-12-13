@@ -201,7 +201,7 @@ def _strings(node: ast.AST) -> set[str]:
     return set()
 
 
-def _dispatch_actions(tree: ast.Module, function_names: set[str]) -> set[str]:
+def _dispatch_actions(tree: ast.Module, function_names: set[str], action_sets=None) -> set[str]:
     result = set()
     for function in tree.body:
         if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)) or function.name not in function_names:
@@ -213,27 +213,46 @@ def _dispatch_actions(tree: ast.Module, function_names: set[str]) -> set[str]:
                 for operator, operand in zip(node.ops, node.comparators):
                     if isinstance(operator, (ast.Eq, ast.NotEq)) or (isinstance(operator, (ast.In, ast.NotIn)) and isinstance(operand, (ast.List, ast.Tuple, ast.Set))):
                         result.update(_strings(operand))
+                    elif isinstance(operator, (ast.In, ast.NotIn)) and isinstance(operand, ast.Name):
+                        result.update((action_sets or {}).get(operand.id, ()))
             elif len(node.ops) == 1 and isinstance(node.ops[0], (ast.Eq, ast.NotEq)) and isinstance(node.comparators[0], ast.Name) and node.comparators[0].id == "action":
                 result.update(_strings(node.left))
     return result
 
 
-def _workflow_cli_actions(tree: ast.Module, parser_name: str) -> set[str]:
+def _workflow_cli_actions(tree: ast.Module, parser_name: str, action_sets=None) -> set[str]:
     result = set()
+    previous = ast.dump(ast.parse(f"{parser_name}._actions[-1].choices", mode="eval").body)
+
+    def add_choices(value, *, extending=False):
+        result.update(_strings(value))
+        for item in ast.walk(value):
+            if not isinstance(item, ast.Starred):
+                continue
+            expanded = item.value
+            if extending and ast.dump(expanded) == previous:
+                continue
+            if (isinstance(expanded, ast.Call) and isinstance(expanded.func, ast.Name)
+                    and expanded.func.id == "sorted" and len(expanded.args) == 1 and not expanded.keywords
+                    and isinstance(expanded.args[0], ast.Name) and expanded.args[0].id in (action_sets or {})):
+                result.update(action_sets[expanded.args[0].id])
+                continue
+            raise ActionPolicyError("unbounded_workflow_cli_choices:" + parser_name)
+
     for node in ast.walk(tree):
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name) and node.func.value.id == parser_name
                 and node.func.attr == "add_argument" and node.args and _strings(node.args[0]) == {"action"}):
             for keyword in node.keywords:
                 if keyword.arg == "choices":
-                    result.update(_strings(keyword.value))
+                    add_choices(keyword.value)
         # The finite VM CLI choices are extended after its initial declaration.
         if isinstance(node, (ast.Assign, ast.AugAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             for target in targets:
                 if (isinstance(target, ast.Attribute) and target.attr == "choices"
                         and any(isinstance(child, ast.Name) and child.id == parser_name for child in ast.walk(target))):
-                    result.update(_strings(node.value))
+                    add_choices(node.value, extending=True)
     return result
 
 
@@ -317,9 +336,50 @@ def _registered_tools(tree: ast.Module) -> Mapping[str, str]:
     return MappingProxyType(result)
 
 
+def _epoch_action_sets(tree):
+    """The reviewed module-level epoch table may bound dispatch and CLI routes."""
+    name = "_WINDOWS_EPOCH_RECOVERY_ACTIONS"
+    targets = [(node.targets[0], node.value) for node in tree.body if isinstance(node, ast.Assign)
+               and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name]
+    if not targets:
+        return {}
+    if len(targets) != 1:
+        raise ActionPolicyError("unbounded_epoch_action_set")
+    target, value = targets[0]
+    # The literal may be used only under its original module binding and
+    # with the builtins whose operations the auditor models.
+    protected = {name, "frozenset", "sorted"}
+    for node in ast.walk(tree):
+        if node is target:
+            continue
+        if (isinstance(node, ast.Name) and node.id in protected and not isinstance(node.ctx, ast.Load)
+                or isinstance(node, ast.arg) and node.arg in protected
+                or isinstance(node, ast.alias) and ((node.asname or node.name.split(".")[0]) in protected or node.name == "*")
+                or isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler,
+                                     ast.MatchAs, ast.MatchStar)) and node.name in protected
+                or isinstance(node, ast.MatchMapping) and node.rest in protected
+                or isinstance(node, (ast.Global, ast.Nonlocal)) and protected.intersection(node.names)):
+            raise ActionPolicyError("unbounded_epoch_action_set")
+    if (not isinstance(value, ast.Call) or not isinstance(value.func, ast.Name) or value.func.id != "frozenset"
+            or value.keywords or len(value.args) != 1 or not isinstance(value.args[0], ast.Set)):
+        raise ActionPolicyError("unbounded_epoch_action_set")
+    elements = value.args[0].elts
+    prefix = "windows-vm-epoch-recovery-"
+    if not 0 < len(elements) <= 64 or not all(
+            isinstance(item, ast.Constant) and type(item.value) is str
+            and len(prefix) < len(item.value) <= 128 and item.value.startswith(prefix) for item in elements):
+        raise ActionPolicyError("unbounded_epoch_action_set")
+    actions = frozenset(item.value for item in elements)
+    if len(actions) != len(elements):
+        raise ActionPolicyError("unbounded_epoch_action_set")
+    return {name: actions}
+
+
 def _literal_actions(node, bindings):
     if isinstance(node, ast.Name):
         values = bindings.get(node.id, ())
+        if isinstance(values, frozenset):
+            return values
         if len(values) != 1:
             return None
         return _literal_actions(values[0], {})
@@ -404,7 +464,7 @@ def _historical_refusal_gate(node):
     return ast.dump(node.test) in {ast.dump(test), ast.dump(fixed)}
 
 
-def _audit_dynamic_routes(tree):
+def _audit_dynamic_routes(tree, action_sets):
     """Reject unbounded string routing even if no new literal action exists."""
     parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
     functions = {node.name: node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
@@ -431,7 +491,14 @@ def _audit_dynamic_routes(tree):
             candidate = None
             if isinstance(parent, ast.If):
                 if child in parent.body:
-                    candidate = _finite_condition(parent.test, bindings[function.name])
+                    scope = bindings[function.name]
+                    # A table test bounds the action value used in its own branch.
+                    if (any(isinstance(item, ast.Name) and item.id in action_sets for item in ast.walk(parent.test))
+                            and not any(isinstance(item, ast.Name) and item.id == "action"
+                                        and not isinstance(item.ctx, ast.Load)
+                                        for statement in parent.body for item in ast.walk(statement))):
+                        scope = {**action_sets, **scope}
+                    candidate = _finite_condition(parent.test, scope)
                 if candidate is None and (child is parent.test or child in parent.body):
                     candidate = joins.get(parent)
             if candidate is not None:
@@ -487,10 +554,11 @@ def _audit_dynamic_routes(tree):
 def exposed_actions(root: Path) -> Mapping[str, frozenset[str]]:
     """Inspect source without importing tools or running native entrypoints."""
     tree = ast.parse((root / "agent_tools/mcp_server.py").read_text(encoding="utf-8"))
-    joined_actions = _audit_dynamic_routes(tree)
+    action_sets = _epoch_action_sets(tree)
+    joined_actions = _audit_dynamic_routes(tree, action_sets)
     result = {
-        "ssh_workflow": _dispatch_actions(tree, {"ssh_workflow", "_ssh_workflow_impl", "_ssh_channel_workflow", "_ssh_channel_keeper_workflow", "_ssh_direct_channel_workflow"}) | _workflow_cli_actions(tree, "ssh_parser") | set(joined_actions.get("_ssh_workflow_impl", ())) | set(joined_actions.get("ssh_workflow", ())),
-        "vm_workflow": _dispatch_actions(tree, {"vm_workflow", "_vm_workflow_impl", "_vm_workflow_dispatch"}) | _workflow_cli_actions(tree, "vm_parser") | set(joined_actions.get("_vm_workflow_impl", ())) | set(joined_actions.get("_vm_workflow_dispatch", ())) | set(joined_actions.get("vm_workflow", ())),
+        "ssh_workflow": _dispatch_actions(tree, {"ssh_workflow", "_ssh_workflow_impl", "_ssh_channel_workflow", "_ssh_channel_keeper_workflow", "_ssh_direct_channel_workflow"}, action_sets) | _workflow_cli_actions(tree, "ssh_parser", action_sets) | set(joined_actions.get("_ssh_workflow_impl", ())) | set(joined_actions.get("ssh_workflow", ())),
+        "vm_workflow": _dispatch_actions(tree, {"vm_workflow", "_vm_workflow_impl", "_vm_workflow_dispatch"}, action_sets) | _workflow_cli_actions(tree, "vm_parser", action_sets) | set(joined_actions.get("_vm_workflow_impl", ())) | set(joined_actions.get("_vm_workflow_dispatch", ())) | set(joined_actions.get("vm_workflow", ())),
         "visual_workflow": _dispatch_actions(tree, {"visual_workflow"}),
     }
     definitions = {node.name: node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
@@ -501,7 +569,7 @@ def exposed_actions(root: Path) -> Mapping[str, frozenset[str]]:
         if function is None:
             raise ActionPolicyError("registered_tool_definition_missing")
         if any(argument.arg == "action" for argument in function.args.args):
-            actions = _dispatch_actions(tree, {implementation}) | set(joined_actions.get(implementation, ()))
+            actions = _dispatch_actions(tree, {implementation}, action_sets) | set(joined_actions.get(implementation, ()))
             if not actions:
                 raise ActionPolicyError("unbounded_tool_action_surface")
             result.setdefault(surface, set()).update(actions)

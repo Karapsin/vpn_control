@@ -75,6 +75,7 @@
     "agent_tools/ssh_connection_session.py",
     "agent_tools/ssh_direct_inventory.py",
     "agent_tools/ssh_direct_nested_channel.py",
+    "agent_tools/ssh_dispatch_admission.py",
     "agent_tools/ssh_fresh_nested_channel.py",
     "agent_tools/ssh_nested_socket_noninteractive_observation.py",
     "agent_tools/ssh_nested_socket_owned_home_observation.py",

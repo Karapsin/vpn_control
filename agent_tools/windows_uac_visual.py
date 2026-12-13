@@ -24,6 +24,7 @@ import re
 import time
 from types import SimpleNamespace
 
+from . import committed_source
 from . import readiness_windows_login as login
 from . import readiness_windows_remote as packets
 from . import windows_uac_decision as uac
@@ -646,6 +647,18 @@ def _retained(directory, step):
     return json.loads(uac._read_private(path)) if os.path.lexists(path) else None
 
 
+def _published_visual_source(root):
+    publication = committed_source.require_published_tree(root, paths=(
+        "scripts/capture_visual_windows_remote.py", "scripts/visual_platform.py", "scripts/visual_region.py",
+        "scripts/visual_regression.py", "scripts/visual_target.py",
+        "visual-tests/scenes.json", "visual-tests/environments.json",
+    ))
+    head = publication["head"]
+    if type(head) is not str or re.fullmatch(r"[0-9a-f]{40}", head) is None or publication["reference"] != head:
+        raise ValueError("uac_visual_source_unpublished")
+    return head
+
+
 def _gates_owned(root, inputs):
     """Every gate before the first contact, on local files alone; nothing is written.
 
@@ -673,7 +686,14 @@ def _gates_owned(root, inputs):
         return _refused("uac_visual_not_raised", inputs), None
     if step == "raise" and os.path.lexists(directory / "cancel.intent.json"):
         return _refused("uac_visual_cancel_begun", inputs), None
-    return None, SimpleNamespace(root=root, binding=binding, directory=directory, repeat=os.path.lexists(directory / (step + ".intent.json")))
+    repeat = os.path.lexists(directory / (step + ".intent.json"))
+    source_commit = None
+    if step == "raise" and not repeat:
+        try:
+            source_commit = _published_visual_source(root)
+        except (OSError, ValueError):
+            return _refused("uac_visual_source_unpublished", inputs), None
+    return None, SimpleNamespace(root=root, binding=binding, directory=directory, repeat=repeat, source_commit=source_commit)
 
 
 def _gates(root, inputs):
@@ -738,13 +758,16 @@ def _final(projected, step):
     return projected["state"] in {"visual-prompt-raised", "refused"} or projected.get("reason") == "uac_visual_raise_unknown"
 
 
-def _uac_visual_receipts(capture,*,deployment=None,qualified=None):
+def _uac_visual_receipts(capture,*,deployment=None,qualified=None,child_sha=None,controller_sha=None):
     """Four exact native reads for this successful pair; reconstruct each rectangle from its own receipt."""
     receipts=capture.get('collectorReceipts');attempt=capture.get('attempts')
     if type(receipts)is not list or len(receipts)!=4 or type(attempt)is not int:raise ValueError('uac_visual_collector_receipts')
     nonces=set();children=set();expected=None
-    child_sha=hashlib.sha256(bounds.CHILD.replace('__NATIVE_WINDOW__',_NATIVE_WINDOW).encode('ascii')).hexdigest()
-    controller_sha=hashlib.sha256(bounds.LAUNCHER.encode('ascii')).hexdigest()
+    if child_sha is None and controller_sha is None:
+        child_sha=hashlib.sha256(bounds.CHILD.replace('__NATIVE_WINDOW__',_NATIVE_WINDOW).encode('ascii')).hexdigest()
+        controller_sha=hashlib.sha256(bounds.LAUNCHER.encode('ascii')).hexdigest()
+    if any(type(digest)is not str or re.fullmatch('[0-9a-f]{64}',digest)is None for digest in (child_sha,controller_sha)):
+        raise ValueError('uac_visual_collector_source_hash')
     for row,(number,edge)in zip(receipts,((attempt-1,'before'),(attempt-1,'after'),(attempt,'before'),(attempt,'after'))):
         if type(row)is not dict or set(row)!={'attempt','edge','collector'}or row['attempt']!=number or type(row['attempt'])is not int or row['edge']!=edge:raise ValueError('uac_visual_collector_order')
         collector=row['collector'];target=collector.get('expected')if type(collector)is dict else None
@@ -817,10 +840,21 @@ def _prompt_owned(root, inputs, *, deadline=None, source_guard):
     first = not admitted.repeat
     if first:
         source = program(binding, "uac-visual-" + step, operation)
+        source_commit = admitted.source_commit
+        if step == "cancel":
+            # Closing an original remains available across source changes and for
+            # legacy operations. An unbound close cannot qualify a visual capture.
+            try:
+                source_commit = _published_visual_source(root)
+            except (OSError, ValueError):
+                pass
+        step_intent = {"operationId": operation, "step": step,
+                       "sourceSha256": hashlib.sha256(source).hexdigest(), "replayAllowed": False}
+        if source_commit is not None:
+            step_intent["sourceCommit"] = source_commit
         try:
             # Public packet custody and the step's journal, both before anything is sent.
-            login._retain_local(directory, step + ".intent.json", {"operationId": operation, "step": step,
-                                                                  "sourceSha256": hashlib.sha256(source).hexdigest(), "replayAllowed": False})
+            login._retain_local(directory, step + ".intent.json", step_intent)
         except FileExistsError:
             first = False
         else:

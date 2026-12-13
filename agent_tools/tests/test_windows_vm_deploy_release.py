@@ -2,7 +2,7 @@
 
 Physical private coordinator state with the real start, _prepare_reservation,
 _mark_running, status, stop, reservation ledger and capacity admission of the
-unchanged windows_vm_deploy. Only the Arch host is simulated: its boot epoch,
+stock windows_vm_deploy. Only the Arch host is simulated: its boot epoch,
 its QEMU census and the original instances' start/status/stop replies. No SSH,
 VM, MCP transport or credential leaves the process.
 
@@ -11,6 +11,7 @@ there is no such route, the generic ledger release refuses a running row, and
 the same new clone's start stays refused with the native text (RED); with the
 fix, one release on proof (a) or (b) admits that start (GREEN).
 """
+import ast
 import contextlib
 import hashlib
 import importlib
@@ -481,6 +482,46 @@ class ReservationReleaseTests(unittest.TestCase):
         self.assertEqual([], self.host.calls)
 
 
+FRAME_DELTA = Path(__file__).parent / 'fixtures' / 'windows_vm_deploy_release_frame_delta'
+FRAME_DELTA_PROVENANCE_SHA256 = 'a6f2a8d9ded66502716562503ebddc69443ae932b4422484cc36434148efa757'
+FRAME_FUNCTIONS = frozenset({'frame', '_original_operation'})
+
+
+def _frame_function_spans(raw):
+    lines = raw.splitlines(keepends=True)
+    spans = {
+        node.name: (node.lineno - 1, node.end_lineno, b''.join(lines[node.lineno - 1:node.end_lineno]))
+        for node in ast.parse(raw).body
+        if isinstance(node, ast.FunctionDef) and node.name in FRAME_FUNCTIONS and not node.decorator_list
+    }
+    if spans.keys() != FRAME_FUNCTIONS:
+        raise ValueError('deployment frame function scope changed')
+    return spans
+
+
+def _historical_deploy_bytes(current):
+    raw = (FRAME_DELTA / 'provenance.json').read_bytes()
+    if hashlib.sha256(raw).hexdigest() != FRAME_DELTA_PROVENANCE_SHA256:
+        raise ValueError('deployment frame provenance changed')
+    recorded = json.loads(raw)
+    previous = (FRAME_DELTA / 'before-frame-functions.source').read_bytes()
+    if hashlib.sha256(previous).hexdigest() != recorded['historicalFunctionsSha256']:
+        raise ValueError('historical deployment frame functions changed')
+    historical = _frame_function_spans(previous)
+    reviewed = _frame_function_spans(current)
+    if {name: hashlib.sha256(span[2]).hexdigest() for name, span in reviewed.items()} != recorded['reviewedCurrentFunctionsSha256']:
+        raise ValueError('reviewed recovered-frame functions changed')
+    lines = current.splitlines(keepends=True)
+    for name, (begin, end, _) in sorted(reviewed.items(), key=lambda row: row[1][0], reverse=True):
+        lines[begin:end] = [historical[name][2]]
+    restored = b''.join(lines)
+    if hashlib.sha256(restored).hexdigest() != recorded['historicalProducerSha256']:
+        raise ValueError('deployment source drift outside recovered-frame functions')
+    if hashlib.sha256(current).hexdigest() != recorded['reviewedCurrentProducerSha256']:
+        raise ValueError('complete reviewed deployment source changed')
+    return restored
+
+
 class ReleaseRouteTests(unittest.TestCase):
     def setUp(self):
         from agent_tools import readiness_vm_dispatch
@@ -527,11 +568,23 @@ class ReleaseRouteTests(unittest.TestCase):
         workflow.assert_called_once_with('windows-vm-deploy-release', {'deploymentId': STOPPED_LAST, 'credentialFile': '/INERT_PRIVATE_PATH'})
 
     def test_deployment_reservation_and_resource_sources_stay_unchanged(self):
-        # The sources pinned by readiness_windows._source_pins() (frozen sign-in packets and
-        # enrollment evidence bind them) are only read and called by the release module.
+        # Keep the frozen sign-in and enrollment pins. Invert only the
+        # authenticated recovered-frame changes before comparing the old producer.
         frozen = {'windows_vm_deploy.py': 'c24d7bd89de4b946af5c392d6fa5071dcf0e89680bbd30a34e4a138b9812e232',
                   'native_environment.py': 'e842650c8308d5b2cd8d9770afcd86d930556c0ae0836dea9b76d4cb864147cf',
                   'windows_vm_resources.py': '7cc0abe35919350e7309e3ec21136892fe68728bdc65259bfc7590c7a32570c7',
                   'windows_vm_deploy_remote.py': 'ea941860572d1b0c1be7c9c76e5844b6eca190b707c22a8483e43b2b70df9675'}
         directory = Path(deploy.__file__).parent
-        self.assertEqual(frozen, {name: hashlib.sha256((directory/name).read_bytes()).hexdigest() for name in frozen})
+        sources = {name: (directory / name).read_bytes() for name in frozen}
+        sources['windows_vm_deploy.py'] = _historical_deploy_bytes(sources['windows_vm_deploy.py'])
+        self.assertEqual(frozen, {name: hashlib.sha256(raw).hexdigest() for name, raw in sources.items()})
+
+    def test_deployment_release_provenance_rejects_any_other_byte_change(self):
+        current = Path(deploy.__file__).read_bytes()
+        with self.assertRaisesRegex(ValueError, 'drift outside recovered-frame functions'):
+            _historical_deploy_bytes(current + b'\n# unrelated deployment change\n')
+        original = b"raise ValueError('deployment_recovered_frame_mode')"
+        self.assertEqual(current.count(original), 1)
+        changed = current.replace(original, b"raise ValueError('changed_recovered_frame_mode')")
+        with self.assertRaisesRegex(ValueError, 'reviewed recovered-frame functions changed'):
+            _historical_deploy_bytes(changed)

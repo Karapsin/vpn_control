@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "06a4c14060b199ec5d52509f395b4ae62ef16c9e",
+  "sourcePath": "agent_tools/ssh_tmux_disconnect_probe.py",
+  "files": {
+    "ssh_tmux_disconnect_probe.py.before.source": {
+      "path": "agent_tools/ssh_tmux_disconnect_probe.py",
+      "sha256": "bb34814be6bd59a711035af2853385509417ceda3b63d371d28a3be460e42c75",
+      "bytes": 20840
+    }
+  },
+  "derivation": "Exact git show sourceCommit:sourcePath from the recovered checkout HEAD before its pending query-lifetime changes.",
+  "limits": "This is a retained Git beforeimage, not recovered historical native failure custody. The original private tmux RED/GREEN report was not found. These local resource-lifetime oracles do not reproduce descriptor exhaustion or replace the original ordinary-duration Linux scenario."
+}

@@ -1482,6 +1482,19 @@ def _visual_attestation(sha: str) -> dict[str, Any]:
                 path = Path(raw_path)
                 if not path.is_file() or not expected or _file_digest(path) != expected:
                     blockers.append({"phase": "visual", "message": f"visual evidence changed or is missing: {label}"})
+            verifier = None
+            try:
+                verifier = _agent_module("visual_review_evidence")
+                for message in verifier.verify(REPO_ROOT, receipt):
+                    blockers.append({"phase": "visual", "message": str(message)})
+            except (OSError, ValueError, TypeError, KeyError, ImportError):
+                blockers.append({"phase": "visual", "message": "visual nested evidence could not be verified"})
+            finally:
+                if verifier is not None:
+                    try:
+                        verifier.close()
+                    except (OSError, ValueError):
+                        blockers.append({"phase": "visual", "message": "visual evidence source custody did not close"})
 
     repository_result = _run(
         ["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], timeout=120,
@@ -2757,7 +2770,7 @@ def _ssh_channel_workflow(action: str, host: str | None, timeout_seconds: int,
         return unknown
 
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import ast,builtins,inspect,types,importlib.abc,importlib.util
 # Trusted shared custody primitive is imported with canonical server startup.
 _KEEPER_ROLES=('ssh_channel_keeper_entry.py','ssh_channel_keeper.py','ssh_channel_inventory_diagnostics.py','ssh_fresh_nested_channel.py','private_inventory_lock.py','native_review_source_closure.py','check_output_retention.py','ssh_transport.py','readiness.py','ssh_connection_session.py','ssh_connection_recovery.py','ssh_nested_socket_owned_home_observation.py','ssh_channel_selection.py','mcp_server.py','ssh_nested_socket_noninteractive_observation.py','ssh_nested_socket_retirement.py','ssh_nested_socket_route_diagnostic.py','ssh_recovery_adoption.py')
@@ -3033,20 +3046,24 @@ def _ssh_workflow_impl(action: str = "inventory", host: str | None = None, timeo
                     owner._request(host, transfer)  # Validate without a connection effect.
                 except (ValueError, TypeError, KeyError, SyntaxError):
                     return {"tool": "ssh_workflow", **owner.admit_start(REPO_ROOT, host, transfer)}
-                configured = _agent_module("ssh_transport").load_config(REPO_ROOT)
+                transport = _agent_module("ssh_transport")
+                configured = transport.load_config(REPO_ROOT)
                 if host not in configured.hosts or configured.hosts[host].user != transfer["program"]["targetContext"]["principal"]:
                     return {"tool": "ssh_workflow", "ok": False, "state": "refused",
                             "operationId": transfer["operationId"], "reason": "program_configured_principal", "replayAllowed": False}
-                ready = context = None
-                if not owner._directory(REPO_ROOT, transfer["operationId"]).exists():
-                    context, ready = _agent_module("readiness_workflow").ensure_ssh(
-                        REPO_ROOT, host, transfer["operationId"], deadline=readiness_deadline)
-                admission = owner.admit_start(REPO_ROOT, host, transfer)
-                if admission.get("ok") is not True:
-                    return {"tool": "ssh_workflow", **admission}
-                if ready is not None:
-                    _agent_module("readiness").revalidate(context, ready)
-                result = owner.start(REPO_ROOT, host, transfer, source_context=owner._session, deadline=readiness_deadline)
+                operation = transfer["operationId"]
+                # Existing original intents are admitted and observed locally, without acquiring a route.
+                route_scope = (nullcontext() if owner._directory(REPO_ROOT, operation).exists()
+                               else transport.admitted_transport(REPO_ROOT, host, operation, deadline=readiness_deadline))
+                with route_scope as route:
+                    if route is not None:
+                        route.revalidate()
+                    admission = owner.admit_start(REPO_ROOT, host, transfer)
+                    if admission.get("ok") is not True:
+                        return {"tool": "ssh_workflow", **admission}
+                    if route is not None:
+                        route.revalidate()
+                    result = owner.start(REPO_ROOT, host, transfer, source_context=owner._session, deadline=readiness_deadline)
             elif action == "program-reconcile":
                 result = owner.reconcile(REPO_ROOT, host, identity, source_context=owner._session)
             else:
@@ -3472,6 +3489,8 @@ def _native_fixed_dispatch(surface: str, action: str, inputs: dict[str, Any]) ->
 
 
 _VM_NATIVE_ADAPTERS = (
+    "windows_vm_epoch_recovery",
+    "visual_review_evidence",
     "windows_scenario_parked_snapshot",
     "readiness_vm_dispatch", "readiness_gui_lease", "readiness_adb_dispatch",
     "readiness_guest_jobs", "readiness_qemu_jobs", "readiness_adb_jobs", "readiness_lease_reconciliation",
@@ -3970,13 +3989,17 @@ def _secureboot_fresh_invalid(action, inputs):
 # Request-shape predicates and refusals owned by one dispatcher branch. The branch
 # and the pre-recovery gate call the same function, so both refuse exactly alike.
 def _deploy_frame_invalid(inputs):
-    return set(inputs) != {"deploymentId", "operationId"} or any(type(v) is not str for v in inputs.values())
+    required={"deploymentId","operationId"}
+    return (not required<=set(inputs)<=required|{"fixtureId"} or any(type(v) is not str for v in inputs.values())
+            or ("fixtureId" in inputs and not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,95}",inputs["fixtureId"])))
 
 
 def _desktop_test_invalid(action, inputs):
     # Closed inputs only: no path, command, argument or toolchain choice crosses this boundary.
     fields = {"deploymentId", "operationId", "sourceCommit"} if action.endswith("-start") else {"deploymentId", "operationId"}
-    return (set(inputs) != fields or any(type(v) is not str for v in inputs.values())
+    optional={"fixtureId"} if action.endswith("-start") else set()
+    return (not fields<=set(inputs)<=fields|optional or any(type(v) is not str for v in inputs.values())
+            or ("fixtureId" in inputs and not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,95}",inputs["fixtureId"]))
             or not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", inputs["deploymentId"])
             or not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", inputs["operationId"])
             or ("sourceCommit" in fields and not re.fullmatch(r"[0-9a-f]{40}", inputs["sourceCommit"])))
@@ -4321,8 +4344,26 @@ def _optical_frame_collect_invalid(inputs):
             or not 30 <= inputs["timeoutSeconds"] <= 300)
 
 
+_WINDOWS_EPOCH_RECOVERY_ACTIONS = frozenset({
+    "windows-vm-epoch-recovery-preflight", "windows-vm-epoch-recovery-start",
+    "windows-vm-epoch-recovery-status", "windows-vm-epoch-recovery-collect",
+    "windows-vm-epoch-recovery-reconcile", "windows-vm-epoch-recovery-observe",
+    "windows-vm-epoch-recovery-register",
+    "windows-vm-epoch-recovery-capture-login", "windows-vm-epoch-recovery-login-frame",
+    "windows-vm-epoch-recovery-review-login", "windows-vm-epoch-recovery-check-reboot",
+    "windows-vm-epoch-recovery-qualify-wake",
+})
+
+
 def _vm_invalid_before_recovery(action, inputs):
     """Keep finite native request-shape refusals ahead of target recovery."""
+    if action in _WINDOWS_EPOCH_RECOVERY_ACTIONS:
+        owner = _agent_module("windows_vm_epoch_recovery")
+        try:
+            owner.validate_request(action.removeprefix(owner.PREFIX), inputs)
+        except (ValueError, OSError, KeyError, TypeError):
+            return True
+        return False
     original_vm_mutations = {
         'windows-msi-owner-relaunch-launch': 'windows_msi_owner_relaunch',
         'windows-msi-stale-lock-recover': 'windows_msi_stale_lock_recovery',
@@ -4695,7 +4736,8 @@ def _vm_workflow_dispatch(action: str, inputs: dict[str, Any]) -> dict[str, Any]
             if _deploy_frame_invalid(inputs):
                 return _error('vm_workflow','Frame capture requires deploymentId and operationId.')
             try:
-                result=_agent_module('windows_vm_deploy').frame(REPO_ROOT,inputs['deploymentId'],inputs['operationId'],collect=action.endswith('-collect'))
+                result=_agent_module('windows_vm_deploy').frame(REPO_ROOT,inputs['deploymentId'],inputs['operationId'],
+                      collect=action.endswith('-collect'),fixture_id=inputs.get('fixtureId'))
                 return {'tool':'vm_workflow',**result,'ok':result['state']=='frame-read-observed','productAction':False,'evidenceClass':'owned-windows-console-frame'}
             except (ValueError,OSError,KeyError,TypeError,subprocess.SubprocessError):
                 return {'tool':'vm_workflow','ok':False,'state':'unknown','reason':'deployment_frame_unavailable','nativeActionAllowed':False,'replayAllowed':False,'productAction':False}
@@ -4724,6 +4766,28 @@ def _vm_workflow_dispatch(action: str, inputs: dict[str, Any]) -> dict[str, Any]
             except (ValueError,OSError,KeyError,TypeError,subprocess.SubprocessError):
                 return {'tool':'vm_workflow','ok':False,'state':'unknown','reason':'deployment_start_unavailable' if starting else 'deployment_stop_unavailable' if stopping else 'deployment_status_unavailable',
                         'nativeActionAllowed':False,'replayAllowed':False,'productAction':False}
+        if action in _WINDOWS_EPOCH_RECOVERY_ACTIONS:
+            owner = _agent_module("windows_vm_epoch_recovery")
+            phase = action.removeprefix(owner.PREFIX)
+            try:
+                owner.validate_request(phase, inputs)
+            except (ValueError, OSError, KeyError, TypeError):
+                return {"tool":"vm_workflow","ok":False,"state":"refused","reason":"epoch_recovery_invalid_request",
+                        "replayAllowed":False,"nativeActionAllowed":False}
+            try:
+                result = owner.workflow(REPO_ROOT,phase,inputs,source_context=owner._session)
+            except _agent_module("readiness").ReadinessBlocked as error:
+                return {"tool":"vm_workflow",**error.as_dict(),"replayAllowed":False}
+            except (ValueError,OSError,KeyError,TypeError,subprocess.SubprocessError):
+                return {"tool":"vm_workflow","ok":False,"state":"unknown","reason":"epoch_recovery_original_unproved",
+                        "replayAllowed":False,"nativeActionAllowed":False}
+            passed = result["state"] in {"preflight-observed","vm-running-observed","prestart-capacity-released",
+                                         "current-guest-session-observed","observation-registered",
+                                         "profile-frames-retained","profile-frame-observed","current-login-profile-reviewed",
+                                         "current-reboot-prerequisites-observed","current-display-wake-observed",
+                                         "current-qualification-observed"}
+            return {"tool":"vm_workflow",**result,"ok":passed,"productAction":False,
+                    "evidenceClass":"owned-windows-host-epoch-recovery"}
         if action=='windows-vm-deploy-release':
             # Releases only this deployment's own reservation on a fresh proof that its
             # VM cannot run; it never submits a stop. A repeat reconciles by reading.
@@ -10427,6 +10491,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     vm_parser = subparsers.add_parser("vm-workflow")
     vm_parser.add_argument("action", choices=("guest-program-start", "guest-program-status", "guest-program-reconcile", "guest-program-collect", "android-program-start", "android-program-status", "android-program-reconcile", "android-program-collect", "readiness-lease-acquire", "readiness-lease-status", "readiness-lease-cancel", "readiness-lease-reconcile", "readiness-status", "readiness-ensure", "readiness-reboot", "readiness-sleep-capability", "readiness-providers", "windows-vm-deploy-secure", "windows-vm-deploy-secure-status", "windows-vm-deploy-frame", "windows-vm-deploy-frame-collect", "windows-vm-deploy-qualify", "windows-vm-deploy-qualify-status", "windows-vm-deploy-media", "windows-vm-deploy-preflight", "windows-vm-deploy-start", "windows-vm-deploy-status", "windows-vm-deploy-stop", "windows-vm-deploy-release", "windows-vm-deploy-resources", "fixture-preflight", "batch-plan", "batch-start", "batch-status", "batch-resume", "batch-collect", "baseline-capture", "baseline-verify", "baseline-restore", "baseline-preflight", "baseline-source-inventory", "matrix-record", "matrix-retract", "matrix-status", "matrix-equivalence-record", "acceptance-status", "vm-preflight-batch", "build-timing-report", "artifact-set-freeze", "artifact-set-verify", "artifact-reuse-check", "artifact-cache-check", "inspect-input", "admit-plan", "artifact-register", "artifact-find", "artifact-verify", "bundle-prepare", "bundle-verify", "environment-status", "environment-reserve", "environment-release", "linux-guest-park-preflight", "linux-guest-park-start", "linux-guest-park-status", "linux-package-fixture-build-preflight", "linux-package-fixture-build-start", "linux-package-fixture-build-status", "linux-package-fixture-build-collect", "linux-package-fixture-build-pre-effect-status", "linux-package-fixture-build-pre-effect-close", "linux-package-fixture-build-terminal-ready-status", "linux-package-fixture-build-terminal-ready-close", "android-api35-large-routing-observe", "android-coldboot-product-api29-observe", "linux-package-tmux-resource-prepare", "linux-package-tmux-availability", "linux-package-tmux-preflight", "linux-package-tmux-start", "linux-package-tmux-status", "linux-package-tmux-collect", "arch-tmux-install-preflight", "arch-tmux-install-start", "arch-tmux-install-status", "linux-deb-arch-guest-prepare-preflight", "linux-deb-arch-guest-prepare-start", "linux-deb-arch-guest-prepare-status", "linux-deb-arch-acceptance-preflight", "linux-deb-arch-acceptance-start", "linux-deb-arch-acceptance-status", "linux-vm-readonly-inventory", "arch-qemu-holder-census", "windows-vm-baseline-inventory", "windows-parallel-vm-source-inventory", "windows-parallel-vm-copy-start", "windows-parallel-vm-copy-status", "windows-vm-secureboot-inventory", "windows-vm-virt-firmware-admission", "windows-vm-secureboot-clone-preflight", "windows-vm-secureboot-fresh-preflight", "windows-vm-secureboot-fresh-start", "windows-vm-secureboot-fresh-status", "windows-vm-media-fingerprint", "windows-vm-driver-fetch-start", "windows-vm-driver-fetch-status", "windows-vm-disk-probe-start", "windows-vm-disk-probe-status", "windows-vm-fresh-preflight", "windows-vm-fresh-start", "windows-vm-fresh-status", "windows-vm-fresh-screen-start", "windows-vm-fresh-screen-status", "windows-vm-optical-boot-preflight", "windows-vm-optical-boot-start", "windows-vm-optical-boot-status", "windows-vm-optical-close-preflight", "windows-vm-optical-close-start", "windows-vm-optical-close-status", "windows-vm-optical-attempt2-preflight", "windows-vm-optical-attempt2-start", "windows-vm-optical-attempt2-status", "windows-vm-optical-attempt2-phase-probe", "windows-vm-optical-attempt2-close-preflight", "windows-vm-optical-attempt2-close-start", "windows-vm-optical-attempt2-close-status", "windows-vm-optical-attempt3-preflight", "windows-vm-optical-attempt3-start", "windows-vm-optical-attempt3-status", "windows-vm-optical-attempt3-frame-collect", "windows-vm-optical-current-screen-preflight", "windows-vm-optical-current-screen-start", "windows-vm-optical-current-screen-status", "windows-vm-optical-current-screen-collect", "windows-vm-setup-language-next-preflight", "windows-vm-setup-language-next-start", "windows-vm-setup-language-next-status", "windows-vm-setup-language-next-collect", "windows-vm-setup-keyboard-next-preflight", "windows-vm-setup-keyboard-next-start", "windows-vm-setup-keyboard-next-status", "windows-vm-setup-keyboard-next-collect", "windows-vm-setup-install-disk-proof", "windows-vm-setup-install-focus-preflight", "windows-vm-setup-install-focus-start", "windows-vm-setup-install-focus-status", "windows-vm-setup-install-focus-collect", "windows-vm-setup-install-ack-preflight", "windows-vm-setup-install-ack-start", "windows-vm-setup-install-ack-status", "windows-vm-setup-install-ack-collect", "windows-vm-setup-install-next-preflight", "windows-vm-setup-install-next-start", "windows-vm-setup-install-next-status", "windows-vm-setup-install-next-collect", "scenario-start", "scenario-status", "scenario-resume", "scenario-collect", "scenario-parked-snapshot", "rpm-public-install-start", "rpm-public-install-status", "rpm-public-install-collect", "linux-rpm-fixture-dispatch", "linux-rpm-fixture-status", "linux-rpm-fixture-server-start", "linux-rpm-fixture-server-status", "linux-rpm-fixture-server-collect", "linux-rpm-fixture-server-stop", "linux-rpm-workspace-recovery-status", "linux-rpm-workspace-cleanup-start", "linux-rpm-workspace-cleanup-status", "linux-owner-public-quit-start", "linux-owner-public-quit-status", "linux-owner-public-quit-collect", "linux-rpm-protected-job-observe", "windows-msi-fixture-dispatch", "windows-msi-fixture-status", "windows-msi-fixture-collect", "windows-msi-fixture-failed-log", "windows-fixture-python-preflight", "windows-fixture-stage-start", "windows-fixture-stage-status", "windows-fixture-stage-collect", "windows-fixture-credentials-start", "windows-fixture-credentials-status", "windows-fixture-credentials-collect", "windows-fixture-server-start", "windows-fixture-server-acl-preflight", "windows-fixture-server-status", "windows-fixture-server-collect", "windows-fixture-server-stop-start", "windows-fixture-server-stop-status", "windows-fixture-server-stop-collect", "windows-fixture-credentials-cleanup-start", "windows-fixture-credentials-cleanup-status", "windows-fixture-credentials-cleanup-collect", "windows-fixture-server-abort-start", "windows-fixture-server-abort-status", "windows-fixture-server-abort-collect", "windows-fixture-server-abort-successor-start", "windows-fixture-server-abort-successor-status", "windows-fixture-server-abort-successor-diagnostic", "windows-fixture-server-resume-no-dispatch-start", "windows-fixture-server-post-resource-diagnostic", "windows-fixture-server-probe-events-acl-diagnostic", "windows-fixture-acl-preflight", "windows-fixture-acl-preflight-status", "windows-fixture-credentials-abort-start", "windows-fixture-credentials-abort-status", "windows-fixture-credentials-abort-collect", "windows-fixture-owner-network-start", "windows-fixture-owner-network-status", "windows-fixture-owner-network-collect", "windows-fixture-network-probe-start", "windows-fixture-network-probe-status", "windows-fixture-network-probe-collect", "linux-rpm-base-prepare-preflight", "linux-rpm-base-prepare-start", "linux-rpm-base-prepare-status", "linux-rpm-owner-observe", "rpm-proc-observe", "rpm-proc-observe-privileged", "android-admission-readback", "android-admission-status", "android-admission-preflight", "android-readback-start", "android-readback-status", "android-readback-collect", "android-package-install-start", "android-package-install-status", "android-package-install-collect", "android-package-install-reconcile", "android-package-install-unknown-proof", "android-package-install-unknown-release", "android-cli-stage-start", "android-cli-stage-status", "android-cli-stage-collect", "android-document-acceptance-start", "android-document-acceptance-status", "android-document-acceptance-collect", "android-document-retry-start", "android-document-retry-status", "android-document-retry-collect", "android-document-retry-recovery-start", "android-document-retry-recovery-status", "android-document-retry-recovery-collect", "android-document-retry-recovery-finalize", "android-document-retry-unknown-diagnose", "android-document-retry-unknown-close", "android-obsolete-consent-denial-collect", "android-consent-grant-prompt-collect", "android-consent-grant-acceptance-start", "android-consent-grant-acceptance-diagnose", "android-consent-grant-acceptance-reconcile", "android-consent-grant-acceptance-reconcile-status", "android-consent-grant-acceptance-reconcile-diagnose", "android-consent-grant-acceptance-status", "android-consent-grant-acceptance-collect", "android-vpn-permission-reset-start", "android-vpn-permission-reset-status", "android-vpn-permission-reset-collect", "android-runtime-acceptance-start", "android-runtime-acceptance-status", "android-runtime-acceptance-collect", "android-action-acceptance-start", "android-action-acceptance-status", "android-action-acceptance-collect", "android-api35-remaining-proxy-status", "android-fixture-tls-mint", "android-native-fixture-start", "android-native-fixture-status", "android-native-fixture-stop", "android-native-fixture-collect", "android-endpoint-admission-start", "android-endpoint-admission-status", "android-endpoint-admission-cleanup", "android-endpoint-mount-diagnostic-collect", "android-endpoint-cleanup-readmission", "android-endpoint-cleanup-readmission-status", "android-endpoint-cleanup-readmitted-status", "android-recovered-endpoint-stage-collect", "android-endpoint-cleanup-mount-diagnostic", "android-endpoint-cleanup-readmitted", "android-installer-dispatch-start", "android-installer-dispatch-status", "android-installer-dispatch-collect", "android-installer-callback-handoff-ready", "android-installer-callback-continue", "android-installer-callback-status-handoff-ready", "android-installer-callback-status-continue", "android-installer-abort-prelaunch", "android-installer-reconcile", "android-consent-acceptance-preflight", "android-consent-acceptance-start", "android-consent-acceptance-status", "android-consent-acceptance-collect", "android-document-recovery-start", "android-document-recovery-status", "android-document-recovery-collect", "android-document-recovery-finalize", "android-public-inspect", "windows-msi-preinstall-status", "windows-msi-powershell-preflight", "windows-msi-base-preflight", "windows-msi-base-readiness", "windows-msi-base-start", "windows-msi-base-status", "windows-msi-base-pre-effect-status", "windows-msi-base-pre-effect-close", "windows-msi-owner-observe-preflight", "windows-msi-owner-observe-start", "windows-msi-owner-observe-status", "windows-msi-owner-observe-collect", "windows-msi-owner-quit-preflight", "windows-msi-owner-quit-start", "windows-msi-owner-quit-status", "windows-msi-owner-quit-collect", "windows-msi-target-preflight", "windows-msi-target-readiness", "windows-msi-target-start", "windows-msi-target-status", "windows-msi-public-start", "windows-msi-public-status", "windows-msi-public-collect", "windows-credential-probe-start", "windows-credential-probe-status", "windows-credential-recover-start", "windows-credential-recover-status", "credential-status", "android-proxy-recover", "android-proxy-recovery-status", "macos-installer-recovery-status", "macos-machine-server-stop-start", "macos-machine-server-stop-status", "macos-machine-server-stop-collect", "macos-fixture-guest-stage-start", "macos-fixture-guest-stage-status", "macos-fixture-guest-stage-collect"))
     vm_parser._actions[-1].choices = (*vm_parser._actions[-1].choices,
+                                      *sorted(_WINDOWS_EPOCH_RECOVERY_ACTIONS),
                                       "source-review-close",
                                       "macos-fixture-stage-start",
                                       "macos-fixture-stage-status",

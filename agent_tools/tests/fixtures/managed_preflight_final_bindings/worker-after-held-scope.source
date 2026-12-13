@@ -1,0 +1,2 @@
+    require(sha(create_path.read_bytes()) == FINAL['hostMachineSourceSha256'], 'final_stock_host_machine_source_drift')
+    require(sha(master_path.read_bytes()) == FINAL['masterSourceSha256'], 'final_stock_master_source_drift')

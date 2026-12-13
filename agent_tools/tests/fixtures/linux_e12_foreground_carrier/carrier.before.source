@@ -1,0 +1,10 @@
+carrier = (
+    "import base64,hashlib,sys,zlib\n"
+    + "body=zlib.decompress(base64.b64decode(" + repr(wire) + ",validate=True))\n"
+    + "if hashlib.sha256(body).hexdigest()!=sys.argv[2]: raise RuntimeError('e12_outer_source_digest')\n"
+    + "exec(compile(body,'<owned-arch-toolchain-observer>','exec'))"
+)
+
+argv = transport.build_ssh_argv(config, HOST, 15, (
+    "/usr/bin/env", "-i", "PATH=/usr/bin:/bin", "LC_ALL=C", "/usr/bin/python3",
+    "-I", "-B", "-c", carrier, OPERATION, source_sha))

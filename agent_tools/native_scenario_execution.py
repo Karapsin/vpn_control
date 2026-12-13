@@ -120,11 +120,12 @@ class ScenarioPlan:
     artifact_ids: Mapping[str, str]
     correlation_id: str
     bundle_manifest_location_id: str | None = None
+    windows_fixture_id: str | None = None
 
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any]) -> "ScenarioPlan":
         required = {"scenarioId", "host", "environment", "bundleHash", "artifactIds", "correlationId"}
-        if not isinstance(value, Mapping) or set(value) not in (required, required | {"bundleManifestLocationId"}):
+        if not isinstance(value, Mapping) or not required<=set(value)<=required|{"bundleManifestLocationId","windowsFixtureId"}:
             raise ScenarioExecutionError("Scenario request must contain exactly scenarioId, host, environment, bundleHash, artifactIds and correlationId.")
         strings = {key: value[key] for key in required - {"artifactIds"}}
         for key, item in strings.items():
@@ -148,14 +149,19 @@ class ScenarioPlan:
                     or re.fullmatch(r"location-[0-9a-f]{64}", location) is None
                     or normalized.get("bundleManifest") != "sha256-" + value["bundleHash"]):
                 raise ScenarioExecutionError("Scenario bundle manifest location binding is invalid.")
+        fixture = value.get("windowsFixtureId")
+        if "windowsFixtureId" in value and (value["scenarioId"] not in WINDOWS_SCENARIOS|{DESKTOP_TEST_SCENARIO}
+                or type(fixture) is not str or re.fullmatch(r"[a-z0-9][a-z0-9-]{0,95}",fixture) is None):
+            raise ScenarioExecutionError("Scenario Windows fixture binding is invalid.")
         return cls(value["scenarioId"], value["host"], value["environment"], value["bundleHash"],
-                   dict(sorted(normalized.items())), value["correlationId"], location)
+                   dict(sorted(normalized.items())), value["correlationId"], location, fixture)
 
     def as_dict(self) -> dict[str, Any]:
         return {"scenarioId": self.scenario_id, "host": self.host, "environment": self.environment,
                 "bundleHash": self.bundle_hash, "artifactIds": dict(self.artifact_ids), "correlationId": self.correlation_id,
                 **({"bundleManifestLocationId": self.bundle_manifest_location_id}
-                   if self.bundle_manifest_location_id is not None else {})}
+                   if self.bundle_manifest_location_id is not None else {}),
+                **({"windowsFixtureId":self.windows_fixture_id} if self.windows_fixture_id is not None else {})}
 
 
 @dataclass(frozen=True)

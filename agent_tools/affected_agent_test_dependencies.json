@@ -70,13 +70,14 @@
       ]
     },
     "agent_tools/mcp_server.py": {
-      "reason": "Reviewed fixed native adapter and keeper role registries, with explicit existing-VM credential and historical operation target forwarding. Exact finite registry syntax and source scopes are unchanged; original keeper and operation source guards remain authoritative. Exact current executable MCP uses finite _VM_NATIVE_ADAPTERS and _KEEPER_ROLES registries plus literal captured core policies. Saved-file staging, independent held-byte imports, historical new-work refusals and original read/closure guards remain source-bound; this declaration does not qualify archival held MCP roles as executable current source. Explicit macOS stage start/status/collect dispatch uses the new allowlisted module and supplied environment context; the old implicit guest start remains retired. Final generic channel aliases are explicit; original-only keeper new work is retired before source loading, with unchanged original status/custody checks. Native request bootstrap now captures the exact loader and Windows custody backend in a private empty-path package before any ordinary import can adopt prior-compiler bytecode; strict source/code/closing guards remain intact. Managed agent commands use the exact captured cancellation owner; structured program actions use only the finite native adapter registry. The local managed planner captures the exact measured-duration partition source and its tracked module cost table. No new directory scope is admitted. Structured program actions refuse unsupported coordinator platforms before importing the POSIX execution owner.",
+      "reason": "Reviewed fixed native adapter and keeper role registries, with explicit existing-VM credential and historical operation target forwarding. Exact finite registry syntax and source scopes are unchanged; original keeper and operation source guards remain authoritative. Exact current executable MCP uses finite _VM_NATIVE_ADAPTERS and _KEEPER_ROLES registries plus literal captured core policies. Saved-file staging, independent held-byte imports, historical new-work refusals and original read/closure guards remain source-bound; this declaration does not qualify archival held MCP roles as executable current source. Explicit macOS stage start/status/collect dispatch uses the new allowlisted module and supplied environment context; the old implicit guest start remains retired. Final generic channel aliases are explicit; original-only keeper new work is retired before source loading, with unchanged original status/custody checks. Native request bootstrap now captures the exact loader and Windows custody backend in a private empty-path package before any ordinary import can adopt prior-compiler bytecode; strict source/code/closing guards remain intact. Managed agent commands use the exact captured cancellation owner; structured program actions use only the finite native adapter registry. The local managed planner captures the exact measured-duration partition source and its tracked module cost table. No new directory scope is admitted. Structured program actions refuse unsupported coordinator platforms before importing the POSIX execution owner. Exact visual receipt attestation uses the fixed read-only visual_review_evidence adapter and captured script imports to recheck nested evidence without native effects or status writes.",
       "scopes": [
         "agent_tools/source_module_loader.py",
         "agent_tools/windows_source_custody.py",
         "agent_tools/managed_agent_check.py",
         "agent_tools/agent_ci_evidence.py",
-        "agent_tools/agent_ci_module_seconds.json"
+        "agent_tools/agent_ci_module_seconds.json",
+        "agent_tools/visual_review_evidence.py"
       ]
     },
     "agent_tools/readiness_tart_macos_legacy_public_resolution.py": {
@@ -1565,6 +1566,51 @@
     "agent_tools/tests/fixtures/source_loader_stdlib_import/before.source": {
       "reason": "Immutable original complete scoped source loader, compiled only inside a private copied-package child. Its finite import hook covers the same local package/script dependencies as the current loader.",
       "scopes": []
+    },
+    "agent_tools/tests/fixtures/source_saved_plan_lifecycle/automatic.before.source": {
+      "reason": "Complete exact original public automatic binder participates in same owned stock return-boundary counterfactual; local fake key/config only.",
+      "scopes": [
+        "agent_tools/readiness.py",
+        "agent_tools/ssh_transport.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/private_config_custody.py",
+        "agent_tools/tests/fixtures/source_saved_plan_lifecycle/"
+      ]
+    },
+    "agent_tools/tests/fixtures/source_saved_plan_lifecycle/config.before.source": {
+      "reason": "Exact original public private-file snapshot implementation is the original helper digest partner for the before binder, only synthetic local bytes.",
+      "scopes": []
+    },
+    "agent_tools/tests/fixtures/source_saved_plan_lifecycle/loader.before.source": {
+      "reason": "Complete exact original public loader runs only against the explicit26-file owned source fixture, never Root or arbitrary modules.",
+      "scopes": [
+        "agent_tools/check_output_retention.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/private_config_custody.py",
+        "agent_tools/private_inventory_lock.py",
+        "agent_tools/readiness.py",
+        "agent_tools/readiness_nested_channel.py",
+        "agent_tools/readiness_nested_membership.py",
+        "agent_tools/readiness_ssh_master.py",
+        "agent_tools/readiness_transport.py",
+        "agent_tools/source_module_loader.py",
+        "agent_tools/ssh_automatic_program.py",
+        "agent_tools/ssh_channel_inventory_diagnostics.py",
+        "agent_tools/ssh_channel_keeper.py",
+        "agent_tools/ssh_channel_keeper_entry.py",
+        "agent_tools/ssh_channel_selection.py",
+        "agent_tools/ssh_connection_recovery.py",
+        "agent_tools/ssh_connection_session.py",
+        "agent_tools/ssh_direct_nested_channel.py",
+        "agent_tools/ssh_dispatch_admission.py",
+        "agent_tools/ssh_fresh_nested_channel.py",
+        "agent_tools/ssh_nested_socket_noninteractive_observation.py",
+        "agent_tools/ssh_nested_socket_owned_home_observation.py",
+        "agent_tools/ssh_nested_socket_retirement.py",
+        "agent_tools/ssh_nested_socket_route_diagnostic.py",
+        "agent_tools/ssh_recovery_adoption.py",
+        "agent_tools/ssh_transport.py"
+      ]
     },
     "agent_tools/tests/fixtures/ssh_absolute_deadline/ssh_transport.py.before.source": {
       "reason": "Complete authenticated original transport is loaded only into the finite SourceSession tree copied by test_ssh_absolute_deadline: exact literal keeper.NAMES plus its fixed explicit helper tuple. Package-relative lazy readiness_nested_channel resolves only to that canonical module, never another package/source root. Nine beforeimages and provenance remain explicit inputs.",
@@ -6701,6 +6747,14 @@
         "agent_tools/tests/fixtures/hosted_environment_races/test_windows_parallel_vm_prepare.py.before.source"
       ]
     },
+    "agent_tools/tests/test_inline_plan_lifetime.py": {
+      "reason": "Exact preserved consumer functions exercise actual local child streams and private snapshot disposal, with pending-child and foreign-carrier ownership controls. No SSH/network or resource-limit changes.",
+      "scopes": [
+        "agent_tools/tests/fixtures/inline_plan_lifetime/bounded.before.source",
+        "agent_tools/tests/fixtures/inline_plan_lifetime/provenance.json",
+        "agent_tools/tests/fixtures/inline_plan_lifetime/remote_json.before.source"
+      ]
+    },
     "agent_tools/tests/test_inventory_fd_baseline.py": {
       "reason": "Executes only the authenticated complete diagnostic before test, preserving its original __file__ for fixed public fixture lookup. A real disposable descriptor cycle reproduces the old false leak; the current exact FD equality still rejects a positively owned leak. No native transport or source graph is relaxed.",
       "scopes": [
@@ -6775,6 +6829,15 @@
         "agent_tools/linux_deb_arch_native_driver.py"
       ]
     },
+    "agent_tools/tests/test_linux_e12_foreground_carrier.py": {
+      "reason": "Exact original and fixed foreground carrier and argv expressions through the stock SSH builder on an isolated inert direct configuration. Tests only a tiny digest-bound local interpreter body and the matching rejection, with no SSH launch.",
+      "scopes": [
+        "agent_tools/ssh_transport.py",
+        "agent_tools/tests/fixtures/linux_e12_foreground_carrier/carrier.before.source",
+        "agent_tools/tests/fixtures/linux_e12_foreground_carrier/carrier.fixed.source",
+        "agent_tools/tests/fixtures/linux_e12_foreground_carrier/provenance.json"
+      ]
+    },
     "agent_tools/tests/test_linux_native_cleanup_enrollment.py": {
       "reason": "Finite data-only native-cleanup enrollment control reads the actual Linux workflow, actual Temurin cleanup test, exact retained F workflow and parsed provenance through its bounded _read wrapper, then compares their real syntax and four method names. These five explicit source inputs retain affected-test selection; no dynamic module execution, native action, source guard relaxation or non-Python exemption is introduced.",
       "scopes": [
@@ -6783,6 +6846,59 @@
         "agent_tools/tests/test_temurin_artifact_continuity.py",
         "agent_tools/tests/fixtures/linux_native_cleanup_enrollment/linux-desktop.before.yml",
         "agent_tools/tests/fixtures/linux_native_cleanup_enrollment/provenance.json"
+      ]
+    },
+    "agent_tools/tests/test_linux_validation_namespace_contract.py": {
+      "reason": "Actual unchanged stock socket policy at recorded native stat boundaries, exact old/fixed mapping argv assembly, and real owned SourceSession against complete repository-derived closure; no namespace or remote action.",
+      "scopes": [
+        "agent_tools/tests/fixtures/linux_validation_namespace_contract/observed-decisions.json",
+        "agent_tools/android_qualified_cli_observation.py",
+        "agent_tools/check_output_retention.py",
+        "agent_tools/durable_remote_job.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/private_config_custody.py",
+        "agent_tools/private_inventory_lock.py",
+        "agent_tools/readiness.py",
+        "agent_tools/readiness_nested_channel.py",
+        "agent_tools/readiness_nested_membership.py",
+        "agent_tools/readiness_ssh_master.py",
+        "agent_tools/readiness_transport.py",
+        "agent_tools/source_module_loader.py",
+        "agent_tools/ssh_automatic_program.py",
+        "agent_tools/ssh_channel_inventory_diagnostics.py",
+        "agent_tools/ssh_channel_keeper.py",
+        "agent_tools/ssh_channel_keeper_entry.py",
+        "agent_tools/ssh_channel_selection.py",
+        "agent_tools/ssh_connection_recovery.py",
+        "agent_tools/ssh_connection_session.py",
+        "agent_tools/ssh_direct_nested_channel.py",
+        "agent_tools/ssh_dispatch_admission.py",
+        "agent_tools/ssh_fresh_nested_channel.py",
+        "agent_tools/ssh_nested_socket_noninteractive_observation.py",
+        "agent_tools/ssh_nested_socket_owned_home_observation.py",
+        "agent_tools/ssh_nested_socket_retirement.py",
+        "agent_tools/ssh_nested_socket_route_diagnostic.py",
+        "agent_tools/ssh_program_execution.py",
+        "agent_tools/ssh_program_execution_remote.py",
+        "agent_tools/ssh_recovery_adoption.py",
+        "agent_tools/ssh_transport.py",
+        "agent_tools/tool_action_policy.json",
+        "agent_tools/tool_action_policy.py"
+      ]
+    },
+    "agent_tools/tests/test_linux_xvfb_private_prerequisites.py": {
+      "reason": "Exact before/fixed private Xvfb signature and XKB source spans consume bounded native public observations. Authentic signer scope, protected alias, and descriptor stability have deterministic routine controls; no GPG, X server, package or remote activity.",
+      "scopes": [
+        "agent_tools/tests/fixtures/linux_xvfb_private_prerequisites/archlinux-revoked",
+        "agent_tools/tests/fixtures/linux_xvfb_private_prerequisites/archlinux-trusted",
+        "agent_tools/tests/fixtures/linux_xvfb_private_prerequisites/gpg-status.projection",
+        "agent_tools/tests/fixtures/linux_xvfb_private_prerequisites/gpg-vendor-keys.projection",
+        "agent_tools/tests/fixtures/linux_xvfb_private_prerequisites/gpg.before.source",
+        "agent_tools/tests/fixtures/linux_xvfb_private_prerequisites/gpg.fixed.source",
+        "agent_tools/tests/fixtures/linux_xvfb_private_prerequisites/observations.json",
+        "agent_tools/tests/fixtures/linux_xvfb_private_prerequisites/provenance.json",
+        "agent_tools/tests/fixtures/linux_xvfb_private_prerequisites/xkb.before.source",
+        "agent_tools/tests/fixtures/linux_xvfb_private_prerequisites/xkb.fixed.source"
       ]
     },
     "agent_tools/tests/test_macos_machine_server_stop.py": {
@@ -6807,6 +6923,55 @@
         "agent_tools/tests/fixtures/managed_agent_timeout/managed_agent_check.py.before.source",
         "agent_tools/tests/fixtures/managed_agent_timeout/provenance.json",
         "agent_tools/tests/fixtures/managed_agent_timeout/test_managed_agent_check.py.before.source"
+      ]
+    },
+    "agent_tools/tests/test_managed_forensic_collector_source_bounds.py": {
+      "reason": "Execute authenticated physical-source and artifact reading functions over owned local files, preserving separate size and identity guards, original code spans, and exact native-refusal provenance.",
+      "scopes": [
+        "agent_tools/tests/fixtures/managed_forensic_collector_source_bounds/collector-before.source",
+        "agent_tools/tests/fixtures/managed_forensic_collector_source_bounds/collector-fixed.source",
+        "agent_tools/tests/fixtures/managed_forensic_collector_source_bounds/provenance.json"
+      ]
+    },
+    "agent_tools/tests/test_managed_forensic_failed_envelope.py": {
+      "reason": "Reproduce the original failed stock receipt in an owned checkout with the actual run_checks producer, retained completion capsules and original observer beforeimage. Exercise the corrected consumer and refusals against the exact separate failure and dry-plan shapes.",
+      "scopes": [
+        "agent_tools/tests/fixtures/managed_forensic_failed_envelope/failed-envelope-v2.before.source",
+        "agent_tools/tests/fixtures/managed_forensic_failed_envelope/failed-envelope-v3.fixed.source",
+        "agent_tools/tests/fixtures/managed_forensic_failed_envelope/provenance.json",
+        "agent_tools/tests/fixtures/managed_forensic_failed_envelope/raw-batch-postlude.before.source",
+        "agent_tools/tests/fixtures/managed_forensic_failed_envelope/raw-batch-postlude.fixed.source",
+        "agent_tools/tests/fixtures/managed_forensic_failed_envelope/raw-batch-postlude.observed-envelope.json",
+        "agent_tools/tests/fixtures/managed_forensic_failed_envelope/raw-batch-postlude-provenance.json"
+      ]
+    },
+    "agent_tools/tests/test_managed_postdelta_loader.py": {
+      "reason": "Run authenticated before/fixed managed worker build-environment scopes using real exact stock loader/custody/entry files in an owned local child across an atomic source replacement. Private fixture sources, data and provenance are finite explicit dependencies.",
+      "scopes": [
+        "agent_tools/tests/fixtures/managed_postdelta_loader/original-and-changed-stock-source.json",
+        "agent_tools/tests/fixtures/managed_postdelta_loader/provenance.json",
+        "agent_tools/tests/fixtures/managed_postdelta_loader/validate_local_build_environment.before.source",
+        "agent_tools/tests/fixtures/managed_postdelta_loader/validate_local_build_environment.fixed.source"
+      ]
+    },
+    "agent_tools/tests/test_managed_preflight_final_bindings.py": {
+      "reason": "Exact sealed private sealer and actual worker guard statements exec only at their source-digest boundary over real owned files. The authenticated original stock source payloads and all declaration, guard and provenance fixtures are finite explicit repository inputs. No remote effect or native namespace.",
+      "scopes": [
+        "agent_tools/tests/fixtures/managed_preflight_final_bindings/producer.before.source",
+        "agent_tools/tests/fixtures/managed_preflight_final_bindings/producer.fixed.source",
+        "agent_tools/tests/fixtures/managed_preflight_final_bindings/provenance.json",
+        "agent_tools/tests/fixtures/managed_preflight_final_bindings/stock-consumer-sources.json",
+        "agent_tools/tests/fixtures/managed_preflight_final_bindings/worker-after-held-scope.source",
+        "agent_tools/tests/fixtures/managed_preflight_final_bindings/worker-before-held-scope.source"
+      ]
+    },
+    "agent_tools/tests/test_managed_supervisor_prestart.py": {
+      "reason": "Execute the exact preserved before/fixed private managed supervisor over an owned inert CLI with genuine file generations, start and status argv, actual typed original protocol-field projections, and no native or SSH authority. Fixture source and observation files are exact explicit dependencies.",
+      "scopes": [
+        "agent_tools/tests/fixtures/managed_supervisor_prestart/foreground-supervisor.before.source",
+        "agent_tools/tests/fixtures/managed_supervisor_prestart/foreground-supervisor.fixed.source",
+        "agent_tools/tests/fixtures/managed_supervisor_prestart/observed-stock-start-and-status.json",
+        "agent_tools/tests/fixtures/managed_supervisor_prestart/provenance.json"
       ]
     },
     "agent_tools/tests/test_mcp_core_capture_windows.py": {
@@ -6848,6 +7013,13 @@
         "agent_tools/tests/fixtures/readiness_identity_refusal/mcp_server.before.source",
         "agent_tools/tests/fixtures/readiness_identity_refusal/provenance.json",
         "agent_tools/mcp_server.py"
+      ]
+    },
+    "agent_tools/tests/test_mcp_server.py": {
+      "reason": "The visual attestation causal regression compiles its exact retained prior function and compares original and fixed receipt verification against the same complete image, report, frame and region custody.",
+      "scopes": [
+        "agent_tools/tests/fixtures/visual_attestation_capture/visual_attestation.before.source",
+        "agent_tools/tests/fixtures/visual_attestation_capture/provenance.json"
       ]
     },
     "agent_tools/tests/test_mcp_source_bootstrap.py": {
@@ -7045,6 +7217,14 @@
         "agent_tools/native_scenario_bundle.py",
         "agent_tools/native_scenario_execution.py",
         "agent_tools/native_scenario_ssh.py"
+      ]
+    },
+    "agent_tools/tests/test_native_scenario_windows_matrix.py": {
+      "reason": "The exact sibling artifact admission and both-half matrix regression executes authenticated pre-registration adapter and matrix sources with inert local journal drivers; native acceptance stays unproved.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_exact_child_stop/native_scenario_ssh.before.source",
+        "agent_tools/tests/fixtures/windows_exact_child_stop/native_scenario_windows.before.source",
+        "agent_tools/tests/fixtures/windows_exact_child_stop/provenance.json"
       ]
     },
     "agent_tools/tests/test_native_wire_event_evidence.py": {
@@ -7362,6 +7542,15 @@
         "agent_tools/tests/fixtures/ssh_privileged_program/transport_cached.before.source",
         "agent_tools/ssh_privileged_program.py",
         "agent_tools/readiness.py"
+      ]
+    },
+    "agent_tools/tests/test_private_inventory_lock.py": {
+      "reason": "Execute only the exact before and corrected private validation evidence producer in an owned local child with umask 022. Use the stock protected Snapshot as the actual mode and owner oracle; the original native UID-bound reader is authenticated provenance only.",
+      "scopes": [
+        "agent_tools/tests/fixtures/validation_private_receipt_writer/evidence.before.source",
+        "agent_tools/tests/fixtures/validation_private_receipt_writer/evidence.current.source",
+        "agent_tools/tests/fixtures/validation_private_receipt_writer/native_reader.source",
+        "agent_tools/tests/fixtures/validation_private_receipt_writer/provenance.json"
       ]
     },
     "agent_tools/tests/test_provider_recovery_delegate.py": {
@@ -7903,6 +8092,12 @@
         "agent_tools/tests/fixtures/windows_jobs_observer_framing/provenance.json"
       ]
     },
+    "agent_tools/tests/test_recovered_namespace_display_receipt.py": {
+      "reason": "Executes the exact preserved display worker result serializer with a real AF_UNIX peer tuple. It preserves the original TypeError and verifies JSON-safe abstract and pathname addresses without opening a display or running native effects.",
+      "scopes": [
+        "agent_tools/tests/fixtures/recovered_namespace_display_receipt/"
+      ]
+    },
     "agent_tools/tests/test_recovery_route_source_custody.py": {
       "reason": "Exact reviewed physical complete-server counterfactual: copies six literal captured core policies and finite runner/source dependencies; three recovery adapters and their policy are inert generated temporary fixtures. The optional test-only source override runs preserved original complete-server RED and does not expand repository source authority. The current copied MCP also captures the finite managed_agent_check.py owner at startup.",
       "scopes": [
@@ -7971,6 +8166,17 @@
         "agent_tools/android_qualified_cli_observation.py"
       ]
     },
+    "agent_tools/tests/test_source_file_stage_writer.py": {
+      "reason": "Exact complete S4 DIRECT stage writer beforeimage and live candidate execute an inert pinned generated receiver with actual POSIX child pipes. Forced high fd, backpressure, deadline, peer close and natural closure use kernel I/O, no guest/credential/SSH. Include only named fixture provenance/source and the stock writer and receiver custody.",
+      "scopes": [
+        "agent_tools/ssh_source_file_stage_direct.py",
+        "agent_tools/ssh_source_file_stage.py",
+        "agent_tools/android_qualified_cli_observation.py",
+        "agent_tools/ssh_source_file_gateway.source",
+        "agent_tools/tests/fixtures/source_file_stage_writer/direct.before.source",
+        "agent_tools/tests/fixtures/source_file_stage_writer/provenance.json"
+      ]
+    },
     "agent_tools/tests/test_source_loader_bootstrap.py": {
       "reason": "Exact owned bootstrap test copies the current loader and fixed closure source, or its preserved complete loader beforeimage, into a private synthetic source tree. Optional test-only override runs the same causal assertion on retained source; fixture_entry.py and unsafe marker bytes are generated inert inputs.",
       "scopes": [
@@ -8009,6 +8215,38 @@
         "agent_tools/managed_agent_check.py",
         "agent_tools/agent_ci_evidence.py",
         "agent_tools/agent_ci_module_seconds.json"
+      ]
+    },
+    "agent_tools/tests/test_source_saved_plan_lifecycle.py": {
+      "reason": "Owned finite26-source stock build/SourceSession/Adapter/admission composition and private-snapshot lifecycle. Exact authenticated public beforeimages are compiled only in owned trees. Same two positive no-FD-leak oracles prove old RED in an always-run bounded subprocess and current GREEN; registrar foreign/same-class-unrelated/code-tamper/idempotence controls remain local-only. No network/native/real route/credential evidence. POSIX capability skip precedes OS-specific APIs.",
+      "scopes": [
+        "agent_tools/check_output_retention.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/private_config_custody.py",
+        "agent_tools/private_inventory_lock.py",
+        "agent_tools/readiness.py",
+        "agent_tools/readiness_nested_channel.py",
+        "agent_tools/readiness_nested_membership.py",
+        "agent_tools/readiness_ssh_master.py",
+        "agent_tools/readiness_transport.py",
+        "agent_tools/source_module_loader.py",
+        "agent_tools/ssh_automatic_program.py",
+        "agent_tools/ssh_channel_inventory_diagnostics.py",
+        "agent_tools/ssh_channel_keeper.py",
+        "agent_tools/ssh_channel_keeper_entry.py",
+        "agent_tools/ssh_channel_selection.py",
+        "agent_tools/ssh_connection_recovery.py",
+        "agent_tools/ssh_connection_session.py",
+        "agent_tools/ssh_direct_nested_channel.py",
+        "agent_tools/ssh_dispatch_admission.py",
+        "agent_tools/ssh_fresh_nested_channel.py",
+        "agent_tools/ssh_nested_socket_noninteractive_observation.py",
+        "agent_tools/ssh_nested_socket_owned_home_observation.py",
+        "agent_tools/ssh_nested_socket_retirement.py",
+        "agent_tools/ssh_nested_socket_route_diagnostic.py",
+        "agent_tools/ssh_recovery_adoption.py",
+        "agent_tools/ssh_transport.py",
+        "agent_tools/tests/fixtures/source_saved_plan_lifecycle/"
       ]
     },
     "agent_tools/tests/test_source_terminal_closing.py": {
@@ -8741,6 +8979,7 @@
         "agent_tools/ssh_automatic_program.py",
         "agent_tools/ssh_channel_keeper.py",
         "agent_tools/ssh_channel_keeper_entry.py",
+        "agent_tools/ssh_dispatch_admission.py",
         "agent_tools/ssh_program_execution.py",
         "agent_tools/ssh_program_execution_remote.py",
         "agent_tools/ssh_source_file_gateway.source",
@@ -8898,6 +9137,38 @@
         "agent_tools/tests/fixtures/ssh_program_private_custody/ssh_program_execution.py.before.source",
         "agent_tools/tests/fixtures/ssh_program_private_custody/provenance.json",
         "agent_tools/tests/test_ssh_program_execution.py"
+      ]
+    },
+    "agent_tools/tests/test_ssh_program_readiness_admission.py": {
+      "reason": "Authenticate the exact original public route and durable owner, then run the actual selected and readiness-channel providers, admission, command planner, saved worker and stream collector against a two-route inert local pipe peer. Dynamic original-scope loading reads the fixed production SourceSession closure and direct-channel source catalog. No native SSH executable or real remote actor is used.",
+      "scopes": [
+        "agent_tools/mcp_server.py",
+        "agent_tools/ssh_program_execution.py",
+        "agent_tools/ssh_program_execution_remote.py",
+        "agent_tools/source_module_loader.py",
+        "agent_tools/ssh_dispatch_admission.py",
+        "agent_tools/readiness.py",
+        "agent_tools/readiness_workflow.py",
+        "agent_tools/readiness_transport.py",
+        "agent_tools/readiness_nested_channel.py",
+        "agent_tools/ssh_automatic_program.py",
+        "agent_tools/ssh_transport.py",
+        "agent_tools/ssh_channel_selection.py",
+        "agent_tools/ssh_direct_nested_channel.py",
+        "agent_tools/ssh_fresh_nested_channel.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/private_config_custody.py",
+        "agent_tools/ssh_privileged_program.py",
+        "agent_tools/tool_action_policy.json",
+        "agent_tools/tests/test_ssh_fresh_nested_channel.py",
+        "agent_tools/tests/test_ssh_connection_session.py",
+        "agent_tools/tests/fixtures/program_readiness_admission_before/mcp_ssh_workflow_impl.source",
+        "agent_tools/tests/fixtures/program_readiness_admission_before/ssh_program_execution.py.source",
+        "agent_tools/tests/test_ssh_program_durable.py",
+        "agent_tools/tests/fixtures/program_readiness/remote_endpoint.source",
+        "agent_tools/tests/fixtures/program_readiness/ssh_peer.source",
+        "agent_tools/tests/fixtures/program_readiness_admission_before/remote_json-returned.before.source",
+        "agent_tools/tests/fixtures/program_readiness_admission_before/provenance.json"
       ]
     },
     "agent_tools/tests/test_ssh_program_selected_source.py": {
@@ -9145,6 +9416,13 @@
         "agent_tools/tests/fixtures/ssh_terminal_cleanup_retention/provenance.json",
         "agent_tools/tests/fixtures/ssh_acceptance_controller_cleanup/controller.fixed.source",
         "agent_tools/tests/fixtures/ssh_acceptance_owner_readiness/ordinary_controller.fixed.source"
+      ]
+    },
+    "agent_tools/tests/test_ssh_tmux_disconnect_probe.py": {
+      "reason": "The two resource-ownership oracles run the current producer and the authenticated Git beforeimage under identical inert fixtures. Routine RED replay uses the preserved full producer; no live SSH or historical operation is replayed.",
+      "scopes": [
+        "agent_tools/ssh_tmux_disconnect_probe.py",
+        "agent_tools/tests/fixtures/tmux_query_lifetime/"
       ]
     },
     "agent_tools/tests/test_ssh_unit_readiness.py": {
@@ -9634,6 +9912,14 @@
         "agent_tools/tests/fixtures/windows_backend_atomic_admission/windows.content.before.source"
       ]
     },
+    "agent_tools/tests/test_windows_autostart_per_user_trigger.py": {
+      "reason": "Actual pure autostart consumer plus exact complete original helper beforeimage prove per-user logon trigger and migration refusals. Synthetic collector-shaped records only; no scheduler, source session, transport or power. The accepted V2 prerequisite is integrated with the combined reboot oracle.",
+      "scopes": [
+        "agent_tools/windows_autostart_reboot.py",
+        "agent_tools/tests/fixtures/windows_autostart_per_user_trigger/reboot.before.source",
+        "agent_tools/tests/fixtures/windows_autostart_per_user_trigger/provenance.json"
+      ]
+    },
     "agent_tools/tests/test_windows_backend_transport_order.py": {
       "reason": "Compile only the two literal authenticated complete original Windows backends with the same finite canonical helper imports. Controlled transport invocation verifies admission and the absolute deadline before packet dispatch; no arbitrary source selector.",
       "scopes": [
@@ -10001,6 +10287,26 @@
         "agent_tools/tests/fixtures/windows_readonly_checkpoint/checkpoint.before.public.py",
         "agent_tools/tests/fixtures/windows_readonly_checkpoint/original-refusal.public.json",
         "agent_tools/tests/fixtures/windows_readonly_checkpoint/readonly_checkpoint.py"
+      ]
+    },
+    "agent_tools/tests/test_windows_epoch_setup_policy.py": {
+      "reason": "The regression compiles the actual public MCP routing bodies and executes the preserved historical setup policy with the real epoch request validator; only source admission and native effects are inert spies. The beforeimage and its provenance are exact causal inputs.",
+      "scopes": [
+        "agent_tools/mcp_server.py",
+        "agent_tools/windows_vm_setup_policy.py",
+        "agent_tools/windows_vm_epoch_recovery.py",
+        "agent_tools/tests/fixtures/windows_epoch_setup_policy/"
+      ]
+    },
+    "agent_tools/tests/test_windows_explicit_off_configuration.py": {
+      "reason": "Real pre/post/autostart consumers execute over reviewed public Kotlin id/null row shape and declared native IO peers; complete authenticated V2 and flag-only combined beforeimages prove missing-refusal RED in routine checks. No guest/sourceguard/SourceSession or transport is constructed.",
+      "scopes": [
+        "agent_tools/windows_autostart_reboot.py",
+        "agent_tools/windows_preboot_action.py",
+        "agent_tools/windows_postboot_action.py",
+        "agent_tools/tests/test_windows_reboot_actions.py",
+        "agent_tools/tests/workspace_reader_peer.py",
+        "agent_tools/tests/fixtures/windows_explicit_off_configuration/"
       ]
     },
     "agent_tools/tests/test_windows_failing_msi_consumer.py": {
@@ -10894,6 +11200,14 @@
         "agent_tools/tests/fixtures/operator_broker_one_use/"
       ]
     },
+    "agent_tools/tests/test_windows_persisted_off_intent.py": {
+      "reason": "Routine GREEN imports the actual inlined persisted-OFF observer, never a saved current policy. Complete authenticated original/shape/stats/effective-flag sources execute actual causal RED with declared native IO only; Kotlin-loader parity remains separate proof.",
+      "scopes": [
+        "agent_tools/windows_postboot_action.py",
+        "agent_tools/tests/workspace_reader_peer.py",
+        "agent_tools/tests/fixtures/windows_persisted_off_intent/"
+      ]
+    },
     "agent_tools/tests/test_windows_powershell_environment.py": {
       "reason": "Finite actual child environment and native Windows module/ACL/hash controls. The authentic retained or current native-owner method and genuine stage generator are held at their real filenames; only the stdlib subprocess boundary is observed in the portable counterfactual. Environment values and generated child data are current owned invocation data, not repository authority.",
       "scopes": [
@@ -10942,6 +11256,17 @@
         "agent_tools/tests/fixtures/windows_preexec_composite/idle.before.source",
         "agent_tools/tests/fixtures/windows_preexec_composite/main.before.source",
         "agent_tools/tests/fixtures/windows_preexec_composite/remote.before.source"
+      ]
+    },
+    "agent_tools/tests/test_windows_protected_settle_sequence.py": {
+      "reason": "Compiles the exact hash-checked V3 before/fixed case-start slices and reads one holder event from the retained S4 evidence archive. The test executes those slices through the stock desktop-settle producer, projection and custody with inert console and transport peers in disposable local directories. The original case start is an inert assertion boundary. No source override, guest contact or native action.",
+      "scopes": [
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/tests/fixtures/windows_protected_preflight_s4/native-evidence.b64",
+        "agent_tools/tests/fixtures/windows_protected_preflight_s4/v3-start.before.source",
+        "agent_tools/tests/fixtures/windows_protected_preflight_s4/v3-start.fixed.source",
+        "agent_tools/tests/test_windows_desktop_settle.py",
+        "agent_tools/windows_desktop_settle.py"
       ]
     },
     "agent_tools/tests/test_windows_protected_storage_admission.py": {
@@ -11038,6 +11363,68 @@
         "agent_tools/readiness.py",
         "agent_tools/tests/test_readiness.py",
         "agent_tools/tests/fixtures/windows_reboot_observation_continuation/"
+      ]
+    },
+    "agent_tools/tests/test_windows_remote_visual_capture.py": {
+      "reason": "The native UAC collection regression executes the complete authenticated pre-binding collector; synthetic owned local journals never dispatch a VM or credential action.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_uac_visual_provenance/capture_visual_windows_remote.py.before.source",
+        "agent_tools/tests/fixtures/windows_uac_visual_provenance/provenance.json"
+      ]
+    },
+    "agent_tools/tests/test_windows_s4_enrollment_callers.py": {
+      "reason": "Execute only authenticated exact private S4 caller spans under an inert native frontier. Reuse the real stock credential constructor/metadata and authenticated POSIX reservation proof test fixture with controlled clock. Both exact beforeimages run RED via a common positive oracle. No native effects or ambient loaded files.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/locator-before.binding.source",
+        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/locator-before.first-observe.source",
+        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/locator-fixed.binding.source",
+        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/locator-fixed.first-observe.source",
+        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/lock-before.effects.source",
+        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/lock-fixed.effects.source",
+        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/provenance.json",
+        "agent_tools/readiness.py",
+        "agent_tools/readiness_windows.py",
+        "agent_tools/readiness_windows_login.py",
+        "agent_tools/readiness_windows_managed_admission.py",
+        "agent_tools/readiness_reservation_observation.py",
+        "agent_tools/tests/test_readiness_reservation_observation.py",
+        "agent_tools/tests/test_native_vm_spec.py",
+        "agent_tools/tests/fixtures/windows_reservation_executable_schema/native-schema.json"
+      ]
+    },
+    "agent_tools/tests/test_windows_s4_uac_callers.py": {
+      "reason": "Execute provenance-pinned spans of the two observed private S4 UAC callers. Actual current stock _vm_main process/record/birth functions and the exporter guards read only allowlisted owned proc fixtures. A sanitized authentic PowerShell receipt keeps the exact native array wrappers and full compiler rows. The strict projection runs before the unchanged original consumer. No dispatch, capture, network, or live process effect. SystemTemp tests execute pinned PowerShell admission, binding and cleanup with inert process environment, ACL and managed path read boundaries, replaying the platform shapes captured from actual SYSTEM PowerShell 5.1. GitHub Actions requires PowerShell to execute rather than skip.",
+      "scopes": [
+        "agent_tools/windows_vm_instance.py",
+        "agent_tools/tests/fixtures/windows_s4_uac_callers/export_caller.before.source",
+        "agent_tools/tests/fixtures/windows_s4_uac_callers/export_caller.fixed.source",
+        "agent_tools/tests/fixtures/windows_s4_uac_callers/powershell_rows.before.source",
+        "agent_tools/tests/fixtures/windows_s4_uac_callers/powershell_rows.fixed.source",
+        "agent_tools/tests/fixtures/windows_s4_uac_callers/powershell_rows.observed.json",
+        "agent_tools/tests/fixtures/windows_s4_uac_callers/provenance.json",
+        "agent_tools/tests/fixtures/windows_s4_uac_system_temp/inert_environment.ps1",
+        "agent_tools/tests/fixtures/windows_s4_uac_system_temp/provenance.json",
+        "agent_tools/tests/fixtures/windows_s4_uac_system_temp/system_temp.before.ps1.source",
+        "agent_tools/tests/fixtures/windows_s4_uac_system_temp/system_temp.fixed.ps1.source",
+        "agent_tools/tests/fixtures/windows_s4_uac_system_temp/system_temp.observed.json"
+      ]
+    },
+    "agent_tools/tests/test_windows_s4_update_callers.py": {
+      "reason": "Exact private acceptance caller source spans execute with inert Git and pthread boundaries. The stock scenario planner and package admission run against an owned request and registry metadata peer. The stock archive mover and custody decoder run in an owned temporary directory. Same-oracle RED and GREEN cover parser mode disagreement, child-local QoS and original-context archive lookup. No transport, guest, credential or product is invoked.",
+      "scopes": [
+        "agent_tools/native_scenario_execution.py",
+        "agent_tools/native_scenario_windows.py",
+        "agent_tools/windows_scenario_host_job.py",
+        "agent_tools/tests/red_gate.py",
+        "agent_tools/tests/fixtures/windows_s4_update_callers/archive-context.before.source",
+        "agent_tools/tests/fixtures/windows_s4_update_callers/archive-context.fixed.source",
+        "agent_tools/tests/fixtures/windows_s4_update_callers/context-qos-admission.source",
+        "agent_tools/tests/fixtures/windows_s4_update_callers/context-qos.before.source",
+        "agent_tools/tests/fixtures/windows_s4_update_callers/context-qos.fixed.source",
+        "agent_tools/tests/fixtures/windows_s4_update_callers/setup-mode.before.source",
+        "agent_tools/tests/fixtures/windows_s4_update_callers/setup-mode.fixed.source",
+        "agent_tools/tests/fixtures/windows_s4_update_callers/setup-plan.source",
+        "agent_tools/tests/fixtures/windows_s4_update_callers/provenance.json"
       ]
     },
     "agent_tools/tests/test_windows_scenario_parked_snapshot.py": {
@@ -11264,6 +11651,33 @@
         "agent_tools/tests/fixtures/windows_tpm_witness/provenance.json"
       ]
     },
+    "agent_tools/tests/test_windows_tun_terminal_audit.py": {
+      "reason": "Finite physical loader paths for actual preserved/fixed closing consumers, pure audit parser, protected off-record guard, closed TUN role contract, actual ctypes reader with inert low-level kernel peer, and source-only PS template shape. No native qualification/admission is fabricated.",
+      "scopes": [
+        "agent_tools/windows_tun_stages.py",
+        "agent_tools/windows_tun_native_observer.py",
+        "agent_tools/windows_public_updater/update_receipts.py",
+        "agent_tools/windows_system_collector/collector_contract.py",
+        "agent_tools/windows_system_collector/system_bootstrap_template.ps1",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_closing.before.source",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_legacy-off.before.source",
+        "agent_tools/windows_ordinary_dedicated_driver.py",
+        "agent_tools/windows_lifecycle_runtime_stages.py",
+        "scripts/windows_broker_fixture_observer.py",
+        "agent_tools/tests/fixtures/windows_tun_audit_driver_pins.before.source",
+        "agent_tools/tests/fixtures/windows_tun_audit_query_guard.before.source",
+        "agent_tools/windows_ordinary_task.py",
+        "agent_tools/windows_ordinary_process_owner.py",
+        "agent_tools/windows_ordinary_task_owner.ps1",
+        "agent_tools/windows_system_collector/caller_hold.py",
+        "agent_tools/windows_system_collector/hold_protocol.py",
+        "agent_tools/tests/fixtures/windows_tun_audit_task_driver.before.source",
+        "agent_tools/tests/fixtures/windows_tun_audit_task_data.source",
+        "agent_tools/tests/fixtures/windows_tun_audit_hold_collector.before.source",
+        "agent_tools/windows_system_collector/system_collector_worker.py",
+        "agent_tools/windows_system_collector/collector_wrapper.py"
+      ]
+    },
     "agent_tools/tests/test_windows_tun_terminal_audit_hosted_qualification.py": {
       "reason": "Conscious functional transition to ACTUAL-runtime-only exact observer/template source. Green OS cases execute only current production bytes; saved proposed/before DATA is consumed solely by owned-filesystem rollback/corrupt-DATA causal controls and genuine old PS RED framing. Full production rollback and unknown source refuse even saved fixture DATA exists. No runtime fallback, privileged helper, original fixture/admission, production policy applied to ordinary test files or TerminalAuditProof. Existing default non-SYSTEM hosted unit executor and bounded own-file native OS seams unchanged. Same child-only progress prefix/strict stderr gate and authentic ordinary Windows progress/error causal controls as the temporary phase.",
       "scopes": [
@@ -11275,6 +11689,17 @@
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/bootstrap.before.ps1",
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/qualification-temporary-phase.before.source",
         "agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/powershell-progress.before.source"
+      ]
+    },
+    "agent_tools/tests/test_windows_tun_terminal_audit_windows.py": {
+      "reason": "Ordinary hosted Windows unit OS qualification. Loads exact sibling observer class on only own temp files; finite old/current PS scope-count fragments execute only inert DATA before denied continuation. No SYSTEM launcher, product stage/actor/controller, fake collector admission or TerminalAuditProof. Non-Windows skips are not native GREEN.",
+      "scopes": [
+        "agent_tools/windows_tun_native_observer.py",
+        "agent_tools/windows_system_collector/system_bootstrap_template.ps1",
+        "agent_tools/tests/fixtures/windows_tun_terminal_audit_bootstrap.before.ps1",
+        "agent_tools/windows_ordinary_process_owner.py",
+        "agent_tools/windows_ordinary_dedicated_driver.py",
+        "agent_tools/tests/fixtures/windows_tun_audit_owner_dispatch.before.source"
       ]
     },
     "agent_tools/tests/test_windows_uac_crop_edge.py": {
@@ -11325,6 +11750,13 @@
         "agent_tools/tests/fixtures/windows_visual_purpose/provenance.json"
       ]
     },
+    "agent_tools/tests/test_windows_visual_matrix.py": {
+      "reason": "The Windows visual matrix regression executes the exact pre-binding matrix against retained capture bytes and verifies the fixed nested source, frame, region and owned operation joins.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_uac_visual_provenance/windows_visual_matrix.py.before.source",
+        "agent_tools/tests/fixtures/windows_uac_visual_provenance/provenance.json"
+      ]
+    },
     "agent_tools/tests/test_windows_vm_deploy_coordinator.py": {
       "reason": "Compile only finite preserved deployment modules with physical private state, original host resource clock samples and explicit native admission seams. Added clock-ahead regression uses the exact unchanged reservation freshness guard; prepared retry retains original payload/credential generation. Immutable fixture and provenance inputs are explicit. Compile only preserved finite deployment modules with physical private state and explicit native-admission seams; fixed media seam precedes the older credential/reservation counterfactuals.",
       "scopes": [
@@ -11339,12 +11771,14 @@
       ]
     },
     "agent_tools/tests/test_windows_vm_deploy_release.py": {
-      "reason": "Imports the new release module by one literal name, so the unfixed tool reports it missing instead of failing to load the suite. Physical private coordinator state with the real unchanged start, admission, status, stop and reservation ledger; only the host boot epoch, census and original instance replies are simulated. The causal pair drives the public CLI route on a private root with inert readiness admission; no VM, SSH or MCP transport is reached. These explicit scopes are its complete repository inputs.",
+      "reason": "Existing release cases use the real coordinator in owned fixture roots with inert host observations. The provenance check authenticates and inverts the two exact recovered-frame spans to reconstruct the complete historical source. Full-source and changed-span controls refuse other mutations. No network, VM or host action.",
       "scopes": [
         "agent_tools/mcp_server.py",
         "agent_tools/native_environment.py",
         "agent_tools/readiness_vm_dispatch.json",
         "agent_tools/readiness_vm_dispatch.py",
+        "agent_tools/tests/fixtures/windows_vm_deploy_release_frame_delta/before-frame-functions.source",
+        "agent_tools/tests/fixtures/windows_vm_deploy_release_frame_delta/provenance.json",
         "agent_tools/tests/route_adapter.py",
         "agent_tools/tests/test_native_vm_spec.py",
         "agent_tools/tool_action_policy.json",
@@ -11352,6 +11786,17 @@
         "agent_tools/windows_vm_deploy.py",
         "agent_tools/windows_vm_reservation_release.py",
         "agent_tools/windows_vm_resources.py"
+      ]
+    },
+    "agent_tools/tests/test_windows_vm_epoch_recovery.py": {
+      "reason": "Allowlisted exact old lifecycle source, closed capacity observations and bounded direct-launcher refusal fixtures.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_ended_host_restart/lifecycle.before.source",
+        "agent_tools/tests/fixtures/windows_ended_host_restart/direct-capacity.closed.json",
+        "agent_tools/tests/fixtures/windows_ended_host_restart/direct-leaf.before.source",
+        "agent_tools/tests/fixtures/windows_ended_host_restart/direct-leaf.fixed.source",
+        "agent_tools/tests/fixtures/windows_ended_host_restart/direct-leaf-bound.closed.json",
+        "agent_tools/tests/fixtures/windows_ended_host_restart/cold-carrier.before.source"
       ]
     },
     "agent_tools/tests/test_windows_vm_guest.py": {
@@ -11453,11 +11898,25 @@
         "agent_tools/tests/fixtures/oobe_installed_locale/provenance.json"
       ]
     },
+    "agent_tools/tests/test_windows_workspace_close_once.py": {
+      "reason": "Actual inlined reader executes per-owned-generation one-attempt close oracles under declared native IO. Exact52a9 complete beforeimage demonstrates actual early-probe double-close RED; known-success numeric reuse and uncertain throw-after remain guarded. No native/SourceSession or sourceguard constructed.",
+      "scopes": [
+        "agent_tools/windows_postboot_action.py",
+        "agent_tools/tests/workspace_reader_peer.py",
+        "agent_tools/tests/fixtures/windows_persisted_off_intent/close-once/"
+      ]
+    },
     "agent_tools/tests/test_workflow_jdk_order.py": {
       "reason": "Text-only workflow-order regression: reads every current .github/workflows/*.yml and *.yaml file, every program under scripts/ (only for wrapper calls and the program names it contains) and the four preserved 450b8764 workflows bound by their provenance digests. Synthetic workflows and programs are written only to temporary directories. No program, workflow, Gradle, CI, native or SSH action runs; finite reviewed lists classify each Python program that names the wrapper or a program that starts Gradle.",
       "scopes": [
         ".github/workflows/",
         "agent_tools/tests/fixtures/workflow_jdk_order/"
+      ]
+    },
+    "agent_tools/tests/test_xvfb_lifecycle_contract.py": {
+      "reason": "Causal old/current owned Linux display decisions at the captured namespace, source custody, GLX capability and real optional lock boundaries.",
+      "scopes": [
+        "agent_tools/tests/fixtures/xvfb_lifecycle_contract/observed-display-decisions.json"
       ]
     },
     "agent_tools/windows_document_cli_cases.py": {
@@ -11544,6 +12003,12 @@
         "agent_tools/windows_ordinary_process_owner.py"
       ]
     },
+    "agent_tools/windows_tun_native_observer.py": {
+      "reason": "Only the closed TUN audit role for the already bundled exact windows_tun_stages source is loaded through real source-held Owner.module. Ready scope/actor/binding and fixed two audit child reads provide data; no new launcher, arbitrary source/path, actor adoption or cleanup action. UPDATE does not acquire this role.",
+      "scopes": [
+        "agent_tools/windows_tun_stages.py"
+      ]
+    },
     "agent_tools/windows_uac_visual_bounds.py": {
       "reason": "Fixed capture-edge source renderer loads exactly the C# launcher and compiler-job bootstrap. Fixed nofollow owner/resource generations are held through rendering, dispatch and original status. Parent stdin source custody stays distinct from the child held -File source.",
       "scopes": [
@@ -11553,25 +12018,12 @@
         "agent_tools/windows_uac_visual_bounds_bootstrap.ps1"
       ]
     },
-    "scripts/test_windows_protected_install_role_authority.py": {
-      "reason": "The required post-Gradle behavior check compiles the exact current Kotlin install-role caller and byte-pinned S4 beforeimage with the resolved project toolchain. The named PowerShell, Java and launch fixtures execute only inert authority and role boundaries against the actual caller. The four named current role resources are checked at the inert compile boundary. No guest, product compiler payload, external dependency resolution or native token action occurs.",
+    "agent_tools/windows_vm_epoch_recovery.py": {
+      "reason": "Exact non-module observation and start leaves held by the existing source session. Includes the existing aggregate storage source embedded in the worker.",
       "scopes": [
-        "build.gradle.kts",
-        "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/DesktopWindowsInstallHelperRoleTest.kt",
-        "desktopApp/src/main/resources/windows-install-helper-protocol.cs",
-        "desktopApp/src/test/resources/windows-install-helper-role-fixture.cs",
-        "desktopApp/src/main/resources/windows-install-helper-roles.cs",
-        "desktopApp/src/main/resources/windows-install-native.cs",
-        "scripts/tests/fixtures/windows_protected_install_role_authority/"
-      ]
-    },
-    "scripts/test_windows_tray_notification_oracle.py": {
-      "reason": "The required post-Gradle check executes the exact S4 and current Kotlin tray notification test oracles with five captured window observations. It uses the resolved project compiler and the local build environment, and retains only the named tray test and finite fixture inputs. Windows API and native desktop behavior remain verified by the native suite.",
-      "scopes": [
-        "agent_tools/local_build_environment.py",
-        "build.gradle.kts",
-        "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/DesktopTrayNotificationAreaNativeTest.kt",
-        "scripts/tests/fixtures/windows_tray_notification_oracle/"
+        "agent_tools/windows_vm_epoch_recovery_observation.py.source",
+        "agent_tools/windows_vm_epoch_recovery_worker.py.source",
+        "scripts/native_fixture_storage.py"
       ]
     },
     "scripts/check_ci_failure_discovery.py": {
@@ -11614,6 +12066,22 @@
         "scripts/native_fixture_storage.py"
       ]
     },
+    "scripts/test_prepare_android_native_tools.py": {
+      "reason": "Execute authenticated preserved SDK harness spans and native observations with small public dummy archives and local jars; maintained stock SDK installer is unchanged.",
+      "scopes": [
+        "scripts/tests/fixtures/android_sdk_harness/archive.before.source",
+        "scripts/tests/fixtures/android_sdk_harness/archive.fixed.source",
+        "scripts/tests/fixtures/android_sdk_harness/classpath.before.source",
+        "scripts/tests/fixtures/android_sdk_harness/classpath.fixed.source",
+        "scripts/tests/fixtures/android_sdk_harness/classpath.guards.source",
+        "scripts/tests/fixtures/android_sdk_harness/discovery.before.source",
+        "scripts/tests/fixtures/android_sdk_harness/discovery.fixed.source",
+        "scripts/tests/fixtures/android_sdk_harness/observations.json",
+        "scripts/tests/fixtures/android_sdk_harness/provenance.json",
+        "scripts/tests/fixtures/android_sdk_harness/versions.before.source",
+        "scripts/tests/fixtures/android_sdk_harness/versions.fixed.source"
+      ]
+    },
     "scripts/test_tart_installer_admission.py": {
       "reason": "Complete authenticated original visual admission source is compiled with fixed canonical visual __file__; external host/Tart/storage boundaries alone are controlled. Original bound installer dedup actually admits a third claim; finite new installer lane preserves its real bound PID/slot and two complete host samples.",
       "scopes": [
@@ -11625,237 +12093,39 @@
         "scripts/test_qualified_fixture_reservations.py"
       ]
     },
-    "agent_tools/tests/fixtures/source_saved_plan_lifecycle/automatic.before.source": {
-      "reason": "Complete exact original public automatic binder participates in same owned stock return-boundary counterfactual; local fake key/config only.",
+    "scripts/test_visual_platform.py": {
+      "reason": "The capture and fresh comparator-report regression executes the exact preserved platform implementation and current code using only local files and bounded inert child controls.",
       "scopes": [
-        "agent_tools/readiness.py",
-        "agent_tools/ssh_transport.py",
-        "agent_tools/native_review_source_closure.py",
-        "agent_tools/private_config_custody.py",
-        "agent_tools/tests/fixtures/source_saved_plan_lifecycle/"
+        "agent_tools/tests/fixtures/windows_uac_visual_provenance/visual_platform.py.before.source",
+        "agent_tools/tests/fixtures/windows_uac_visual_provenance/provenance.json"
       ]
     },
-    "agent_tools/tests/fixtures/source_saved_plan_lifecycle/config.before.source": {
-      "reason": "Exact original public private-file snapshot implementation is the original helper digest partner for the before binder, only synthetic local bytes.",
-      "scopes": []
-    },
-    "agent_tools/tests/fixtures/source_saved_plan_lifecycle/loader.before.source": {
-      "reason": "Complete exact original public loader runs only against the explicit26-file owned source fixture, never Root or arbitrary modules.",
+    "scripts/test_visual_review.py": {
+      "reason": "The visual review causal regressions execute the full authenticated prior review implementation against the same current PNG/report/capture bytes; stale reports and changed nested evidence never receive a passing review.",
       "scopes": [
-        "agent_tools/check_output_retention.py",
-        "agent_tools/native_review_source_closure.py",
-        "agent_tools/private_config_custody.py",
-        "agent_tools/private_inventory_lock.py",
-        "agent_tools/readiness.py",
-        "agent_tools/readiness_nested_channel.py",
-        "agent_tools/readiness_nested_membership.py",
-        "agent_tools/readiness_ssh_master.py",
-        "agent_tools/readiness_transport.py",
-        "agent_tools/source_module_loader.py",
-        "agent_tools/ssh_automatic_program.py",
-        "agent_tools/ssh_channel_inventory_diagnostics.py",
-        "agent_tools/ssh_channel_keeper.py",
-        "agent_tools/ssh_channel_keeper_entry.py",
-        "agent_tools/ssh_channel_selection.py",
-        "agent_tools/ssh_connection_recovery.py",
-        "agent_tools/ssh_connection_session.py",
-        "agent_tools/ssh_direct_nested_channel.py",
-        "agent_tools/ssh_dispatch_admission.py",
-        "agent_tools/ssh_fresh_nested_channel.py",
-        "agent_tools/ssh_nested_socket_noninteractive_observation.py",
-        "agent_tools/ssh_nested_socket_owned_home_observation.py",
-        "agent_tools/ssh_nested_socket_retirement.py",
-        "agent_tools/ssh_nested_socket_route_diagnostic.py",
-        "agent_tools/ssh_recovery_adoption.py",
-        "agent_tools/ssh_transport.py"
+        "scripts/tests/fixtures/visual_review_evidence_binding/visual_review.py.before.source",
+        "scripts/tests/fixtures/visual_review_evidence_binding/provenance.json"
       ]
     },
-    "agent_tools/tests/test_source_saved_plan_lifecycle.py": {
-      "reason": "Owned finite26-source stock build/SourceSession/Adapter/admission composition and private-snapshot lifecycle. Exact authenticated public beforeimages are compiled only in owned trees. Same two positive no-FD-leak oracles prove old RED in an always-run bounded subprocess and current GREEN; registrar foreign/same-class-unrelated/code-tamper/idempotence controls remain local-only. No network/native/real route/credential evidence. POSIX capability skip precedes OS-specific APIs.",
+    "scripts/test_windows_protected_install_role_authority.py": {
+      "reason": "The required post-Gradle behavior check compiles the exact current Kotlin install-role caller and byte-pinned S4 beforeimage with the resolved project toolchain. The named PowerShell, Java and launch fixtures execute only inert authority and role boundaries against the actual caller. The four named current role resources are checked at the inert compile boundary. No guest, product compiler payload, external dependency resolution or native token action occurs.",
       "scopes": [
-        "agent_tools/check_output_retention.py",
-        "agent_tools/native_review_source_closure.py",
-        "agent_tools/private_config_custody.py",
-        "agent_tools/private_inventory_lock.py",
-        "agent_tools/readiness.py",
-        "agent_tools/readiness_nested_channel.py",
-        "agent_tools/readiness_nested_membership.py",
-        "agent_tools/readiness_ssh_master.py",
-        "agent_tools/readiness_transport.py",
-        "agent_tools/source_module_loader.py",
-        "agent_tools/ssh_automatic_program.py",
-        "agent_tools/ssh_channel_inventory_diagnostics.py",
-        "agent_tools/ssh_channel_keeper.py",
-        "agent_tools/ssh_channel_keeper_entry.py",
-        "agent_tools/ssh_channel_selection.py",
-        "agent_tools/ssh_connection_recovery.py",
-        "agent_tools/ssh_connection_session.py",
-        "agent_tools/ssh_direct_nested_channel.py",
-        "agent_tools/ssh_dispatch_admission.py",
-        "agent_tools/ssh_fresh_nested_channel.py",
-        "agent_tools/ssh_nested_socket_noninteractive_observation.py",
-        "agent_tools/ssh_nested_socket_owned_home_observation.py",
-        "agent_tools/ssh_nested_socket_retirement.py",
-        "agent_tools/ssh_nested_socket_route_diagnostic.py",
-        "agent_tools/ssh_recovery_adoption.py",
-        "agent_tools/ssh_transport.py",
-        "agent_tools/tests/fixtures/source_saved_plan_lifecycle/"
+        "build.gradle.kts",
+        "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/DesktopWindowsInstallHelperRoleTest.kt",
+        "desktopApp/src/main/resources/windows-install-helper-protocol.cs",
+        "desktopApp/src/test/resources/windows-install-helper-role-fixture.cs",
+        "desktopApp/src/main/resources/windows-install-helper-roles.cs",
+        "desktopApp/src/main/resources/windows-install-native.cs",
+        "scripts/tests/fixtures/windows_protected_install_role_authority/"
       ]
     },
-    "agent_tools/tests/test_windows_tun_terminal_audit.py": {
-      "reason": "Finite physical loader paths for actual preserved/fixed closing consumers, pure audit parser, protected off-record guard, closed TUN role contract, actual ctypes reader with inert low-level kernel peer, and source-only PS template shape. No native qualification/admission is fabricated.",
+    "scripts/test_windows_tray_notification_oracle.py": {
+      "reason": "The required post-Gradle check executes the exact S4 and current Kotlin tray notification test oracles with five captured window observations. It uses the resolved project compiler and the local build environment, and retains only the named tray test and finite fixture inputs. Windows API and native desktop behavior remain verified by the native suite.",
       "scopes": [
-        "agent_tools/windows_tun_stages.py",
-        "agent_tools/windows_tun_native_observer.py",
-        "agent_tools/windows_public_updater/update_receipts.py",
-        "agent_tools/windows_system_collector/collector_contract.py",
-        "agent_tools/windows_system_collector/system_bootstrap_template.ps1",
-        "agent_tools/tests/fixtures/windows_tun_terminal_audit_closing.before.source",
-        "agent_tools/tests/fixtures/windows_tun_terminal_audit_legacy-off.before.source",
-        "agent_tools/windows_ordinary_dedicated_driver.py",
-        "agent_tools/windows_lifecycle_runtime_stages.py",
-        "scripts/windows_broker_fixture_observer.py",
-        "agent_tools/tests/fixtures/windows_tun_audit_driver_pins.before.source",
-        "agent_tools/tests/fixtures/windows_tun_audit_query_guard.before.source",
-        "agent_tools/windows_ordinary_task.py",
-        "agent_tools/windows_ordinary_process_owner.py",
-        "agent_tools/windows_ordinary_task_owner.ps1",
-        "agent_tools/windows_system_collector/caller_hold.py",
-        "agent_tools/windows_system_collector/hold_protocol.py",
-        "agent_tools/tests/fixtures/windows_tun_audit_task_driver.before.source",
-        "agent_tools/tests/fixtures/windows_tun_audit_task_data.source",
-        "agent_tools/tests/fixtures/windows_tun_audit_hold_collector.before.source",
-        "agent_tools/windows_system_collector/system_collector_worker.py",
-        "agent_tools/windows_system_collector/collector_wrapper.py"
-      ]
-    },
-    "agent_tools/tests/test_windows_tun_terminal_audit_windows.py": {
-      "reason": "Ordinary hosted Windows unit OS qualification. Loads exact sibling observer class on only own temp files; finite old/current PS scope-count fragments execute only inert DATA before denied continuation. No SYSTEM launcher, product stage/actor/controller, fake collector admission or TerminalAuditProof. Non-Windows skips are not native GREEN.",
-      "scopes": [
-        "agent_tools/windows_tun_native_observer.py",
-        "agent_tools/windows_system_collector/system_bootstrap_template.ps1",
-        "agent_tools/tests/fixtures/windows_tun_terminal_audit_bootstrap.before.ps1",
-        "agent_tools/windows_ordinary_process_owner.py",
-        "agent_tools/windows_ordinary_dedicated_driver.py",
-        "agent_tools/tests/fixtures/windows_tun_audit_owner_dispatch.before.source"
-      ]
-    },
-    "agent_tools/windows_tun_native_observer.py": {
-      "reason": "Only the closed TUN audit role for the already bundled exact windows_tun_stages source is loaded through real source-held Owner.module. Ready scope/actor/binding and fixed two audit child reads provide data; no new launcher, arbitrary source/path, actor adoption or cleanup action. UPDATE does not acquire this role.",
-      "scopes": [
-        "agent_tools/windows_tun_stages.py"
-      ]
-    },
-    "agent_tools/tests/test_windows_explicit_off_configuration.py": {
-      "reason": "Real pre/post/autostart consumers execute over reviewed public Kotlin id/null row shape and declared native IO peers; complete authenticated V2 and flag-only combined beforeimages prove missing-refusal RED in routine checks. No guest/sourceguard/SourceSession or transport is constructed.",
-      "scopes": [
-        "agent_tools/windows_autostart_reboot.py",
-        "agent_tools/windows_preboot_action.py",
-        "agent_tools/windows_postboot_action.py",
-        "agent_tools/tests/test_windows_reboot_actions.py",
-        "agent_tools/tests/workspace_reader_peer.py",
-        "agent_tools/tests/fixtures/windows_explicit_off_configuration/"
-      ]
-    },
-    "agent_tools/tests/test_windows_persisted_off_intent.py": {
-      "reason": "Routine GREEN imports the actual inlined persisted-OFF observer, never a saved current policy. Complete authenticated original/shape/stats/effective-flag sources execute actual causal RED with declared native IO only; Kotlin-loader parity remains separate proof.",
-      "scopes": [
-        "agent_tools/windows_postboot_action.py",
-        "agent_tools/tests/workspace_reader_peer.py",
-        "agent_tools/tests/fixtures/windows_persisted_off_intent/"
-      ]
-    },
-    "agent_tools/tests/test_windows_workspace_close_once.py": {
-      "reason": "Actual inlined reader executes per-owned-generation one-attempt close oracles under declared native IO. Exact52a9 complete beforeimage demonstrates actual early-probe double-close RED; known-success numeric reuse and uncertain throw-after remain guarded. No native/SourceSession or sourceguard constructed.",
-      "scopes": [
-        "agent_tools/windows_postboot_action.py",
-        "agent_tools/tests/workspace_reader_peer.py",
-        "agent_tools/tests/fixtures/windows_persisted_off_intent/close-once/"
-      ]
-    },
-    "agent_tools/tests/test_windows_autostart_per_user_trigger.py": {
-      "reason": "Actual pure autostart consumer plus exact complete original helper beforeimage prove per-user logon trigger and migration refusals. Synthetic collector-shaped records only; no scheduler, source session, transport or power. The accepted V2 prerequisite is integrated with the combined reboot oracle.",
-      "scopes": [
-        "agent_tools/windows_autostart_reboot.py",
-        "agent_tools/tests/fixtures/windows_autostart_per_user_trigger/reboot.before.source",
-        "agent_tools/tests/fixtures/windows_autostart_per_user_trigger/provenance.json"
-      ]
-    },
-    "agent_tools/tests/test_source_file_stage_writer.py": {
-      "reason": "Exact complete S4 DIRECT stage writer beforeimage and live candidate execute an inert pinned generated receiver with actual POSIX child pipes. Forced high fd, backpressure, deadline, peer close and natural closure use kernel I/O, no guest/credential/SSH. Include only named fixture provenance/source and the stock writer and receiver custody.",
-      "scopes": [
-        "agent_tools/ssh_source_file_stage_direct.py",
-        "agent_tools/ssh_source_file_stage.py",
-        "agent_tools/android_qualified_cli_observation.py",
-        "agent_tools/ssh_source_file_gateway.source",
-        "agent_tools/tests/fixtures/source_file_stage_writer/direct.before.source",
-        "agent_tools/tests/fixtures/source_file_stage_writer/provenance.json"
-      ]
-    },
-    "agent_tools/tests/test_windows_protected_settle_sequence.py": {
-      "reason": "Compiles the exact hash-checked V3 before/fixed case-start slices and reads one holder event from the retained S4 evidence archive. The test executes those slices through the stock desktop-settle producer, projection and custody with inert console and transport peers in disposable local directories. The original case start is an inert assertion boundary. No source override, guest contact or native action.",
-      "scopes": [
-        "agent_tools/native_review_source_closure.py",
-        "agent_tools/tests/fixtures/windows_protected_preflight_s4/native-evidence.b64",
-        "agent_tools/tests/fixtures/windows_protected_preflight_s4/v3-start.before.source",
-        "agent_tools/tests/fixtures/windows_protected_preflight_s4/v3-start.fixed.source",
-        "agent_tools/tests/test_windows_desktop_settle.py",
-        "agent_tools/windows_desktop_settle.py"
-      ]
-    },
-    "agent_tools/tests/test_windows_s4_enrollment_callers.py": {
-      "reason": "Execute only authenticated exact private S4 caller spans under an inert native frontier. Reuse the real stock credential constructor/metadata and authenticated POSIX reservation proof test fixture with controlled clock. Both exact beforeimages run RED via a common positive oracle. No native effects or ambient loaded files.",
-      "scopes": [
-        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/locator-before.binding.source",
-        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/locator-before.first-observe.source",
-        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/locator-fixed.binding.source",
-        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/locator-fixed.first-observe.source",
-        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/lock-before.effects.source",
-        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/lock-fixed.effects.source",
-        "agent_tools/tests/fixtures/windows_s4_enrollment_callers/provenance.json",
-        "agent_tools/readiness.py",
-        "agent_tools/readiness_windows.py",
-        "agent_tools/readiness_windows_login.py",
-        "agent_tools/readiness_windows_managed_admission.py",
-        "agent_tools/readiness_reservation_observation.py",
-        "agent_tools/tests/test_readiness_reservation_observation.py",
-        "agent_tools/tests/test_native_vm_spec.py",
-        "agent_tools/tests/fixtures/windows_reservation_executable_schema/native-schema.json"
-      ]
-    },
-    "agent_tools/tests/test_windows_s4_uac_callers.py": {
-      "reason": "Execute provenance-pinned spans of the two observed private S4 UAC callers. Actual current stock _vm_main process/record/birth functions and the exporter guards read only allowlisted owned proc fixtures. A sanitized authentic PowerShell receipt keeps the exact native array wrappers and full compiler rows. The strict projection runs before the unchanged original consumer. No dispatch, capture, network, or live process effect. SystemTemp tests execute pinned PowerShell admission, binding and cleanup with inert process environment, ACL and managed path read boundaries, replaying the platform shapes captured from actual SYSTEM PowerShell 5.1. GitHub Actions requires PowerShell to execute rather than skip.",
-      "scopes": [
-        "agent_tools/windows_vm_instance.py",
-        "agent_tools/tests/fixtures/windows_s4_uac_callers/export_caller.before.source",
-        "agent_tools/tests/fixtures/windows_s4_uac_callers/export_caller.fixed.source",
-        "agent_tools/tests/fixtures/windows_s4_uac_callers/powershell_rows.before.source",
-        "agent_tools/tests/fixtures/windows_s4_uac_callers/powershell_rows.fixed.source",
-        "agent_tools/tests/fixtures/windows_s4_uac_callers/powershell_rows.observed.json",
-        "agent_tools/tests/fixtures/windows_s4_uac_callers/provenance.json",
-        "agent_tools/tests/fixtures/windows_s4_uac_system_temp/inert_environment.ps1",
-        "agent_tools/tests/fixtures/windows_s4_uac_system_temp/provenance.json",
-        "agent_tools/tests/fixtures/windows_s4_uac_system_temp/system_temp.before.ps1.source",
-        "agent_tools/tests/fixtures/windows_s4_uac_system_temp/system_temp.fixed.ps1.source",
-        "agent_tools/tests/fixtures/windows_s4_uac_system_temp/system_temp.observed.json"
-      ]
-    },
-    "agent_tools/tests/test_windows_s4_update_callers.py": {
-      "reason": "Exact private acceptance caller source spans execute with inert Git and pthread boundaries. The stock scenario planner and package admission run against an owned request and registry metadata peer. The stock archive mover and custody decoder run in an owned temporary directory. Same-oracle RED and GREEN cover parser mode disagreement, child-local QoS and original-context archive lookup. No transport, guest, credential or product is invoked.",
-      "scopes": [
-        "agent_tools/native_scenario_execution.py",
-        "agent_tools/native_scenario_windows.py",
-        "agent_tools/windows_scenario_host_job.py",
-        "agent_tools/tests/red_gate.py",
-        "agent_tools/tests/fixtures/windows_s4_update_callers/archive-context.before.source",
-        "agent_tools/tests/fixtures/windows_s4_update_callers/archive-context.fixed.source",
-        "agent_tools/tests/fixtures/windows_s4_update_callers/context-qos-admission.source",
-        "agent_tools/tests/fixtures/windows_s4_update_callers/context-qos.before.source",
-        "agent_tools/tests/fixtures/windows_s4_update_callers/context-qos.fixed.source",
-        "agent_tools/tests/fixtures/windows_s4_update_callers/setup-mode.before.source",
-        "agent_tools/tests/fixtures/windows_s4_update_callers/setup-mode.fixed.source",
-        "agent_tools/tests/fixtures/windows_s4_update_callers/setup-plan.source",
-        "agent_tools/tests/fixtures/windows_s4_update_callers/provenance.json"
+        "agent_tools/local_build_environment.py",
+        "build.gradle.kts",
+        "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/DesktopTrayNotificationAreaNativeTest.kt",
+        "scripts/tests/fixtures/windows_tray_notification_oracle/"
       ]
     }
   },

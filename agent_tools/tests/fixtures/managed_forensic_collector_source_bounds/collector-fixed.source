@@ -1,0 +1,117 @@
+MAX_TOTAL=8*1024*1024
+
+MAX_FILE=4*1024*1024
+
+MAX_SOURCE_FILE=128*1024**2
+
+BLOCK=1024*1024
+
+FLAGS=os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC|os.O_NONBLOCK
+
+DIRECTORY=FLAGS|os.O_DIRECTORY
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def need(ok, reason):
+    if not ok:
+        raise RuntimeError(reason)
+
+def identity(info):
+    return info.st_dev,info.st_ino,info.st_mode,info.st_uid,info.st_gid
+
+def generation(info):
+    return (*identity(info),info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+
+def hold_dir(stack,parent,name):
+    fd=os.open(name,DIRECTORY,dir_fd=parent)
+    stack.callback(os.close,fd)
+    expected=identity(os.fstat(fd))
+    def unchanged():
+        need(expected==identity(os.fstat(fd))==identity(os.stat(name,dir_fd=parent,follow_symlinks=False)),
+             'beforeimage_parent_identity_changed')
+    unchanged()
+    stack.callback(unchanged)
+    return fd
+
+def public(name):
+    value=PurePosixPath(name)
+    return (name==value.as_posix() and not value.is_absolute() and len(value.parts)<=32
+            and not set(value.parts)&{'.','..','.git','.codex','.runtime','.agent_venv','.rag_index'})
+
+def inspect(root,name, fingerprint=None, retain_limit=None):
+    if not public(name):
+        need(name=='.rag_index/managed_check_failures.json' and fingerprint is None,'nonpublic_requested_file')
+    with ExitStack() as stack:
+        parts=PurePosixPath(name).parts
+        parent=root
+        try:
+            for part in parts[:-1]:
+                parent=hold_dir(stack,parent,part)
+            leaf=parts[-1]
+            found=os.stat(leaf,dir_fd=parent,follow_symlinks=False)
+        except FileNotFoundError:
+            return {'present':False},0
+        if fingerprint is not None and name=='sing-box-libsrc' and stat.S_ISDIR(found.st_mode):
+            return {'present':True,'type':'gitlink-directory'},0
+        need(stat.S_ISREG(found.st_mode) and found.st_uid==1000 and found.st_nlink==1 and 0<=found.st_size<=MAX_SOURCE_FILE,
+             'beforeimage_wrong_file_owner_type_or_bound')
+        need(retain_limit is None or found.st_size<=retain_limit,'beforeimage_raw_aggregate_bound')
+        fd=os.open(leaf,FLAGS,dir_fd=parent)
+        stack.callback(os.close,fd)
+        before=generation(found)
+        need(before==generation(os.fstat(fd)),'beforeimage_named_fd_changed')
+        mode=stat.S_IMODE(found.st_mode)
+        if fingerprint is not None:
+            fingerprint.update(name.encode('utf-8',errors='surrogateescape')+b'\0'+str(mode).encode()+b'\0')
+        digest=hashlib.sha256()
+        raw=[] if retain_limit is not None else None
+        seen=0
+        while chunk:=os.read(fd,min(BLOCK,found.st_size+1-seen)):
+            seen+=len(chunk)
+            need(seen<=found.st_size,'beforeimage_leaf_grew')
+            digest.update(chunk)
+            if fingerprint is not None:
+                fingerprint.update(chunk)
+            if raw is not None:
+                raw.append(chunk)
+        if fingerprint is not None:
+            fingerprint.update(b'\0')
+        need(seen==found.st_size and before==generation(os.fstat(fd))
+             ==generation(os.stat(leaf,dir_fd=parent,follow_symlinks=False)),'beforeimage_leaf_generation_changed')
+        entry={'present':True,'type':'regular','mode':mode,'uid':found.st_uid,'gid':found.st_gid,
+               'nlink':found.st_nlink,'bytes':seen,'sha256':digest.hexdigest(),
+               'generation':list(before)}
+        if raw is not None:
+            entry['rawB64']=base64.b64encode(b''.join(raw)).decode('ascii')
+        return entry,seen
+
+class Evidence:
+    def __init__(self):
+        self.members={}
+        self.total=0
+
+    def read(self, parent, name, label, limit=256*1024, pin=None, optional=False, private=True):
+        try:
+            fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=parent)
+        except FileNotFoundError:
+            if optional:
+                return None
+            raise
+        with os.fdopen(fd,'rb') as stream:
+            info=os.fstat(fd)
+            mode=stat.S_IMODE(info.st_mode)
+            assert stat.S_ISREG(info.st_mode) and info.st_uid==1000 and info.st_nlink==1
+            assert (mode==0o600 if private else not mode&0o022)
+            assert info.st_size<=limit<=MAX_FILE and self.total+info.st_size<=MAX_TOTAL
+            raw=stream.read(info.st_size+1)
+            assert len(raw)==info.st_size and generation(info)==generation(os.fstat(fd))
+            assert generation(info)==generation(os.stat(name,dir_fd=parent,follow_symlinks=False))
+        digest=sha(raw)
+        assert label not in self.members
+        if pin is not None:
+            assert name==pin['name'] and digest==pin['sha256'] and len(raw)==pin['bytes']
+        self.total+=len(raw)
+        self.members[label]={'bytes':len(raw),'sha256':digest,'mode':oct(mode),
+                             'rawB64':base64.b64encode(raw).decode('ascii')}
+        return raw

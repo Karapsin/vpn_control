@@ -1,0 +1,25 @@
+{
+  "artifacts": {
+    "bounded.before.source": {
+      "bytes": 1800,
+      "firstLine": 45,
+      "lastLine": 74,
+      "sha256": "52d8ce7cd72c01c819d2ba93b9a530b9841a6f58ab0f4271f7339b7c1e325894",
+      "source": "agent_tools/readiness_transport.py",
+      "sourceSha256": "ef45bb6ee12bd3886e3599d8269b9bc241826ef9791c5e2e06ce6db823833e93",
+      "symbol": "_bounded"
+    },
+    "remote_json.before.source": {
+      "bytes": 6145,
+      "firstLine": 1160,
+      "lastLine": 1259,
+      "sha256": "086e23558291d504a837c0ab4eb8dc1d20fdcb558c4733df7077ab76657434cb",
+      "source": "agent_tools/ssh_program_execution.py",
+      "sourceSha256": "9e0d00f3eb395258c2d57b4a0ac05a7f6ad976cf83a614ea368b15e285e15696",
+      "symbol": "_remote_json"
+    }
+  },
+  "nativeFailure": "Owned original observation 4bdfd078-e159-41a9-bc21-fdcdbc6215ec: errno24 in private snapshot acquisition; retained diagnostic SHA256 38c1e0a0c275cbb841435891b30fd990af1b9a12719e5cfb71f47132be5a2e92. This finite regression proves completed-consumer disposal, not resource exhaustion or native recovery.",
+  "schemaVersion": 1,
+  "scope": "Harmless local child and public dummy fixture snapshots only; no SSH, network, resource limit changes or exhaustion."
+}

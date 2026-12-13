@@ -1,0 +1,15 @@
+def validate_local_build_environment():
+    sys.path.insert(0, str(ROOT))
+    from agent_tools import source_module_loader as loader
+    entry=ROOT/'agent_tools/local_build_environment.py'
+    require(sha(entry.read_bytes())==FINAL['buildEnvironmentSourceSha256'],'stock_build_environment_source_drift')
+    expected={'JAVA_HOME':'/usr/lib/jvm/java-17-openjdk','ANDROID_HOME':'/opt/vc-android-sdk',
+              'ANDROID_SDK_ROOT':'/opt/vc-android-sdk','ANDROID_USER_HOME':'/var/cache/vc-android-user',
+              'GRADLE_USER_HOME':'/var/cache/vc-gradle-user'}
+    with loader.request_scope(ROOT/'agent_tools'):
+        environment=loader.adapter(ROOT/'agent_tools','local_build_environment')
+        applied=environment.apply(ROOT,dict(os.environ))
+    require(all(applied.get(k)==v for k,v in expected.items()),'ignored_build_env_overrides_admitted_toolchain')
+    save('effective-managed-build-environment.private.json',{'effective':expected,
+         'stockBuildEnvironmentSourceSha256':FINAL['buildEnvironmentSourceSha256'],
+         'overridePresent':(ROOT/'.codex/build-env.local.json').exists()})

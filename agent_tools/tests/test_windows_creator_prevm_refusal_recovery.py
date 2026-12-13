@@ -1540,19 +1540,23 @@ class CreatorPreVmClosure(unittest.TestCase):
   self.assertEqual(causal['canonicalCredentialSocketPath'], '/home/kardinal/.cache/vpn-control-fixture-creators/' + MACHINE + '/' + OP + '/credentials.sock')
   self.assertEqual(json.loads(evidence('collect.callback.json')), {'complete': True, 'returnCode': 0, 'stderrBytes': 0, 'stdoutBytes': 1718})
   self.assertEqual(json.loads(evidence('unknown.json'))['phase'], 'original-listener')
-  # The frozen production identity of this closed closure stays exactly as reviewed.
-  # Later source epochs changed these sources (2026-10-28 conservative capacity policy;
-  # 2026-11-05 generalized Windows images; 2026-11-06 sign-in coordinator budget and
-  # fixture update policy). The user kept these pins on 2026-11-05, so the writer
-  # refuses to run on the changed sources, and only on them.
-  changed = sorted(relpath for relpath, digest in production.sources.items() if sha((REPO / relpath).read_bytes()) != digest)
-  self.assertEqual(changed, ['agent_tools/readiness.py', 'agent_tools/readiness_resources.py', 'agent_tools/readiness_windows_remote.py',
-   'agent_tools/windows_vm_instance.py', 'agent_tools/windows_vm_resources.py', 'agent_tools/windows_vm_unattend.py'])
+  # Keep the frozen production identity. The host-epoch recovery change also
+  # updated the lifecycle source since this closure was recorded.
+  current_pins = {relpath: sha((REPO / relpath).read_bytes()) for relpath in production.sources}
+  changed = sorted(relpath for relpath, digest in production.sources.items() if current_pins[relpath] != digest)
+  lifecycle = 'agent_tools/readiness_windows_lifecycle.py'
+  self.assertEqual(changed, ['agent_tools/readiness.py', 'agent_tools/readiness_resources.py', lifecycle,
+   'agent_tools/readiness_windows_remote.py', 'agent_tools/windows_vm_instance.py', 'agent_tools/windows_vm_resources.py',
+   'agent_tools/windows_vm_unattend.py'])
   with self.assertRaises(WRITER.Refused) as caught:
    WRITER._epoch(production)
   self.assertEqual(caught.exception.reason, 'source_epoch_changed')
-  current = dataclasses.replace(production, sources={**production.sources, **{relpath: sha((REPO / relpath).read_bytes()) for relpath in changed}})
-  self.assertIn('agent_tools/readiness_windows_remote.py', WRITER._epoch(current))
+  missing_lifecycle_refresh = dataclasses.replace(production, sources={**current_pins, lifecycle: production.sources[lifecycle]})
+  with self.assertRaisesRegex(WRITER.Refused, '^source_epoch_changed$'):
+   WRITER._epoch(missing_lifecycle_refresh)
+  current = dataclasses.replace(production, sources=current_pins)
+  epoch = WRITER._epoch(current)
+  self.assertEqual({relpath: epoch[relpath] for relpath in changed}, {relpath: current_pins[relpath] for relpath in changed})
   contract = {'readiness_resources.py': '45cc6144', 'native_environment.py': 'e842650c', 'readiness_windows_creator_registry.py': 'd1f06ac9'}
   self.assertTrue(all(production.sources['agent_tools/' + leaf].startswith(prefix) for leaf, prefix in contract.items()))
   self.assertEqual((READER.OP, READER.MACHINE, READER.RID, str(uuid5(UUID(MACHINE), RID))), (OP, MACHINE, RID, OP))

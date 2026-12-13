@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.util
 import json
 import os
@@ -10,6 +11,7 @@ import socketserver
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -24,6 +26,18 @@ assert SPEC is not None and SPEC.loader is not None
 visual_platform = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = visual_platform
 SPEC.loader.exec_module(visual_platform)
+
+
+def _before_visual_provenance():
+    folder = MODULE_PATH.parents[1] / "agent_tools/tests/fixtures/windows_uac_visual_provenance"
+    name = "visual_platform.py.before.source"
+    body = (folder / name).read_bytes()
+    if hashlib.sha256(body).hexdigest() != json.loads((folder / "provenance.json").read_bytes())["files"][name]:
+        raise AssertionError("visual platform beforeimage changed")
+    module = types.ModuleType("unfixed_visual_provenance_platform")
+    module.__file__ = str(MODULE_PATH)
+    exec(compile(body, module.__file__, "exec"), module.__dict__)
+    return module
 
 SELECTOR_PATH = Path(__file__).with_name("select_visual_scenes.py")
 SELECTOR_SPEC = importlib.util.spec_from_file_location("select_visual_scenes", SELECTOR_PATH)
@@ -101,16 +115,27 @@ class VisualPlatformTest(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "posix", "shared storage plans require POSIX locks")
     def test_other_owned_provider_growth_blocks_bootstrap_and_start(self) -> None:
-        from native_fixture_storage import StoragePlans, GIB
+        from native_fixture_storage import GIB, StoragePlans, require_fixture_storage
+
         root = visual_platform.STORAGE_PLANS_ROOT
         StoragePlans(root).reserve("retained-linux", "linux", "start", root,
                                    [{"path": str(root / "linux.img"), "capacityBytes": 16 * GIB}])
-        with mock.patch.object(visual_platform.shutil, "disk_usage",
-                               return_value=shutil._ntuple_diskusage(1024**4, 0, 24 * GIB)):
-            for phase in ("start", "bootstrap"):
-                with self.subTest(phase=phase), self.assertRaisesRegex(
-                        visual_platform.VisualPlatformError, "fixture_disk_capacity_insufficient"):
-                    visual_platform._admit_fixture_storage("macos", phase)
+        # The claim must be on the destination filesystem. Use an empty home
+        # so an installed Tart disk cannot independently reject admission.
+        with (
+            mock.patch.object(visual_platform, "RUNTIME_ROOT", root),
+            mock.patch.object(Path, "home", return_value=root),
+        ):
+            for phase, free_gib in (("start", 24), ("bootstrap", 60)):
+                with self.subTest(phase=phase), mock.patch.object(
+                    visual_platform.shutil, "disk_usage",
+                    return_value=shutil._ntuple_diskusage(1024**4, 0, free_gib * GIB),
+                ):
+                    require_fixture_storage("macos", phase, root)
+                    with self.assertRaisesRegex(
+                        visual_platform.VisualPlatformError, "fixture_disk_capacity_insufficient",
+                    ):
+                        visual_platform._admit_fixture_storage("macos", phase)
 
     def test_low_disk_blocks_android_bootstrap_before_any_sdk_or_avd_command(self) -> None:
         with mock.patch.object(visual_platform, "local_probe", return_value={"ready": False, "infrastructureAvailable": False, "detail": "missing AVD"}), \
@@ -1592,6 +1617,27 @@ class VisualPlatformTest(unittest.TestCase):
                 with self.assertRaisesRegex(visual_platform.VisualPlatformError, "does not match target"):
                     visual_platform.verify_capture_provenance("linux", "b" * 40, output)
 
+    def test_a_comparator_that_never_wrote_a_report_cannot_ingest_the_old_one(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            previous = root / "build/visual-reports/windows/report.json"
+            previous.parent.mkdir(parents=True)
+            previous.write_bytes(b'{"passed":true}')
+            def check(module):
+                def command(arguments, *, timeout):
+                    if "verify" in arguments:
+                        return subprocess.CompletedProcess(arguments, 2, stdout="", stderr="inert comparator pre-output failure")
+                    return subprocess.CompletedProcess(arguments, 0, stdout='{}', stderr="")
+                with (mock.patch.object(module, "ROOT", root),
+                      mock.patch.object(module, "verify_capture_provenance", return_value=[]),
+                      mock.patch.object(module, "_run", side_effect=command)):
+                    with self.assertRaisesRegex(module.VisualPlatformError, "did not produce a report"):
+                        module.verify_and_ingest("windows", "a" * 40, root)
+                self.assertEqual(b'{"passed":true}', previous.read_bytes())
+            check(visual_platform)
+            with self.assertRaisesRegex(AssertionError, "VisualPlatformError not raised"):
+                check(_before_visual_provenance())
+
     def test_android_tool_discovers_repository_host_sdk_layout(self) -> None:
         with (
             mock.patch.object(visual_platform.shutil, "which", return_value=None),
@@ -1938,8 +1984,12 @@ class WindowsRegionEvidenceTest(unittest.TestCase):
         )
         self.write_evidence()
         visual_regression.write_png(self.output / "windows-uac.png", self.frame())
-        # The secure-desktop scene's region comes from its VM route; its collector still stamps.
-        visual_platform.stamp_capture("windows", self.SHA, "local", self.output, ["windows-msi", "windows-uac"])
+        with (mock.patch.object(visual_platform, "_head_sha", return_value=self.SHA),
+              self.assertRaisesRegex(visual_platform.VisualPlatformError, "windows-uac.frame.png, windows-uac.region.json")):
+            visual_platform.stamp_capture("windows", self.SHA, "local", self.output, ["windows-msi", "windows-uac"])
+        before = _before_visual_provenance()
+        with mock.patch.object(before, "scenes_for", return_value=self.scenes):
+            before.stamp_capture("windows", self.SHA, "local", self.output, ["windows-msi", "windows-uac"])
         with self.assertRaisesRegex(visual_platform.VisualPlatformError, "lacks region evidence: windows/windows-uac"):
             visual_platform.verify_capture_provenance("windows", self.SHA, self.output)
         capture = self.output / "capture-local.json"

@@ -296,7 +296,8 @@ class SourceTests(unittest.TestCase):
         sent = (("HEAD", "HEAD %s HTTP/1.0\r\nUser-Agent: probe\r\n\r\n" % path, 501, path, "probe"),
                 ("POST", "POST %s HTTP/1.0\r\nUser-Agent: probe\r\nContent-Length: 0\r\n\r\n" % path, 501, path, "probe"),
                 ("", "BAD\r\n\r\n", 400, "", ""),
-                ("GET", "GET %s HTTP/1.0\r\n%s\r\n" % (path, "X-Many: 1\r\n" * 101), 431, path, ""))
+                ("GET", "GET %s HTTP/1.0\r\n%s\r\n" % (path, "X-Many: 1\r\n" * 101), 431, path, ""),
+                ("", "BAD request syntax HTTP/1.0\r\n\r\n", 400, "", ""))
         answered = [self.exchange(ready, raw.encode("ascii")) for _, raw, _, _, _ in sent]
         rows, err = self.stop(child)
         self.assertEqual((0, b""), (child.returncode, err), "no request ended in a traceback")
@@ -314,7 +315,30 @@ class SourceTests(unittest.TestCase):
             head, _, body = answer.partition(b"\r\n\r\n")
             self.assertEqual((("HTTP/1.0 %d" % status).encode(), b""), (head.split(b"\r\n")[0][:12], body), "a status and no body")
             self.assertIn(b"\r\nContent-Length: 0", head)
-        self.assertEqual(b"", answered[2], "a request line with no version gets no status line, and no body either")
+        def assert_framed_bad_request(answer):
+            head, separator, body = answer.partition(b"\r\n\r\n")
+            self.assertEqual((b"\r\n\r\n", b""), (separator, body))
+            lines = head.split(b"\r\n")
+            self.assertEqual(5, len(lines), "only status and four ordinary error headers")
+            self.assertEqual(b"HTTP/1.0 400 Bad Request", lines[0])
+            self.assertEqual(b"Server: BaseHTTP/0.6 Python/" + sys.version.split()[0].encode("ascii"), lines[1])
+            self.assertRegex(lines[2], rb"\ADate: [A-Z][a-z]{2}, [0-9]{2} [A-Z][a-z]{2} [0-9]{4} "
+                                       rb"[0-9]{2}:[0-9]{2}:[0-9]{2} GMT\Z")
+            self.assertEqual([b"Connection: close", b"Content-Length: 0"], lines[3:])
+
+        # A malformed line without a version can be silent or framed by CPython.
+        # The explicitly versioned malformed line exercises the framed check on both.
+        unversioned, versioned = answered[2], answered[4]
+        if unversioned:
+            assert_framed_bad_request(unversioned)
+        assert_framed_bad_request(versioned)
+        for label, malformed in (
+                ("response body", versioned + host_job.cache_body()),
+                ("wrong status", versioned.replace(b"400 Bad Request", b"200 OK")),
+                ("nonzero length", versioned.replace(b"Content-Length: 0", b"Content-Length: 1")),
+                ("extra header", versioned.replace(b"\r\n\r\n", b"\r\nX-Cache-Artifact: forbidden\r\n\r\n"))):
+            with self.subTest(label=label), self.assertRaises(AssertionError):
+                assert_framed_bad_request(malformed)
 
     def test_a_body_other_than_the_recipe_ends_the_start_before_any_listener(self):
         child = self.start(body=host_job.cache_body() + b"socks://192.0.2.9:9#extra\n")

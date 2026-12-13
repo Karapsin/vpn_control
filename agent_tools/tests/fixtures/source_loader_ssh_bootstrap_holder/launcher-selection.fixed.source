@@ -1,0 +1,39 @@
+def required(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def record(path, expected, maximum):
+    descriptor = os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        before = os.fstat(descriptor)
+        required(stat.S_ISREG(before.st_mode) and before.st_uid==os.getuid() and before.st_nlink==1
+                 and not before.st_mode&0o022 and 0<before.st_size<=maximum,'owned_root_review_file')
+        with os.fdopen(os.dup(descriptor),'rb') as stream:
+            raw=stream.read(maximum+1)
+        after=os.fstat(descriptor); named=path.lstat()
+        identity=lambda info:(info.st_dev,info.st_ino,info.st_mode,info.st_uid,info.st_nlink,
+                              info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+        required(identity(before)==identity(after)==identity(named) and len(raw)==before.st_size
+                 and sha(raw)==expected,'root_reviewed_bytes_changed')
+        return raw
+    finally:
+        os.close(descriptor)
+
+
+def load_reviewed_staged_loader(source, pins):
+    required(source.resolve(strict=True)==source, 'nf5_private_source_path_alias')
+    path=source/'source_module_loader.py'
+    source_bytes=record(path,pins[str(path)],262144)
+    module_name='agent_tools.source_module_loader'
+    required(module_name not in sys.modules,'nf5_private_loader_preexisting')
+    tools_spec=importlib.util.spec_from_file_location(module_name,path)
+    required(tools_spec is not None,'nf5_private_loader_spec_missing')
+    loader=importlib.util.module_from_spec(tools_spec)
+    sys.modules[module_name]=loader
+    exec(compile(source_bytes,str(path),'exec'),loader.__dict__)
+    return loader

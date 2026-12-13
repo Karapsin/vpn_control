@@ -1,0 +1,141 @@
+MAX_TOTAL=8*1024*1024
+
+
+MAX_FILE=4*1024*1024
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def require(value,reason):
+    if not value:
+        raise RuntimeError(reason)
+
+
+MCP_SHA='cde4f457b77efae17afe4d4d33bce47890458157c45493505d8f219c81408cb7'
+
+
+def identity(info):
+    return info.st_dev,info.st_ino,info.st_mode,info.st_uid,info.st_gid
+
+
+def generation(info):
+    return (*identity(info),info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+
+
+def dirfd(stack,parent,name,private=False):
+    fd=os.open(name,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=parent)
+    stack.callback(os.close,fd)
+    info=os.fstat(fd)
+    stamp=identity(info)
+    assert info.st_uid==1000 and not stat.S_IMODE(info.st_mode)&(0o077 if private else 0o022)
+    def stable():
+        assert stamp==identity(os.fstat(fd))==identity(os.stat(name,dir_fd=parent,follow_symlinks=False))
+    stable()
+    stack.callback(stable)
+    return fd
+
+
+class Evidence:
+    def __init__(self):
+        self.members={}
+        self.total=0
+
+    def read(self, parent, name, label, limit=256*1024, pin=None, optional=False, private=True, matches=None):
+        try:
+            fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=parent)
+        except FileNotFoundError:
+            if optional:
+                return None
+            raise
+        with os.fdopen(fd,'rb') as stream:
+            info=os.fstat(fd)
+            mode=stat.S_IMODE(info.st_mode)
+            assert stat.S_ISREG(info.st_mode) and info.st_uid==1000 and info.st_nlink==1
+            assert (mode==0o600 if private else not mode&0o022)
+            assert info.st_size<=limit<=MAX_FILE
+            assert matches is not None or self.total+info.st_size<=MAX_TOTAL
+            raw=stream.read(info.st_size+1)
+            assert len(raw)==info.st_size and generation(info)==generation(os.fstat(fd))
+            assert generation(info)==generation(os.stat(name,dir_fd=parent,follow_symlinks=False))
+        digest=sha(raw)
+        assert label not in self.members
+        if pin is not None:
+            assert name==pin['name'] and digest==pin['sha256'] and len(raw)==pin['bytes']
+        if matches is not None:
+            assert raw==matches
+        else:
+            self.total+=len(raw)
+            self.members[label]={'bytes':len(raw),'sha256':digest,'mode':oct(mode),
+                                 'rawB64':base64.b64encode(raw).decode('ascii')}
+        return raw
+
+
+def exact_uuid(value):
+    assert type(value) is str and str(UUID(value))==value
+    return value
+
+
+def completed_capsule(evidence,index,phase,ordinal,row):
+    capsule=row.get('completionOutput')
+    if capsule is None:
+        return None
+    run=exact_uuid(capsule['runId'])
+    assert capsule['label']==f'failed-{ordinal}' and capsule['sourceFingerprint']==MCP_SHA
+    assert row['completionOutputScope']=='runner-source' and capsule['returncode']==row['returncode']
+    result={'runId':run,'files':{}}
+    with ExitStack() as stack:
+        base=dirfd(stack,index,'check-runs',True)
+        folder=dirfd(stack,base,run,True)
+        for key,name in (('receipt','receipt.json'),('stdout','stdout.private'),('stderr','stderr.private')):
+            pin=capsule[key]
+            assert pin['name']==name and type(pin['bytes']) is int and 0<=pin['bytes']<=MAX_FILE
+            label=f'capsules/{run}/{name}'
+            raw=evidence.read(folder,name,label,pin['bytes'],pin)
+            if key=='receipt':
+                assert json.loads(raw)=={field:value for field,value in capsule.items() if field!='receipt'}
+            duplicate=f'failed-{ordinal:02d}-{name}'
+            evidence.read(phase,duplicate,f'phase/{duplicate}',pin['bytes'],matches=raw)
+            result['files'][key]={'member':label,'sha256':pin['sha256'],'nativePhaseDuplicatePresent':True,
+                                  'nativePhaseDuplicate':{'path':f'phase/{duplicate}','duplicateOf':label}}
+    return result
+
+
+def failed_receipt_rows(dry,stock,plan_exit,stock_exit):
+    # The successful dry plan and the executed failure are separate stock envelopes.
+    require(plan_exit=={'reaped':True,'returnCode':0} and stock_exit=={'reaped':True,'returnCode':1},
+            'original_failed_check_wait_unproved')
+    require(dry['tool']==stock['tool']=='run_checks' and dry['ok'] is True and stock['ok'] is False,
+            'original_failed_check_tool_or_status')
+    plan=dry['result']
+    require(type(plan['area']) is str and plan['level']=='failed' and type(plan['commands']) is list
+            and plan['commands'] and all(type(command) is str for command in plan['commands']),
+            'original_failed_check_dry_plan_shape')
+    planned=[shlex.split(command) for command in plan['commands']]
+    rows=stock.get('command_results')
+    require('result' not in stock and type(rows) is list and 0<len(planned)==len(rows)<=64 and all(planned),
+            'original_failed_check_error_envelope')
+    blockers=[]
+    for row in rows:
+        require(type(row['ok']) is bool and type(row['returncode']) is int and type(row['command']) is str
+                and type(row['stdout']) is str and type(row['stderr']) is str,
+                'original_failed_check_completed_row_shape')
+        managed=row.get('managedAgent')
+        if managed is not None:
+            require(type(managed) is dict and type(managed['returnCode']) is int
+                    and managed['returnCode']==row['returncode']
+                    and managed['streamEof']=={'stdout':True,'stderr':True}
+                    and all(type(managed[key]) is bool for key in ('timedOut','cleanupBudgetExceeded','terminationRequested'))
+                    and (managed['terminationError'] is None or type(managed['terminationError']) is str),
+                    'original_failed_check_managed_streams')
+        require('retentionError' not in row or type(row['retentionError']) is str,
+                'original_failed_check_retention_error_shape')
+        timed_out=managed is not None and managed['timedOut']
+        expected_ok=row['returncode']==0 and 'retentionError' not in row and not timed_out
+        require(row['ok'] is expected_ok,'original_failed_check_row_outcome')
+        if not row['ok']:
+            blockers.append({'phase':'check','command':row['command'],'returncode':row['returncode'],
+                             'message':row['stderr'] or row['stdout'] or 'command failed'})
+    require(blockers and stock.get('blockers')==blockers,'original_failed_check_blocker_identity')
+    return planned,rows

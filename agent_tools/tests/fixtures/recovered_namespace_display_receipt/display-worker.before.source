@@ -1,0 +1,54 @@
+LAUNCH_FRAGMENT="argv = [str(BIN), '-displayfd', str(write_fd), '-nolisten', 'tcp', '-extension', 'GLX', '-auth', str(scope / 'server.xauth'), '-noreset', '-screen', '0', '1280x800x24']\n"
+import ctypes,json,os,selectors,socket,struct,subprocess,time
+from pathlib import Path
+scope=Path('/tmp/vc-validation-run')/'display';scope.mkdir(mode=0o700)
+authority=scope/'server.xauth';authority.touch(mode=0o600)
+empty=scope/'empty.xauth';empty.touch(mode=0o600)
+cookie=os.urandom(16).hex()
+def auth(display):
+    subprocess.run(['/usr/bin/xauth','-f',str(authority)],input='add :'+str(display)+' MIT-MAGIC-COOKIE-1 '+cookie+'\n',text=True,check=True,capture_output=True)
+auth(0)
+r,w=os.pipe();scope_vars={'BIN':Path('/opt/vc-xvfb/bin/Xvfb'),'write_fd':w,'scope':scope}
+exec(LAUNCH_FRAGMENT,scope_vars)
+proc=None;display=None
+try:
+    with (scope/'xvfb.stdout').open('xb') as out,(scope/'xvfb.stderr').open('xb') as err:
+        proc=subprocess.Popen(scope_vars['argv'],stdin=subprocess.DEVNULL,stdout=out,stderr=err,pass_fds=(w,))
+    os.close(w);w=None
+    wait=selectors.DefaultSelector();wait.register(r,selectors.EVENT_READ)
+    if not wait.select(10):raise RuntimeError('owned_display_start_timeout')
+    raw=os.read(r,100);wait.close();display=int(raw.strip());auth(display)
+    env=dict(os.environ,DISPLAY=':'+str(display),XAUTHORITY=str(empty))
+    negative=subprocess.run(['/usr/bin/xdpyinfo'],env=env,capture_output=True,timeout=10)
+    if negative.returncode==0:raise RuntimeError('unauthorized_display_opened')
+    env['XAUTHORITY']=str(authority)
+    positive=subprocess.run(['/usr/bin/xdpyinfo'],env=env,capture_output=True,timeout=10)
+    if positive.returncode!=0:raise RuntimeError('authorized_display_refused')
+    os.environ.update(DISPLAY=env['DISPLAY'],XAUTHORITY=env['XAUTHORITY'])
+    x11=ctypes.CDLL('libX11.so.6');x11.XOpenDisplay.argtypes=[ctypes.c_char_p];x11.XOpenDisplay.restype=ctypes.c_void_p
+    x11.XConnectionNumber.argtypes=[ctypes.c_void_p];x11.XConnectionNumber.restype=ctypes.c_int
+    x11.XQueryExtension.argtypes=[ctypes.c_void_p,ctypes.c_char_p,ctypes.POINTER(ctypes.c_int),ctypes.POINTER(ctypes.c_int),ctypes.POINTER(ctypes.c_int)];x11.XQueryExtension.restype=ctypes.c_int
+    x11.XCloseDisplay.argtypes=[ctypes.c_void_p]
+    opened=x11.XOpenDisplay(env['DISPLAY'].encode())
+    if not opened:raise RuntimeError('authenticated_xlib_open_failed')
+    try:
+        channel=socket.fromfd(x11.XConnectionNumber(opened),socket.AF_UNIX,socket.SOCK_STREAM)
+        with channel:
+            peer=struct.unpack('3i',channel.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12));peer_path=channel.getpeername()
+        if peer!=(proc.pid,1000,1000):raise RuntimeError('owned_display_peer_mismatch')
+        opcode=ctypes.c_int();event=ctypes.c_int();error=ctypes.c_int()
+        glx=x11.XQueryExtension(opened,b'GLX',ctypes.byref(opcode),ctypes.byref(event),ctypes.byref(error))
+        if glx:raise RuntimeError('headless_glx_present')
+    finally:x11.XCloseDisplay(opened)
+    result={'state':'owned_display_qualified','serverPid':proc.pid,'display':display,'negativeExit':negative.returncode,'positiveExit':positive.returncode,'peer':peer,'peerPath':peer_path,'glxPresent':False}
+finally:
+    os.close(r)
+    if w is not None:os.close(w)
+    if proc is not None and proc.poll() is None:
+        proc.terminate()
+        try:proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=10)
+    authority.unlink(missing_ok=True);empty.unlink(missing_ok=True)
+if any(Path(p).exists() for p in ['/tmp/.X11-unix/X'+str(display),'/tmp/.X'+str(display)+'-lock']):raise RuntimeError('owned_display_cleanup_incomplete')
+result.update(serverExit=proc.returncode,cookieFilesAbsent=True,socketAndLockAbsent=True)
+print(json.dumps(result))

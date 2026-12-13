@@ -1,0 +1,22 @@
+{
+  "files": {
+    "launcher-selection.before.source": {
+      "originalProgramSha256": "37dd8fd6e3903ead65509a7e35f961fc8ccd6f8edce05afce9fe79db26739588",
+      "path": ".runtime/windows-parity-20261107/codex/proceed/checkpoint10-integration/code-first-mcp-visual/final-repair-validation/normal-runner-discovery/arch-e12-windows-existing-disk-sol62/product-epoch-recovery-private/nf5-direct-host-recovery-v7-unissued.py",
+      "scope": "exact launcher source segments",
+      "sha256": "f881db68a13858fbf228be5cf78b7b256273a925f744627c2bb5c620cd86c721"
+    },
+    "launcher-selection.fixed.source": {
+      "originalProgramSha256": "86992ac33a21be452e659217243a677d7ccb9fc274cbd71e677594f6f3a0b383",
+      "path": ".runtime/windows-parity-20261107/codex/proceed/checkpoint10-integration/code-first-mcp-visual/final-repair-validation/normal-runner-discovery/arch-e12-windows-existing-disk-sol62/product-epoch-recovery-private/nf5-direct-host-recovery-v8-unissued.py",
+      "scope": "exact launcher source segments",
+      "sha256": "1394c731d86704182f168fbe51682414e2699fc0441e6569eb676a8530da79cf"
+    },
+    "source_module_loader.before.source": {
+      "path": "agent_tools/source_module_loader.py",
+      "sha256": "7c242ab0e893f83c7cfc2b3c0ddfcc526df9af214208263828b14b4602fcb785"
+    }
+  },
+  "originalOperationId": "176f3927-2c4e-49f9-aeea-514bff1c8afa",
+  "originalStderrSha256": "5cb00a556c8a9cf7862c56d638c607442ef08f1318793adabf721c77cfa94a84"
+}

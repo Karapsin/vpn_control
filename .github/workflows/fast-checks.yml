@@ -77,6 +77,7 @@ on:
       - "scripts/test_check_workflow_syntax.py"
       - "scripts/prepare_android_native_tools.sh"
       - "scripts/test_prepare_android_native_tools.py"
+      - "scripts/tests/fixtures/android_sdk_harness/**"
       - "scripts/android_avd_sdk_preflight.py"
       - "scripts/test_android_avd_sdk_preflight.py"
       - "scripts/check_docs_hygiene.sh"

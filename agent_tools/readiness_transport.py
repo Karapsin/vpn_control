@@ -44,34 +44,44 @@ _PREDECESSOR_FIELDS = {'state', 'correlationId', 'receiptSha256', 'proof', 'orig
 
 def _bounded(argv, deadline):
     """Read-only child with complete bounded streams; overflow is never ready."""
-    process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                               stderr=subprocess.PIPE, env={k:v for k,v in os.environ.items() if not k.startswith('DYLD_')})
-    streams = {'stdout': bytearray(), 'stderr': bytearray()}
-    overflow = False
-    with selectors.DefaultSelector() as selector:
-        for name in streams:
-            pipe = getattr(process, name); os.set_blocking(pipe.fileno(), False)
-            selector.register(pipe, selectors.EVENT_READ, name)
-        while selector.get_map() and time.monotonic() < deadline:
-            for key, _ in selector.select(min(.05, max(0, deadline-time.monotonic()))):
-                block = os.read(key.fileobj.fileno(), 4096)
-                if not block:
-                    selector.unregister(key.fileobj); continue
-                if len(streams[key.data])+len(block) > 8192:
-                    overflow = True
-                streams[key.data].extend(block[:max(0,8192-len(streams[key.data]))])
-        complete = not selector.get_map()
-    if not complete:
-        # This fixed probe has no remote mutation. Stop only its owned local SSH
-        # observer, never a master, VM, runtime or original application job.
-        process.terminate()
+    process = None
+    child_ended = False
     try:
-        code = process.wait(timeout=max(.1, min(1, deadline-time.monotonic())))
-    except subprocess.TimeoutExpired:
-        return {'complete': False, 'overflow': overflow, 'returnCode': None, **{k:bytes(v)for k,v in streams.items()}}
+        process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, env={k:v for k,v in os.environ.items() if not k.startswith('DYLD_')})
+        streams = {'stdout': bytearray(), 'stderr': bytearray()}
+        overflow = False
+        with selectors.DefaultSelector() as selector:
+            for name in streams:
+                pipe = getattr(process, name); os.set_blocking(pipe.fileno(), False)
+                selector.register(pipe, selectors.EVENT_READ, name)
+            while selector.get_map() and time.monotonic() < deadline:
+                for key, _ in selector.select(min(.05, max(0, deadline-time.monotonic()))):
+                    block = os.read(key.fileobj.fileno(), 4096)
+                    if not block:
+                        selector.unregister(key.fileobj); continue
+                    if len(streams[key.data])+len(block) > 8192:
+                        overflow = True
+                    streams[key.data].extend(block[:max(0,8192-len(streams[key.data]))])
+            complete = not selector.get_map()
+        if not complete:
+            # This fixed probe has no remote mutation. Stop only its owned local SSH
+            # observer, never a master, VM, runtime or original application job.
+            process.terminate()
+        try:
+            code = process.wait(timeout=max(.1, min(1, deadline-time.monotonic())))
+            child_ended = True
+        except subprocess.TimeoutExpired:
+            return {'complete': False, 'overflow': overflow, 'returnCode': None, **{k:bytes(v)for k,v in streams.items()}}
+        finally:
+            process.stdout.close(); process.stderr.close()
+        return {'complete': complete, 'overflow': overflow, 'returnCode': code, **{k:bytes(v)for k,v in streams.items()}}
     finally:
-        process.stdout.close(); process.stderr.close()
-    return {'complete': complete, 'overflow': overflow, 'returnCode': code, **{k:bytes(v)for k,v in streams.items()}}
+        # A pending child keeps its fallback under the request's original owner.
+        if isinstance(argv, transport.BoundInlineArgv) and (process is None or (
+                child_ended and all(getattr(getattr(process, name, None), 'closed', False)
+                                    for name in ('stdout', 'stderr')))):
+            transport.close_unused_inline_plan(argv)
 
 
 def _failure(result):

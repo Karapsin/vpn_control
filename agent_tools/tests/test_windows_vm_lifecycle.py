@@ -17,18 +17,42 @@ from agent_tools import windows_vm_instance as instance
 from agent_tools import windows_vm_lifecycle as lifecycle
 
 
+def _receipt_primitives(root,context):
+    namespace={'os':os,'json':json,'hashlib':hashlib,'stat':stat,'root':root,'CONTEXT':context}
+    source=inspect.getsource(instance._vm_main);tree=ast.parse(source)
+    for name in ('require','generation','private','save','read','birth','record','process'):
+        node=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name==name)
+        exec(compile(ast.get_source_segment(source,node),'actual instance receipt primitive','exec'),namespace)
+    return namespace
+
+
+@unittest.skipUnless(os.name=='posix','private POSIX receipt files')
+class LifecycleReceiptFixtureTests(unittest.TestCase):
+    def test_original_receipts_use_the_legacy_instance_context(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory).resolve();root.chmod(0o700)
+            context={'hostBootId':'inert-owned-boot'}
+            stock=_receipt_primitives(root,context)
+            stop={'hostBootId':context['hostBootId']}
+            actor={'pid':7,'startTicks':19}
+            stock['save']('stop-intent.json',stop)
+            stock['save']('qemu-started.json',actor)
+            self.assertEqual(stop,stock['read']('stop-intent.json'))
+            self.assertEqual(actor,stock['read']('qemu-started.json'))
+            (root/'qemu-started.json').rename(root/'foreign-actor.json')
+            (root/'qemu-started.json').symlink_to(root/'foreign-actor.json')
+            with self.assertRaises((OSError,ValueError)):
+                stock['read']('qemu-started.json')
+
+
 @unittest.skipUnless(sys.platform=='linux' and hasattr(os,'pidfd_open') and hasattr(signal,'pidfd_send_signal'),'Linux process handles')
 class LifecycleTests(unittest.TestCase):
     def setUp(self):
         temporary=tempfile.TemporaryDirectory(dir=Path('/tmp').resolve());self.addCleanup(temporary.cleanup)
         self.root=Path(temporary.name);self.root.chmod(0o700)
-        self.namespace={'os':os,'json':json,'hashlib':hashlib,'stat':stat,'root':self.root}
-        source=inspect.getsource(instance._vm_main);tree=ast.parse(source)
-        for name in ('require','generation','private','save','read','birth','record','process'):
-            node=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name==name)
-            exec(compile(ast.get_source_segment(source,node),'actual instance receipt primitive','exec'),self.namespace)
-        self.children=[];self.addCleanup(self.close_children)
         self.spec={'deploymentId':'owned-inert-fixture'};self.context={'hostBootId':'inert-owned-boot'}
+        self.namespace=_receipt_primitives(self.root,self.context)
+        self.children=[];self.addCleanup(self.close_children)
         self.actors={}
         for name,body in (('qemu','import sys;sys.stdin.buffer.read(1)'),('swtpm','import time;time.sleep(30)')):
             argv=[sys.executable,'-I','-c',body]

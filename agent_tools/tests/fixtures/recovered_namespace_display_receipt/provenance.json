@@ -1,0 +1,23 @@
+{
+  "boundary": "Result construction and JSON serialization after the owned native display cleanup; routine tests issue no display or native operation.",
+  "controlledInput": "A Linux abstract AF_UNIX peer path is bytes; the original traceback identifies peerPath but did not print its value.",
+  "files": {
+    "display-worker.before.source": {
+      "bytes": 3788,
+      "sha256": "8d3bcda03737fcd9239b2910637eb82981c1c957f8c53617e957dc3afaa9dc38"
+    },
+    "display-worker.fixed.source": {
+      "bytes": 3670,
+      "sha256": "a8d3ab1b474564396c52ea83f56510befbfa0848d21da8112f9415dd558e417e"
+    },
+    "original-stderr.txt": {
+      "bytes": 1206,
+      "sha256": "77dfd49998de3a3f010b4694d8cd68b5e596550601cdf457d719a75709b6dd97"
+    }
+  },
+  "kind": "private-display-collector-serialization",
+  "operationId": "7ce8dfe6-0558-438d-b419-5f1fbaa109ac",
+  "originalDropSha256": "fe2014e7a56a9dc726f4fb1bcc38f7afb331c15306c213e33159452ec5f17b91",
+  "originalReturncode": 1,
+  "schemaVersion": 1
+}

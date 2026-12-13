@@ -1,0 +1,128 @@
+MATRIX_SCENARIOS: dict[str, dict[str, tuple[str, ...]]] = {
+    "windows-native-cli": {
+        "msi-installer": (_U + "success-off", _U + "native-install-failed"),
+        "public-update": (_U + "public-ready", _U + "download-cancelled", _U + "checksum-rejected", _U + "wait-client-loss",
+                          _U + "success-off"),
+        "packaged-public-cli": (_SMK, _CFG),
+        "stdout-stderr-exit": (_CFG, _STR),
+        "unicode-space-path": (_SMK, _CFG),
+        "config-parity": (_CFG, _P + "generated", _P + "custom", _P + "large"),
+        # RSP brings the owner-held refresh's status, cancel and wait; UPD(install-cancelled) an install cancelled while its
+        # prompt is up, whose coordinator and worker a SYSTEM watch saw between the approval and the product's CANCELLED.
+        "operation-progress-cancellation": (_CFG, _STR, _RSP, _P + "find-best-cancel", _U + "download-cancelled", _U + "install-cancelled"),
+        "ordinary-user": (_CFG, _P + "find-best-success"),
+        # TUN(approve) and UPD(success-off): each prompt is scoped to its one helper while the app stays unelevated. The
+        # update half counts as every update row does: with the target its job reads back after the task (Job._update_after).
+        "scoped-elevation": (_T + "restart-grant", _U + "success-off"),
+        "headless-serve": (_SMK, _P + "find-best-success"),
+        # design.md: PRX(gui-pending, no-tray-close). gui-pending proves an attach, a crash and the at-once re-attach under
+        # one sampler and one runtime, but a crash is no detach (DESKTOP-001 names them apart). On Windows a GUI detaches
+        # only when it closes without a tray (Main.kt onCloseRequest): no-tray-close attaches one on an owned desktop with
+        # no notification area and proves its close's detach, the lease released, under its own sampler and runtime.
+        "gui-attach-detach": (_P + "gui-pending", _P + "no-tray-close"),
+        "runtime-owner": (_P + "sibling-off",),
+        "traffic-continuity": (_P + "gui-pending", _U + "success-reconnect"),
+        # PRX in proxy-only mode; TUN in VPN mode, where the winner's start needs the vpn-broker prompt: a denial keeps
+        # active A and pending B with no broker left, a grant commits its winner (A or B) with traffic through its TUN.
+        # Neither runs Find Best while a TUN is already up, so CONFIG-011's "whether VPN is active" stays unclaimed.
+        "find-best": (_P + "find-best-success", _P + "find-best-verification-failure", _P + "find-best-cancel",
+                      _T + "find-best-deny", _T + "find-best-grant"),
+        # SSH proves import, the SSH Routing truth table and route choice; RLY a stdin key import and refreshes through a
+        # real in-guest relay, connected and disconnected, an unpinned host key and a stopped relay without fallback.
+        "ssh-import-routing": (_SSH, _RLY),
+    },
+    "windows-visual": {"scene-capture": (), "geometry-contrast": (), "agent-verdict": ()},
+    "windows-installer-lifecycle": {
+        "msi-uac-grant-denial": (_U + "success-off", _U + "uac-denied", _U + "install-cancelled"),
+        "ordinary-elevated-owner": (_U + "success-off", _U + "success-reconnect"),
+        # different-admin is approved by the clone's second Administrators account; success-off by the fixture's own. Each
+        # counts only with its approval proven (_approval_facts): the coordinator elevated under the approving account,
+        # that account the second one or the fixture's as the row says, and the installer worker as the original user.
+        "different-approving-admin": (_U + "different-admin",),
+        "original-user-worker": (_U + "success-off", _U + "different-admin"),
+        "participating-copy-locks": (_U + "participating-copy-lock",),
+        "protected-storage-adversarial": (_U + "protected-storage-rejected",),
+        "next-owner-recovery": (_U + "success-off", _U + "wait-client-loss", _U + "installer-wait-client-loss"),
+        # PRODUCT-005: the update keeps the prior intent. UPD(success-reconnect) a connected owner's on, and
+        # UPD(success-explicit-off) a connected owner's explicit off, whose returned owner has a location it could use.
+        # success-off is no row of it: its fresh workspace has no location, so no returned owner of it could reconnect.
+        "reconnect-off-preserved": (_U + "success-explicit-off", _U + "success-reconnect", "windows-reboot-reconnect.pre",
+                                    "windows-reboot-reconnect.post"),
+    },
+    "windows-scoped-vpn": {
+        "standard-user-gui-proxy": (_P + "gui-pending",),
+        # TUN(approve): the reviewed approval, the broker and its runtime found elevated by the SYSTEM collector, traffic
+        # through the TUN only between its ready and off records, and both originals ended after the product's own off.
+        "scoped-uac-tun-traffic": (_T + "restart-grant",),
+        "denial-preserves-active-a": (_T + "restart-deny",),
+        # PRX(prepare-failure, commit-readiness-failure) and TUN(fault): in VPN mode the product refuses the unsupported
+        # document before any prompt with A untouched, and after an approval the elevated runtime's bind conflict brings A
+        # back as a new unelevated runtime with no broker, route or stage left.
+        "prepare-commit-recovery": (_P + "prepare-failure", _P + "commit-readiness-failure", _T + "vpn-prepare-failure",
+                                    _T + "vpn-commit-failure"),
+        # PRX(sibling-off) and TUN(approve). The restart grant's off record shows exactly the approved broker and runtime
+        # ended after the product's own off was asked for, but no unrelated runtime runs beside it, so it cannot show the
+        # elevated stop spares one, which is what sibling-off shows for the proxy off. The TUN half needs a grant variant
+        # with an owned sibling runtime that outlives the product's off (T8); until then the scenario stays missing.
+        "exact-child-stop": (),
+        # PRX(generated, custom) and TUN(config): the approved broker's runtime config, as SYSTEM read it for the ready record
+        # and the ordinary user reads it in that window, is the product's VPN config of the same documents; the generated
+        # one's TUN carries the direct sampler, a CUSTOM document defines no TUN and its traffic half is the proxy row's.
+        "generated-custom-config": (_P + "generated", _P + "custom", _T + "generated-grant", _T + "custom-grant"),
+        "large-config": (_P + "large", _T + "large-grant"),  # PRX(large) and TUN(config), the document beyond the inline limit.
+        # windows_tun_reserved_cases, each inside an approved broker's own row: resources-grant (the capture refused before any
+        # prompt, the correlation journal before the decision, URL-context paths, the staged cache and rule set, the cache
+        # published back after off, the stage removed) and ssh-grant (the managed key inline in the stage only, the TUN
+        # traffic over the SSH chain of the imported key).
+        "dns-ws-ssh-cache-resources": (_T + "resources-grant", _T + "ssh-grant"),
+        # stage-squat (the stage the ordinary user made first refused with CONFLICT, untouched, A and pending B kept) and
+        # resources-grant's window (the broker's pipe refuses a second client and a same-name instance).
+        "pipe-storage-races": (_T + "stage-squat", _T + "resources-grant"),
+        "ordinary-autostart-migration": ("windows-autostart-migration.pre", "windows-autostart-migration.post"),
+    },
+    "windows-owner-lifecycle": {
+        "attach-traffic": (_P + "gui-pending",),
+        "hide-show-traffic": (_P + "gui-pending",),
+        # design.md: PRX(gui-pending, no-tray-close). A close detaches only without a usable tray (DESKTOP-002, Main.kt
+        # onCloseRequest), and gui-pending's close hides into the shell's tray. no-tray-close runs the GUI on an owned
+        # desktop with no Shell_TrayWnd: its WM_CLOSE must end and detach the GUI while the sampler and runtime go on.
+        "close-detach-traffic": (_P + "no-tray-close",),
+        "gui-crash-traffic": (_P + "gui-pending",),
+        "cli-disconnect-long-work": (_RSP,),
+        "scheduled-without-gui": (_P + "scheduled-refresh",),
+        "missing-owner-status-no-start": (_SMK, _CFG),
+        "static-discovery-no-workspace": (_SMK, _CFG),
+        "transient-query-owner": (_SMK, _QRY),
+        "disconnected-serve": (_P + "gui-pending",),
+        "explicit-off-intent": (_P + "gui-pending", "windows-reboot-explicit-off.pre", "windows-reboot-explicit-off.post"),
+        "query-owner-gui-reconnect": (_QRY,),
+    },
+    # Limited: android-48m-heap is no Windows scenario (MATRIX_LIMITED).
+    "document-persistence-transfer": {
+        "large-import-readback": (_DOC, _CFG),
+        "exact-retry-no-op": (_DOC,),
+        "retained-result-export": (_DOC, _CFG),
+        "cold-independent-reopen": (_CLD + "cold-reopen",),
+        "protobuf-newline-compatibility": (_CLD + "legacy-newline",),
+        # CLD(cache-bytes) proves the committed cache's readback, warm, closed and cold, and the scenario's other half: the
+        # Android anchor (AndroidPreferencesSerializerTest) fails a read of bytes it cannot decode rather than serve a
+        # substitute, and with the product closed the row changes one cached byte to invalid UTF-8, cuts the last byte and
+        # appends one; each time an independent serve must keep exactly those bytes aside, load the defaults and return
+        # the typed status (PRODUCT-003). A build that writes its defaults over them fails the row.
+        "cache-digest-bytes": (_CLD + "cache-bytes",),
+        "failed-persistence": (_DOC,),
+        "mutable-input-resource-failure": (_DOC,),
+        # The second real principal is DOC's own LOCAL SERVICE probe: a DOC row passes only with it observed denied, and
+        # a DOC run whose owner passed but whose probe proved no denial fails this scenario alone (MATRIX_PRINCIPAL).
+        "wrong-principal-owner-context-kind": (_DOC,),
+        "expiry-forged-id-hash-length": (_DOC,),
+        "interruption-response-loss": (_DOC,),
+        "responsive-status-cancel": (_RSP,),
+        "private-no-overwrite-export": (_DOC, _CFG),
+        "racing-parent-destination": (_DOC,),
+        "unicode-surrogate": (_DOC, _CFG),
+        # The CLI half is CLD(gui-owner): the CLI's large transfers through a GUI-started owner. The GUI half is
+        # CLD(gui-picker): the GUI's own file-picker export and import against the CLI's, and each read by the other.
+        "gui-cli-transfer": (_CLD + "gui-owner", _CLD + "gui-picker"),
+    },
+}

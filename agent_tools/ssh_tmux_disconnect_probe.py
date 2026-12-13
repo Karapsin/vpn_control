@@ -5,12 +5,14 @@ signal target from a supplied PID. No master control, credentials or packages.
 """
 from __future__ import annotations
 import base64
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
 import shlex
 import signal
 import subprocess
+from subprocess import Popen
 import sys
 import time
 from uuid import UUID, uuid4
@@ -139,6 +141,9 @@ class Probe:
         pins.need(hop in ('gateway','archlinux') and type(correlation_id)is str and str(UUID(correlation_id))==correlation_id,'inputs')
         self.root=Path(root).absolute();self.presented=private.PresentedPath(self.root);self.root=self.presented.canonical
         self.authority=pins.Authority();self.hop=hop;self.correlation=correlation_id;self.anchor=None;self.client=None;self.birth=None;self.raw_fds=[]
+        self._open_queries = []
+        self._sealed_queries = {}
+        self._inline_queries = {}
         for module in (sys.modules[__name__],pins,transport,private):self.authority.capture(Path(module.__file__).absolute(),private=False)
         self.config_pin=self.authority.capture(self.root/transport.CONFIG_FILENAME)
         self.config=transport.load_config(self.root);target=self.config.hosts['archlinux']
@@ -158,7 +163,23 @@ class Probe:
         self.job=parent/correlation_id;self.directory=self.authority.directory(self.job,True)
         pins.create(self.directory,'intent.json',pins.canonical({'packet':self.packet,'authority':{str(p):c.pin for p,c in self.authority.files.items()}}));self.authority.capture(self.job/'intent.json');self._guard()
 
-    def _guard(self):self.presented.guard();self.authority.guard();self.authority.generations()
+    def _guard(self):
+        self.presented.guard()
+        self.authority.guard()
+        for query in self._open_queries:
+            query.guard()
+            query.generations()
+        for capsule, (identity, files) in self._sealed_queries.items():
+            # Check the same private directory and file generations and bytes,
+            # without keeping a second chain of FDs for every finished poll.
+            with pins.Authority() as query:
+                directory = query.directory(capsule, True)
+                pins.need(pins.identity(os.fstat(directory.fd)) == identity, 'query_directory_changed')
+                for name, expected in files.items():
+                    captured = query.capture(capsule / name, maximum=LIMIT)
+                    pins.need(captured.pin == expected, 'query_history_changed')
+                query.generations()
+        self.authority.generations()
 
     def _argv(self):
         program="import base64;OWNER_SOURCE=base64.b64decode("+repr(base64.b64encode(self.owner_raw).decode())+");WORKER_SOURCE=base64.b64decode("+repr(base64.b64encode(WORKER.encode()).decode())+");OWNER_SHA="+repr(OWNER_SHA)+";exec("+repr("try:\n exec(compile(base64.b64decode("+repr(base64.b64encode(REMOTE.encode()).decode())+"),'fixed-inert-probe','exec'))\nexcept Exception:\n import sys\n sys.stderr.write('probe_validation_unknown\\n')\n raise SystemExit(73)")+")"
@@ -172,20 +193,48 @@ class Probe:
         import resource
         resource.setrlimit(resource.RLIMIT_FSIZE,(4096,resource.getrlimit(resource.RLIMIT_FSIZE)[1]))
 
+    def _finish_inline_query(self, child, *, sinks_closed=False):
+        owned = self._inline_queries.get(child)
+        if owned is None:
+            return
+        argv, had_closed_sinks = owned
+        if sinks_closed:
+            self._inline_queries[child] = (argv, True)
+        if ((had_closed_sinks or sinks_closed) and child.args is argv
+                and child.returncode is not None and child.stdin is not None and child.stdin.closed):
+            transport.close_unused_inline_plan(argv)
+            del self._inline_queries[child]
+
     def _query(self,action,keep=False):
         name='query-'+uuid4().hex;os.mkdir(name,0o700,dir_fd=self.directory.fd);os.fsync(self.directory.fd)
-        capsule=self.job/name;directory=self.authority.directory(capsule,True)
-        out=os.open('stdout.private',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=directory.fd)
-        err=os.open('stderr.private',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=directory.fd)
+        capsule=self.job/name
+        query = self.authority if keep else pins.Authority()
+        if not keep:
+            self._open_queries.append(query)
+        directory=query.directory(capsule,True)
+        out=err=-1
         child=None;outcome='start_error';code=None;failure=None;argv=self._argv()
+        submission_attempted = False
+        kept_sinks = False
         try:
-            self._guard();child=transport.popen_ssh(argv,stdin=subprocess.PIPE,stdout=out,stderr=err,preexec_fn=self._client_limit);outcome='awaiting_reply'
-            child.stdin.write(pins.canonical({'action':action,'packet':self.packet,'anchorPin':self.anchor})+b'\n');child.stdin.flush()
+            out=os.open('stdout.private',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=directory.fd)
+            err=os.open('stderr.private',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=directory.fd)
+            self._guard()
+            submission_attempted = True
+            child=transport.popen_ssh(argv,stdin=subprocess.PIPE,stdout=out,stderr=err,preexec_fn=self._client_limit)
+            outcome='awaiting_reply'
+            # Saved-program submissions have their own transport owner.
+            if (type(child) is Popen and child.args is argv
+                    and isinstance(argv, transport.BoundInlineArgv) and argv.saved_plan is not None):
+                self._inline_queries[child] = (argv, False)
             if keep:
                 self.client=child;self.client_argv=argv
+            child.stdin.write(pins.canonical({'action':action,'packet':self.packet,'anchorPin':self.anchor})+b'\n');child.stdin.flush()
+            if keep:
                 deadline=time.monotonic()+12
                 while time.monotonic()<deadline and b'\n' not in os.pread(out,LIMIT+1,0) and child.poll()is None:time.sleep(.02)
                 self.birth=_birth(child);outcome='connected';os.fsync(out);os.fsync(err);self.raw_fds += [out,err];out=err=-1
+                kept_sinks = True
             else:
                 child.stdin.close()
                 try:child.wait(timeout=12);code=child.returncode;outcome='completed'
@@ -193,18 +242,41 @@ class Probe:
         except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError) as exc:
             failure=exc
         finally:
-            for fd in (out,err):
-                if fd>=0:os.fsync(fd);os.close(fd)
+            with ExitStack() as writers:
+                sinks = [fd for fd in (out,err) if fd>=0]
+                for fd in sinks:
+                    writers.callback(os.close, fd)
+                for fd in sinks:
+                    os.fsync(fd)
+            if not submission_attempted:
+                transport.close_unused_inline_plan(argv)
+            elif child is not None and not keep:
+                self._finish_inline_query(child, sinks_closed=True)
+            elif not kept_sinks and child in self._inline_queries:
+                self._inline_queries[child] = (argv, True)
         try:
-            stdout=self.authority.capture(capsule/'stdout.private',maximum=LIMIT)
-            stderr=self.authority.capture(capsule/'stderr.private',maximum=LIMIT)
+            stdout=query.capture(capsule/'stdout.private',maximum=LIMIT)
+            stderr=query.capture(capsule/'stderr.private',maximum=LIMIT)
         except (OSError,ValueError):
             pins.create(directory,'receipt.json',pins.canonical({'action':action,'outcome':'capture_unknown','replayAllowed':False}))
             raise
-        pins.create(directory,'receipt.json',pins.canonical({'action':action,'outcome':outcome,'exitCode':code,'stdout':stdout.pin,'stderr':stderr.pin,'argvSha':transport.argv_sha256(argv),'client':self.birth if keep else None}))
+        receipt=pins.create(directory,'receipt.json',pins.canonical({'action':action,'outcome':outcome,'exitCode':code,'stdout':stdout.pin,'stderr':stderr.pin,'argvSha':transport.argv_sha256(argv),'client':self.birth if keep else None}))
         if child is not None and not keep:
             transport.finish_ssh(child,failed=failure is not None or outcome!='completed')
+        sealed = not keep and outcome == 'completed' and failure is None
+        if sealed:
+            receipt_capture = query.capture(capsule / 'receipt.json', maximum=LIMIT)
+            pins.need(receipt_capture.pin == receipt, 'query_receipt_changed')
         self._guard()
+        if sealed:
+            # wait() ran after stdin closed and the raw writers are closed.
+            # Retain immutable pins only after durable evidence and its guards.
+            self._sealed_queries[capsule] = (
+                pins.identity(os.fstat(directory.fd)),
+                {'stdout.private': stdout.pin, 'stderr.private': stderr.pin, 'receipt.json': receipt},
+            )
+            self._open_queries.remove(query)
+            query.close()
         if failure is not None:raise failure
         pins.need((outcome=='connected' if keep else outcome=='completed' and code==0) and len(stdout.body)<LIMIT and not stderr.body and stdout.body.endswith(b'\n'),'query_unknown')
         value=pins.value(stdout.body);pins.need(type(value)is dict,'reply');return value
@@ -256,8 +328,21 @@ class Probe:
         except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):return {'state':'unknown','replayAllowed':False,'productAcceptance':False}
 
     def close(self):
-        if self.client is not None:
-            transport.finish_ssh(self.client,failed=self.client.poll() is None or self.client.returncode!=0 or (self.client.stdin is not None and not self.client.stdin.closed))
-        # Closing evidence descriptors has no signal/release/remote effect.
-        for fd in self.raw_fds:os.close(fd)
-        self.raw_fds=[];self.authority.close()
+        with ExitStack() as authorities:
+            authorities.callback(self.authority.close)
+            for query in self._open_queries:
+                authorities.callback(query.close)
+            self._open_queries.clear()
+            had_client_writers = bool(self.raw_fds)
+            with ExitStack() as writers:
+                for fd in self.raw_fds:
+                    writers.callback(os.close, fd)
+                self.raw_fds=[]
+                if self.client is not None:
+                    transport.finish_ssh(self.client,failed=self.client.poll() is None or self.client.returncode!=0 or (self.client.stdin is not None and not self.client.stdin.closed))
+            # Only an ended original inline consumer may release its fallback.
+            for child, (argv, _) in tuple(self._inline_queries.items()):
+                if (child.args is argv and child.returncode is not None
+                        and child.stdin is not None and not child.stdin.closed):
+                    child.stdin.close()
+                self._finish_inline_query(child, sinks_closed=had_client_writers and child is self.client)

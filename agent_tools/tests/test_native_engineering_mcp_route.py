@@ -22,7 +22,8 @@ class NativeEngineeringMcpRouteTest(unittest.TestCase):
         tree=ast.parse(path.read_bytes())
         names={'_vm_workflow_impl','_vm_workflow_dispatch','_vm_invalid_before_recovery'}
         # Actual module-level request-shape helpers the pre-recovery gate reads.
-        names|={'_WINDOWS_FIXTURE_LIFECYCLE','_windows_fixture_lifecycle_refusal','_valid_uuid','_secureboot_clone_invalid',
+        names|={'_WINDOWS_EPOCH_RECOVERY_ACTIONS','_WINDOWS_FIXTURE_LIFECYCLE',
+                '_windows_fixture_lifecycle_refusal','_valid_uuid','_secureboot_clone_invalid',
                 '_secureboot_inventory_invalid','_virt_firmware_admission_invalid','_secureboot_fresh_invalid','_readiness_input_refusal',
                 '_deploy_frame_invalid','_deploy_lifecycle_invalid','_deploy_read_invalid','_source_review_close_invalid',
                 '_baseline_source_inventory_invalid','_matrix_equivalence_record_invalid','_android_admission_readback_invalid',

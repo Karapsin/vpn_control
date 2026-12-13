@@ -1,0 +1,44 @@
+def frame(root,deployment_id,operation_id,*,collect=False):
+    if type(operation_id)is not str or str(uuid.UUID(operation_id))!=operation_id or type(collect)is not bool:raise ValueError('frame_identity')
+    return _original_operation(root,deployment_id,None,'frame-collect' if collect else 'frame',operation_id=operation_id)
+
+
+def _original_operation(root,deployment_id,credential_file,mode,*,operation_id=None,payload=None):
+    """Read one original instance, with its local immutable intent held throughout."""
+    if not direct.coordinator_capable():raise ValueError('unsupported_deployment_coordinator')
+    if type(deployment_id)is not str or str(uuid.UUID(deployment_id))!=deployment_id:raise ValueError('deployment_identity')
+    from .native_review_source_closure import _Held
+    root=Path(root).resolve(strict=True);path=root/'.rag_index/windows-vm-deploy-intents'/(deployment_id+'.intent.json')
+    descriptor=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        info=os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or stat.S_IMODE(info.st_mode)!=0o600 or info.st_nlink!=1 or not 0<info.st_size<=65536:raise ValueError('deployment_intent_metadata')
+        raw=os.read(descriptor,65537)
+        if len(raw)!=info.st_size:raise ValueError('deployment_intent_changed')
+    finally:os.close(descriptor)
+    held=_Held()
+    try:
+        held.read(str(path),hashlib.sha256(raw).hexdigest())
+        value=json.loads(raw,object_pairs_hook=transport._reject_duplicate_keys)
+        if type(value)is not dict or set(value)!={'spec','setup','context','correlationId','mode','callerSha256'} or value['mode']!='start':raise ValueError('deployment_intent_fields')
+        import re
+        if (type(value['correlationId'])is not str or re.fullmatch('[0-9a-f]{32}',value['correlationId'])is None or
+                type(value['callerSha256'])is not str or re.fullmatch('[0-9a-f]{64}',value['callerSha256'])is None):raise ValueError('deployment_intent_source')
+        spec=FreshWindowsVmSpec.parse(value['spec'])
+        if spec.deployment_id!=deployment_id:raise ValueError('deployment_intent_identity')
+        source=held.read(str(root/'.runtime/windows-vm-deploy'/value['correlationId']/'caller.py'),value['callerSha256'],max_bytes=files.MAX_SOURCE_BYTES)
+        wanted={'SPEC':value['spec'],'SETUP':value['setup'],'CONTEXT':value['context'],'MODE':'start'}
+        bindings={}
+        for node in ast.parse(source).body:
+            if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name) and node.targets[0].id in wanted:
+                name=node.targets[0].id
+                if name in bindings:raise ValueError('deployment_source_binding')
+                bindings[name]=ast.literal_eval(node.value)
+        if bindings!=wanted:raise ValueError('deployment_source_binding')
+        # A second administrator is a clone's only, and generalize removes only the two fixture accounts: no template carries it.
+        if mode=='generalize' and type(value['setup'])is dict and 'secondAdministrator' in value['setup']:raise ValueError('generalize_second_administrator')
+        options={'operation_id':operation_id} if operation_id is not None else {}
+        if payload is not None:options['payload']=payload
+        result=_execute(root,spec,mode,credential_file=credential_file,setup=value['setup'],context=value['context'],**options)
+        held.finish();held.final_identity_pass();return result
+    finally:held.close()

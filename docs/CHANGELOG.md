@@ -5,6 +5,27 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 
 ## Unreleased
 
+- Validate managed worker source bindings before starting validation.
+- Guard managed post-update validation with a fresh pinned source-loader scope.
+- Fix recovery test source bindings and failed-check evidence collection.
+- Repair recovered validation fixtures and allow the explicit Windows host-epoch recovery start.
+- Prove recovered tmux cleanup and display receipt serialization with causal regressions.
+
+## 2.3.6 - 2026-12-04
+
+- Stabilize Windows visual and owned-helper regression fixtures.
+- Preserve qualified SSH routes and completed saved-program replies.
+- Cover private validation receipt permissions and collision refusals.
+- Release completed SSH probe fallback resources and cover validation harness failures.
+- Cover SDK mount ancestor permissions in native validation.
+- Preserve verified working-tree permissions in validation source copies.
+- Synchronize SSH close source custody and isolate storage admission regression fixtures.
+- Release completed SSH probe resources while preserving evidence and cover managed fixture portability.
+- Recover owned Windows fixtures after a host reboot with current actor, account and source custody.
+- Preserve pre-submission validation refusals without querying an uncreated worker.
+
+## 2.3.5 - 2026-12-03
+
 - Keep Windows causal fixtures and historical SSH controls bound to their authentic source cohorts.
 - Fix Windows wake recovery, native capture and caller ownership regressions.
 - Verify GUI lease cleanup when its owner exits during observation.
@@ -12,6 +33,9 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Stabilize retained-output timeout tests under CI load.
 - Fix Windows native validation, readiness preflight, and bounded source staging.
 - Balance managed agent checks and preserve deterministic local transport validation.
+- Preserve Python fixture semantics and synchronize managed source and recovery checks.
+- Record original durable-test failures alongside serialized source-custody validation.
+- Bind Windows visual evidence to its original source and complete scoped VPN MCP coverage.
 
 ## 2.3.4 - 2026-11-30
 

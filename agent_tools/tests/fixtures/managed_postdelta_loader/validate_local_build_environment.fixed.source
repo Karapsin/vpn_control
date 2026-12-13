@@ -1,0 +1,31 @@
+def validate_local_build_environment():
+    sys.path.insert(0, str(ROOT))
+    from agent_tools import source_module_loader as loader
+    entry=ROOT/'agent_tools/local_build_environment.py'
+    require(sha(entry.read_bytes())==FINAL['buildEnvironmentSourceSha256'],'stock_build_environment_source_drift')
+    expected={'JAVA_HOME':'/usr/lib/jvm/java-17-openjdk','ANDROID_HOME':'/opt/vc-android-sdk',
+              'ANDROID_SDK_ROOT':'/opt/vc-android-sdk','ANDROID_USER_HOME':'/var/cache/vc-android-user',
+              'GRADLE_USER_HOME':'/var/cache/vc-gradle-user'}
+    require(loader._ACTIVE.get() is None,'managed_preflight_source_scope_still_active')
+    source=ROOT/'agent_tools/source_module_loader.py'
+    expected_loader=FINAL['paths']['agent_tools/source_module_loader.py']
+    expected_sources={str(entry):FINAL['buildEnvironmentSourceSha256'],
+                     str(ROOT/'agent_tools/native_review_source_closure.py'):FINAL['postDeltaCustodySourceSha256']}
+    from types import ModuleType
+    with loader._bootstrap_source(source,expected_loader) as (captured,bootstrap_guard):
+        fresh=ModuleType('_managed_post_delta_source_loader')
+        fresh.__file__=str(source)
+        fresh.__package__='agent_tools'
+        bootstrap_guard()
+        exec(compile(captured,str(source),'exec',dont_inherit=True),fresh.__dict__)
+        require(fresh._LOADED_SHA==expected_loader and fresh._ACTIVE is not loader._ACTIVE,
+                'managed_post_delta_source_loader_unproved')
+        with fresh.request_scope(ROOT/'agent_tools',expected_sources=expected_sources):
+            environment=fresh.adapter(ROOT/'agent_tools','local_build_environment')
+            applied=environment.apply(ROOT,dict(os.environ))
+        require(fresh._ACTIVE.get() is None,'managed_post_delta_source_scope_still_active')
+        bootstrap_guard()
+    require(all(applied.get(k)==v for k,v in expected.items()),'ignored_build_env_overrides_admitted_toolchain')
+    save('effective-managed-build-environment.private.json',{'effective':expected,
+         'stockBuildEnvironmentSourceSha256':FINAL['buildEnvironmentSourceSha256'],
+         'overridePresent':(ROOT/'.codex/build-env.local.json').exists()})

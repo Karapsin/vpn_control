@@ -1,0 +1,3 @@
+    require(cmake.splitlines()[0] == "cmake version 3.22.1-g37088a8"
+            and re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:[.a-zA-Z0-9_-]*)", ninja.strip()),
+            "cmake_ninja_version_projection")

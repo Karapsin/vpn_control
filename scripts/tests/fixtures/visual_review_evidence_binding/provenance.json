@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "source_commit": "06a4c14060b199ec5d52509f395b4ae62ef16c9e",
+  "source": "scripts/visual_review.py",
+  "before_sha256": "f4313fc97a133e6cb9f23f86acc85c8cc3127944c205f49f20ad89a9377b7472",
+  "failures": [
+    "passing comparison can refer to a different captured image",
+    "completion does not reopen files named by capture provenance",
+    "ingestion ignores an inconsistent overall comparator verdict",
+    "completion accepts a human verdict without matching reviewed image and contact sheet digests"
+  ]
+}

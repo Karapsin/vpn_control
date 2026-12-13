@@ -411,7 +411,8 @@ class FreshReadonlyHarnessControls(unittest.TestCase):
                 facts=copy.deepcopy(base)
                 if competing:facts['sessionFacts']['sessions'].append({'Id':77,'Name':'INERT-OTHER','State':0})
                 self.assertNotIn('competingSessions',facts['sessionFacts']);decoded=guest.validate_session(facts['sessionFacts'],sid,'fixtureuser',machine);self.assertEqual(decoded['competingSessions'],competing);calls=[]
-                backend=types.SimpleNamespace(_managed_original=None,capabilities=frozenset(),provider='raw-qemu-windows',binding={'setup':{'user':'fixtureuser'}},expected_sid=sid,target='inert-owned',machine=machine,lease_root_generation=None)
+                binding={'setup':{'user':'fixtureuser'},'context':{'hostBootId':base['hostBoot'],'pending':[]}}
+                backend=types.SimpleNamespace(_managed_original=None,capabilities=frozenset(),provider='raw-qemu-windows',binding=binding,expected_sid=sid,target='inert-owned',machine=machine,lease_root_generation=None)
                 def native_io(mode,operation,deadline,**options):
                     if mode=='observe':
                         value=copy.deepcopy(facts);value['displayFacts']['displayState']=1 if calls else 0;return value,types.SimpleNamespace(connection='inert-source-only')

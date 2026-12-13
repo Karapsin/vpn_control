@@ -13,7 +13,7 @@ import sys
 import threading
 import unittest
 from unittest import mock
-from agent_tools import mcp_server as server, tool_action_policy as policy
+from agent_tools import mcp_server as server, readiness_fixture_registry, tool_action_policy as policy, windows_vm_epoch_recovery
 from agent_tools import (windows_credential_probe_ssh, windows_credential_recovery_ssh, windows_msi_owner_relaunch,
                          windows_msi_stale_lock_reconcile, windows_msi_stale_lock_recovery, windows_update_fixture_stage_recovery)
 
@@ -52,6 +52,31 @@ ADAPTERS = {module.__name__.rsplit('.', 1)[1]: module for module in (
 # Fences on actions whose branch has an effect before any pure refusal; each is reviewed, none may be added silently.
 EFFECT_FIRST_FENCES = {'macos-machine-server-stop-start': 'pre-existing; dispatcher loads macos_machine_server_stop before its own refusal'}
 A, B = '67eeeedb-a618-42d5-8e31-821650d16302', 'c2c0e5c9-77aa-4bd2-91a1-fb7540aa9f58'
+EPOCH_OWNER = 'windows_vm_epoch_recovery'
+EPOCH_PREFIX = 'windows-vm-epoch-recovery-'
+EPOCH_PHASES = {'preflight', 'start', 'status', 'collect', 'reconcile', 'observe', 'register',
+                'capture-login', 'login-frame', 'review-login', 'check-reboot', 'qualify-wake'}
+EPOCH_ACTIONS = {EPOCH_PREFIX + phase for phase in EPOCH_PHASES}
+
+
+def epoch_requests(phase):
+    values = {'deploymentId': A, 'operationId': B, 'previousHostOperationId': '00000000-0000-4000-8000-000000000001',
+              'observationId': '00000000-0000-4000-8000-000000000002',
+              'qualificationId': '00000000-0000-4000-8000-000000000003',
+              'credentialFile': '/fixed/unused-credential', 'fixtureId': 'epoch-fixture',
+              'frame': 0, 'lockscreenFrame': 0, 'passwordFrame': 1}
+    required = windows_vm_epoch_recovery.PHASE_INPUTS[phase]
+    base = {key: values[key] for key in sorted(required)}
+    if phase == 'status':
+        return [base, {**base, **{key: values[key] for key in ('observationId', 'qualificationId')}}]
+    if phase == 'observe':
+        return [{**base, 'previousFixtureId': 'previous-epoch-fixture'},
+                {**base, 'previousSecuredSetup': {'secureCorrelationId': 'a' * 32, 'qualificationCorrelationId': 'b' * 32}}]
+    if phase == 'register':
+        return [base, {**base, 'qualificationIds': [values['qualificationId']]}]
+    return [base]
+
+
 # One valid-shape request per literal (helper-free) gate predicate; the group's other actions share it.
 VALID = {'windows-cp117-staged-fixture-retire-start': {}, 'windows-msi-owner-census': {'host': 'archlinux'},
          'windows-msi-owner-relaunch-status': {'host': 'archlinux'},
@@ -125,6 +150,17 @@ def canon(node):
     return ast.dump(node, include_attributes=False)
 
 
+def source_constant(node):
+    """Read a bounded builtin frozenset literal without executing a call."""
+    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'frozenset'
+            and not node.keywords and len(node.args) == 1 and isinstance(node.args[0], ast.Set)):
+        items = node.args[0].elts
+        if len(items) <= 64 and all(isinstance(item, ast.Constant) and type(item.value) is str
+                                     and len(item.value) <= 128 for item in items):
+            return frozenset(item.value for item in items)
+    return ast.literal_eval(node)
+
+
 class Source:
     """mcp_server.py as parsed text: literal module constants and verified-pure module helpers."""
     def __init__(self, text):
@@ -143,7 +179,7 @@ class Source:
             if (isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
                     and counts[n.targets[0].id] == 1 and n.targets[0].id not in mutated):
                 try:
-                    self.consts[n.targets[0].id] = ast.literal_eval(n.value)
+                    self.consts[n.targets[0].id] = source_constant(n.value)
                 except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
                     pass
         self.pure = {'_valid_uuid', '_error'}  # Reviewed: uuid parsing inside try/except; refusal DTO construction.
@@ -444,6 +480,18 @@ class Stand:
         raise Effect(name)
 
 
+class EpochStand(Stand):
+    """Keep only the real pure validator and block access to the native workflow."""
+    PREFIX = EPOCH_PREFIX
+    validate_request = staticmethod(windows_vm_epoch_recovery.validate_request)
+    _session = None
+
+    def workflow(self, root, phase, inputs, *, source_context):
+        # Record the reached boundary without entering production workflow.
+        BLOCKER.events.append('adapter.workflow')
+        return {'state': 'test-effect-boundary'}
+
+
 def admitting(real):
     """The adapter's own validator, whose first I/O counts as admission, so only its pure checks refuse."""
     def check(*args, **kwargs):
@@ -463,6 +511,8 @@ def refusing(error):
 
 def modes(action):
     """(name, validator patch, loadable adapters) for each run of one action."""
+    if action in EPOCH_ACTIONS:
+        return [('plain', contextlib.nullcontext(), {EPOCH_OWNER: EpochStand()})]
     if action in RESIDUAL:  # The validator refusing everything, then admitting whenever its pure checks pass.
         _, module, validator, error, loads = RESIDUAL[action]
         adapters = {name: ADAPTERS[name] for name in (module, *loads)}
@@ -591,6 +641,16 @@ def default(key, index, hints):
 
 def explore(action, check):
     """Malformed probes, one base request per key set, and single-field changes of each base that the gate admits."""
+    if action in EPOCH_ACTIONS:
+        check({})
+        for base in epoch_requests(action.removeprefix(EPOCH_PREFIX)):
+            check(base)
+            check({**base, 'zzUnexpectedField': True})
+            for key in base:
+                check({k: value for k, value in base.items() if k != key})
+                for value in POOL:
+                    check({**base, key: value})
+        return
     nodes = [*statements(Walk(SOURCE, action, {'inputs'}), DISPATCH), gate(SOURCE, action)]
     nodes += [GROUPS[action][1]] if action in GROUPS else []
     shapes, hints, constants = literals(action, nodes)
@@ -620,7 +680,7 @@ class PureGateContractTests(unittest.TestCase):
     def test_actions_without_a_pure_refusal_before_their_first_effect_have_no_fence(self):
         outside = set(VM_ACTIONS) - set(GROUPS)
         fenced = {action for action in outside if canon(gate(SOURCE, action)) != canon(ast.Constant(False))}
-        self.assertEqual(sorted(EFFECT_FIRST_FENCES), sorted(fenced))
+        self.assertEqual(set(EFFECT_FIRST_FENCES) | EPOCH_ACTIONS, fenced)
 
     def test_malformed_requests_get_the_dispatcher_refusal_before_any_adapter_load(self):
         bad, seen = {'zzUnexpectedField': True}, set()
@@ -635,8 +695,7 @@ class PureGateContractTests(unittest.TestCase):
                 self.assertIs(False, refusal['ok'])
                 loader.assert_not_called()
 
-    def test_effect_blocked_differential_agrees_with_the_gate_for_every_action(self):
-        """The gate refuses only what the dispatcher refuses without an effect, and fences every such refusal."""
+    def arm_effect_checks(self):
         if not HOOKED:
             sys.addaudithook(BLOCKER.audit)
             HOOKED.append(True)
@@ -645,6 +704,60 @@ class PureGateContractTests(unittest.TestCase):
         for name in Blocker.UNAUDITED:
             stack.enter_context(mock.patch.object(os, name, BLOCKER.unaudited(name, getattr(os, name))))
         self.assertEqual(['effect', 'effect'], [BLOCKER.call(open, os.devnull)[0], BLOCKER.call(os.stat, os.devnull)[0]])
+
+    def test_epoch_requests_validate_before_readiness_and_native_workflow(self):
+        self.assertEqual(EPOCH_ACTIONS, {action for action in VM_ACTIONS if action.startswith(EPOCH_PREFIX)})
+        self.assertEqual(EPOCH_ACTIONS, SOURCE.consts['_WINDOWS_EPOCH_RECOVERY_ACTIONS'])
+        self.assertEqual(EPOCH_PREFIX, windows_vm_epoch_recovery.PREFIX)
+        self.assertEqual(EPOCH_PHASES, set(windows_vm_epoch_recovery.PHASE_INPUTS))
+        self.assertTrue(EPOCH_ACTIONS.isdisjoint(GROUPS))
+        self.assertIs(sys.modules[readiness_fixture_registry.__name__], readiness_fixture_registry)
+        self.arm_effect_checks()
+        refusal = {'tool': 'vm_workflow', 'ok': False, 'state': 'refused', 'reason': 'epoch_recovery_invalid_request',
+                   'replayAllowed': False, 'nativeActionAllowed': False}
+        with mock.patch.object(server, '_agent_module', BLOCKER.loader({EPOCH_OWNER: EpochStand()})):
+            for phase in sorted(EPOCH_PHASES):
+                action = EPOCH_PREFIX + phase
+                for request in epoch_requests(phase):
+                    with self.subTest(action=action, fields=sorted(request)):
+                        self.assertEqual(('value', None, ()), BLOCKER.call(windows_vm_epoch_recovery.validate_request, phase, request))
+                        self.assertEqual(('value', False, (EPOCH_OWNER,)),
+                                         BLOCKER.call(server._vm_invalid_before_recovery, action, request))
+                        outcome, _, loads = BLOCKER.call(server._vm_workflow_dispatch, action, request)
+                        self.assertEqual(('effect', (EPOCH_OWNER,), ['adapter.workflow']), (outcome, loads, BLOCKER.events))
+                        invalid = [{**request, 'extra': False}, {**request, 'operationId': request['deploymentId']}]
+                        invalid += [{key: value for key, value in request.items() if key != field}
+                                    for field in windows_vm_epoch_recovery.PHASE_INPUTS[phase]]
+                        if phase == 'observe':
+                            invalid.append({**request, 'previousFixtureId': 'old', 'previousSecuredSetup': {}})
+                            invalid.append({key: value for key, value in request.items()
+                                            if key not in {'previousFixtureId', 'previousSecuredSetup'}})
+                        if phase == 'status' and 'qualificationId' in request:
+                            invalid.append({key: value for key, value in request.items() if key != 'qualificationId'})
+                        if phase == 'register' and 'qualificationIds' in request:
+                            invalid.append({**request, 'qualificationIds': request['qualificationIds'] * 2})
+                        if phase == 'login-frame':
+                            invalid.extend({**request, 'frame': value} for value in (True, 32))
+                        if phase == 'review-login':
+                            invalid.append({**request, 'passwordFrame': request['lockscreenFrame']})
+                        for bad in invalid:
+                            self.assertEqual(('value', True, (EPOCH_OWNER,)),
+                                             BLOCKER.call(server._vm_invalid_before_recovery, action, bad))
+                            self.assertEqual(('value', refusal, (EPOCH_OWNER, EPOCH_OWNER)),
+                                             BLOCKER.call(server._vm_workflow_impl.__wrapped__, action, bad))
+
+    def test_source_constants_never_execute_frozenset_calls(self):
+        self.assertEqual({'NAMES': frozenset({'a', 'b'})}, Source("NAMES = frozenset({'a', 'b'})").consts)
+        for value in ("frozenset(make())", "frozenset({make()})", "other.frozenset({'a'})",
+                      "frozenset({'a'}, flags=True)", "frozenset({*names})",
+                      "frozenset({1})", "frozenset({%r})" % ('a' * 129),
+                      "frozenset({%s})" % ', '.join(repr(str(index)) for index in range(65))):
+            with self.subTest(value=value[:80]):
+                self.assertNotIn('NAMES', Source('NAMES = ' + value).consts)
+
+    def test_effect_blocked_differential_agrees_with_the_gate_for_every_action(self):
+        """The gate refuses only what the dispatcher refuses without an effect, and fences every such refusal."""
+        self.arm_effect_checks()
         first, total, counts, admitted = {}, collections.Counter(), collections.Counter(), set()
         for action in VM_ACTIONS:
             for mode, validating, adapters in modes(action):
@@ -659,7 +772,7 @@ class PureGateContractTests(unittest.TestCase):
                     refused = outcome == 'value' and type(result) is dict and result.get('ok') is False
                     counts[kind, kind == 'value' and bool(fenced), refused, bool(loads)] += 1
                     problem = ('gate ' + kind if kind != 'value' else 'fenced, but the dispatcher ' + outcome if fenced and not refused
-                               else 'effect-free refusal not fenced' if not fenced and refused and not loads else None)
+                               else 'effect-free refusal not fenced' if not fenced and refused and (not loads or action in EPOCH_ACTIONS) else None)
                     if problem:
                         total[action, mode, problem] += 1
                         first.setdefault((action, mode, problem), key[:160] + ' -> ' + repr(fenced if kind != 'value' else result)[:160])
@@ -672,6 +785,7 @@ class PureGateContractTests(unittest.TestCase):
         self.assertEqual([], report[:24], f'{sum(total.values())} disagreements of {len(report)} kinds')
         self.assertEqual([], sorted(action for action, (_, refused) in GROUPS.items()
                                     if action not in admitted and canon(refused) != canon(ast.Constant(True))))
+        self.assertLessEqual(EPOCH_ACTIONS, admitted)
         self.assertGreater(counts['value', True, True, False], 1000)  # Effect-free refusals that the gate fences.
         self.assertGreater(counts['value', False, False, False], 1000)  # Admitted requests that reached an effect.
 

@@ -351,3 +351,18 @@ linked focused note for the complete requirements and source-bound results.
 <a id="api35-current-cli-process-epoch"></a>[API35 current CLI process epoch](testing/agent-custody-regressions.md#api35-current-cli-process-epoch)
 
 <a id="protected-rich-linux-resource-consumer"></a>[Protected rich Linux resource consumer](testing/agent-custody-regressions.md#protected-rich-linux-resource-consumer)
+
+### Windows fixtures after a host reboot
+
+Changes to `agent_tools/windows_vm_epoch_recovery.py` and its two fixed
+source leaves select `agent_tools.tests.test_windows_vm_epoch_recovery`.
+The routine executes the old clean-stop admission against ended-epoch evidence,
+checks the existing-disk successor and refusal controls, and preserves the
+unchanged stock capacity freshness limit. Native proof separately includes the
+same original durable owner, current privileged census and storage owner,
+and a fresh read-only Windows session observation.
+
+The owned SSH program stage also selects the dedicated owner-observation
+module. It exercises a real inert child through the caller deadline and
+stock reaper, and verifies that observe-only reconciliation never enters
+the submit branch.

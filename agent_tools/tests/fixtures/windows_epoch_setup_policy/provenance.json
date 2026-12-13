@@ -1,0 +1,7 @@
+{
+  "sourcePath": "agent_tools/windows_vm_setup_policy.py",
+  "sourceSha256": "ca075e0d8f5ffad46dd5457064f2827c84870e18f4635a1459d509ffb359c9c3",
+  "sourceSize": 3768,
+  "failure": "The historical windows-vm-*-start guard refuses the explicit ended-host recovery start before request validation or native dispatch.",
+  "nativeLimit": "Inert public dispatch regression only; owned Windows recovery still requires native DIRECT and MCP acceptance."
+}

@@ -24,6 +24,7 @@ from agent_tools import native_artifact_reuse as reuse
 from agent_tools import native_scenario_execution as execution
 from agent_tools import native_scenario_windows as windows
 from agent_tools import windows_scenario_host_job as host_job
+from agent_tools.tests import red_gate
 from agent_tools.windows_public_updater import update_cases
 
 MACHINE = "33333333-4444-4555-8666-777777777777"
@@ -44,11 +45,32 @@ AFTER_TASK = {"failed": ("task_exit_code", "run", 1), "evidence-failed": ("evide
               "events-failed": ("task_events", "run", 0), "command-line-failed": ("task_command_line", "run", 0),
               "worker-crashed": ("task_exit_code", "run", -1073741819)}
 DOC, DOCUMENTS, PRINCIPAL = "windows-document-acceptance", "document-persistence-transfer", "wrong-principal-owner-context-kind"
+PROXY_SIBLING = "windows-proxy-lifecycle.sibling-off"
+TUN_SIBLING = "windows-scoped-tun.sibling-grant"
+EXACT_CHILD_BEFORE = Path(__file__).with_name("fixtures") / "windows_exact_child_stop"
 ENDPOINT = {"exists": True, "sizeBytes": 6, "creationFileTime": "133000000000000000", "lastWriteFileTime": "133000000000000001"}
 PROBE_TASK = {"registered": True, "principalSid": host_job.LOCAL_SERVICE, "logonType": 5, "ran": True, "ended": True, "finished": True,
               "lastTaskResult": 0, "deleted": True, "resultRemoved": True, "code": None}
 DENIED = {"state": "observed", "actualSid": host_job.LOCAL_SERVICE, "actualSessionId": 0, "accessDenied": True, "credentialOpened": False,
           "credentialBytesRead": 0, "socketOpened": False, "authenticatedCommandSent": False, "win32Error": 5}
+
+
+@contextlib.contextmanager
+def exact_child_before_table(test, module, binding):
+    source = EXACT_CHILD_BEFORE / (module.__name__.rsplit(".", 1)[-1] + ".before.source")
+    provenance = EXACT_CHILD_BEFORE / "provenance.json"
+    old = red_gate.red_required(test, source, provenance)
+    if not old:
+        yield False
+        return
+    raw = source.read_bytes()
+    record = json.loads(provenance.read_bytes())["files"][source.name]
+    test.assertEqual(binding, record["binding"])
+    test.assertEqual(record["sha256"], hashlib.sha256(raw).hexdigest())
+    namespace = dict(vars(module))
+    exec(compile(raw, str(source), "exec"), namespace)
+    with mock.patch.object(module, binding, namespace[binding]):
+        yield True
 
 
 def probe_outcome(task=None, probe=DENIED, after=ENDPOINT):
@@ -572,20 +594,37 @@ class HarnessFailureTests(MatrixBase):
 
 
 class ExactChildStopTests(MatrixBase):
-    """windows-scoped-vpn with its real table: passed direct and MCP pairs of PRX(sibling-off) and the TUN restart grant.
+    """The real matrix uses both sibling rows to cover ordinary proxy OFF and scoped TUN OFF."""
 
-    sibling-off shows a proxy off spares a live sibling runtime. The grant's off record shows its broker and runtime ended
-    after the product's own off, but no unrelated runtime runs beside it, so a broker that stopped every sing-box.exe by
-    image would pass it as well: together they never prove the elevated stop is exact."""
+    def exact_child_state(self, rows):
+        return windows.matrix_review(self.root, "windows-scoped-vpn", rows)["scenarios"]["exact-child-stop"]
 
     def test_the_grant_and_sibling_off_pairs_never_pass_the_exact_child_stop(self):
-        rows = [self.row(name, route) for name in ("windows-proxy-lifecycle.sibling-off", "windows-scoped-tun.restart-grant")
+        rows = [self.row(name, route) for name in (PROXY_SIBLING, "windows-scoped-tun.restart-grant")
                 for route in ("direct", "mcp")]
         review = windows.matrix_review(self.root, "windows-scoped-vpn", rows)
         self.assertEqual(["passed"] * 4, [row["classification"] for row in review["rows"]])
         self.assertEqual("passed", review["scenarios"]["scoped-uac-tun-traffic"], "the grant's own scenario passes with its pair")
-        self.assertEqual("unmapped", review["scenarios"]["exact-child-stop"], "no row shows the TUN off spares a sibling")
+        self.assertEqual("missing", review["scenarios"]["exact-child-stop"], "no row shows the TUN off spares a sibling")
         self.assert_refused(rows, "windows_matrix_incomplete:9", "windows-scoped-vpn")
+
+    def test_exact_child_stop_requires_both_sibling_rows_with_their_routes(self):
+        proxy = [self.row(PROXY_SIBLING, route) for route in ("direct", "mcp")]
+        tun = [self.row(TUN_SIBLING, route) for route in ("direct", "mcp")]
+        with exact_child_before_table(self, windows, "MATRIX_SCENARIOS") as old:
+            if old:
+                with self.assertRaisesRegex(AssertionError, "unmapped"):
+                    self.assertEqual("passed", self.exact_child_state(proxy + tun))
+        self.assertEqual("passed", self.exact_child_state(proxy + tun))
+        for name, rows in (("missing-proxy", tun), ("missing-tun", proxy), ("missing-tun-twin", proxy + tun[:1])):
+            with self.subTest(name=name):
+                self.assertEqual("missing", self.exact_child_state(rows))
+        for state in ("failed", "unknown"):
+            with self.subTest(state=state):
+                self.assertEqual(state, self.exact_child_state(proxy + tun + [self.row(TUN_SIBLING, "direct", state)]))
+        self.assertFalse(self.root.joinpath(*windows._MATRIX_EVIDENCE).exists())
+        recorded = matrix.matrix_status(self.root, self.source)["requirements"]
+        self.assertEqual("open", next(row["status"] for row in recorded if row["requirementId"] == "windows-scoped-vpn"))
 
     def test_with_the_real_table_the_cache_row_closes_cache_digest_bytes_and_only_that(self):
         # RED on efd774b0, where cache-digest-bytes mapped to no row: CLD(cache-bytes) read the committed cache back warm,
@@ -1210,9 +1249,7 @@ class TableTests(unittest.TestCase):
         self.assertEqual({"android-48m-heap"}, set(requirements["document-persistence-transfer"]["requiredScenarios"])
                          - set(MATRIX_REAL["document-persistence-transfer"]))
         unmapped = sorted(name + ":" + scenario for name, table in MATRIX_REAL.items() for scenario, rows in table.items() if not rows)
-        self.assertEqual(sorted(["windows-visual:" + item for item in ("scene-capture", "geometry-contrast", "agent-verdict")]
-                                + ["windows-scoped-vpn:" + item for item in ("exact-child-stop",)]),
-                         unmapped)
+        self.assertEqual(sorted("windows-visual:" + item for item in ("scene-capture", "geometry-contrast", "agent-verdict")), unmapped)
         # The SSH row declares a relayed transfer and a stdin key import still to do, which the relay row does: they prove
         # ssh-import-routing together and nothing else, and each is a product row admitted today.
         self.assertEqual((SSH, RLY), MATRIX_REAL["windows-native-cli"]["ssh-import-routing"])
@@ -1270,8 +1307,8 @@ class TableTests(unittest.TestCase):
                          MATRIX_REAL["windows-native-cli"]["operation-progress-cancellation"])
         self.assertIsNone(windows.RECIPES["windows-public-update.install-cancelled"]["refusal"])
         # The admitted TUN rows count for what their evidence holds: the denial for its own scenario; the restart grant for
-        # the approved TUN's traffic and its half of scoped elevation beside UPD(success-off). It runs no sibling runtime, so
-        # it cannot show its elevated off spares one: exact-child-stop stays missing (ExactChildStopTests). The find-best
+        # the approved TUN's traffic and its half of scoped elevation beside UPD(success-off). The sibling grant supplies
+        # the elevated half of exact-child-stop beside proxy sibling-off (ExactChildStopTests). The find-best
         # rows count for Find Best in VPN mode beside the proxy rows: a denial keeps A and pending B, a grant commits its
         # winner with traffic through its TUN. They were refused at admission and named no scenario before.
         # The configuration and fault variants are the TUN halves of the proxy rows' config and failure scenarios (T8).
@@ -1287,9 +1324,10 @@ class TableTests(unittest.TestCase):
                           # windows_tun_reserved_cases: the two reserved scenarios, each from both of its rows' evidence.
                           "windows-scoped-tun.resources-grant": ["windows-scoped-vpn:dns-ws-ssh-cache-resources", "windows-scoped-vpn:pipe-storage-races"],
                           "windows-scoped-tun.ssh-grant": ["windows-scoped-vpn:dns-ws-ssh-cache-resources"],
-                          "windows-scoped-tun.stage-squat": ["windows-scoped-vpn:pipe-storage-races"]},
+                          "windows-scoped-tun.stage-squat": ["windows-scoped-vpn:pipe-storage-races"],
+                          TUN_SIBLING: ["windows-scoped-vpn:exact-child-stop"]},
                          {row: scenarios for row, scenarios in named.items() if row.startswith("windows-scoped-tun.") and scenarios})
-        self.assertEqual((), MATRIX_REAL["windows-scoped-vpn"]["exact-child-stop"])
+        self.assertEqual((PROXY_SIBLING, TUN_SIBLING), MATRIX_REAL["windows-scoped-vpn"]["exact-child-stop"])
         self.assertEqual(("windows-scoped-tun.restart-grant", "windows-public-update.success-off"), MATRIX_REAL["windows-native-cli"]["scoped-elevation"])
         # gui-owner is the CLI half of gui-cli-transfer and gui-picker its GUI half: each proves that scenario alone.
         # cache-bytes reads the committed cache back and, with the product closed, corrupts it three ways that must each
@@ -1416,6 +1454,48 @@ class McpRouteTests(MatrixBase):
         # The matrix reads that input the same way, so the whole observation refuses rather than count the row.
         self.assert_refused([*twins, direct], "windows_matrix_input_unavailable:" + direct)
 
+    def test_sibling_grant_mcp_admission_requires_the_full_recipe_and_reviewed_profile(self):
+        direct = self.row(TUN_SIBLING)
+        journal = self.root.joinpath(*windows._JOURNALS, direct + ".json")
+        raw = journal.read_bytes()
+        unreviewed = windows.mcp_admission(self.root, direct)
+        self.assertFalse(unreviewed["admitted"])
+        self.assertIn("windows_scenario_uac_profile_unreviewed", unreviewed["checks"]["admission-gates"])
+
+        runtime = self.root / ".runtime"
+        profiles = runtime / "windows-uac-profiles"
+        directory = profiles / MACHINE
+        for path in (runtime, profiles, directory):
+            path.mkdir(mode=0o700, exist_ok=True)
+        # This temporary profile exercises local admission validation. No frame or input is sent.
+        profile = {"schemaVersion": 1, "deploymentId": MACHINE, "prompt": "vpn-broker", "width": 1280, "height": 800,
+                   "crops": [{"rect": [0, 0, 100, 10], "sha256": "a" * 64}],
+                   "field": {"rect": [10, 300, 210, 320], "maxDarkPixels": 0}, "reviewedFrameSha256": "b" * 64}
+        windows._create_private(directory / "vpn-broker.json", json.dumps(profile).encode())
+
+        adapter = windows._mcp_adapter()
+        with exact_child_before_table(self, adapter, "SCENARIO_ARTIFACT_KEYS") as old:
+            if old:
+                refused = windows.mcp_admission(self.root, direct)
+                self.assertEqual("ValueError:Native scenario artifacts do not match its fixed recipe.",
+                                 refused["checks"]["bundle-single-location"])
+                with self.assertRaisesRegex(AssertionError, "mcp_artifact_keys_differ"):
+                    self.assertTrue(refused["admitted"], refused)
+        admitted = windows.mcp_admission(self.root, direct)
+        self.assertTrue(admitted["admitted"], admitted)
+        self.assertEqual({check: "passed" for check in windows.MCP_ADMISSION_CHECKS}, admitted["checks"])
+
+        plan = json.loads(raw)["plan"]
+        incomplete = {**plan, "artifactIds": {role: artifact for role, artifact in plan["artifactIds"].items()
+                                              if role != "scenarioInput"}}
+        resolve_bundle, _ = windows._mcp_resolvers(self.root, adapter)
+        with self.assertRaisesRegex(ValueError, "Native scenario artifacts do not match its fixed recipe"):
+            resolve_bundle(execution.ScenarioPlan.from_mapping(incomplete))
+        with self.assertRaisesRegex(windows.NativeScenarioWindowsError, "^windows_scenario_artifacts_invalid$"):
+            adapter.admit_start(self.root, incomplete, resolve_bundle)
+        self.assertEqual(raw, journal.read_bytes())
+        self.assertFalse(self.root.joinpath(*windows._MATRIX_EVIDENCE).exists())
+
     def test_repeat_start_runs_the_executors_duplicate_path_RED_self_compare_GREEN(self):
         """Review finding 14: the repeat-start check compared a journaled plan with itself."""
         from agent_tools.tests import red_gate
@@ -1473,19 +1553,20 @@ class McpRouteTests(MatrixBase):
 
     def test_the_static_route_shapes_of_the_real_rows(self):
         self.assertEqual({SMK: {"plain"}, CFG: {"plain"}, "windows-query-owner-gui-reconnect": {"plain"},
-                          "windows-scoped-tun.restart-grant": {"uac-approve"}, "windows-scoped-tun.restart-deny": {"uac-deny"},
+                          "windows-scoped-tun.restart-grant": {"uac-approve"}, TUN_SIBLING: {"uac-approve"},
+                          "windows-scoped-tun.restart-deny": {"uac-deny"},
                           "windows-scoped-tun.vpn-prepare-failure": {"plain"},
                           UPDATE + "public-ready": {"update"}, UPDATE + "success-off": {"update", "uac-approve"},
                           UPDATE + "uac-denied": {"update", "uac-deny"},
                           "windows-reboot-reconnect.pre": {"reboot-pre"}, "windows-reboot-reconnect.post": {"reboot-post"}},
                          {name: set(shapes) for name, shapes in ((name, windows.route_shapes(name)) for name in (
-                             SMK, CFG, "windows-query-owner-gui-reconnect", "windows-scoped-tun.restart-grant",
+                             SMK, CFG, "windows-query-owner-gui-reconnect", "windows-scoped-tun.restart-grant", TUN_SIBLING,
                              "windows-scoped-tun.restart-deny", "windows-scoped-tun.vpn-prepare-failure", UPDATE + "public-ready",
                              UPDATE + "success-off", UPDATE + "uac-denied", "windows-reboot-reconnect.pre", "windows-reboot-reconnect.post"))})
         # The MCP server's own scenario resolvers are the ones the dry run compiles; its admission keys cover every row.
         resolve_bundle, resolve_input = windows._mcp_resolvers(self.root, windows._mcp_adapter())
         self.assertEqual(("resolve_bundle", "resolve_input"), (resolve_bundle.__name__, resolve_input.__name__))
-        self.assertEqual(set(windows.RECIPES) - {"windows-scoped-tun.sibling-grant"},
+        self.assertEqual(set(windows.RECIPES),
                          {name for name in windows._mcp_adapter().SCENARIO_ARTIFACT_KEYS if name.startswith("windows-")})
 
 

@@ -1,0 +1,170 @@
+{
+  "binding": {
+    "actualInputs": {
+      "admittedDispatch": {
+        "account": "1000:kardinal",
+        "boot": "e12bef93-47b2-4c8d-9a54-96cdc3788b2b",
+        "connectionIdentitySha256": "847fadd097df6da7f588c35b6574d40aab46d349ddffdbfdcac8c4acc29669d7",
+        "replayAllowed": false,
+        "sourceSha256": "6e0149cee9fe9c7fbe357803118c2564c5af98215a9c3f8e025fb115a6313405"
+      },
+      "epoch": {
+        "coordinatorDesignation": {
+          "fingerprint": "511089f31b7bd2a3fb40a242a66dd9d5c46cfeaa01b7a1998c3d8a262857db8b",
+          "manifest": {
+            "sha256": "39a41ddd628deed1d10882ccd8c1b38433cd292e5e2d87d07fd3ed2277877213"
+          }
+        },
+        "currentBoot": "e12bef93-47b2-4c8d-9a54-96cdc3788b2b",
+        "currentEpochPins": {
+          "toolchainReceiptSha256": "065b8024dbb6174f7ff926617626034d3ef5f5a0f2e84a042882d0026e2143d1"
+        },
+        "currentPhysicalR4": {
+          "failedLedger": "d4a0ec0e131ae5dd0743ca43f82ec70cb134f15bf9f315ecda32e78d4adc900b",
+          "fingerprint": "8fee02c6d1e9a84b00310aaf348d4efedd3b4327c7ee530ef46ef6472bc34340"
+        },
+        "trustedRoute": {
+          "connection": "fa2e837fd3ee863d1089300c5a8c845b9b62f8a5a392e58f9383c8efadf0902e"
+        }
+      },
+      "intent": {
+        "expectedAccount": "1000:kardinal",
+        "expectedBoot": "e12bef93-47b2-4c8d-9a54-96cdc3788b2b",
+        "frozenManifestSha256": "39a41ddd628deed1d10882ccd8c1b38433cd292e5e2d87d07fd3ed2277877213",
+        "host": "archlinux"
+      },
+      "outcome": {
+        "boundSourceSha256": "6e0149cee9fe9c7fbe357803118c2564c5af98215a9c3f8e025fb115a6313405",
+        "coordinatorSourceFingerprint": "511089f31b7bd2a3fb40a242a66dd9d5c46cfeaa01b7a1998c3d8a262857db8b",
+        "currentToolchainReceiptSha256": "065b8024dbb6174f7ff926617626034d3ef5f5a0f2e84a042882d0026e2143d1",
+        "failedLedgerSha256": "d4a0ec0e131ae5dd0743ca43f82ec70cb134f15bf9f315ecda32e78d4adc900b",
+        "remoteSourceFingerprint": "8fee02c6d1e9a84b00310aaf348d4efedd3b4327c7ee530ef46ef6472bc34340"
+      }
+    },
+    "after": {
+      "fullSourceSha256": "e40b38e2d3414d16ada7efbeee26579195e3ec8d4dde08fb8f4cb3b43b2be07f",
+      "projection": "require(dispatch['sourceSha256'] == closed['boundSourceSha256'] == digest(host_source) and dispatch['boot'] == intent['expectedBoot'] == epoch['currentBoot'] and (dispatch['connectionIdentitySha256'] == digest(epoch['trustedRoute']['connection'].encode('utf-8'))) and (dispatch['account'] == intent['expectedAccount']) and (dispatch['replayAllowed'] is False) and (intent['host'] == 'archlinux') and (intent['frozenManifestSha256'] == epoch['coordinatorDesignation']['manifest']['sha256']) and (closed['coordinatorSourceFingerprint'] == epoch['coordinatorDesignation']['fingerprint']) and (closed['remoteSourceFingerprint'] == epoch['currentPhysicalR4']['fingerprint']) and (closed['failedLedgerSha256'] == epoch['currentPhysicalR4']['failedLedger']) and (closed['currentToolchainReceiptSha256'] == epoch['currentEpochPins']['toolchainReceiptSha256']), 'exact admitted current namespace source, epoch or toolchain closure changed')\n",
+      "projectionSha256": "e8d7fd04e0a6e456f34ab7425d2c1d2f604e6b96dc6ee0963bbc9da77863be7e"
+    },
+    "before": {
+      "fullSourceSha256": "1f17b3dbd7c673a9928c3564ad7b84b8d71b36695940f47d33c02f4e0d60cc31",
+      "projection": "require(dispatch['sourceSha256'] == closed['boundSourceSha256'] == digest(host_source) and dispatch['boot'] == intent['expectedBoot'] == epoch['currentBoot'] and (dispatch['connectionIdentitySha256'] == epoch['trustedRoute']['connection']) and (dispatch['account'] == intent['expectedAccount']) and (dispatch['replayAllowed'] is False) and (intent['host'] == 'archlinux') and (intent['frozenManifestSha256'] == epoch['coordinatorDesignation']['manifest']['sha256']) and (closed['coordinatorSourceFingerprint'] == epoch['coordinatorDesignation']['fingerprint']) and (closed['remoteSourceFingerprint'] == epoch['currentPhysicalR4']['fingerprint']) and (closed['failedLedgerSha256'] == epoch['currentPhysicalR4']['failedLedger']) and (closed['currentToolchainReceiptSha256'] == epoch['currentEpochPins']['toolchainReceiptSha256']), 'exact admitted current namespace source, epoch or toolchain closure changed')\n",
+      "projectionSha256": "24b159bd89d1bd7e293854ba91f60e9add91ed48397102d07f17688c4065be60"
+    }
+  },
+  "gpu": {
+    "actualPositivePeer": {
+      "glxPresent": false,
+      "open": true,
+      "peerGid": 1000,
+      "peerPath": "\u0000/tmp/.X11-unix/X1",
+      "peerPid": 21,
+      "peerUid": 1000,
+      "unix": true
+    },
+    "after": {
+      "argv": {
+        "fullSourceSha256": "1c7dd3edac3ee547e7d2fc5004b6478eb3340b504b1fcce36bcf5775f630cc56",
+        "projection": "argv = [str(BIN), '-displayfd', str(write_fd), '-nolisten', 'tcp', '-extension', 'GLX', '-auth', str(scope / 'server.xauth'), '-noreset', '-screen', '0', '1280x800x24']\n",
+        "projectionSha256": "a680b62f98ab86e197d93d6be7cbe247756755c64160d78d218dbcbbf07ba82f"
+      },
+      "authorizedPeerGate": {
+        "fullSourceSha256": "1c7dd3edac3ee547e7d2fc5004b6478eb3340b504b1fcce36bcf5775f630cc56",
+        "projection": "def require(ok, reason):\n    if not ok:\n        raise RuntimeError(reason)\nrequire(success.returncode == 0 and positive['open'] and positive['unix'] and (positive['peerPid'] == proc.pid) and (positive['peerUid'] == 1000) and (positive['peerGid'] == 1000) and (positive['peerPath'] in {str(socket_path), '\\x00' + str(socket_path)}), 'actual_authenticated_peer_identity')\nrequire(positive['glxPresent'] is False, 'actual_X11_headless_GLX_policy')\n",
+        "projectionSha256": "ec07bb24201c2f087daf3333f8918baa8536eeeadb79ada32a0e541c809e8952"
+      }
+    },
+    "before": {
+      "argv": {
+        "fullSourceSha256": "3475ca44970b618b891180a95d54786a6fabef74809f65ffc32aab33724007d4",
+        "projection": "argv = [str(BIN), '-displayfd', str(write_fd), '-nolisten', 'tcp', '-auth', str(scope / 'server.xauth'), '-noreset', '-screen', '0', '1280x800x24']\n",
+        "projectionSha256": "4973a5591f281ee489481e961da6d563652517ad27e160d63402c45c79944455"
+      },
+      "authorizedPeerGate": {
+        "fullSourceSha256": "3475ca44970b618b891180a95d54786a6fabef74809f65ffc32aab33724007d4",
+        "projection": "def require(ok, reason):\n    if not ok:\n        raise RuntimeError(reason)\nrequire(success.returncode == 0 and positive['open'] and positive['unix'] and (positive['peerPid'] == proc.pid) and (positive['peerUid'] == 1000) and (positive['peerGid'] == 1000) and (positive['peerPath'] in {str(socket_path), '\\x00' + str(socket_path)}), 'actual_authenticated_peer_identity')\n",
+        "projectionSha256": "927df853333b5ffee144e3b902f475ec7d14f7481af0d322e338f46157257a15"
+      }
+    }
+  },
+  "locale": {
+    "after": {
+      "renderer": {
+        "fullSourceSha256": "519257396d28e7336f8f74701b78df012759741154875891a572a167671edac3",
+        "projection": "environment = {'HOME': '/home/kardinal', 'PATH': '/usr/bin:/bin:/opt/vc-node/bin', 'LC_ALL': 'C.UTF-8', 'LANG': 'C.UTF-8', 'TMPDIR': '/tmp', 'TMP': '/tmp', 'TEMP': '/tmp', 'JAVA_HOME': '/usr/lib/jvm/java-17-openjdk', 'ANDROID_HOME': SDK, 'ANDROID_SDK_ROOT': SDK, 'ANDROID_USER_HOME': ANDROID_USER, 'GRADLE_USER_HOME': GRADLE_USER, 'PYTHONDONTWRITEBYTECODE': '1', 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_LFS_SKIP_SMUDGE': '1', 'GIT_TERMINAL_PROMPT': '0', 'GH_CONFIG_DIR': GH, 'GH_PROMPT_DISABLED': '1', 'GH_NO_UPDATE_NOTIFIER': '1', 'GH_NO_EXTENSION_UPDATE_NOTIFIER': '1'}\n",
+        "projectionSha256": "27f84e49ab9547529e4f6074d48fe5c7a6cd4e23c937b6435a18c78d6185e51d"
+      },
+      "worker": {
+        "fullSourceSha256": "0f8acfa8eeccd1b0e2b327fe74cb953050cb180b48e9de69103bc3a11d8aba7a",
+        "projection": "def require(ok, reason):\n    if not ok:\n        raise RuntimeError(reason)\nrequire(os.environ.get('LANG') == os.environ.get('LC_ALL') == 'C.UTF-8', 'actual_managed_utf8_environment_changed')\n",
+        "projectionSha256": "3f006c657ba1263d1e9cdbec0fa93159a8eaca7a6cd754bd74bb2d35c2319127"
+      }
+    },
+    "before": {
+      "renderer": {
+        "fullSourceSha256": "81ef67bde6e92a1a7b453520c30284d76138dfa2e955f7ee4ca1fa6824f318a6",
+        "projection": "environment = {'HOME': '/home/kardinal', 'PATH': '/usr/bin:/bin:/opt/vc-node/bin', 'LC_ALL': 'C', 'TMPDIR': '/tmp', 'TMP': '/tmp', 'TEMP': '/tmp', 'JAVA_HOME': '/usr/lib/jvm/java-17-openjdk', 'ANDROID_HOME': SDK, 'ANDROID_SDK_ROOT': SDK, 'ANDROID_USER_HOME': ANDROID_USER, 'GRADLE_USER_HOME': GRADLE_USER, 'PYTHONDONTWRITEBYTECODE': '1', 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_LFS_SKIP_SMUDGE': '1', 'GIT_TERMINAL_PROMPT': '0', 'GH_CONFIG_DIR': GH, 'GH_PROMPT_DISABLED': '1', 'GH_NO_UPDATE_NOTIFIER': '1', 'GH_NO_EXTENSION_UPDATE_NOTIFIER': '1'}\n",
+        "projectionSha256": "1597a88f1c9f636675a66d7f4454e7362e90e31a4da5c5957a12e5e779c969f1"
+      },
+      "worker": {
+        "fullSourceSha256": "13546b1904c7075d060e95eeac11d395406a871333d9eb39e05975b67a1f75ca",
+        "projection": "def require(ok, reason):\n    if not ok:\n        raise RuntimeError(reason)\nrequire(os.environ.get('LANG') == os.environ.get('LC_ALL') == 'C.UTF-8', 'qualified_worker_utf8_environment_changed')\n",
+        "projectionSha256": "ae0d87047373d2d04ac7094c84ec06ab64c09acebd24baf5d704f1e590f12122"
+      }
+    }
+  },
+  "locks": {
+    "after": {
+      "fullSourceSha256": "1c7dd3edac3ee547e7d2fc5004b6478eb3340b504b1fcce36bcf5775f630cc56",
+      "projection": "def require(ok, reason):\n    if not ok:\n        raise RuntimeError(reason)\n\ndef identity(info):\n    return [info.st_dev, info.st_ino, info.st_uid, info.st_gid, info.st_mode]\n\ndef generation(info):\n    return identity(info) + [info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]\n\ndef optional_display_lock(path, pid, device):\n    \"\"\"An X server may lock its startup display before choosing the -displayfd result.\"\"\"\n    try:\n        lock = os.lstat(path)\n    except FileNotFoundError:\n        return None\n    require(stat.S_ISREG(lock.st_mode) and lock.st_uid == os.geteuid() and (lock.st_dev == device) and (lock.st_nlink == 1) and (0 < lock.st_size <= 64), 'owned_Xvfb_display_lock_shape')\n    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as holder:\n        pin = generation(lock)\n        require(generation(os.fstat(holder.fileno())) == pin and holder.read(65).strip() == str(pid).encode('ascii') and (generation(os.lstat(path)) == pin), 'exact_owned_display_lock')\n    return pin\nlock_paths = tuple(dict.fromkeys((lock_path, TMP / '.X0-lock')))\nlock_generations = {path: optional_display_lock(path, proc.pid, d.st_dev) for path in lock_paths}\n",
+      "projectionSha256": "e26bd20413b8509686ed1bc5b059ed240341472145a901247ba53fcfcceef4d0"
+    },
+    "before": {
+      "fullSourceSha256": "4a50245386e5446fdb9e41bbfb487ae35e5b2d9a81edd5f05fc42a728bd74629",
+      "projection": "sock, lock = (os.lstat(socket_path), os.lstat(lock_path))\n",
+      "projectionSha256": "680552327521c5e8c6723ad9a6ef47e4ceaec64061c5a60ef38596f0ab332d16"
+    },
+    "closure": {
+      "fullSourceSha256": "1c7dd3edac3ee547e7d2fc5004b6478eb3340b504b1fcce36bcf5775f630cc56",
+      "projection": "socket_absent = len(named) == 1 and all((not os.path.lexists(p) for p in named))\nlock_paths_absent = {str(path): not os.path.lexists(path) for path in lock_paths}\nsocket_and_lock_absent = socket_absent and bool(lock_paths_absent) and all(lock_paths_absent.values())\n",
+      "projectionSha256": "7b5966ec3d136c66a477a8565aaedf7607923b2ce63a490ec1a94832cc974fb7"
+    }
+  },
+  "machine": {
+    "actualLibX11": {
+      "generation": [
+        66306,
+        1207705,
+        0,
+        0,
+        33261,
+        1,
+        1378688,
+        1792357743000000000,
+        1794928859865852979
+      ],
+      "resolved": "/usr/lib/libX11.so.6.4.0",
+      "sha256": "8c202bd93c4f4f3967ac66a20588da1e8f44a17b57ecc292d5cce51aa1168b74"
+    },
+    "after": {
+      "fullSourceSha256": "300ddce810f05c9823d04f024ecb7e2cc838f985e1191468886da1c2867293c6",
+      "projection": "def require(value, reason):\n    if not value:\n        raise RuntimeError(reason)\nraw, pin = held_machine_id(etc, machine)\nlibx11_pin = PUBLISHED_REVIEW['currentDisplayInputs']['files']['/usr/lib/libX11.so.6']\nrequire(libx11_public == {'path': libx11_pin['resolved'], 'generation': libx11_pin['generation'], 'sha256': libx11_pin['sha256']}, 'current_e12_held_libX11_changed')\nfinal_raw, final_pin = held_machine_id(etc, machine)\nrequire(final_pin == pin and sha(final_raw) == proof['sha256'], 'host_machine_id_changed_at_close')\n",
+      "projectionSha256": "60ab33ecda07c483d3d3bdfc05acd401198eabd9a669ab3f8f3af67f53f51511"
+    },
+    "before": {
+      "fullSourceSha256": "492cbeed5181ba7a83627855d7551bad189ebc1d7c798405c5c911f991738a9f",
+      "projection": "def require(value, reason):\n    if not value:\n        raise RuntimeError(reason)\nraw, pin = held_machine_id(etc, machine)\npin = PUBLISHED_REVIEW['currentDisplayInputs']['files']['/usr/lib/libX11.so.6']\nrequire(libx11_public == {'path': pin['resolved'], 'generation': pin['generation'], 'sha256': pin['sha256']}, 'current_e12_held_libX11_changed')\nfinal_raw, final_pin = held_machine_id(etc, machine)\nrequire(final_pin == pin and sha(final_raw) == proof['sha256'], 'host_machine_id_changed_at_close')\n",
+      "projectionSha256": "2931b063bf01586128948f4b1d8cf1529fd3c1bad2e7c8a734d56bf2580519d9"
+    }
+  },
+  "stockNativeEvidence": {
+    "localeFailure": "2252054b-998c-4371-a03b-372b7e5aac1b",
+    "machineIdAndGpuFailure": "0b507eb6-35b9-4f3a-b0f0-37e12f2db93a",
+    "nativePassRawStdoutSha256": "5b8c599a35468a41a28cc8bd0c2f30d6ca24e8057af40932758756182fe82f03",
+    "nativePassReceiptSha256": "d16fd278d047aa6b9bd9d49a34e35fb72f5415a1a10143d41dd6d7ddf20adff1",
+    "sameCurrentNativeLifecyclePass": "c368a98f-9e56-4691-8430-1a583d0eb229",
+    "selectedLockFailure": "e957f11f-b341-4171-9a94-3c3183605ad0",
+    "trustedConnectionRefusedBeforeSeal": "61fed3fe-f1b7-48f9-a01b-1abccef3041f",
+    "vendorCrashCoverage": "Actual native operation and rerun. Portable fixture observes authenticated GLX capability policy."
+  }
+}

@@ -552,7 +552,17 @@ def _binding(root: Path | str, plan: native_scenario_execution.ScenarioPlan) -> 
     from . import readiness_windows_registration as registration
     from . import readiness_windows_remote as packets
     try:
-        binding, _, _ = registration.original_binding(root, plan.environment)
+        if plan.windows_fixture_id is None:
+            binding, _, _ = registration.original_binding(root, plan.environment)
+        else:
+            from . import readiness_fixture_registry as fixtures
+            from . import readiness_windows as windows
+            fixture = fixtures.registered_fixture(root,plan.windows_fixture_id)
+            backend = fixture.adapter.backend
+            _need(type(backend) is windows.WindowsBackend and "epochRecovery" in backend.binding["context"],
+                  "windows_scenario_recovered_binding_unavailable")
+            backend._guard()
+            binding = backend.binding
         provider, spec, _, _ = packets.validate_binding(binding)
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise NativeScenarioWindowsError("windows_scenario_environment_unavailable") from error
@@ -1970,11 +1980,9 @@ MATRIX_SCENARIOS: dict[str, dict[str, tuple[str, ...]]] = {
         # back as a new unelevated runtime with no broker, route or stage left.
         "prepare-commit-recovery": (_P + "prepare-failure", _P + "commit-readiness-failure", _T + "vpn-prepare-failure",
                                     _T + "vpn-commit-failure"),
-        # PRX(sibling-off) and TUN(approve). The restart grant's off record shows exactly the approved broker and runtime
-        # ended after the product's own off was asked for, but no unrelated runtime runs beside it, so it cannot show the
-        # elevated stop spares one, which is what sibling-off shows for the proxy off. The TUN half needs a grant variant
-        # with an owned sibling runtime that outlives the product's off (T8); until then the scenario stays missing.
-        "exact-child-stop": (),
+        # Proxy sibling-off and scoped TUN sibling-grant each prove that the product's own OFF preserves the same live
+        # sibling runtime. The scoped row also proves that the approved broker and its runtime end.
+        "exact-child-stop": (_P + "sibling-off", _T + "sibling-grant"),
         # PRX(generated, custom) and TUN(config): the approved broker's runtime config, as SYSTEM read it for the ready record
         # and the ordinary user reads it in that window, is the product's VPN config of the same documents; the generated
         # one's TUN carries the direct sampler, a CUSTOM document defines no TUN and its traffic half is the proxy row's.

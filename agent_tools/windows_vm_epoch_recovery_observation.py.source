@@ -1,0 +1,267 @@
+"""Fixed unprivileged observation of one original raw QEMU deployment."""
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+import pwd
+import stat
+import subprocess
+
+DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+READ = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+BOUND = 8 * 1024 * 1024
+UID = EXPECTED['uid']
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def canon(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode('ascii')
+
+def identity(info):
+    return [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid]
+
+def generation(info):
+    return identity(info) + [info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+
+def read_fd(fd, maximum):
+    with os.fdopen(os.dup(fd), 'rb') as stream:
+        value = stream.read(maximum + 1)
+    require(len(value) <= maximum, 'bounded_read')
+    return value
+
+def record(parent, name):
+    fd = os.open(name, READ, dir_fd=parent)
+    try:
+        info = os.fstat(fd)
+        pin = generation(info)
+        require(info.st_uid == UID and info.st_mode == stat.S_IFREG | 0o600 and info.st_nlink == 1
+                and 0 < info.st_size <= 65536, 'unsafe_owned_receipt')
+        raw = read_fd(fd, 65536)
+        require(len(raw) == info.st_size and pin == generation(os.fstat(fd))
+                == generation(os.stat(name, dir_fd=parent, follow_symlinks=False)), 'owned_receipt_changed')
+        def unique(pairs):
+            output = {}
+            for key, value in pairs:
+                require(key not in output, 'duplicate_key')
+                output[key] = value
+            return output
+        return json.loads(raw, object_pairs_hook=unique), {'sha256': sha(raw), 'generation': pin}
+    finally:
+        os.close(fd)
+
+def boot():
+    return Path('/proc/sys/kernel/random/boot_id').read_text(encoding='ascii').strip()
+
+def endpoint_path_rows(wanted):
+    output = {}
+    with open('/proc/net/unix', 'rb') as stream:
+        raw = stream.read(BOUND + 1)
+    require(len(raw) <= BOUND, 'unix_visibility_bound')
+    for row in raw.decode('ascii', errors='replace').splitlines()[1:]:
+        fields = row.split(maxsplit=7)
+        if len(fields) == 8 and fields[-1] in wanted:
+            output.setdefault(fields[-1], []).append({'socketInode': int(fields[6]),
+                                                       'flags': fields[3], 'state': fields[5]})
+    return output
+
+def read_overlay(home, root_fd, expected, original):
+    disk_fd=os.open('disk.qcow2',READ,dir_fd=root_fd)
+    try:
+        require(generation(os.fstat(disk_fd))==original,'overlay_identity_changed')
+        tool=Path('/usr/bin/qemu-img')
+        first=tool.lstat()
+        require(tool.resolve()==tool and stat.S_ISREG(first.st_mode) and first.st_uid==0
+                and not first.st_mode&0o022 and first.st_mode&0o111,'public_qemu_img_identity')
+        raw=subprocess.run([str(tool),'info','--output=json','/proc/self/fd/'+str(disk_fd)],
+             stdin=subprocess.DEVNULL,capture_output=True,check=False,timeout=10,pass_fds=(disk_fd,),
+             cwd=home,env={'PATH':'/usr/bin:/bin','LANG':'C','LC_ALL':'C','HOME':str(home)})
+        require(raw.returncode==0 and 0<len(raw.stdout)<=65536 and not raw.stderr
+                and generation(tool.lstat())==generation(first),'qemu_img_readonly_info_unproved')
+        row=json.loads(raw.stdout)
+        image=expected['image'];store=home/'vpn-control-windows-images'
+        directory=store/image['imageId'];backing=directory/'disk.qcow2';manifest_path=directory/'manifest.json'
+        require(store.resolve()==store and directory.resolve()==directory and stat.S_ISDIR(store.lstat().st_mode)
+                and identity(store.lstat())[2:4]==[0o40700,UID] and identity(directory.lstat())[2:4]==[0o40500,UID],
+                'published_image_scope')
+        require(row['format']=='qcow2' and row['virtual-size']==expected['diskGiB']*1024**3
+                and row['backing-filename']==row['full-backing-filename']==str(backing)
+                and row['backing-filename-format']=='qcow2','qcow2_backing_changed')
+        manifest_fd=os.open(manifest_path,READ)
+        try:
+            metadata=os.fstat(manifest_fd)
+            manifest_raw=read_fd(manifest_fd,65536)
+            require(identity(metadata)[2:4]==[0o100400,UID] and metadata.st_nlink==1
+                    and len(manifest_raw)==metadata.st_size and sha(manifest_raw)==image['manifestSha256']
+                    and generation(metadata)==generation(manifest_path.lstat())==generation(os.fstat(manifest_fd)),
+                    'published_image_manifest_changed')
+        finally:
+            os.close(manifest_fd)
+        manifest=json.loads(manifest_raw)
+        require(manifest.get('kind')=='windows-generalized-image' and manifest.get('schemaVersion')==6
+                and manifest.get('imageId')==image['imageId'] and set(manifest['files'])==
+                {'disk.qcow2','uefi-vars.fd','tpm2-00.permall'},'published_image_manifest_shape')
+        members={}
+        for name,entry in manifest['files'].items():
+            disk=directory/name;pin=generation(disk.lstat())
+            require(pin[2:4]==[0o100400,UID] and pin[5]==1 and pin[1:]==entry['identity'],'published_image_member_changed')
+            members[name]=pin
+        require(generation(os.fstat(disk_fd))==original,'qemu_img_observation_changed_overlay')
+        return {'image':image,'stockReadonlyInfo':True,'sizeBytes':row['virtual-size'],
+                'directory':str(directory),'members':members}
+    finally:
+        os.close(disk_fd)
+
+def public_pin(path, maximum, executable):
+    file=Path(path)
+    require(file.resolve()==file,'public_input_path_alias')
+    fd=os.open(file,READ)
+    try:
+        first=os.fstat(fd)
+        require(stat.S_ISREG(first.st_mode) and first.st_uid==0 and not first.st_mode&0o022
+                and 0<first.st_size<=maximum and (not executable or first.st_mode&0o111),'public_input_mode')
+        digest=hashlib.sha256()
+        size=0
+        while True:
+            block=os.read(fd,1024*1024)
+            if not block:
+                break
+            size+=len(block)
+            require(size<=maximum,'public_input_bound')
+            digest.update(block)
+        require(size==first.st_size and generation(first)==generation(os.fstat(fd))==generation(file.lstat()),
+                'public_input_generation_changed')
+        return {'path':path,'generation':generation(first),'sha256':digest.hexdigest()}
+    finally:
+        os.close(fd)
+
+def host_identity():
+    descriptor = os.open('/etc/machine-id', READ)
+    try:
+        info = os.fstat(descriptor)
+        raw = read_fd(descriptor, 256)
+        require(info.st_uid == 0 and stat.S_ISREG(info.st_mode) and not info.st_mode & 0o022
+                and generation(info) == generation(os.fstat(descriptor)) == generation(os.lstat('/etc/machine-id'))
+                and sha(raw.strip()) == EXPECTED['hostMachineTextSha256'], 'epoch_recovery_host_machine_changed')
+        return sha(raw)
+    finally:
+        os.close(descriptor)
+
+
+def artifacts(parent, names, *, directory=False):
+    result = {}
+    for name in names:
+        info = os.stat(name, dir_fd=parent, follow_symlinks=False)
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == UID and info.st_nlink == 1
+                and not info.st_mode & 0o077 and (directory or info.st_size > 0),
+                'epoch_recovery_artifact_metadata')
+        result[name] = generation(info)
+    return result
+
+
+def inspect_fixture(parent, root):
+    spec = EXPECTED['spec']
+    storage_dir = root.parent/'.cache/vpn-control-fixture-storage'
+    if os.path.lexists(storage_dir):
+        info = storage_dir.lstat()
+        require(storage_dir.resolve()==storage_dir and stat.S_ISDIR(info.st_mode)
+                and info.st_uid==UID and not info.st_mode&0o022, 'epoch_recovery_storage_directory_unowned')
+    require('windows-'+spec['deploymentId'] not in STORAGE.StoragePlans(storage_dir)._read()['plans'],
+            'epoch_recovery_original_storage_claim_present')
+    require(identity(os.fstat(parent)) == identity(root.lstat())
+            and identity(os.fstat(parent))[2:4] == [stat.S_IFDIR | 0o700, UID],
+            'epoch_recovery_root_identity_changed')
+    intent, intent_pin = record(parent, 'intent.json')
+    require(intent['rootIdentity'] == identity(os.fstat(parent)) and intent['spec'] == spec
+            and intent['setup'] == EXPECTED['setup'] and intent['hostBootId'] == EXPECTED['previousBoot'],
+            'epoch_recovery_native_intent_changed')
+    names = os.listdir(parent)
+    require(len(names) <= 4096 and not {'stop-intent.json','stop-result.json'} & set(names)
+            and not any(name.startswith(('existing-start-', 'host-epoch-recovery-')) for name in names),
+            'epoch_recovery_prior_lifecycle_unresolved')
+    lineage, _ = record(parent, 'mutable-artifacts.json')
+    require(set(lineage) == {'disk.qcow2','uefi-vars.fd'}, 'epoch_recovery_mutable_lineage')
+    mutable = artifacts(parent, sorted(lineage))
+    require(all(mutable[name][:5] == list(pin) and mutable[name][2] == stat.S_IFREG | 0o600
+                for name, pin in lineage.items()), 'epoch_recovery_mutable_identity_changed')
+    tpm_dir = os.open('tpm', DIR, dir_fd=parent)
+    try:
+        tpm_identity = identity(os.fstat(tpm_dir))
+        tpm_names = sorted(os.listdir(tpm_dir))
+        require(tpm_identity[2:4] == [stat.S_IFDIR | 0o700,UID] and 0 < len(tpm_names) <= 128
+                and {'.lock','tpm2-00.permall'} <= set(tpm_names)
+                and all(name=='.lock' or re.fullmatch(r'tpm2-00\.[a-z0-9-]{1,48}',name) for name in tpm_names),
+                'epoch_recovery_tpm_directory')
+        tpm = {'identity':tpm_identity,'files':artifacts(tpm_dir,tpm_names,directory=True)}
+        require(tpm_identity == identity(os.stat('tpm',dir_fd=parent,follow_symlinks=False)),
+                'epoch_recovery_tpm_directory_changed')
+    finally:
+        os.close(tpm_dir)
+    actors = {}
+    for name in ('qemu','swtpm'):
+        row, _ = record(parent,name+'-started.json')
+        require({key:row[key] for key in ('pid','startTicks')} == EXPECTED['originalActors'][name],
+                'epoch_recovery_original_actor_changed')
+        actors[name] = row
+    endpoints = {}
+    for name in ('swtpm.sock','qga.sock','qmp.sock'):
+        try:
+            row = os.stat(name,dir_fd=parent,follow_symlinks=False)
+        except FileNotFoundError:
+            endpoints[name] = None
+        else:
+            require(name == 'swtpm.sock' and stat.S_ISSOCK(row.st_mode) and row.st_uid == UID
+                    and row.st_nlink == 1, 'epoch_recovery_stale_endpoint_unowned')
+            endpoints[name] = {'generation':generation(row),'kernelListenerAbsent':True}
+    find_named_endpoints(spec)
+    prove_tpm_lock_absent(tpm['files']['.lock'])
+    return {'intent':intent_pin,'mutable':mutable,'lineage':lineage,'actors':actors,
+            'tpm':tpm,'endpoints':endpoints,'rootIdentity':intent['rootIdentity']}
+
+
+def main():
+    spec = EXPECTED['spec']
+    account = pwd.getpwuid(UID)
+    home = Path(account.pw_dir)
+    root = Path(spec['root'])
+    old_boot = EXPECTED['previousBoot']
+    current_boot = boot()
+    require(os.getresuid() == (UID,UID,UID) and account.pw_name == EXPECTED['principal']
+            and home == Path(EXPECTED['home']) and root.parent == home
+            and root.resolve() == root and current_boot != old_boot, 'epoch_recovery_current_principal')
+    machine_sha = host_identity()
+    home_fd = os.open(home,DIR)
+    try:
+        root_fd = os.open(root.name,DIR,dir_fd=home_fd)
+        try:
+            fixture = inspect_fixture(root_fd,root)
+            overlay = read_overlay(home,root_fd,{'image':EXPECTED['image'],'diskGiB':spec['diskGiB']},
+                                   fixture['mutable']['disk.qcow2'])
+            binaries = {name:public_pin('/usr/bin/'+path,32*1024**2,True)
+                        for name,path in (('qemu','qemu-system-x86_64'),('swtpm','swtpm'))}
+            firmware = spec['assets']['firmwareCode']
+            code = public_pin(firmware['path'],firmware['bytes'],False)
+            require(code['sha256'] == firmware['sha256'] and code['generation'][6] == firmware['bytes'],
+                    'epoch_recovery_secure_firmware_changed')
+            require(inspect_fixture(root_fd,root) == fixture and current_boot == boot()
+                    and machine_sha == host_identity() and identity(os.fstat(home_fd)) == identity(home.lstat()),
+                    'epoch_recovery_readonly_observation_changed')
+        finally:
+            os.close(root_fd)
+        home_identity = identity(os.fstat(home_fd))
+    finally:
+        os.close(home_fd)
+    print(json.dumps({'state':'observed-owned-existing-disk','readOnly':True,'uid':UID,'homeIdentity':home_identity,
+                      'deploymentId':spec['deploymentId'],'hostBootId':current_boot,
+                      'hostMachineSha256':machine_sha,'fixture':fixture,'backing':overlay,
+                      'executables':binaries,'firmwareCode':{'asset':firmware,'generation':code['generation']},
+                      'replayAllowed':False},sort_keys=True))
+
+
+main()

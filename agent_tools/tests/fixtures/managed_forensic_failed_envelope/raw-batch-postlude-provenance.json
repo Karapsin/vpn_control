@@ -1,0 +1,28 @@
+{
+  "files": {
+    "raw-batch-postlude.before.source": {
+      "bytes": 517,
+      "sha256": "a44350692f43948d0299abe92658cd7d5f03221984c8b2a6aa446bc0d755cbf2"
+    },
+    "raw-batch-postlude.fixed.source": {
+      "bytes": 963,
+      "sha256": "d5a692c71d5f16f093d242426497e68aa6939d554475f7d36db8206070a38739"
+    },
+    "raw-batch-postlude.observed-envelope.json": {
+      "bytes": 103,
+      "sha256": "8fdaf78a121293e627f658dbdc28fe96123378f2ab784d0bff2caa6bf965cfa5"
+    }
+  },
+  "fixed_runner_sha256": "3c9159647cbf867cbcfb426d270ad43cc3923b0ee0202a2b8b26ea286b34e4c4",
+  "kind": "authenticated-actual-raw-batch-local-postlude-fixtures",
+  "observed_fixture_projection_fields": [
+    "kind",
+    "targetBoot"
+  ],
+  "original_operation_id": "bd31d306-a4bc-40a8-a7dc-97cc435da783",
+  "original_root_summary_failure_sha256": "0a62edb1ea798fe421bd5db8d7accb5ce04b0b4fbb4a563e902cdb203a15e066",
+  "original_runner_exit": 1,
+  "original_runner_sha256": "3beef377b49118a90f8d757d523ef8b066aba911d41734d2a65210681f72d17e",
+  "original_stdout_bytes": 4013451,
+  "original_stdout_sha256": "700cd270b429de9dfabbd910d6c8a205c10f21af21e13cf38bb4d00f4c789a40"
+}

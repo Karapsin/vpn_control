@@ -155,8 +155,13 @@ def existing_start_plan(binding, lineage):
     _need(type(lineage) is ExistingLineage)
     _need(binding['provider']=='raw-qemu-windows','windows_lifecycle_libvirt_plan_required')
     body=lineage.as_dict();validate_lineage(binding,body);spec=FreshWindowsVmSpec.parse(binding['spec'])
+    digest=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+    return _raw_disk_topology(spec,body['executables'],digest)
+
+
+def _raw_disk_topology(spec, executables, evidence_digest):
     root=PurePosixPath(spec.root)
-    argv=[body['executables']['qemu']['path'],'-name','vpn-control-'+spec.deployment_id,'-uuid',spec.deployment_id,
+    argv=[executables['qemu']['path'],'-name','vpn-control-'+spec.deployment_id,'-uuid',spec.deployment_id,
           '-machine','q35,smm=on','-accel','kvm','-cpu','host','-smp',str(spec.cpus),'-m',str(spec.memory_mib),
           '-global','driver=cfi.pflash01,property=secure,value=on',
           '-drive','if=pflash,format=raw,readonly=on,file=/dev/fdset/1',
@@ -174,10 +179,9 @@ def existing_start_plan(binding, lineage):
                  '-display','none','-vnc','127.0.0.1:'+str(spec.vnc_port-5900),
                  '-monitor','none','-qmp','unix:'+str(root/'qmp.sock')+',server=on,wait=off',
                  '-add-fd','fd={firmware-code-fd},set=1,opaque=asset:firmwareCode'))
-    tpm=(body['executables']['swtpm']['path'],'socket','--tpm2','--tpmstate','dir='+str(root/'tpm'),
+    tpm=(executables['swtpm']['path'],'socket','--tpm2','--tpmstate','dir='+str(root/'tpm'),
          '--ctrl','type=unixio,path='+str(root/'swtpm.sock'))
-    digest=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
-    return ExistingStartPlan(spec.deployment_id,spec.root,digest,tuple(argv),tpm)
+    return ExistingStartPlan(spec.deployment_id,spec.root,evidence_digest,tuple(argv),tpm)
 
 
 def _lineage_sha(lineage):

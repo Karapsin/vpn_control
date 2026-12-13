@@ -1,0 +1,16 @@
+def raw_batch_target_boot(data, expected_boot):
+    if (type(data) is not dict or data.get("kind") != "original-0159-failed-raw-batch"
+            or type(data.get("targetBoot")) is not str or "target" in data):
+        raise ValueError("failed_raw_batch_target_schema")
+    if data["targetBoot"] != expected_boot:
+        raise ValueError("failed_raw_batch_target_boot")
+    return data["targetBoot"]
+
+
+target_boot=raw_batch_target_boot(data, BOOT)
+write(leaf,"outcome.private.json",{"state":"observed","operationId":operation,"stockReturnCode":result.returncode,
+        "localSshReaped":True,"streamsComplete":True,"sourcePinsUnchanged":True,"sourceScopeClosed":True,
+        "stdout":{"bytes":len(result.stdout),"sha256":sha(result.stdout)},
+        "stderr":{"bytes":len(result.stderr),"sha256":sha(result.stderr)},
+        "sourceSha256":sha(source),"elapsedSeconds":round(time.monotonic()-start,3),
+        "targetBoot":target_boot,"replayAllowed":False})

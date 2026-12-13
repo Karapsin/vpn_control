@@ -1,0 +1,11 @@
+{
+  "failureStderrSha256": "5faa18cd94dbd6004d1f0be76fb834d6deb6cd6d4137167589bf0fadb9546cf7",
+  "historicalFunctionsSha256": "7acc24223a8bc9bfba8499200c0946d8159cce3189be31d7c4291bbfe844f1b9",
+  "historicalProducerSha256": "c24d7bd89de4b946af5c392d6fa5071dcf0e89680bbd30a34e4a138b9812e232",
+  "reviewedCurrentFunctionsSha256": {
+    "_original_operation": "c9b8ae0624a943f3a5433ef1b7e162ea0c005b96123b22be71f343b5624fcb53",
+    "frame": "d99980fe6f5fdb8946d914e8285225f1d13777240649ceb73ef7ee08b1a21ae1"
+  },
+  "reviewedCurrentProducerSha256": "d30d5859c042d8b15233dc4021dc5c9c8defedbf6bfebb1a49189d73f0c325c4",
+  "scope": "Both top-level functions are the complete reviewed recovered-frame source delta. Inverting those exact spans must authenticate the complete historical producer. The historical sign-in and enrollment pins remain immutable."
+}

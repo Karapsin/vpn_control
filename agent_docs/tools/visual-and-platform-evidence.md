@@ -2831,3 +2831,69 @@ The legacy `--operation-id` plus `--journal-id` selector collects its original
 frame for diagnostics. The native pair selector is exclusive with those fields.
 
 Return to [the tool entry point](../../agent_tools/README.md) for current task routing.
+
+## Recover an owned Windows fixture after the host reboot
+
+Use the existing deployment ID and a new recovery operation ID. First run
+`windows-vm-deploy-release` for the selected legacy reservation. The result
+must report `ended-host-epoch` for the current host. A same-boot stop,
+unresolved guest work, or absent process does not provide that proof.
+Preserve historical deployment and guest-operation records.
+
+`windows-vm-epoch-recovery-preflight` accepts `deploymentId`, `operationId`,
+`previousHostOperationId` and `credentialFile`. The previous host operation
+must be an actual closed stock SSH program from the legacy host boot.
+The preflight reads the existing linked disk, UEFI state and TPM provenance.
+It checks the host epoch and privileged capacity census before preparing any
+new reservation. An intentional fixture stop or unsupported disk lineage
+blocks recovery.
+
+Use `windows-vm-epoch-recovery-start` with the same `deploymentId` and
+`operationId`, and the protected `credentialFile` locator. The original
+stock sender keeps its source context warm across fresh capacity consumption
+and uses the existing disk. Use `windows-vm-epoch-recovery-status` and
+`windows-vm-epoch-recovery-collect` with the same identities. Use
+`windows-vm-epoch-recovery-reconcile` with that same operation and credential
+locator to settle the original live actor or the typed pre-VM capacity refusal.
+Missing or uncertain evidence holds the original claim and denies resubmission.
+
+For a confirmed host actor, pass the two identities, a new `observationId`
+and one prior-account proof to `windows-vm-epoch-recovery-observe`. Use
+`previousFixtureId` for a retained registration. A fixture without an older
+alias uses `previousSecuredSetup` with the exact stock
+`secureCorrelationId` and `qualificationCorrelationId` from its original
+secure and post-secure qualification captures. The service authenticates the
+old producer and ordinary account before reading the current QEMU peer. Signed out and locked
+remain explicit observations. Use `windows-vm-epoch-recovery-register` with
+the deployment, recovery and observation IDs and a fresh `fixtureId` to
+publish an immutable current-epoch observation alias. Past interactive
+or power qualifications do not apply to the new alias. Use original-operation
+status paths for any historical unresolved guest work.
+
+The new alias starts with observation authority. Each capability needs its
+own current-epoch operation ID. For a locked or signed-out console, use
+`capture-login` within the Windows epoch-recovery action family. It uses the
+stock bounded precredential capture and retains frames. Read reviewed frame
+numbers individually with `login-frame`, then submit the reviewed lockscreen
+and password-field indices with `review-login`. This issues no credential.
+Use `qualify-wake` only for an explicitly authorized current display wake.
+Its original input acknowledgement and fresh same-session display observation
+are required. Use `check-reboot` with the existing protected credential
+locator after the current ordinary desktop and stock idle census are ready.
+It checks the current running reservation and performs no reboot.
+
+Pass the completed current operation IDs as `qualificationIds` to
+`windows-vm-epoch-recovery-register` under a new fixture alias. Stock readiness
+still checks the current guest and enforces its normal recovery policy at
+each request. An explicit `fixtureId` selects this current binding for frame
+capture and the Windows desktop smoke test. A Windows scenario plan uses
+`windowsFixtureId`. Existing saved plans keep their original binding.
+The public waiter normally returns pending at its finite caller deadline and
+hands the same handle to the stock reaper. If the reaper thread itself cannot
+start, the existing emergency fallback waits on the original handle in the
+caller. The direct operator can keep a foreground source scope while its
+accepted original remains live or uncertain.
+
+Add both `observationId` and `qualificationId` to recovery `status` to inspect
+the original qualification locally. An incomplete or unknown original remains
+held and status never submits another input.

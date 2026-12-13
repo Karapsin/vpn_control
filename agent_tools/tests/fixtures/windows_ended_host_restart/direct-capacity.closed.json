@@ -1,0 +1,32 @@
+{
+  "cold": {
+    "exitCode": 1,
+    "operationId": "4d2aa58f-8d99-4678-a1a4-0e0ef9441df5",
+    "scopeClosure": "d4b4ae8a8d3e7e293ad077deaa1002d7120a98869ff59834dcac8c8a85f874e3",
+    "stockSamplesUnixMs": [
+      1796370116743,
+      1796370116844
+    ],
+    "terminal": "11ff8b63d4b8253446ebfe589a11cb81f3db61f09e50bc8d4e729159b9c73f82",
+    "traceClass": "stock-capacity-freshness refused before host VM effects"
+  },
+  "relativeObservationMs": {
+    "coldLastSampleToLocalErrorCapture": 66110.777,
+    "warmAPIStartCall": 4223.042,
+    "warmLastSampleToLocalSuccessCapture": 49328.573
+  },
+  "relayTimingLimit": "Local capture observations. The actual original traceback and warm program exit establish the native stock guard dispositions.",
+  "sameNativeWorkerSha256": "580450bb5146eb2ae1272fd2306999ac66c5cf92c9d9ea902acd08a267ef6f0e",
+  "upstreamEvidenceSha256": "b8a6876efeeb472243221724ca36bb929f6bd8882c444ce2b69586060d98a088",
+  "warm": {
+    "exitCode": 0,
+    "hostReadyOnly": true,
+    "operationId": "968bede6-009a-481a-9c95-0312a7e91289",
+    "scopeClosure": "e9e99beda77928bfa462747864de4d9e06f05c330a774c5202980889fd828d0f",
+    "stockSamplesUnixMs": [
+      1796371609664,
+      1796371609765
+    ],
+    "terminal": "26ca955e3f27a620aef3ed0d98fe34f6ca654241dc9891e2ec7f4e5b0bca8e0c"
+  }
+}

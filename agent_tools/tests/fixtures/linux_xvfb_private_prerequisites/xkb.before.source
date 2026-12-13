@@ -1,0 +1,18 @@
+def generation(info):
+    return [info.st_dev, info.st_ino, info.st_uid, info.st_gid, info.st_mode,
+            info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+
+def ensure(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+for expected, leaf_name, pkg in (("xkbcomp", "/usr/bin/xkbcomp", "xorg-xkbcomp"),
+                                 ("xkb", "/usr/share/X11/xkb", "xkeyboard-config")):
+    owner = query(leaf, leaf_path, pacman, expected + "-owner",
+                  ["--query", "--owns", "--", leaf_name])
+    ensure(owner == f"{leaf_name} is owned by {pkg} {CONFIG['installedPackages'][pkg]}\n",
+           "stock XKB dependency ownership")
+    fi = os.lstat(leaf_name)
+    ensure(fi.st_uid == 0 and not fi.st_mode & 0o022 and Path(leaf_name).resolve() == Path(leaf_name),
+           "stock XKB dependency identity")
+    result.setdefault("xkbInputs", {})[expected] = {"path": leaf_name, "generation": generation(fi)}

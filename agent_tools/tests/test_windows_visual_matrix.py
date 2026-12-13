@@ -18,6 +18,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 import zlib
@@ -26,6 +27,8 @@ from agent_tools import native_acceptance_matrix as matrix
 from agent_tools import native_artifact_registry as registry
 from agent_tools import native_scenario_windows as windows
 from agent_tools import windows_visual_matrix as visual
+from agent_tools.tests.test_windows_remote_visual_capture import VisualPairFixture
+from scripts import visual_platform, visual_region
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 
@@ -77,15 +80,22 @@ class Base(unittest.TestCase):
         (self.root / "visual-tests").mkdir(parents=True)
         (self.root / ".rag_index").mkdir(mode=0o700)
         self.git("init", "-q")
+        self.uac = VisualPairFixture(self.root)
         manifest = {"schema_version": 1, "capture_contract": {"secure_scene_ids": ["windows-uac"], "review_batch_size": 6},
                     "scenes": SCENES}
         (self.root / "visual-tests/scenes.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        (self.root / "visual-tests/environments.json").write_text(json.dumps({"status_context": "vpn-control/agent-visual"}),
-                                                                  encoding="utf-8")
+        environment = {"status_context": "vpn-control/agent-visual",
+                       "platforms": {"windows": {"canonical_environment": "windows-1280x800"}}}
+        (self.root / "visual-tests/environments.json").write_text(json.dumps(environment), encoding="utf-8")
         self.baselines = self.work / "smudged"
         self.images = {}
         for index, scene in enumerate(WINDOWS):
-            raw = regression.encode_png(regression.PngImage(16, 16, bytes((8 + index, 17, 31, 255)) * 256))
+            if scene == "windows-uac":
+                frame = regression.read_png(self.uac.directory / "capture-2.png")
+                crop, _ = visual_region.compose(frame, (0, 0, 1280, 800), [tuple(self.uac.region["parts"][0]["rect"])])
+                raw = regression.encode_png(crop)
+            else:
+                raw = regression.encode_png(regression.PngImage(16, 16, bytes((8 + index, 17, 31, 255)) * 256))
             self.images[scene] = raw
             pointer = self.root / visual.BASELINES / (scene + ".png")
             pointer.parent.mkdir(parents=True, exist_ok=True)
@@ -94,9 +104,13 @@ class Base(unittest.TestCase):
             smudged.parent.mkdir(parents=True, exist_ok=True)
             # A stale set compares against a baseline other than the SHA's own (same pixels, other bytes).
             smudged.write_bytes(_with_text_chunk(raw) if self.stale and scene == "windows-main" else raw)
-        self.git("add", "-A")
+        self.git("add", "-A", "--", "visual-tests")
         self.git("-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "-m", "fixture")
         self.sha = self.git("rev-parse", "HEAD")
+        self.uac.set_source_commit(self.sha)
+        publication = mock.patch.object(self.uac.visual, "_published_visual_source", return_value=self.sha)
+        publication.start()
+        self.addCleanup(publication.stop)
         self.review_module = _script("visual_review")
         for name, value in (("ROOT", self.root), ("MANIFEST_PATH", self.root / "visual-tests/scenes.json"),
                             ("ENVIRONMENTS_PATH", self.root / "visual-tests/environments.json"),
@@ -115,8 +129,19 @@ class Base(unittest.TestCase):
         """Capture, compare, ingest and review every Windows scene; complete the receipt when every verdict is pass."""
         self.actual.mkdir(parents=True)
         for scene in WINDOWS:
-            (self.actual / (scene + ".png")).write_bytes(self.images[scene])
+            if scene != "windows-uac":
+                (self.actual / (scene + ".png")).write_bytes(self.images[scene])
+        self.uac.collect(output=self.actual)
         (self.actual / "windows-main.geometry.json").write_text(json.dumps(GEOMETRY), encoding="utf-8")
+        frame = regression.PngImage(24, 24, bytes((9, 17, 31, 255)) * 576)
+        regression.write_png(self.actual / "windows-frame.frame.png", frame)
+        (self.actual / "windows-frame.region.json").write_text(json.dumps({
+            "schema_version": 1, "platform": "windows", "scene": "windows-frame", "image": "windows-frame.png",
+            "image_size": [16, 16], "frame": "windows-frame.frame.png", "frame_size": [24, 24], "screen": [0, 0, 24, 24],
+            "fill_rgb": [0, 0, 0], "parts": [{"role": "frame", "target": {"kind": "window", "locator": "fixture-window"},
+                "rect": [4, 4, 20, 20], "offset": [0, 0], "placement": {}}],
+            "stable_frame": {"attempts": 2, "max_attempts": 20}, "occlusion": {},
+        }), encoding="utf-8")
         for provider, scenes in (("hosted", self.hosted), ("local", self.local)):
             if scenes:
                 self.stamp(provider, scenes)
@@ -134,18 +159,10 @@ class Base(unittest.TestCase):
             review.complete_review(self.sha)
 
     def stamp(self, provider, scenes, sha=None):
-        environment = {"canonical_environment": "windows-1280x800", "provider": provider}
-        files = {}
-        for scene in scenes:
-            entry = {"actual": scene + ".png", "actual_sha256": hashlib.sha256((self.actual / (scene + ".png")).read_bytes()).hexdigest()}
-            if scene == "windows-main":
-                geometry = self.actual / "windows-main.geometry.json"
-                entry.update(geometry=geometry.name, geometry_sha256=hashlib.sha256(geometry.read_bytes()).hexdigest())
-            files[scene] = entry
-        value = {"schema_version": 1, "platform": "windows", "provider": provider, "target_sha": sha or self.sha,
-                 "manifest_sha256": self.review_module._json_hash(self.root / "visual-tests/scenes.json"),
-                 "environment": environment, "environment_sha256": self.review_module._canonical_hash(environment), "scenes": files}
-        (self.actual / ("capture-%s.json" % provider)).write_text(json.dumps(value, indent=2, sort_keys=True), encoding="utf-8")
+        with (mock.patch.object(visual_platform, "ROOT", self.root),
+              mock.patch.object(visual_platform, "MANIFEST_PATH", self.root / "visual-tests/scenes.json"),
+              mock.patch.object(visual_platform, "ENVIRONMENTS_PATH", self.root / "visual-tests/environments.json")):
+            visual_platform.stamp_capture("windows", sha or self.sha, provider, self.actual, scenes)
 
     @property
     def receipt_path(self):
@@ -316,13 +333,41 @@ class StaleBaselineTests(Base):
 
 
 class SecureSceneTests(Base):
-    hosted = tuple(WINDOWS)
-    local = ()
-
     def test_the_uac_scene_must_come_from_an_owned_clone(self):
         self.capture()
-        visual.register_captures(self.root, self.sha)
+        self.rewrite_file(self.actual / "capture-local.json", lambda capture: capture.update(provider="hosted"), "capture")
+        self.assert_refused("windows_visual_secure_scene_not_owned:windows-uac",
+                            lambda: visual.register_captures(self.root, self.sha))
         self.assert_refused("windows_visual_secure_scene_not_owned:windows-uac")
+
+    def test_local_flag_without_owned_region_evidence_does_not_prove_uac(self):
+        self.capture()
+        def remove_proof(capture):
+            row = capture["scenes"]["windows-uac"]
+            for name in ("frame", "region", "frame_sha256", "region_sha256", "region_record"):
+                row.pop(name)
+        self.rewrite_file(self.actual / "capture-local.json", remove_proof, "capture")
+        with self.assertRaisesRegex(visual.WindowsVisualMatrixError, "lacks region evidence: windows/windows-uac"):
+            visual.register_captures(self.root, self.sha)
+
+    def test_authentic_before_accepted_a_changed_owned_diagnostic_frame(self):
+        self.capture()
+        visual.register_captures(self.root, self.sha)
+        frame = self.actual / "windows-uac.frame.png"
+        frame.write_bytes(frame.read_bytes() + b"changed after review")
+        with self.assertRaisesRegex(visual.WindowsVisualMatrixError, "frame changed after stamping: windows/windows-uac"):
+            visual.review(self.root, self.sha)
+        fixture = Path(__file__).parent / "fixtures/windows_uac_visual_provenance"
+        name = "windows_visual_matrix.py.before.source"
+        raw = (fixture / name).read_bytes()
+        self.assertEqual(json.loads((fixture / "provenance.json").read_bytes())["files"][name], hashlib.sha256(raw).hexdigest())
+        before = types.ModuleType("agent_tools.unfixed_windows_visual_matrix")
+        before.__package__ = "agent_tools"
+        before.__file__ = visual.__file__
+        exec(compile(raw, before.__file__, "exec"), before.__dict__)
+        with self.assertRaisesRegex(AssertionError, "WindowsVisualMatrixError not raised"):
+            with self.assertRaises(before.WindowsVisualMatrixError):
+                before.review(self.root, self.sha)
 
 
 class RecordTests(Base):

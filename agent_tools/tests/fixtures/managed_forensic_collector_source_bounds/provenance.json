@@ -1,0 +1,31 @@
+{
+  "correctedPrivateForensicCollector": {
+    "bytes": 59987,
+    "path": ".runtime/windows-parity-20261107/codex/proceed/checkpoint10-integration/code-first-mcp-visual/final-repair-validation/normal-runner-discovery/e12-final-source-r7-forward-9691-sol62/f5-forensic-source-cap-v2-sol62/collect_failed_f5_phase_bound.py.source",
+    "sha256": "17d5853469bd8ec1942531a696b1b968b5127743153fca6c016b3eccb6da5619"
+  },
+  "files": {
+    "collector-before.source": {
+      "bytes": 4903,
+      "path": ".runtime/windows-parity-20261107/codex/proceed/checkpoint10-integration/code-first-mcp-visual/final-repair-validation/normal-runner-discovery/e12-final-source-r7-forward-9691-sol62/f5-forensic-source-cap-v2-sol62/routine-regression/checkout/agent_tools/tests/fixtures/managed_forensic_collector_source_bounds/collector-before.source",
+      "sha256": "9b7ce706bda8df863bbfed77a6783c8a7e75e75777a8f126ae5f190623fa79d5"
+    },
+    "collector-fixed.source": {
+      "bytes": 4939,
+      "path": ".runtime/windows-parity-20261107/codex/proceed/checkpoint10-integration/code-first-mcp-visual/final-repair-validation/normal-runner-discovery/e12-final-source-r7-forward-9691-sol62/f5-forensic-source-cap-v2-sol62/routine-regression/checkout/agent_tools/tests/fixtures/managed_forensic_collector_source_bounds/collector-fixed.source",
+      "sha256": "cd604125fba5a16398e144894594b47fd0a7f7d522e03c800c6cae7a830e66eb"
+    }
+  },
+  "nativeLimit": "Local real owned-file reads reproduce the compound size refusal. UID projection is explicit within the inert POSIX fixture. Original native failed phase and read-only acquisition remain separate.",
+  "originalForensicCollector": {
+    "bytes": 59952,
+    "path": ".runtime/windows-parity-20261107/codex/proceed/checkpoint10-integration/code-first-mcp-visual/final-repair-validation/normal-runner-discovery/e12-final-source-r7-forward-9691-sol62/f5-original-failure-custody/collect_failed_f5_phase_bound.py.source",
+    "sha256": "57f24e93f68ff1c4156f9b175ec2da73b5b17410b893762a5f1f753a0e3ff5ef"
+  },
+  "originalHeldNativeRefusal": {
+    "bytes": 4226,
+    "path": ".runtime/windows-parity-20261107/codex/proceed/checkpoint10-integration/code-first-mcp-visual/final-repair-validation/normal-runner-discovery/e12-final-source-r7-forward-9691-sol62/f5-original-failure-custody/f5-failed-first-forensic-31f2af97-7b0e-405f-aa95-33dbfcfaaa33/HELD-FORENSIC-REFUSAL-CUSTODY.private.json",
+    "sha256": "18613236365225ca443c8d184baca4d0dbe10574211c892e42aac66b1140040a"
+  },
+  "sourceFixtures": "The fixtures contain the exact observer constants, physical source inspection and artifact reader implementations."
+}
