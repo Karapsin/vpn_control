@@ -1,0 +1,27 @@
+def need(v,s):
+    if not v:raise ValueError(s)
+def identity(s):return [s.st_dev,s.st_ino,s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode),s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]
+def digest(path):
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW);s=os.fstat(fd);h=hashlib.sha256()
+    try:
+        need(stat.S_ISREG(s.st_mode),'regular-source')
+        while b:=os.read(fd,1048576):h.update(b)
+        need(identity(s)==identity(os.fstat(fd))==identity(path.lstat()),'source-generation-changed');return h.hexdigest()
+    finally:os.close(fd)
+def guards(inputs):
+    need(P('/proc/self/cgroup').read_text().splitlines()==['0::/system.slice/vcfixturef83baa49.service'],'independent-system-service-required')
+    actual=P('/proc/self/exe').stat();expected=P(inputs['localPythonPath']).stat()
+    need((actual.st_dev,actual.st_ino)==(expected.st_dev,expected.st_ino),'python-runtime-image')
+    need(identity(P(__file__).resolve().lstat())==SELF_ID and digest(P(__file__).resolve())==SELF_SHA,'operator-changed')
+    need(digest(INPUT)==INPUT_SHA,'pool-input-pin')
+    for name,pin in inputs['files'].items():
+        q=HERE/name;need(identity(q.lstat())==pin['identity'] and digest(q)==pin['sha256'],'private-source-pin:'+name)
+    for name,pin in inputs['localBinaries'].items():
+        q=P(name);s=q.lstat();need(s.st_uid==0 and stat.S_ISREG(s.st_mode) and not s.st_mode&0o022 and digest(q)==pin['sha256'],'local-tool-pin:'+name)
+    need(P('/proc/sys/kernel/random/boot_id').read_text().strip()==inputs['hostBootId'],'host-boot')
+
+def tunnel_start(tunnel):
+        need((P('/proc')/str(tunnel.pid)/'cgroup').read_bytes()==P('/proc/self/cgroup').read_bytes(),'tunnel-control-group')
+
+def tunnel_monitor(tunnel):
+            need((P('/proc')/str(tunnel.pid)/'cgroup').read_bytes()==P('/proc/self/cgroup').read_bytes(),'original-tunnel-service')

@@ -1,0 +1,57 @@
+"""Invoke the stock published start exactly once for a prepared owned fixture."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+ROOT = Path('/inert/fixture-source')
+HERE = Path(__file__).resolve().parent
+PINS = {}
+
+def save(directory, name, value):
+    descriptor = os.open(directory / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, 'w') as stream:
+        json.dump(value, stream, sort_keys=True, indent=2)
+        stream.write('\n'); stream.flush(); os.fsync(stream.fileno())
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--fixture', type=int, choices=(1, 2), required=True)
+    parser.add_argument('--execute', action='store_true')
+    parser.add_argument('--expected-sha256')
+    args = parser.parse_args()
+    if not args.execute:
+        print(json.dumps({'state': 'inert', 'nativeCalls': 0})); return
+    assert os.getresuid() == (1000, 1000, 1000)
+    assert hashlib.sha256(Path(__file__).read_bytes()).hexdigest() == args.expected_sha256
+    assert Path.cwd() == ROOT
+    assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() == 'ce472d5942ad597467c8e084043c3804c87e5e8b'
+    assert not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], text=True)
+    path = HERE / ('ordinary-%s.start.arguments.json' % args.fixture)
+    raw = path.read_bytes(); assert hashlib.sha256(raw).hexdigest() == PINS[args.fixture]
+    request = json.loads(raw)
+    sys.path.insert(0, str(ROOT))
+    from agent_tools import windows_vm_deploy
+    directory = HERE / ('root-original-start-%s' % args.fixture)
+    directory.mkdir(mode=0o700)
+    save(directory, 'intent.json', {'state': 'prepared-stock-start-once', 'fixture': args.fixture,
+         'deploymentId': request['spec']['deploymentId'], 'inputSha256': PINS[args.fixture],
+         'operatorSha256': args.expected_sha256, 'sourceSha': 'ce472d5942ad597467c8e084043c3804c87e5e8b',
+         'atUnixNs': time.time_ns(), 'replayAllowed': False})
+    try:
+        result = windows_vm_deploy.start(ROOT, request['spec'], request['setup'], request['credentialFile'], image=request['image'])
+        assert path.read_bytes() == raw
+        save(directory, 'result.private.json', result)
+        print(json.dumps({'state': result.get('state'), 'deploymentId': request['spec']['deploymentId'],
+                          'result': str(directory / 'result.private.json'), 'replayAllowed': False}), flush=True)
+    except BaseException as error:
+        save(directory, 'unknown.json', {'state': 'unknown-use-original-status', 'errorClass': type(error).__name__,
+             'deploymentId': request['spec']['deploymentId'], 'replayAllowed': False})
+        raise
+
+if __name__ == '__main__':
+    main()

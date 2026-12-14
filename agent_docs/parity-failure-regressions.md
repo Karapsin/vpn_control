@@ -9,6 +9,37 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Private Windows fixture preparation and storage
+
+Run the three routine Fast Checks modules with
+`python3 -m unittest agent_tools.tests.test_native_artifact_inventory agent_tools.tests.test_windows_private_start_storage agent_tools.tests.test_native_pool_service`.
+Original evidence paths below are relative to the private `native-resume-20261214/`
+directory. The tests use retained producer code and owned temporary files.
+
+- **Read timestamps.** The artifact mirror compared access timestamps after
+  hashing its source. The earlier MSI extraction also compared the full stat
+  result. The retained mirror rejected its original 433 files and 52 directories
+  after reads. Excluding only access time passed the same read-only check.
+  `test_native_artifact_inventory` retains the content hash and all nine
+  generation fields, including inode, modification and change times. See
+  `artifact-prep/candidate-b000c477399c/atime-regression/`. No copy was repeated.
+- **Disk reservation.** The first launcher submitted a VM before reserving
+  storage. Its original start remains unique. `test_windows_private_start_storage`
+  found no durable claim at the original launcher's first call. The corrected
+  operator reserves before that call and binds the writer only after positive
+  boot and process checks. Real temporary ledgers and owned child descriptors
+  cover conflicts, capacity, uncertain outcomes and repeat attempts. See
+  `fixture2-storage-preclaim-regression/`. This test cannot explain the separate
+  post-boot resource refusal or establish a successful second VM boot.
+- **Session lifetime.** During session shutdown the tunnel disappeared and
+  the kernel reported storage I/O errors. The exact tunnel exit cause remains
+  unconfirmed. The old owner accepted the caller's control group. The replacement
+  requires its exact system service. `test_native_pool_service` runs both owner
+  guards, checks tunnel membership at launch and during monitoring, and refuses
+  a missing or moved owner, client or tunnel independently. See `pool-fault-1211/`
+  and `pi-nbd-pool-f83baa49/current-readiness-prep/`. The separate pool passed
+  actual service and remote ownership checks. No old pool recovery is implied.
+
 ### Secure recovery rejects the original clone context before dispatch
 
 Native resolution from `5bf94c2f` raised `secure_recovery_mode` locally because

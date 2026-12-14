@@ -1,0 +1,17 @@
+{
+  "projection": "Complete original and fixed owner guards with need, digest and identity. Fixed tunnel checks at lines 281 and 319 wrapped as functions. Complete observer guard with its helpers. No launch code.",
+  "sources": {
+    "observer.source": {
+      "originalSha256": "cd8e2bf602bf37939ea4c568250bcc7fb9e6463bcf9c425992cc2f04fe513f81",
+      "sha256": "2c24e92b023164be97e02d2dd4959c858a2bffff6fce2cb7b11d1306a60306d4"
+    },
+    "owner.before.source": {
+      "originalSha256": "d4df4c9b9a65678459fc0ab069f82de3e0e1589b24e26676029097c39f139870",
+      "sha256": "27fe36141521a0a278fd6a8011515ef7ce90d531b1c72b3377141cea77c19c6d"
+    },
+    "owner.fixed.source": {
+      "originalSha256": "118eea0d4b64a85da829179bc057b87a9ae7eb2f41a3946dac35d03e492d5d50",
+      "sha256": "dbd4001f5b701f940d1a0120cf6acdf3f450b1f51b6cd88b55f0f67e1cb693f6"
+    }
+  }
+}

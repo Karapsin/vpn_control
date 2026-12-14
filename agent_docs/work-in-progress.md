@@ -5,6 +5,21 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows fixture preparation and storage isolation (2026-12-14)
+
+Discovery exposed three operator failures. The [failure index](parity-failure-regressions.md#private-windows-fixture-preparation-and-storage)
+records their causal tests and evidence limits. The first clone completed secure
+setup through its distinct continuation. The original unknown result remains
+unchanged. A second fixture attempt stopped at host memory admission before
+guest submission. Keep both the original storage claims and attempt journals.
+
+After the session service stopped, the old storage pool returned I/O errors.
+Its writers, mounts and evidence remain quarantined. A separate pool passed
+the original-owner checks in a dedicated system service. The genuine 2.3.7
+baseline and 2.3.8 test candidate also passed local artifact verification from
+their original sources. Setup and storage checks confer no product acceptance.
+The Windows native sweep, visual review, managed checks and delivery remain open.
+
 ## Hosted Windows TUN launcher (2026-12-14)
 
 Run `49243647118` on `a08eb619` passed Linux and Android traffic. Windows

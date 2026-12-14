@@ -1,0 +1,19 @@
+def gen(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]
+def structure(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid]
+def sha(p):
+ fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+ with os.fdopen(fd,'rb')as f:
+  before=os.fstat(f.fileno());assert stat.S_ISREG(before.st_mode)and before.st_nlink==1 and before.st_uid==os.geteuid()
+  h=hashlib.file_digest(f,'sha256').hexdigest();assert gen(before)==gen(os.fstat(f.fileno()))==gen(p.lstat());return h
+
+def inventory():
+ files=[];dirs=[]
+ for current,names,leaves in os.walk(SOURCE,followlinks=False):
+  current=Path(current);i=current.lstat();assert stat.S_ISDIR(i.st_mode)and not current.is_symlink()and i.st_uid==os.geteuid();dirs.append({'path':current.relative_to(SOURCE).as_posix(),'generation':gen(i),'mode':stat.S_IMODE(i.st_mode),'atimeNs':i.st_atime_ns})
+  for name in sorted(names):assert stat.S_ISDIR((current/name).lstat().st_mode)and not(current/name).is_symlink()
+  for name in sorted(leaves):
+   p=current/name;i=p.lstat();assert stat.S_ISREG(i.st_mode)and i.st_nlink==1 and i.st_uid==os.geteuid();files.append({'path':p.relative_to(SOURCE).as_posix(),'generation':gen(i),'mode':stat.S_IMODE(i.st_mode),'atimeNs':i.st_atime_ns,'bytes':i.st_size,'sha256':sha(p)})
+ return {'files':sorted(files,key=lambda x:x['path']),'directories':sorted(dirs,key=lambda x:x['path'])}
+
+def verify(manifest):
+  closing=inventory();assert closing==manifest

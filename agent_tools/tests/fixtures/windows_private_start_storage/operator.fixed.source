@@ -1,0 +1,82 @@
+import copy
+import json
+import os
+from pathlib import Path
+
+ROOT = Path("/inert/fixture-source")
+
+def need(value, reason):
+    if not value:
+        raise ValueError(reason)
+
+def save(directory, name, value):
+    fd = os.open(directory / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'w') as stream:
+        json.dump(value, stream, sort_keys=True, indent=2)
+        stream.write('\n'); stream.flush(); os.fsync(stream.fileno())
+
+def disk_plan(request):
+    spec = request['spec']; base = Path(spec['root'])
+    return 'windows-' + spec['deploymentId'], [
+        {'path': str(base / 'disk.qcow2'), 'capacityBytes': spec['diskGiB'] * 1024**3},
+        {'path': str(base / 'uefi-vars.fd'), 'capacityBytes': 8 * 1024**2}]
+
+def snapshot(plans):
+    with plans._locked():
+        return copy.deepcopy(plans._read())
+
+def start_with_storage(request, directory, deploy, plans, host, guard, validate_boot, journal_opened=None):
+    """Actual operator order; tests replace only native deployment/actor observations."""
+    key, disks = disk_plan(request); vmroot = Path(request['spec']['root'])
+    need(not os.path.lexists(vmroot), 'original-vm-root-exists-no-replay')
+    # The journal is create-only even for finite admission refusals.
+    directory.mkdir(mode=0o700)
+    if journal_opened is not None:
+        journal_opened()
+    save(directory, 'intent.json', {'deploymentId': request['spec']['deploymentId'],
+         'storageId': key, 'disks': disks, 'replayAllowed': False})
+    submitted = False
+    try:
+        guard(); census = host.qemu_actors()
+        need(host.coverage(plans, census) == {'state': 'covered', 'uncovered': []},
+             'existing-vm-storage-uncovered')
+        before = snapshot(plans)
+        existing = before['plans'].get(key)
+        if existing is not None:
+            need(existing['platform'] == 'windows' and existing['directory'] == str(vmroot)
+                 and existing['disks'] == disks and existing['state'] == 'pending'
+                 and existing['writerPid'] is None, 'original-preclaim-conflict')
+        admission = plans.reserve(key, 'windows', 'start', str(vmroot), disks, writer_pid=None)
+        pending = snapshot(plans)
+        need({k:v for k,v in pending['plans'].items() if k != key}
+             == {k:v for k,v in before['plans'].items() if k != key}, 'unrelated-claims-changed')
+        claim = pending['plans'][key]
+        need(claim['directory'] == str(vmroot) and claim['disks'] == disks
+             and claim['writerPid'] is None and claim['state'] == 'pending', 'preclaim-not-durable')
+        save(directory, 'storage-admitted.json', {'storageId': key, 'claim': claim, 'admission': admission})
+        guard(); submitted = True
+        result = deploy.start(ROOT, request['spec'], request['setup'], request['credentialFile'], image=request['image'])
+        save(directory, 'result.private.json', result)
+        if result.get('state') != 'booted-observed':
+            save(directory, 'retained.json', {'state': 'original-not-positively-booted', 'claimRetained': True,
+                 'originalState': result.get('state'), 'replayAllowed': False})
+            return result
+        # This returns only after authentic original receipts and current PID/birth/disk proof.
+        pid, verify_actor = validate_boot(result, disks)
+        guard(); verify_actor(); plans.bind_writer(key, pid); verify_actor()
+        after = snapshot(plans)
+        need(after['plans'][key] == {**claim, 'writerPid': pid}, 'original-writer-binding-changed')
+        need({k:v for k,v in after['plans'].items() if k != key}
+             == {k:v for k,v in pending['plans'].items() if k != key}, 'unrelated-claims-changed')
+        coverage = host.coverage(plans, host.qemu_actors())
+        need(coverage == {'state': 'covered', 'uncovered': []}, 'closing-vm-storage-uncovered')
+        guard()
+        save(directory, 'storage-bound.json', {'state': 'original-writer-bound', 'storageId': key,
+             'pid': pid, 'claim': after['plans'][key], 'coverage': coverage,
+             'otherClaimsUnchanged': True, 'replayAllowed': False})
+        return result
+    except BaseException as error:
+        save(directory, 'unknown.json', {'state': 'unknown-use-original-status' if submitted else 'refused-before-start',
+             'errorClass': type(error).__name__, 'reason': str(error), 'startMayHaveBeenSubmitted': submitted,
+             'claimsPreserved': True, 'replayAllowed': False})
+        raise

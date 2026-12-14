@@ -1,0 +1,12 @@
+def identity(manifest):
+    # Reads can advance atime. Keep it in the copy manifest for timestamp restoration.
+    assert set(manifest) == {"files", "directories"}
+    return {
+        group: [{key: value for key, value in row.items() if key != "atimeNs"} for row in rows]
+        for group, rows in manifest.items()
+    }
+
+
+def verify(manifest):
+    closing = inventory()
+    assert identity(closing) == identity(manifest), "source inventory changed"

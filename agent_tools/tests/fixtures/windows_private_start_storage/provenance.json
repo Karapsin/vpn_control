@@ -1,0 +1,21 @@
+{
+  "beforeSourceSha": "ce472d5942ad597467c8e084043c3804c87e5e8b",
+  "failureType": "private-start-omitted-global-storage-preclaim",
+  "nativeEvidence": "first-start-71-resource-audit/audit.json",
+  "nativeLimitation": "An inert peer proves operator order and actual ledger behavior, not Windows boot or the separate unexplained postboot resource refusal. Original start is never replayed.",
+  "projection": "Original main and fixed start_with_storage with their ledger helpers. Workstation paths and request digests replaced by inert values. Fixed native entry and process-wide bytecode mutation omitted. Exact originals retained privately.",
+  "routine": "agent_tools.tests.test_windows_private_start_storage",
+  "schemaVersion": 1,
+  "sources": {
+    "operator.before.source": {
+      "bytes": 2866,
+      "originalSha256": "dafab5b4793d8bce5b5e8dec9d0ada5d7968814914e547b1568a19acabd713b8",
+      "sha256": "839cc616b12ac7cc038c9df86b1ad107f7239774c89c73783648f64b87899975"
+    },
+    "operator.fixed.source": {
+      "bytes": 4502,
+      "originalSha256": "f7932e6ee4fcfeea7e9b225d967bbd360d3b2d56532e57d3c8d7cd3167bf6622",
+      "sha256": "3016876ecd1b1d46bfb32803f24e182484cd3090de611cb4a36ae43e3dc9c2a4"
+    }
+  }
+}
