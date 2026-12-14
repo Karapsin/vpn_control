@@ -190,6 +190,16 @@ def _main():
             try:
                 publish_admission(admission_path, admission)
             except FileExistsError:
+                # The winner fsyncs before unlinking its private stage. Wait only
+                # for that inode to lose its second link. Never read a linked
+                # record, remove a foreign stage or retry the submission.
+                import time
+                initial = current = os.lstat(admission_path)
+                deadline = time.monotonic() + .5
+                while current.st_nlink == 2 and time.monotonic() < deadline:
+                    time.sleep(.01)
+                    current = os.lstat(admission_path)
+                    need(os.path.samestat(initial, current), "guest_job_admission_changed")
                 need(module._record(admission_path) == admission, "guest_job_admission_changed")
         else:
             need(module._record(admission_path) == admission, "guest_job_admission_changed")

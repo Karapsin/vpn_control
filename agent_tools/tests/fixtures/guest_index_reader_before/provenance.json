@@ -1,0 +1,9 @@
+{
+  "source": "agent_tools/readiness_qemu_jobs.py",
+  "commit": "da30b1d4cee6b26d45efb11ef1a38c42defc2fbc",
+  "sha256": "74c7d0038a87d8617ab166e6cc2dff84c28870e4df15048298c98e948ae3f19c",
+  "run": 49251058384,
+  "job": 151522316185,
+  "logSha256": "c9a056c173a812ec8989b390ef9b1d235ccb5cb9962649df9d1d3d897f6fcf2d",
+  "failure": "The losing generated caller read the competing admission during publication and failed at its record check. The controlled reproduction holds the actual two-link interval."
+}

@@ -8,6 +8,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Run hosted Windows VPN traffic checks from the installed app before MSI cleanup.
 - Cover native storage preflight checks and isolate failed SSH test setup.
 - Test Windows fixture storage reservations, service isolation and artifact identity across reads.
+- Wait for concurrent guest job publication before reading an admission record.
 
 ## 2.3.9 - 2026-12-14
 

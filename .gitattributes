@@ -419,3 +419,4 @@ scripts/capture_visual_windows_qemu.py -text
 /agent_tools/tests/fixtures/nbd_device_census/** -text whitespace=-blank-at-eof
 /agent_tools/tests/fixtures/nbd_pool_observer_identity/** -text whitespace=-blank-at-eof
 /agent_tools/tests/fixtures/ssh_provider_setup_cleanup/** -text
+/agent_tools/tests/fixtures/guest_index_reader_before/** -text

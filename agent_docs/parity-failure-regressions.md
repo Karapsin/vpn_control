@@ -6278,3 +6278,21 @@ The old setup leaves the provider path redirected and the process clock's
 sleep function mocked. The corrected fixture unwinds its own patches and
 temporary files before propagating the refusal. The production source
 guard and original failure records remain unchanged.
+
+## Concurrent guest admission index publication
+
+On `da30b1d4`, run `49251058384` job `151522316185`, the losing caller
+reported `record_unavailable` when reading a competing admission.
+The winner creates the final hard link, syncs its directory and only then
+unlinks the private stage. The owner's single-link check correctly refuses
+the record during that interval.
+
+`agent_tools.tests.test_readiness_qemu_jobs.GuestNamespaceTests` holds
+the winning generated caller after the actual link until the other caller
+observes two links. The preserved caller fails with the same exception.
+The current one waits up to half a second for that inode, then applies
+the original record and binding checks. The terminal counter proves one
+execution and the namespace returns to idle. A held second link, replacement
+inode or different admission still fails before submission. The tests run
+in the affected agent suite and Fast Checks against local isolated processes.
+No guest transport or VM state is required.

@@ -5,6 +5,13 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Concurrent guest job publication (2026-12-14)
+
+Fast Checks on `da30b1d4` exposed a losing reader before the winner
+removed its temporary hard link. The [failure index](parity-failure-regressions.md#concurrent-guest-admission-index-publication)
+records the reproducer and refusal controls. The bounded wait only observes
+the competing admission inode. No existing job or receipt is rewritten.
+
 ## Windows fixture preparation and storage isolation (2026-12-14)
 
 Discovery exposed three operator failures. The [failure index](parity-failure-regressions.md#private-windows-fixture-preparation-and-storage)

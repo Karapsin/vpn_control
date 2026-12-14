@@ -204,6 +204,106 @@ class GuestNamespaceTests(unittest.TestCase):
                 else:
                     self.assertTrue(self.call(module.observe_program(packet))["idle"])
 
+    def index_reader_race(self, module, name):
+        self.root = str(Path(self.temp.name).resolve() / name)
+        module.ROOT = module.DARWIN_ROOT = self.root
+        protocol.ROOT = protocol.DARWIN_ROOT = self.root
+        packet = self.call(module.enroll_program("fixture", self.machine, os.geteuid()))["namespace"]
+        operation = str(uuid4())
+        source = module.operation_program(packet, operation, self.binding, submit=True, count=3, interval_seconds=.01)
+        # Both generated callers reach the actual create-only link. Hold the
+        # winner there until the loser has observed its double-linked inode.
+        gate = Path(self.temp.name) / (name + "-barrier")
+        gate.mkdir()
+        control = """
+import os, time
+def wait(marker):
+    limit = time.monotonic() + 5
+    while not (gate / marker).exists():
+        if time.monotonic() > limit:
+            raise TimeoutError(marker)
+        time.sleep(.005)
+link, lstat, fstat = os.link, os.lstat, os.fstat
+def observed(info):
+    if info.st_nlink == 2 and info.st_ino == inode:
+        (gate / 'observed').touch()
+    return info
+def publish(stage, path, **kwargs):
+    global inode
+    if path.parent.name != 'admissions':
+        return link(stage, path, **kwargs)
+    if winner:
+        wait('ready')
+        link(stage, path, **kwargs)
+        (gate / 'linked').touch()
+        wait('observed')
+    else:
+        (gate / 'ready').touch()
+        wait('linked')
+        inode = lstat(path).st_ino
+        os.lstat = lambda *a, **kw: observed(lstat(*a, **kw))
+        os.fstat = lambda fd: observed(fstat(fd))
+        link(stage, path, **kwargs)
+os.link = publish
+"""
+        def run(winner):
+            return self.call(f"gate = {str(gate)!r}; winner = {winner}\n" +
+                             "import pathlib; gate = pathlib.Path(gate)\n" + control + source)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = (pool.submit(run, winner) for winner in (True, False))
+        self.assertTrue(first.result()["admissionConsumed"])
+        self.assertTrue((gate / "observed").exists())
+        terminal = self.terminal(packet, operation)
+        self.assertEqual(base64.b64decode(terminal["counter"]).splitlines(), [b"execution", b"0", b"1", b"2"])
+        self.assertTrue(self.call(module.observe_program(packet))["idle"])
+        self.assertTrue(second.result()["admissionConsumed"])
+
+    def test_losing_reader_under_actual_two_link_publication(self):
+        self.index_reader_race(protocol, "current-reader")
+
+    def test_preserved_losing_reader_refuses_during_publication(self):
+        with self.assertRaisesRegex(AssertionError, "DurableJobError: record_unavailable"):
+            self.index_reader_race(self.before("guest_index_reader_before"), "before-reader")
+
+    def test_held_link_replacement_and_changed_admission_never_submit(self):
+        packet = self.enroll()
+        for case, refusal in (("held", "record_unavailable"), ("replace", "guest_job_admission_changed"),
+                              ("changed", "guest_job_admission_changed")):
+            with self.subTest(case=case):
+                operation = str(uuid4())
+                source = protocol.operation_program(packet, operation, self.binding, submit=True)
+                # Install a competing entry just before create-only publication.
+                # The private stage is still cleaned by the real caller.
+                control = """
+import os
+link, lstat = os.link, os.lstat
+def compete(stage, path, **kwargs):
+    if path.parent.name == 'admissions':
+        link(stage, path, **kwargs)
+        if case == 'changed':
+            path.write_bytes(b'{}')
+        else:
+            link(path, path.with_suffix('.held'))
+            if case == 'replace':
+                def substitute(entry, *args, **kw):
+                    info = lstat(entry, *args, **kw)
+                    if entry == path:
+                        os.lstat = lstat
+                        replacement = path.with_suffix('.replacement')
+                        replacement.write_bytes(path.read_bytes())
+                        replacement.chmod(0o600)
+                        replacement.replace(path)
+                    return info
+                os.lstat = substitute
+    return link(stage, path, **kwargs)
+os.link = compete
+"""
+                result = self.call(f"case = {case!r}\n" + control + source, good=False)
+                self.assertIn(refusal, result.stderr.decode())
+                self.assertFalse((Path(self.root) / operation).exists())
+                if case != "changed":
+                    self.assertTrue((Path(self.root) / "admissions" / (operation + ".held")).is_file())
+
     def test_controlled_boot_change_preserves_submitted_counter_unknown_then_terminal(self):
         # The controlled guest supplies a new boot identity while the actual
         # detached process continues, making accidental replacement observable.
