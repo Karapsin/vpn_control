@@ -5,6 +5,22 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Historical deployment pin after wait extraction (2026-12-14)
+
+Exact-SHA Fast Checks for `ce472d5942ad` found one stale historical producer
+assertion in `test_windows_vm_deploy_release`; all four package workflows passed.
+The shared wait extraction adds one embedded helper to the remote producer, so
+the test now authenticates that complete reviewed producer and reverses only
+that addition before checking the unchanged historical hash. Other producer
+bytes and the reservation, resource and enrollment pins remain protected.
+
+The original assertion reproduced RED locally; the complete release module
+passes 18 tests, including refusals for unrelated changes and a changed helper.
+Original CI logs and both local outcomes are retained under the private
+`native-resume-20261214/nbd-release-pin-regression/` and
+`hosted-native-linux-failure-9027/nbd-ci-ce472d5942ad/` directories. This test-only
+correction does not establish new native acceptance.
+
 ## Native storage probe process exit (2026-12-14)
 
 The first private NBD probe completed its file/socket and QCOW2 checks, unmounted,

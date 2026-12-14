@@ -9,6 +9,19 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Historical remote producer assertion after shared wait extraction
+
+Fast Checks for `ce472d5942ad` failed only the historical source assertion in
+`test_windows_vm_deploy_release`; the aggregate coverage failure followed the
+failed shard. The original assertion also fails locally on those exact bytes.
+The test now verifies the complete reviewed remote producer, removes only its
+single new wait-helper embedding, and requires the original producer hash.
+The 18-test release module passes, including negative controls for other byte
+changes and helper substitution. The original enrollment hashes are unchanged.
+Raw CI evidence and local RED/GREEN remain in the private
+`nbd-ci-ce472d5942ad/` and `nbd-release-pin-regression/` directories. Routine
+agent checks run the module; exact-SHA CI remains required for delivery.
+
 ### Native Windows inline PowerShell output (2026-12-14)
 
 Original full desktop run `5ba29c42-c5f5-4145-96e0-1ff6c5737dff` retained nine

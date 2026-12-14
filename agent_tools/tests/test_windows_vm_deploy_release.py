@@ -522,6 +522,21 @@ def _historical_deploy_bytes(current):
     return restored
 
 
+def _historical_remote_bytes(current):
+    # ce472d5942ad extracted the existing bounded wait without changing the
+    # reservation producer. Authenticate that complete source, then undo only
+    # its one additional embedded helper for the historical enrollment pin.
+    if hashlib.sha256(current).hexdigest() != '6ea06f1e2ffb727e91b9bdaf6b9cbb646a4d5865fb069a4c01551fb64e59d821':
+        raise ValueError('reviewed remote wait producer changed')
+    addition = b"+inspect.getsource(lifecycle._wait_actor_absent)+'\\n'"
+    if current.count(addition) != 1:
+        raise ValueError('remote wait embedding scope changed')
+    restored = current.replace(addition, b'')
+    if hashlib.sha256(restored).hexdigest() != 'ea941860572d1b0c1be7c9c76e5844b6eca190b707c22a8483e43b2b70df9675':
+        raise ValueError('remote producer drift outside wait embedding')
+    return restored
+
+
 class ReleaseRouteTests(unittest.TestCase):
     def setUp(self):
         from agent_tools import readiness_vm_dispatch
@@ -569,7 +584,8 @@ class ReleaseRouteTests(unittest.TestCase):
 
     def test_deployment_reservation_and_resource_sources_stay_unchanged(self):
         # Keep the frozen sign-in and enrollment pins. Invert only the
-        # authenticated recovered-frame changes before comparing the old producer.
+        # authenticated recovered-frame and wait-embedding changes before
+        # comparing the old producers.
         frozen = {'windows_vm_deploy.py': 'c24d7bd89de4b946af5c392d6fa5071dcf0e89680bbd30a34e4a138b9812e232',
                   'native_environment.py': 'e842650c8308d5b2cd8d9770afcd86d930556c0ae0836dea9b76d4cb864147cf',
                   'windows_vm_resources.py': '7cc0abe35919350e7309e3ec21136892fe68728bdc65259bfc7590c7a32570c7',
@@ -577,7 +593,16 @@ class ReleaseRouteTests(unittest.TestCase):
         directory = Path(deploy.__file__).parent
         sources = {name: (directory / name).read_bytes() for name in frozen}
         sources['windows_vm_deploy.py'] = _historical_deploy_bytes(sources['windows_vm_deploy.py'])
+        sources['windows_vm_deploy_remote.py'] = _historical_remote_bytes(sources['windows_vm_deploy_remote.py'])
         self.assertEqual(frozen, {name: hashlib.sha256(raw).hexdigest() for name, raw in sources.items()})
+
+    def test_remote_wait_provenance_rejects_any_other_byte_change(self):
+        current = (Path(deploy.__file__).parent / 'windows_vm_deploy_remote.py').read_bytes()
+        for changed in (current + b'\n# unrelated producer change\n',
+                        current.replace(b'lifecycle._wait_actor_absent', b'lifecycle._actor_absent')):
+            with self.subTest(sha256=hashlib.sha256(changed).hexdigest()):
+                with self.assertRaisesRegex(ValueError, 'reviewed remote wait producer changed'):
+                    _historical_remote_bytes(changed)
 
     def test_deployment_release_provenance_rejects_any_other_byte_change(self):
         current = Path(deploy.__file__).read_bytes()
