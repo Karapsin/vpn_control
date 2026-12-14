@@ -3462,3 +3462,10 @@ pre-push tier. No native step is part of this delivery: the creator closure runb
 and the remaining provider lanes start only after the exact pushed SHA passes all
 five required workflows. Windows product parity stays paused and no release is
 authorized.
+
+
+### Recovery check fixture isolation (2026-12-14)
+
+An isolated candidate based on `998e8f7a368a4f9940584756b5e6860667e89469` carries two test-only repairs. The original 410-module run found a cached observed footprint overlapping the red-gate test's static-beforeimage assumption; the test now isolates that assumption while its new causal control preserves conservative production footprint behavior. Fast Checks run `49183694788`, job `151302340102`, found an empty stdout prefix in the 150 ms macOS capture fixture; the test now arms its observation clock only after both real pipe prefixes arrive. Production capture deadlines, output retention, cancellation and RED-selection policy are unchanged.
+
+Complete original tests and failure provenance accompany both routine regressions in `agent_tools/tests/fixtures/red_gate_cached_footprints/` and `agent_tools/tests/fixtures/macos_timeout_prefix/`. The isolated 34-test run passed, and the two focused causal routines each exercised the authentic old test's assertion failure before passing the repaired test. Full streams and both RED tracebacks remain under `.runtime/recovery-20261213/native-resume-20261214/harness-fix-preparation/`. The clone's managed failed tier reported no local failure ledger; it did not replace the preserved original failures. Exact candidate CI is required before development-branch integration. These harness proofs do not replace native Windows acceptance, and the ongoing ordinary guest and original source worktree are unchanged.

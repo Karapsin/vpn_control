@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "998e8f7a368a4f9940584756b5e6860667e89469",
+  "sourcePath": "agent_tools/tests/test_macos_direct_acceptance_capture.py",
+  "sourceSha256": "10850f5255758e35ace97a4aa6adebc04d90be4bf55d356b714119fe7f6d3a7f",
+  "originalFailure": {
+    "runId": 49183694788,
+    "jobId": 151302340102,
+    "test": "test_real_timeout_retains_prefix_without_claiming_job_cancelled",
+    "observed": "stdout prefix empty after 150ms deadline"
+  },
+  "causalControl": "Actual original test runs with real child delayed 300ms; same assertion fails before and succeeds after clock is armed by both actual read prefixes. Production timeout/capture bytes unchanged."
+}

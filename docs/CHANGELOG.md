@@ -10,6 +10,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Release automatic SSH receiver and execution fallback snapshots on every terminal path.
 - Keep Windows template generalization pending when polling backoff exhausts its collection deadline.
 - Recognize guest-generalized Windows fixtures as stopped before releasing their exact reservation.
+- Isolate regression fixtures from cached dependency footprints and child startup latency.
 
 ## 2.3.7 - 2026-12-13
 

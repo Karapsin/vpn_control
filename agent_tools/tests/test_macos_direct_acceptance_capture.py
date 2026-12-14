@@ -1,5 +1,9 @@
 """Real harmless child/FD evidence tests; no guest/product or SecurityAgent use."""
 from dataclasses import replace
+from contextlib import contextmanager
+import io
+import runpy
+import time
 import hashlib
 import json
 import os
@@ -21,6 +25,38 @@ CONTROLLER = "e82989bf-8ad3-4893-af88-8258c58e3a99"
 OTHER = "4a2eeaf2-15c0-4460-bf2b-698439fef25e"
 JOB = "cbe97943-aa6b-4661-a392-cd4d17869f2d"
 CORRELATION = "81c0b5bd-7aec-42cc-8c66-1c4b33ba4f4e"
+
+
+@contextmanager
+def prefix_timeout_clock():
+    """Arm this fixture's real timeout only after both real pipe prefixes arrive.
+
+    Process startup is deliberately outside this test's 150 ms observation
+    window. The unchanged production collector still performs every read,
+    timeout, original-child reap, durable write and parser refusal.
+    """
+    real_clock, real_read = time.monotonic, os.read
+    base = real_clock()
+    started = None
+    waiting = {b"before-timeout", b"stderr-before-timeout"}
+
+    def clock():
+        if real_clock() - base > 5:
+            raise AssertionError("real timeout fixture did not close within five seconds")
+        return base if started is None else base + real_clock() - started
+
+    def read(fd, count):
+        nonlocal started
+        raw = real_read(fd, count)
+        waiting.discard(raw)
+        if not waiting and started is None:
+            started = real_clock()
+        return raw
+
+    with patch.object(capture.time, "monotonic", clock), patch.object(capture.os, "read", read):
+        yield
+    if waiting:
+        raise AssertionError("both actual prefix pipes must precede the fixture deadline")
 
 
 @unittest.skipIf(os.name == "nt", "POSIX executable/FD pipe fixture")
@@ -109,13 +145,40 @@ class DirectCaptureTests(unittest.TestCase):
     def test_real_timeout_retains_prefix_without_claiming_job_cancelled(self):
         self.script("import os,time\nos.write(1,b'before-timeout')\nos.write(2,b'stderr-before-timeout')\ntime.sleep(5)\n")
         self.create()
-        with patch.object(capture, "TIMEOUT", 0.15), self.assertRaises(FixtureError):
+        with prefix_timeout_clock(), patch.object(capture, "TIMEOUT", 0.15), self.assertRaises(FixtureError):
             self.public("status")
         value = self.terminal()
         self.assertEqual(value["failure"], "timeout")
         self.assertEqual(self.boundary.records[0].stdout, b"before-timeout")
+        self.assertEqual(self.boundary.records[0].stderr, b"stderr-before-timeout")
         self.assertFalse(value["jobReplayAllowed"])
         self.assertFalse(value["stdoutEof"])
+
+    def test_actual_timeout_prefix_oracle_survives_delayed_real_child_start(self):
+        before_path = Path(__file__).parent / "fixtures/macos_timeout_prefix/before.py"
+        before_raw = before_path.read_bytes()
+        self.assertEqual(hashlib.sha256(before_raw).hexdigest(), "10850f5255758e35ace97a4aa6adebc04d90be4bf55d356b714119fe7f6d3a7f")
+        old = runpy.run_path(str(before_path))["DirectCaptureTests"]
+        actual_popen = capture.subprocess.Popen
+
+        def delayed(*args, **kwargs):
+            time.sleep(0.30)
+            return actual_popen(*args, **kwargs)
+
+        results = []
+        for cls in (old, type(self)):
+            output = io.StringIO()
+            with patch.object(capture.subprocess, "Popen", delayed):
+                result = unittest.TextTestRunner(stream=output).run(
+                    cls("test_real_timeout_retains_prefix_without_claiming_job_cancelled"))
+            results.append((result, output.getvalue()))
+        before, after = results
+        self.assertEqual(before[0].testsRun, 1)
+        self.assertEqual(len(before[0].failures), 1, before[1])
+        self.assertEqual(before[0].errors, [], before[1])
+        self.assertIn("b'' != b'before-timeout'", before[1])
+        self.assertEqual(after[0].testsRun, 1)
+        self.assertTrue(after[0].wasSuccessful(), after[1])
 
     def test_real_bounded_dual_stream_cap_retains_prefix(self):
         self.script("import os\nfor x in range(200):\n os.write(1,b'x'*8192)\n os.write(2,b'y'*8192)\n")

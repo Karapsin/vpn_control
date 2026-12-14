@@ -8160,6 +8160,13 @@
         "agent_tools/agent_ci_module_seconds.json"
       ]
     },
+    "agent_tools/tests/test_red_gate.py": {
+      "reason": "The existing RED gate tests isolate static beforeimage imports from cached observed dependencies; execute the exact preserved test with overlapping recorded dependency evidence, then verify the production gate still conservatively reruns that observed dependency. No footprint cache or production filtering changes.",
+      "scopes": [
+        "agent_tools/tests/red_gate.py",
+        "agent_tools/tests/fixtures/red_gate_cached_footprints/"
+      ]
+    },
     "agent_tools/tests/test_resource_submission_query.py": {
       "reason": "Executes only the literal authenticated complete resource facade beforeimage in the fixed agent_tools package, using the existing controlled ResourceTests actual local journals/reservations. The query must refuse missing lock/directory without filesystem writes; original source is retained for actual causal RED. No remote observation or mutation is admitted by this fixture.",
       "scopes": [
@@ -12197,6 +12204,23 @@
         "build.gradle.kts",
         "desktopApp/src/test/kotlin/com/kardinal/vpncontrol/desktop/DesktopTrayNotificationAreaNativeTest.kt",
         "scripts/tests/fixtures/windows_tray_notification_oracle/"
+      ]
+    },
+    "agent_tools/tests/test_macos_direct_acceptance_capture.py": {
+      "reason": "Real child/pipe timeout tests execute the authenticated complete original test module and current test under the same delayed Popen wrapper. The fixture arms a controlled test clock only after both actual byte prefixes are read; unchanged production collector, reaping, durable stream and no-replay assertions remain live. No native macOS or guest execution.",
+      "scopes": [
+        "agent_tools/macos_direct_acceptance_capture.py",
+        "scripts/integration/macos_rollback_fixture.py",
+        "scripts/macos_fixture_processes.py",
+        "agent_tools/tests/fixtures/macos_timeout_prefix/"
+      ]
+    },
+    "agent_tools/tests/fixtures/macos_timeout_prefix/before.py": {
+      "reason": "Complete authenticated original unittest module executes under runpy for one actual delayed real-child counterfactual; its repository imports are these exact three modules. No broad discovery, guest, credential or native action.",
+      "scopes": [
+        "agent_tools/macos_direct_acceptance_capture.py",
+        "scripts/integration/macos_rollback_fixture.py",
+        "scripts/macos_fixture_processes.py"
       ]
     }
   },

@@ -123,6 +123,16 @@ class RedGateTests(unittest.TestCase):
         self.assertEqual('skipped', json.loads((worker / 'red-proofs.jsonl').read_text().splitlines()[-1])['red'])
 
     def test_beforeimage_imports_and_the_mcp_environment_rerun_red_RED_before_GREEN(self):
+        # This case isolates static beforeimage imports. A cached footprint may
+        # already contain files this test previously read while computing them.
+        with mock.patch.object(red_gate, '_footprints', return_value={}):
+            red_gate.closure.cache_clear()
+            try:
+                self._assert_beforeimage_import_and_environment_gates()
+            finally:
+                red_gate.closure.cache_clear()
+
+    def _assert_beforeimage_import_and_environment_gates(self):
         """Review finding 13: a RED proof also depends on what its beforeimage imports and on requirements-mcp.txt."""
         fixture = red_gate.ROOT / 'agent_tools/tests/fixtures/red_gate_beforeimage_imports'
         raw = (fixture / 'red_gate.before.source').read_bytes()
@@ -149,6 +159,47 @@ class RedGateTests(unittest.TestCase):
         self.assertEqual(frozenset(), red_gate.image_closure('agent_tools/tests/fixtures/dispatch_source_closure/provenance.json'))
         # A beforeimage resolves relative imports against the package of the source it preserves.
         self.assertEqual('agent_tools/readiness_vm_dispatch.py', red_gate._preserved_path(image))
+
+
+    def test_observed_dependency_overlap_keeps_beforeimage_proof_deterministic(self):
+        fixture = Path(__file__).with_name('fixtures') / 'red_gate_cached_footprints'
+        # The private causal runner may load this test below the repository root;
+        # record that actual owner too, rather than spoofing a canonical __file__.
+        owner = Path(sys.modules[type(self).__module__].__file__).resolve().relative_to(red_gate.ROOT).as_posix()
+        dependency = 'agent_tools/readiness_fixture_registry.py'
+        observed = {SELF: frozenset({dependency}), owner: frozenset({dependency})}
+        raw = (fixture / 'before.py').read_bytes()
+        pin = json.loads((fixture / 'provenance.json').read_text())['files']['before.py']
+        self.assertEqual(pin['bytes'], len(raw))
+        self.assertEqual(pin['sha256'], hashlib.sha256(raw).hexdigest())
+        name = 'red_gate_cached_footprints_before'
+        before = type(sys)(name)
+        before.__file__ = str(fixture / 'before.py')
+        sys.modules[name] = before
+        self.addCleanup(sys.modules.pop, name, None)
+        exec(compile(raw, str(fixture / 'before.py'), 'exec'), before.__dict__)
+        target = 'test_beforeimage_imports_and_the_mcp_environment_rerun_red_RED_before_GREEN'
+        with mock.patch.object(red_gate, '_footprints', return_value=observed):
+            red_gate.closure.cache_clear()
+            if red_gate.red_required(self, fixture / 'before.py', fixture / 'provenance.json'):
+                old = unittest.TestResult()
+                before.RedGateTests(target).run(old)
+                self.assertEqual(1, old.testsRun)
+                self.assertEqual([], old.errors)
+                self.assertEqual(1, len(old.failures))
+                self.assertIn(dependency, old.failures[0][1])
+                self.assertIn('not found in', old.failures[0][1])
+            red_gate.closure.cache_clear()
+            current = unittest.TestResult()
+            type(self)(target).run(current)
+            self.assertEqual((1, [], []), (current.testsRun, current.errors, current.failures))
+            # Actual observed dependencies remain conservative in production:
+            # the isolated proof above must not erase or filter this footprint.
+            red_gate.closure.cache_clear()
+            self.changed([dependency])
+            self.assertTrue(red_gate.red_required(self, BEFORE))
+            self.assertEqual('imported-module-changed', self.records()[-1]['reason'])
+        red_gate.closure.cache_clear()
 
 
 if __name__ == '__main__':

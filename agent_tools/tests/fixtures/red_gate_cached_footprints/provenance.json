@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "path": "agent_tools/tests/test_red_gate.py",
+  "files": {
+    "before.py": {
+      "path": "agent_tools/tests/test_red_gate.py",
+      "bytes": 9498,
+      "sha256": "9eda831add96944670957a4089cce7434eef9ad3b652e9e374b8d1614ab23862"
+    }
+  },
+  "failure": "The fetched footprint already lists readiness_fixture_registry.py as a read dependency of test_red_gate.py; the unfixed test assumes it belongs only to the beforeimage closure.",
+  "observedFootprint": {
+    "sourceCommit": "ca3357edf19e3cb3fcf4cd7c2bf5980ce91e4b44",
+    "bytes": 1385867,
+    "sha256": "df09e9437c3ff11a0453e4a6781cefc867a1ee4612cb48043d81f95733770726",
+    "preservedPrivately": "native-resume-20261214/red-gate-410-failure/before/agent-test-footprints.json",
+    "causalOverlap": {
+      "owner": "agent_tools/tests/test_red_gate.py",
+      "dependency": "agent_tools/readiness_fixture_registry.py"
+    }
+  }
+}
