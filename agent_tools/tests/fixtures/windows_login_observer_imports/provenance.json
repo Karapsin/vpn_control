@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "sourceSha": "998e8f7a368a4f9940584756b5e6860667e89469",
+  "sourcePath": "agent_tools/readiness_windows_login_continuation.py",
+  "sourceSha256": "bd5e36ea19a441cd11a56619ce309f3701084069b0dd85ce12a8e37eb45c6e67",
+  "nativeOperationId": "1253dc16-0105-54d5-a953-a77760068f69",
+  "nativeObserverSourceSha256": "40b8a6237807a8af3feef51e8443498ab2af8e99ebd3f138ab555d85025eab8f",
+  "nativeReturncode": 1,
+  "nativeStderrSha256": "309ef16d341613ed3aa75e5942ad51af7933b47bb9bd968b751f45f9aeb97f91",
+  "nativeFailure": "NameError: name 'pathlib' is not defined",
+  "nativeRequests": 0,
+  "scope": "The readonly observer imports pathlib locally and retains the actual recovered_role helper; no login/credential producer change."
+}

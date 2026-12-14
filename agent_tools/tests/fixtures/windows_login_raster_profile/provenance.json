@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "sourceSha": "998e8f7a368a4f9940584756b5e6860667e89469",
+  "nativeOperationId": "1253dc16-0105-54d5-a953-a77760068f69",
+  "originalOutcome": "instance_login_screen_unrecognized",
+  "producerChanged": false,
+  "profileRegionsChanged": false,
+  "rawFullFramesRemainPrivate": true,
+  "fixtureMeaning": "Only exact native crop pixels are stored. The routine reconstructs an inert black plane outside all admitted crops; no discarded pixel can affect screen_gate. This is a reviewed profile data correction, not a production comparator fix.",
+  "frames": {
+    "before-password": {
+      "originalPpmSha256": "4be44f18c7421885ec2fc134394e483e77ab981cf9738b52a2571a2a826f9781",
+      "originalPpmBytes": 3072016,
+      "kind": "password",
+      "width": 1280,
+      "height": 800,
+      "cropBytes": 37740,
+      "cropSha256": "d073657f60458f6c6808dbb3836b89c5b290ebbbd51ca25e0e7cd845359536df",
+      "compressedSha256": "e44eea52b1d04754c2fe4770a5915e1bd0d4949fa4881a0c4698a952ab7b6383",
+      "sourceLocator": "readiness-ordinary-998/original-frame-002/frames/login-5d1be443-4ff4-4919-87fb-8d21c762ab9a-40996d89b1956ebd.ppm"
+    },
+    "current-password": {
+      "originalPpmSha256": "f9ca92df915299035ff2f457680f557aee6334fa0fc980380467b7ae0ba94587",
+      "originalPpmBytes": 3072016,
+      "kind": "password",
+      "width": 1280,
+      "height": 800,
+      "cropBytes": 37740,
+      "cropSha256": "a0b127801cb57647cda96062db5b2ac93fd0b695b3a51ed1ac7566117ae564f7",
+      "compressedSha256": "adf8725092d0c9a301fbd1995f9b22bae714652b54d1b758a428600c134258b1",
+      "sourceLocator": "mcp-login-screen-failure-1253/frame-001/frames/login-1253dc16-0105-54d5-a953-a77760068f69-c03bf8672a0aaf55.ppm"
+    },
+    "lockscreen": {
+      "originalPpmSha256": "f0172f204bceb6552db7a79c70467014a4ded375ee4cba1fe671e4997538ad50",
+      "originalPpmBytes": 3072016,
+      "kind": "lockscreen",
+      "width": 1280,
+      "height": 800,
+      "cropBytes": 315000,
+      "cropSha256": "83d06576f2c938bd716afe9914c47c69de8f779a4620dd665df4aacac6015c60",
+      "compressedSha256": "3636ed2944a9f030e3790b2ea08b713c2a25945947b730a1341bfc9a50947462",
+      "sourceLocator": "mcp-login-screen-failure-1253/frame-000/frames/login-1253dc16-0105-54d5-a953-a77760068f69-7cb2cafafcbae1d3.ppm"
+    }
+  },
+  "beforeProfileSha256": "64f4a5b61ce4d6db90bf6fb869eec276a7f98e13b256c97f9d47608512b771a9",
+  "afterProfileSha256": "946dc2ab385d6a8c411712a549516ac51a72c80651d6f8e8a27dd148f8febb0a"
+}

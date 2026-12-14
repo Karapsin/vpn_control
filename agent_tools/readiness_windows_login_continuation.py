@@ -231,9 +231,9 @@ def observation_program(original_source, profile):
     source += '\n_OriginalProtectedOwner=_ProtectedOwner\n' + inspect.getsource(_phase_identity) + '\n' + inspect.getsource(_original_phase) + '\n'
     source += 'ORIGINAL_CONTINUATION_SHA=' + repr(hashlib.sha256(original_source).hexdigest()) + '\n'
     source += 'CONTINUATION_NEW_PROFILE=' + repr(profile) + '\n'
-    source += "def _observe():\n    import fcntl\n    root=pathlib.Path(SPEC['root']);held=[];parents=[];pins=[]\n"
+    source += "def _observe():\n    import fcntl,pathlib\n    root=pathlib.Path(SPEC['root']);held=[];parents=[];pins=[]\n"
     names = {'require', 'generation', 'structure', 'chain', 'closing', 'private', 'read',
-             'birth', 'process', 'owns', 'instance_intent', 'epoch'}
+             'birth', 'process', 'owns', 'recovered_role', 'instance_intent', 'epoch'}
     for node in original_main.body:
         if isinstance(node, ast.FunctionDef) and node.name in names:
             source += textwrap.indent(textwrap.dedent(ast.get_source_segment(original_source.decode(), node)), '    ') + '\n'

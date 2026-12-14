@@ -12222,6 +12222,38 @@
         "scripts/integration/macos_rollback_fixture.py",
         "scripts/macos_fixture_processes.py"
       ]
+    },
+    "agent_tools/tests/test_windows_login_raster_profile.py": {
+      "reason": "Actual precredential native crop bytes and complete before/after profile data exercise unchanged screen_gate and reviewed_profile. An inert plane fills only pixels outside every compared crop; actual original full-frame hashes/locators stay in provenance. The old profile has genuine RED on current native crops, exact same rectangles with newly reviewed bytes pass; wrong-account, nonempty field, focus-loss and unreviewed border controls still refuse. No credential, guest or transport action.",
+      "scopes": [
+        "agent_tools/readiness_windows_login.py",
+        "agent_tools/readiness_windows_registration.py",
+        "agent_tools/tests/fixtures/windows_login_raster_profile/"
+      ]
+    },
+    "agent_tools/tests/test_windows_login_observer_imports.py": {
+      "reason": "Execute actual full generated read-only continuation barrier from the production login packet using real owned inert Linux actors, disk descriptors and Unix listening sockets, with controlled protected-owner records and positive teardown. Preserved complete before module reproduces native missing-pathlib failure; current barrier succeeds without VM requests or file mutation, and original-source/live-owner/credential/recovered-record negative guards remain effective.",
+      "scopes": [
+        "agent_tools/readiness_windows_login.py",
+        "agent_tools/readiness_windows_login_continuation.py",
+        "agent_tools/readiness_windows_remote.py",
+        "agent_tools/windows_vm_instance.py",
+        "agent_tools/windows_vm_epoch_recovery.py",
+        "agent_tools/tests/fixtures/windows_login_observer_imports/"
+      ]
+    },
+    "agent_tools/tests/fixtures/windows_login_observer_imports/before.py": {
+      "reason": "Complete authenticated original continuation producer loaded with its original relative package. Only observation_program is called; conservative closure retains all literal repository imports of this before source. No native VM or credential action.",
+      "scopes": [
+        "agent_tools/readiness_windows_login.py",
+        "agent_tools/readiness.py",
+        "agent_tools/ssh_transport.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/private_credential_file.py",
+        "agent_tools/ssh_dispatch_admission.py",
+        "agent_tools/ssh_dispatch_retry.py",
+        "agent_tools/private_inventory_lock.py"
+      ]
     }
   },
   "schemaVersion": 2

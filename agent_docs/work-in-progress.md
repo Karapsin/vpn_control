@@ -4,6 +4,36 @@ This is the current parity ledger. Everything below Resumption is retained
 history. Scope remains Windows; other-platform native and visual acceptance is
 deferred and open. No release or host/gateway VPN interruption is authorized.
 
+## Owned Windows login recovery (2026-12-14)
+
+The fresh ordinary fixture passed setup, Python installation, display wake and
+direct protected login. Its later MCP login correctly refused an unrecognized
+password-field raster before typing: only the two bottom focus-border rows had
+changed color. Six original field frames support a newly reviewed profile with
+the same exact crop rectangles. The original profile and all three refused
+owners remain intact. Routine tests reproduce the original profile failure and
+the updated profile success, and still reject altered account, password,
+focus-border and unreviewed-color pixels. This is a profile-data correction,
+not permission to tolerate mismatched pixels.
+
+The supported original-owner continuation then exposed a separate generator
+defect. Its read-only observer used `pathlib` imported only inside an uncalled
+function, so the native process raised `NameError` before any VM request.
+The observer now imports it in its own scope and includes the existing
+`recovered_role` helper used by its copied reader. Real inert process, descriptor
+and Unix-socket tests run the complete generated observer: preserved-source RED,
+current barrier GREEN, with credential, live-owner and foreign-source refusals.
+Original native replies, full producer beforeimages and profile pixels remain
+under `.runtime/recovery-20261213/native-resume-20261214/` in
+`mcp-login-screen-failure-1253/` and `login-observer-import-failure/`.
+
+The 410-module pass on `998e8f7a` completed 4,996 tests with one known test-harness
+failure, no errors and 42 skips; its worker and descendants closed. That failure
+is repaired by `6431c03d`, whose exact-SHA CI is tracked separately. The new
+observer still requires native original-operation verification and fresh
+source-bound readiness qualification. Product, visual, documentation, full
+desktop-test and final managed pre-push acceptance remain open.
+
 ## Native continuation after ca3357edf19e (2026-12-14)
 
 The recovered changes and subsequent fixes reached `origin/dev` at

@@ -404,3 +404,7 @@ scripts/capture_visual_windows_qemu.py -text
 # Owned listener lifetime regressions preserve exact source and provenance.
 /agent_tools/tests/fixtures/privileged_listener_lifetime/** -text
 /agent_tools/tests/fixtures/readiness_adb_fixture_lifetime/** -text
+
+# Exact native login raster and observer beforeimage evidence.
+/agent_tools/tests/fixtures/windows_login_raster_profile/** -text
+/agent_tools/tests/fixtures/windows_login_observer_imports/** -text
