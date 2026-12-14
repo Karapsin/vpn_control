@@ -1,0 +1,12 @@
+{
+  "cause": "Integration Windows job omits lock-derived SDK provisioning used by required Windows package jobs.",
+  "failure": "All24 Windows C# fixture cases refuse at dotnet --version: exact SDK10.0.403 absent while10.0.404 installed. No fixture body, package install or TUN ran.",
+  "nativeRerunRequired": true,
+  "observedJob": 151402728783,
+  "observedRun": 49213501610,
+  "rawJobLogSha256": "81006c77531a19074196c73c3804f4061960c0bfb98425c5d619af1ff7d229bd",
+  "sourceBytes": 11497,
+  "sourceCommit": "9027eedc38644672eb83799946e68d37d89242a9",
+  "sourcePath": ".github/workflows/vpn-integration.yml",
+  "sourceSha256": "90b22800d0b425f538bdb3a8d4972d472ccbef171ae01ae0cb3e6b71f6d5c36d"
+}

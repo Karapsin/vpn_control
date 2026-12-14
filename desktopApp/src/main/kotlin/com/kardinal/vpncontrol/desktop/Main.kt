@@ -151,8 +151,10 @@ fun main(launcherArgs: Array<String>) {
     val args = if (requestedFrontendOwner != null) emptyArray() else invocation.arguments.toTypedArray()
     DesktopSmokeTest.handleArgs(args)?.let { exitProcess(it) }
     DesktopHeadlessController.handleArgs(args)?.let { exitProcess(it) }
+    if (args.firstOrNull() == DesktopVpnIntegrationTest.ARG) {
+        DesktopVpnIntegrationTest.handleArgs(args)?.let { exitProcess(it) }
+    }
     DesktopCli.handleArgs(args)?.let { exitProcess(it) }
-    DesktopVpnIntegrationTest.handleArgs(args)?.let { exitProcess(it) }
     if (!isDesktopDisplayAvailable()) {
         writeDesktopCliLine(System.err, "VPN Control needs a graphical desktop session; DISPLAY or WAYLAND_DISPLAY is not available.")
         exitProcess(ControlCode.UNAVAILABLE.exitCode)
