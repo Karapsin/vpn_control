@@ -411,3 +411,4 @@ scripts/capture_visual_windows_qemu.py -text
 /agent_tools/tests/fixtures/windows_login_continuation_reply/** -text
 /agent_tools/tests/fixtures/windows_integration_sdk/workflow.before.yml -text
 /scripts/tests/fixtures/desktop_vpn_integration_broker/DesktopVpnIntegrationTest.before.source -text
+/agent_tools/tests/fixtures/secure_resource_recovery/** -text

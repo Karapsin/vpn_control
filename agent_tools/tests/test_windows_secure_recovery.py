@@ -5,6 +5,21 @@ from unittest import mock
 from agent_tools import windows_secure_recovery as recovery,windows_vm_deploy as deploy
 from agent_tools.tests import test_native_vm_spec as specs
 from agent_tools.native_vm_spec import FreshWindowsVmSpec
+from agent_tools.tests import red_gate
+
+RECOVERY_SUBJECT = recovery
+RESOURCE_FIXTURE = Path(__file__).parent/'fixtures/secure_resource_recovery'
+
+def resource_fixture():
+    metadata=(RESOURCE_FIXTURE/'provenance.json').read_bytes()
+    if hashlib.sha256(metadata).hexdigest()!='3ee27664e7ceb0d6ab52d084716b98a04bc92ecd89ef1a6393541fbf91532cc0':
+        raise ValueError('secure_resource_provenance_changed')
+    pin=json.loads(metadata)
+    before=(RESOURCE_FIXTURE/'recovery.before.source').read_bytes()
+    native=(RESOURCE_FIXTURE/'native-resource-failure.json').read_bytes()
+    if pin['sourceSha']!='ce472d5942ad597467c8e084043c3804c87e5e8b' or hashlib.sha256(before).hexdigest()!=pin['beforeSha256'] or hashlib.sha256(native).hexdigest()!=pin['nativeFailureSha256']:
+        raise ValueError('secure_resource_fixture_changed')
+    return before,json.loads(native)
 
 class SecureRecoveryTests(unittest.TestCase):
     def setUp(self):
@@ -50,6 +65,60 @@ class SecureRecoveryTests(unittest.TestCase):
         self.assertEqual(['secure-resolve','secure-continue','secure-continue-status','secure-continue-status'],self.calls)
         self.assertEqual(result['continuationOperationId'],again['operationId']);self.assertEqual(again['operationId'],status['operationId'])
         for p,raw in before.items():self.assertEqual(raw,p.read_bytes())
+    def test_resource_refusal_uses_scoped_continuation_without_replaying_original(self):
+        path=self.secure_directory/'native-result.json';value=json.loads(path.read_bytes())
+        _,native=resource_fixture()
+        value['result']={**native,'deploymentId':self.spec.deployment_id}
+        path.write_text(json.dumps(value));path.chmod(0o600)
+        before={p:p.read_bytes()for p in self.secure_directory.iterdir()}
+        with mock.patch.object(deploy,'_execute',side_effect=self.dispatch):
+            result=RECOVERY_SUBJECT.recover(self.root,self.spec.deployment_id,self.old,'/INERT')
+            again=RECOVERY_SUBJECT.recover(self.root,self.spec.deployment_id,self.old,'/INERT',status_only=True)
+        self.assertEqual('secured-observed',result['state'])
+        self.assertEqual(['secure-resolve','secure-continue','secure-continue-status'],self.calls)
+        self.assertEqual(result['continuationOperationId'],again['operationId'])
+        for p,raw in before.items():self.assertEqual(raw,p.read_bytes())
+    def test_other_phases_or_incomplete_resource_refusals_never_reach_transport(self):
+        path=self.secure_directory/'native-result.json';original=json.loads(path.read_bytes())
+        _,native=resource_fixture()
+        for change in ({'failurePhase':'principal'},{'failurePhase':'observation'},
+                       {'failureClass':'OSError'},{'failureCheck':'instance_host_epoch'}):
+            with self.subTest(change=change):
+                value={**original,'result':{**native,'deploymentId':self.spec.deployment_id,**change}}
+                path.write_text(json.dumps(value));path.chmod(0o600)
+                with mock.patch.object(deploy,'_execute',side_effect=AssertionError('no transport')):
+                    result=deploy.secure(self.root,self.spec.deployment_id,self.old,'/INERT')
+                self.assertEqual('secure_recovery_not_preadmission',result['reason'])
+    def test_actual_instance_resource_refusal_precedes_principal_and_credential_effects(self):
+        from agent_tools import windows_vm_instance as instance,windows_vm_resources as resources
+        namespace={'SPEC':self.spec.as_dict(),'CONTEXT':self.context,'MODE':'secure',
+                   '_resource_main':lambda:print(json.dumps({'state':'blocked'})),
+                   'resource_measurement':resources.measurement}
+        exec(compile(inspect.getsource(instance._vm_main),'actual instance resource boundary','exec'),namespace)
+        output=io.StringIO()
+        with mock.patch('os.geteuid',return_value=0), \
+             mock.patch('os.setuid',side_effect=AssertionError('principal effect'),create=True), \
+             mock.patch('sys.stdin') as input_stream, contextlib.redirect_stdout(output):
+            input_stream.buffer.read.side_effect=AssertionError('credential read')
+            namespace['_vm_main']()
+            input_stream.buffer.read.assert_not_called()
+        result=json.loads(output.getvalue())
+        self.assertEqual(('unknown','resources','ValueError',None),
+            (result['state'],result['failurePhase'],result['failureClass'],result['failureCheck']))
+    def test_resource_refusal_kind_cannot_be_changed_in_the_recovery_journal(self):
+        path=self.secure_directory/'native-result.json';value=json.loads(path.read_bytes());_,native=resource_fixture()
+        value['result']={**native,'deploymentId':self.spec.deployment_id}
+        path.write_text(json.dumps(value));path.chmod(0o600)
+        with mock.patch.object(deploy,'_execute',side_effect=self.dispatch):
+            RECOVERY_SUBJECT.recover(self.root,self.spec.deployment_id,self.old,'/INERT')
+        identity=self.root/'.runtime/windows-secure-recoveries'/self.spec.deployment_id/'identity.json'
+        original=json.loads(identity.read_bytes())
+        for altered in ({**original,'resourcePreflightRefusal':False},
+                        {key:item for key,item in original.items()if key!='resourcePreflightRefusal'}):
+            identity.write_text(json.dumps(altered));identity.chmod(0o600)
+            with mock.patch.object(deploy,'_execute',side_effect=AssertionError('no transport')), \
+                 self.assertRaisesRegex(ValueError,'secure_recovery_journal'):
+                RECOVERY_SUBJECT.recover(self.root,self.spec.deployment_id,self.old,'/INERT')
     def test_preserved_public_secure_refuses_same_prelaunch_claim_before_fix(self):
         folder=Path(__file__).parent/'fixtures/secure_preadmission_recovery';raw=(folder/'windows_vm_deploy.py.before.source').read_bytes()
         self.assertEqual(json.loads((folder/'provenance.json').read_bytes())['sourceSha256'],hashlib.sha256(raw).hexdigest())
@@ -97,11 +166,16 @@ class SecureRecoveryTests(unittest.TestCase):
             compile(source,'actual saved caller','exec');self.assertNotIn(b'INERT_UNIQUE_FIXTURE_SECRET',source)
 
 class NativeResolutionBodyTests(unittest.TestCase):
-    def run_body(self,*,terminal=None,intent_exists=False,actor_change=False,mode='secure-resolve',lost=False):
+    def run_body(self,*,terminal=None,intent_exists=False,actor_change=False,mode='secure-resolve',lost=False,resource=False,resource_record=None):
         old=str(uuid.uuid4());new=str(uuid.uuid4());check=str(uuid.uuid5(uuid.UUID(old),'secure-setup-admission'))
         identity={'originalOperationId':old,'operationId':new,'resolutionId':str(uuid.uuid4()),'originalSourceSha256':'a'*64}
         before={'qemu':{'pid':111,'startTicks':10},'swtpm':{'pid':222,'startTicks':20}}
         state={'qualification-'+check+'.intent.json':{'operationId':check,'readOnly':True,'before':{**before,'ordinarySessionObserved':False}},'qualification-'+check+'.ack.json':{'operationId':check,'replayAllowed':False,'ack':{'pid':333}},'qualification-'+check+'.terminal.json':terminal or {'exited':True,'exitcode':0,'out-data':base64.b64encode(json.dumps({'nonce':check,'fixturePrincipal':'S-1-5-18'}).encode()).decode()},'qemu-started.json':{},'swtpm-started.json':{}}
+        if resource:
+            identity['resourcePreflightRefusal']=True
+            state={'qemu-started.json':dict(before['qemu']),'swtpm-started.json':dict(before['swtpm'])}
+            if resource_record and resource_record.startswith('qualification-'):
+                resource_record='qualification-'+check+'.'+resource_record.removeprefix('qualification-')+'.json'
         if actor_change:before={**before,'qemu':{'pid':112,'startTicks':11}}
         calls=[]
         def require(ok,reason):
@@ -115,13 +189,13 @@ class NativeResolutionBodyTests(unittest.TestCase):
         class Boot:
             @staticmethod
             def read_text():return 'BOOT'
-        namespace={'CONTEXT':{'hostBootId':'BOOT'},'RECOVERY':identity,'RECOVERY_MODE':mode,'SPEC':{'deploymentId':new},'SETUP':{},'pathlib':types.SimpleNamespace(Path=lambda _:Boot()),'os':types.SimpleNamespace(path=types.SimpleNamespace(lexists=lambda _:intent_exists)),'root':Path('/INERT'),'json':json,'uuid':uuid,'re':__import__('re'),'require':require,'chain':lambda:None,'observed':lambda:before,'qmp':lambda _:{'UUID':new},'read':lambda n:state[n],'save':save,'process':lambda _:None,'instance_intent':lambda:None,'closing':lambda:None,'owns':lambda *_:None}
+        namespace={'CONTEXT':{'hostBootId':'BOOT'},'RECOVERY':identity,'RECOVERY_MODE':mode,'SPEC':{'deploymentId':new},'SETUP':{},'pathlib':types.SimpleNamespace(Path=lambda _:Boot()),'os':types.SimpleNamespace(path=types.SimpleNamespace(lexists=lambda p:intent_exists or resource_record==Path(p).name)),'root':Path('/INERT'),'json':json,'uuid':uuid,'re':__import__('re'),'require':require,'chain':lambda:None,'observed':lambda:before,'qmp':lambda _:{'UUID':new},'read':lambda n:state[n],'save':save,'process':lambda _:None,'instance_intent':lambda:None,'closing':lambda:None,'owns':lambda *_:None}
         def secure(*args):
             calls.append('credential-effect'if not args[3]else'original-observation')
             if lost:raise ValueError('instance_lost_ack')
             return {'state':'secured-observed','operationId':new,'setupSecured':True,'productReady':False}
         namespace['secure_instance']=secure
-        exec(compile(inspect.getsource(recovery._remote_run),'actual fixed remote runner','exec'),namespace)
+        exec(compile(inspect.getsource(RECOVERY_SUBJECT._remote_run),'actual fixed remote runner','exec'),namespace)
         output=io.StringIO()
         with mock.patch('sys.stdout',output):namespace['_remote_run']()
         return json.loads(output.getvalue()),state,calls
@@ -133,5 +207,28 @@ class NativeResolutionBodyTests(unittest.TestCase):
         result,state,calls=self.run_body(mode='secure-continue',lost=True)
         self.assertEqual('unknown',result['state']);self.assertEqual('credential-effect',calls[-1]);self.assertTrue(calls[0].startswith('secure-continuation-'))
         result,state,calls=self.run_body(mode='secure-continue-status');self.assertEqual(['original-observation'],calls)
+    def test_resource_refusal_resolution_needs_original_actors_and_no_effect_records(self):
+        result,state,calls=self.run_body(resource=True)
+        self.assertEqual('proven-unsubmitted',result['state']);self.assertEqual(1,len(calls))
+        for kwargs in ({'intent_exists':True},{'actor_change':True},{'resource_record':'secure-media-ejected.json'},
+                       {'resource_record':'secure.ps1'},{'resource_record':'qualification-intent'},
+                       {'resource_record':'qualification-ack'},{'resource_record':'qualification-terminal'}):
+            result,state,calls=self.run_body(resource=True,**kwargs)
+            self.assertEqual('unknown',result['state']);self.assertEqual([],calls)
+
+class ResourceCounterfactualTests(unittest.TestCase):
+    def test_same_coordinator_and_native_oracles_fail_on_preserved_recovery(self):
+        if not red_gate.red_required(self,RESOURCE_FIXTURE/'recovery.before.source'):return
+        raw,_=resource_fixture();before=types.ModuleType('agent_tools._resource_recovery_before')
+        before.__package__='agent_tools';before.__file__=str(RESOURCE_FIXTURE/'recovery.before.source')
+        exec(compile(raw,before.__file__,'exec'),before.__dict__)
+        result=unittest.TestResult()
+        with mock.patch.dict(globals(),{'RECOVERY_SUBJECT':before}):
+            SecureRecoveryTests('test_resource_refusal_uses_scoped_continuation_without_replaying_original').run(result)
+            NativeResolutionBodyTests('test_resource_refusal_resolution_needs_original_actors_and_no_effect_records').run(result)
+        self.assertEqual(result.testsRun,2)
+        self.assertEqual((len(result.errors),len(result.failures)),(1,1))
+        self.assertIn('secure_recovery_not_preadmission',result.errors[0][1])
+        self.assertIn('proven-unsubmitted',result.failures[0][1])
 
 if __name__=='__main__':unittest.main()

@@ -5,6 +5,24 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Secure recovery after host resource refusal (2026-12-14)
+
+Fresh fixture `71bdb32b` booted and passed setup qualification. Its first secure
+operation `5b773755` stopped in the resource phase before the principal change,
+guest qualification or credential work. The original source and closed native
+reply are preserved under `native-resume-20261214/secure-resource-recovery-71bdb32b/`.
+Later read-only resource observations passed; the original resource cause is
+unconfirmed. Neither that observation nor the new recovery path erases the
+original failure or authorizes replay of its secure call.
+
+The secure recovery workflow now recognizes this exact authenticated pre-effect
+refusal. Its separate resolution requires the original running actors and no
+remote secure or qualification effect records, then fences one new continuation.
+The two causal oracles fail on the preserved recovery source and pass on the
+fix; adjacent secure, lifecycle and bounded-exit checks pass 25 tests. The
+original native secure scenario still requires its resolved continuation and
+closed credential result before this fixture is secured.
+
 ## Historical deployment pin after wait extraction (2026-12-14)
 
 Exact-SHA Fast Checks for `ce472d5942ad` found one stale historical producer

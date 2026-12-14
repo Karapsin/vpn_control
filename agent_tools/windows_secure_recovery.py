@@ -1,8 +1,9 @@
 """Resolve an exact refused secure admission without replaying credential work.
 
-The old claim and generated helper remain immutable. A successor is admitted only
-by the original terminal read-only callback, unchanged native actors and absence
-of the remote secure intent. Lost successor acknowledgement permits observation.
+The old claim and generated helper remain immutable. A successor requires either
+the original terminal read-only callback or an authenticated resource preflight
+refusal, unchanged native actors and absence of remote effects. Lost successor
+acknowledgement permits observation only.
 """
 from __future__ import annotations
 import ast,hashlib,inspect,json,os,re,stat,textwrap,uuid
@@ -33,7 +34,7 @@ def _private(held,path,limit=65536):
     finally:os.close(descriptor)
 
 def original(root,deployment_id,operation_id,held):
-    """Authenticate the exact local callback barrier, not a generic UNKNOWN."""
+    """Authenticate the exact pre-effect refusal, never a generic UNKNOWN."""
     from . import windows_vm_deploy_remote as remote
     from .native_vm_spec import FreshWindowsVmSpec
     root=Path(root).resolve(strict=True);_uuid(deployment_id);_uuid(operation_id)
@@ -70,16 +71,18 @@ def original(root,deployment_id,operation_id,held):
     closing=json.loads(_private(held,directory/'closing.json'),object_pairs_hook=transport._reject_duplicate_keys)
     if (native.get('state')!='observed' or closing!={'sourceClosing':True,'correlationId':claim['correlationId']}):raise ValueError('secure_recovery_original_unknown')
     result=remote.validate_result(spec,'secure',native['result'])
-    if result.get('state')!='unknown' or result.get('failurePhase')!='secure' or result.get('failureClass')!='ValueError' or result.get('failureCheck')!='instance_secure_admission':raise ValueError('secure_recovery_not_preadmission')
+    resource_refusal=(result.get('failurePhase')=='resources' and result.get('failureCheck')is None)
+    setup_refusal=(result.get('failurePhase')=='secure' and result.get('failureCheck')=='instance_secure_admission')
+    if result.get('state')!='unknown' or result.get('failureClass')!='ValueError' or not(resource_refusal or setup_refusal):raise ValueError('secure_recovery_not_preadmission')
     held.finish();held.final_identity_pass()
-    return spec,claim
+    return spec,claim,resource_refusal
 
 def recover(root,deployment_id,operation_id,credential_file,*,status_only=False):
     """Resolve once, then continue once; any consumed continuation is status only."""
     from . import windows_vm_deploy as deploy
     root=Path(root).resolve(strict=True);held=_Held()
     try:
-        spec,claim=original(root,deployment_id,operation_id,held)
+        spec,claim,resource_refusal=original(root,deployment_id,operation_id,held)
         parent=deploy._runtime_group(root,'windows-secure-recoveries')
         directory=parent/deployment_id
         try:directory.mkdir(mode=0o700)
@@ -90,10 +93,12 @@ def recover(root,deployment_id,operation_id,credential_file,*,status_only=False)
         if not os.path.lexists(path):
             if status_only:return {'state':'unknown','reason':'secure_original_requires_resolution','operationId':operation_id,'replayAllowed':False}
             identity={'schemaVersion':1,'deploymentId':deployment_id,'originalOperationId':operation_id,'originalSourceSha256':claim['callerSha256'],'resolutionId':str(uuid.uuid4()),'operationId':str(uuid.uuid4())}
+            if resource_refusal:identity['resourcePreflightRefusal']=True
             try:deploy.stage._retain(directory,path.name,identity)
             except FileExistsError:pass
         identity=json.loads(_private(held,path),object_pairs_hook=transport._reject_duplicate_keys)
-        if (set(identity)!={'schemaVersion','deploymentId','originalOperationId','originalSourceSha256','resolutionId','operationId'}or identity['schemaVersion']!=1 or identity['deploymentId']!=deployment_id or identity['originalOperationId']!=operation_id or identity['originalSourceSha256']!=claim['callerSha256']):raise ValueError('secure_recovery_journal')
+        expected={'schemaVersion','deploymentId','originalOperationId','originalSourceSha256','resolutionId','operationId'}|({'resourcePreflightRefusal'}if resource_refusal else set())
+        if (set(identity)!=expected or identity['schemaVersion']!=1 or identity['deploymentId']!=deployment_id or identity['originalOperationId']!=operation_id or identity['originalSourceSha256']!=claim['callerSha256']or resource_refusal and identity['resourcePreflightRefusal']is not True):raise ValueError('secure_recovery_journal')
         _uuid(identity['resolutionId']);_uuid(identity['operationId'])
         context={**claim['context'],'secureRecovery':identity}
         options={'credential_file':credential_file,'setup':claim['setup'],'context':context,'operation_id':identity['operationId']}
@@ -144,16 +149,28 @@ def _remote_run():
         closure_name='secure-preadmission-closure-'+old+'.json'
         if RECOVERY_MODE=='secure-resolve':
             require(not os.path.lexists(root/'secure-intent.json'),'instance_secure_intent_exists')
-            prefix='qualification-'+check;intent=read(prefix+'.intent.json');ack=read(prefix+'.ack.json');terminal=read(prefix+'.terminal.json')
-            require(intent['operationId']==check and intent['readOnly']is True and intent['before']['ordinarySessionObserved']is False,'instance_original_admission')
-            require(intent['before']['qemu']==before['qemu']and intent['before']['swtpm']==before['swtpm'],'instance_original_actor')
-            require(ack['operationId']==check and ack['replayAllowed']is False and set(ack['ack'])=={'pid'}and type(ack['ack']['pid'])is int and ack['ack']['pid']>0,'instance_original_ack')
-            require(terminal.get('exited')is True and terminal.get('exitcode')==0 and not terminal.get('err-data')and not terminal.get('out-truncated',False)and not terminal.get('err-truncated',False),'instance_original_terminal')
-            raw=base64.b64decode(terminal['out-data'],validate=True);require(len(raw)<=65536,'instance_original_terminal')
-            data=json.loads(raw.decode('utf-8-sig'));require(data['nonce']==check and data['fixturePrincipal']=='S-1-5-18','instance_original_terminal')
+            if RECOVERY.get('resourcePreflightRefusal')is True:
+                # The authenticated original stopped before dropping privileges,
+                # entering qualification, or reading the credential payload.
+                for leaf in ('secure-media-ejected.json','secure.ps1',
+                             'qualification-'+check+'.intent.json','qualification-'+check+'.ack.json',
+                             'qualification-'+check+'.terminal.json'):
+                    require(not os.path.lexists(root/leaf),'instance_resource_refusal_effect')
+                for role in ('qemu','swtpm'):
+                    actor=read(role+'-started.json');process(actor)
+                    require(before[role]=={key:actor[key]for key in ('pid','startTicks')},'instance_original_actor')
+                closure={'identity':RECOVERY,'qemu':before['qemu'],'swtpm':before['swtpm'],'resourcePreflightRefusal':True}
+            else:
+                prefix='qualification-'+check;intent=read(prefix+'.intent.json');ack=read(prefix+'.ack.json');terminal=read(prefix+'.terminal.json')
+                require(intent['operationId']==check and intent['readOnly']is True and intent['before']['ordinarySessionObserved']is False,'instance_original_admission')
+                require(intent['before']['qemu']==before['qemu']and intent['before']['swtpm']==before['swtpm'],'instance_original_actor')
+                require(ack['operationId']==check and ack['replayAllowed']is False and set(ack['ack'])=={'pid'}and type(ack['ack']['pid'])is int and ack['ack']['pid']>0,'instance_original_ack')
+                require(terminal.get('exited')is True and terminal.get('exitcode')==0 and not terminal.get('err-data')and not terminal.get('out-truncated',False)and not terminal.get('err-truncated',False),'instance_original_terminal')
+                raw=base64.b64decode(terminal['out-data'],validate=True);require(len(raw)<=65536,'instance_original_terminal')
+                data=json.loads(raw.decode('utf-8-sig'));require(data['nonce']==check and data['fixturePrincipal']=='S-1-5-18','instance_original_terminal')
+                closure={'identity':RECOVERY,'qemu':before['qemu'],'swtpm':before['swtpm'],'originalAdmission':check,'originalGuestPid':ack['ack']['pid']}
             require(not os.path.lexists(root/'secure-intent.json'),'instance_secure_intent_exists')
             process(read('qemu-started.json'));process(read('swtpm-started.json'));instance_intent();closing()
-            closure={'identity':RECOVERY,'qemu':before['qemu'],'swtpm':before['swtpm'],'originalAdmission':check,'originalGuestPid':ack['ack']['pid']}
             if os.path.lexists(root/closure_name):require(read(closure_name)==closure,'instance_original_closure')
             else:save(closure_name,closure)
             result={'state':'proven-unsubmitted','operationId':old,'resolutionId':RECOVERY['resolutionId']}
@@ -175,6 +192,8 @@ def program(spec,mode,*,setup,context,operation_id):
     from . import windows_vm_instance as instance,windows_vm_guest as guest,windows_vm_deploy_remote as remote
     if mode not in MODES or set(context)!={'hostBootId','pending','secureRecovery'}:raise ValueError('secure_recovery_mode')
     identity=context['secureRecovery'];_uuid(operation_id)
+    fields={'schemaVersion','deploymentId','originalOperationId','originalSourceSha256','resolutionId','operationId'}
+    if set(identity)not in (fields,fields|{'resourcePreflightRefusal'})or 'resourcePreflightRefusal'in identity and identity['resourcePreflightRefusal']is not True:raise ValueError('secure_recovery_identity')
     if identity['deploymentId']!=spec.deployment_id or identity['operationId']!=operation_id:raise ValueError('secure_recovery_identity')
     original_context={k:v for k,v in context.items()if k!='secureRecovery'}
     source=inspect.getsource(instance._vm_main);main=ast.parse(source).body[0]

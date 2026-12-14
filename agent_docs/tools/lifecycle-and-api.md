@@ -458,6 +458,13 @@ replay. It preserves the current ordinary session; a later sign-in uses the
 private generated user credential. These facts do not attest a product token,
 package, GUI/CLI scenario or visual scene.
 
+The secure recovery route also accepts an authenticated original resource-phase
+`ValueError` with no effect check token. The complete original producer and
+terminal transport must match; resolution proves the same original actors and
+absence of secure and qualification effect records before fencing a distinct
+continuation. Other unknowns remain refused. An observer failure never permits
+replaying the original secure call.
+
 Frame return has a separate bounded output budget. The command limit stays
 60,000 bytes: only a short filename/hash invocation crosses the command boundary.
 PNG length/hash and source custody must close before the coordinator returns its

@@ -9,6 +9,23 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Secure operation refuses during the host resource preflight
+
+The original `71bdb32b` secure operation returned a complete UNKNOWN reply in
+phase `resources` with `ValueError` and no effect check token. Its complete
+producer places that phase before the principal change, guest qualification,
+secure intent and password read. Existing secure recovery accepted only the
+later known setup-admission refusal, so it could not resolve this case.
+
+`test_windows_secure_recovery` now runs the same two positive coordinator and
+remote-resolution oracles against the preserved original recovery (one error,
+one failure) and the fix. Fixed negative controls retain other-phase/class/check
+refusals and every secure/qualification effect record and changed-actor refusal.
+The current routine suite includes both counterfactuals. Original records and
+local RED/GREEN are in private `secure-resource-recovery-71bdb32b/`; the native
+continuation remains required, and the original resource observer cause remains
+unconfirmed.
+
 ### Historical remote producer assertion after shared wait extraction
 
 Fast Checks for `ce472d5942ad` failed only the historical source assertion in

@@ -13,6 +13,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Preserve historical deployment pins across the reviewed bounded process-wait extraction.
 - Use the packaged Windows VPN broker in disposable integration probes.
 - Enroll the disposable VPN broker check in workflow, pre-push and source-closure contracts.
+- Recover fixture security setup after a verified pre-effect host resource refusal.
 
 ## 2.3.8 - 2026-12-14
 

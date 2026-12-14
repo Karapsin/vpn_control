@@ -1,0 +1,12 @@
+{
+  "deploymentId": "71bdb32b-dca9-4f7d-ac13-36dcd0521802",
+  "failureCheck": null,
+  "failureClass": "ValueError",
+  "failurePhase": "resources",
+  "mode": "secure",
+  "nativeActionAllowed": false,
+  "reason": "instance_effect_or_observation_unknown",
+  "replayAllowed": false,
+  "schemaVersion": 1,
+  "state": "unknown"
+}
