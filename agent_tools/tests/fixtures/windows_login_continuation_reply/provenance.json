@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "sourceSha": "3bfcec74b363f6d04ebcbe2ebb6fa9aa27905fd6",
+  "sourcePath": "agent_tools/readiness_windows_login_continuation.py",
+  "sourceSha256": "4d549c8013f1d1810a97e3d2708e998722c37ddd1b26efc4a1a304038181b94c",
+  "nativeOperationId": "1253dc16-0105-54d5-a953-a77760068f69",
+  "nativeStatusSourceSha256": "74f8ba8501f1870833c6a0d892bf1a62d79f4d5a265089773c49970d551fcadb",
+  "nativeSubmitSourceSha256": "457df075157b309018826ea0a7f9ab7261308dcc098b35874f7c5f860fc637d3",
+  "nativeReturncode": 0,
+  "nativeStdoutBytes": 184,
+  "nativeStdoutSha256": "ef95928e4c620c2d259f7b222bd89924d35bdc7b6ccc7aae5c6ccbc52a7f916c",
+  "nativeStderrBytes": 0,
+  "nativeOutcome": "blocked instance_login_original_submission_unknown; canonical ValueError metadata rejected by host sanitizer",
+  "scope": "Host-only finite reply projection. Original generated credential/status code and strict history checks remain byte-identical. A blocked history reply conveys no input/no-effect/replay authority."
+}

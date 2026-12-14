@@ -395,8 +395,15 @@ def _sanitize_phase_reply(value, operation, expected, sid, reasons):
     if type(value) is not dict or value.get('operationId') != operation or value.get('replayAllowed') is not False:
         raise ValueError('windows_login_continuation_reply')
     state = value.get('state')
-    if state == 'blocked' and set(value) == {'state', 'operationId', 'reason', 'replayAllowed'} and value['reason'] in reasons:
-        return value
+    if state == 'blocked' and type(value.get('reason')) is str and value['reason'] in reasons:
+        fields = {'state', 'operationId', 'reason', 'replayAllowed'}
+        if set(value) == fields:
+            return value
+        # The original generated main adds this finite class on a refusal.
+        # Retain the refusal only; this never proves an unsubmitted phase.
+        if (set(value) == fields | {'errorClass'} and type(value['errorClass']) is str
+                and value['errorClass'] == 'ValueError'):
+            return {key: value[key] for key in ('state', 'operationId', 'reason', 'replayAllowed')}
     if state in {'owner-running', 'owner-unknown'} and set(value) == {'state', 'operationId', 'replayAllowed'}:
         return value
     if (state == 'owner-terminal' and set(value) == {'state', 'operationId', 'loginState', 'boot', 'account', 'console', 'logon', 'replayAllowed'} and

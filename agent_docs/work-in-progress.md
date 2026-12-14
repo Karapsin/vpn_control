@@ -4,6 +4,28 @@ This is the current parity ledger. Everything below Resumption is retained
 history. Scope remains Windows; other-platform native and visual acceptance is
 deferred and open. No release or host/gateway VPN interruption is authorized.
 
+## Original continuation reply and phase evidence (2026-12-14)
+
+The corrected observer passed against original login `1253dc16`: its native
+read-only barrier verified the original owner and phase records without a VM
+request. A single credential-only continuation subsequently returned UNKNOWN.
+Read-only status exposed a separate decoder defect: the canonical generated
+program adds `errorClass: ValueError` to a blocked reply, while the continuation
+decoder accepted only the four-field envelope. The decoder now accepts exactly
+that optional diagnostic class and projects it away. Captured native bytes
+reproduce the before failure and corrected result; unknown fields, classes,
+reasons, identities and replay claims still refuse. Generated credential and
+status programs remain byte-identical.
+
+The returned transport stage and fresh original barriers also proved that this
+continuation's credential phase was never admitted. Its earlier display
+dismissal remains an actual effect. Neither the diagnostic reply nor the phase
+absence proof authorizes replay. The retained local continuation claim still
+needs supported history resolution before another normal login can proceed;
+it must not be deleted or altered. Original replies, producer beforeimages and
+phase evidence remain in `continuation-reply-failure-1253/` and
+`mcp-login-screen-failure-1253/` under the private native-resume directory.
+
 ## Owned Windows login recovery (2026-12-14)
 
 The fresh ordinary fixture passed setup, Python installation, display wake and

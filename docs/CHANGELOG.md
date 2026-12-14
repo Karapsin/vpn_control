@@ -12,6 +12,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Recognize guest-generalized Windows fixtures as stopped before releasing their exact reservation.
 - Isolate regression fixtures from cached dependency footprints and child startup latency.
 - Repair original Windows login observer imports and cover exact profile re-enrollment.
+- Preserve canonical blocked Windows continuation replies without granting retry authority.
 
 ## 2.3.7 - 2026-12-13
 

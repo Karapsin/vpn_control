@@ -408,3 +408,4 @@ scripts/capture_visual_windows_qemu.py -text
 # Exact native login raster and observer beforeimage evidence.
 /agent_tools/tests/fixtures/windows_login_raster_profile/** -text
 /agent_tools/tests/fixtures/windows_login_observer_imports/** -text
+/agent_tools/tests/fixtures/windows_login_continuation_reply/** -text

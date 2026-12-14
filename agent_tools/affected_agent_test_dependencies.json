@@ -12254,6 +12254,28 @@
         "agent_tools/ssh_dispatch_retry.py",
         "agent_tools/private_inventory_lock.py"
       ]
+    },
+    "agent_tools/tests/test_windows_login_continuation_reply.py": {
+      "reason": "The exact captured native blocked reply executes the complete authenticated before sanitizer and current sanitizer. Finite ValueError metadata projects only four historical fields; unknown metadata, identity, reason and replay guards remain. Complete generated submit/status packets stay byte-identical; no native, credential or transport action.",
+      "scopes": [
+        "agent_tools/readiness_windows_login.py",
+        "agent_tools/readiness_windows_login_continuation.py",
+        "agent_tools/readiness_windows_remote.py",
+        "agent_tools/tests/fixtures/windows_login_continuation_reply/"
+      ]
+    },
+    "agent_tools/tests/fixtures/windows_login_continuation_reply/before.py": {
+      "reason": "Complete authenticated original continuation module is loaded with its original relative imports. The test calls only pure reply sanitization and source generation, retaining conservative literal import coverage.",
+      "scopes": [
+        "agent_tools/readiness_windows_login.py",
+        "agent_tools/readiness.py",
+        "agent_tools/ssh_transport.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/private_credential_file.py",
+        "agent_tools/ssh_dispatch_admission.py",
+        "agent_tools/ssh_dispatch_retry.py",
+        "agent_tools/private_inventory_lock.py"
+      ]
     }
   },
   "schemaVersion": 2
