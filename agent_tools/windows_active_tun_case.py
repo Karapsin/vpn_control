@@ -348,10 +348,22 @@ def run_stages(owner, state, inputs, runtime, cases, observer, tun, branches, ne
         uacDecisionId=tun.decision_id(phase_correlation(operation,'seed')))
     seed=tun.begin(owner,state,seed_inputs,runtime,cases,observer,branches=branches,
         active_seed={'correlationId':phase_correlation(operation,'seed'),'document':document})
-    seed.update(activeTunSeed=True,sourceSha=inputs['sourceSha'],
+    seed.update(activeTunSeed=True,sourceSha=inputs['sourceSha'],activeTunBeforeRoutes=before_routes,
         seedCollectorSourceSha256=extra['seedCollectorSourceSha256'])
     outcome=tun.finish(owner,seed,runtime,cases,observer,receipts=receipts,
         handoff=lambda lease,stage:wait_record(owner,lease,receipts,'seed-ready'),ready_reader=seed_record)
+    if outcome.get('cancelled') is True:
+        # finish proved a final known cancellation with the original proxy intact. Return its lease so the
+        # existing driver can OFF that proxy, census, quit, and retire its unused final-collector hold.
+        require(seed.get('nativeReady') is None and seed.get('finished') is True
+            and seed.get('knownEnd')=='CANCELLED' and outcome['terminal'].get('code')=='CANCELLED'
+            and outcome['terminal'].get('final') is True and tun.settled(seed)
+            and not getattr(owner,'tun_seed_collector_requested',False)
+            and not getattr(owner,'tun_collector_requested',False),'active-tun-cancelled-seed-not-settled')
+        seed['activeTunSeedCancelledKnown']=True
+        owner.event('active-tun-seed-cancelled-known',{'terminal':outcome['terminal'],
+            'noTunReady':True,'proxyOffAndCensusStillRequired':True,'replayAllowed':False})
+        return seed,outcome
     require(seed.get('nativeReady') is not None and outcome['terminal']['code']=='OK','active-tun-seed-not-ready')
     native_seed=seed['nativeReady']
     raw=Path(seed_inputs['runtimeConfigPath']).read_bytes()
@@ -446,10 +458,17 @@ def _replace_seed(owner,state,inputs,runtime,cases,observer,tun,receipts,handoff
 
 
 def after_off(owner, lease):
-    require(lease.get('offFinished') is True and lease.get('closed') is True,
+    cancelled=lease.get('activeTunSeedCancelledKnown') is True
+    if cancelled:
+        require(lease.get('activeTunSeed') is True and lease.get('finished') is True
+            and lease.get('knownEnd')=='CANCELLED' and lease.get('nativeReady') is None
+            and lease.get('inputs',{}).get('variant')=='custom-grant'
+            and not getattr(owner,'tun_seed_collector_requested',False)
+            and not getattr(owner,'tun_collector_requested',False),'active-tun-cancelled-seed-not-settled')
+    require(lease.get('closed') is True and (lease.get('offFinished') is True or cancelled),
         'active-tun-exact-off-before-route-closure')
     current=route_snapshot()
     require(current==lease['activeTunBeforeRoutes'],'active-tun-owned-route-not-restored')
-    owner.event('active-tun-exact-routes-restored',{'before':lease['activeTunBeforeRoutes'],
-        'after':current,'readOnly':True,'productOffOnly':True})
+    owner.event('active-tun-cancelled-seed-routes-restored' if cancelled else 'active-tun-exact-routes-restored',
+        {'before':lease['activeTunBeforeRoutes'],'after':current,'readOnly':True,'productOffOnly':True})
     return current

@@ -1,0 +1,37 @@
+{
+  "failure": "Known CANCELLED seed returned by tun.finish, then run_stages raises active-tun-seed-not-ready before driver lease assignment. Driver parks permanently with original fixture and serve retained.",
+  "nativeEventCanonicalSha256": "55e781c1fd276a41816b5bb1886c94e25cece4c0f40f9e4125c23154c53bba9a",
+  "nativeEventOrdinal": 311,
+  "originalMustNotBeReplayed": true,
+  "originalNative": [
+    {
+      "bytes": 1722,
+      "name": "scenario-receipt.json",
+      "original": "/home/kardinal/.cache/vpn-control-windows-scenarios/ca25b114-a870-4463-8b75-5c4999d126f9/28f2ae09-6293-4197-a5e1-a309ab7c8846/scenario-receipt.json",
+      "sha256": "f6e883fbc9e1afb8f817baca8977be1c94ca820e63891f7084aa79bf5b0e76ae"
+    },
+    {
+      "bytes": 215755,
+      "name": "evidence-1.zip",
+      "original": "/home/kardinal/.cache/vpn-control-windows-scenarios/ca25b114-a870-4463-8b75-5c4999d126f9/28f2ae09-6293-4197-a5e1-a309ab7c8846/evidence-1.zip",
+      "sha256": "027a9c91ab04bb7c5a7dc58a5792557cd1b814f5329f579ab60b6c864c37151a"
+    },
+    {
+      "bytes": 114,
+      "name": "job-exit.json",
+      "original": "/home/kardinal/.cache/vpn-control-windows-scenarios/ca25b114-a870-4463-8b75-5c4999d126f9/28f2ae09-6293-4197-a5e1-a309ab7c8846/job-exit.json",
+      "sha256": "b00c2f5235f3991bef4b9168fe8e7e9a4e1bbced4180ccba1aafaf988ec5cf89"
+    },
+    {
+      "bytes": 726,
+      "name": "status.json",
+      "original": "/home/kardinal/.cache/vpn-control-windows-scenarios/ca25b114-a870-4463-8b75-5c4999d126f9/28f2ae09-6293-4197-a5e1-a309ab7c8846/status.json",
+      "sha256": "9f102f79aee1bd7243d7e71e06203f83562fbb19aabeda2a0b3fe470ab59efb5"
+    }
+  ],
+  "originalParent": "28f2ae09-6293-4197-a5e1-a309ab7c8846",
+  "sourceBytes": 25239,
+  "sourceCommit": "9027eedc38644672eb83799946e68d37d89242a9",
+  "sourcePath": "agent_tools/windows_active_tun_case.py",
+  "sourceSha256": "8cefe784942c4d9c208512e7ff0d58c0ceb92c6d54cff9deaaed5408cb77b6ce"
+}

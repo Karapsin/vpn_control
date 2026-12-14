@@ -1,0 +1,52 @@
+{
+  "kind": "scoped-tun-grant-cancelled-known",
+  "operationId": "28f2ae09-6293-4197-a5e1-a309ab7c8846",
+  "ordinal": 311,
+  "schemaVersion": 1,
+  "value": {
+    "knownFailure": true,
+    "replayAllowed": false,
+    "status": {
+      "code": "OK",
+      "configurationRevision": 16,
+      "controllerId": "9ab97a6b-4f3f-48d4-812c-19260126da06",
+      "data": {
+        "activeLocationId": "08c593329d31b6a4972eccea4112a91ac6fee242a5077dad1f49da2e2fa18689",
+        "activeMode": "proxy-only",
+        "configuredMode": "vpn",
+        "restartRequired": true,
+        "runtimeId": "415164df-5073-4966-8e8d-c436d14e693a",
+        "runtimeRunning": true,
+        "runtimeStartedAt": 1797226877551,
+        "selectedLocationId": "3377539435a72c42238540c400e2f47b1cdc57e998f7dc734766c19bc00174f4"
+      },
+      "final": true,
+      "message": "",
+      "messageArgs": [],
+      "messageKey": null,
+      "ok": true,
+      "operationId": null,
+      "requestId": "12f4d055-84c4-486c-9e83-bbe0c23ee9ac",
+      "restartRequired": true,
+      "schemaVersion": 1,
+      "warnings": []
+    },
+    "terminal": {
+      "code": "CANCELLED",
+      "configurationRevision": 16,
+      "controllerId": "9ab97a6b-4f3f-48d4-812c-19260126da06",
+      "data": {},
+      "final": true,
+      "message": "CANCELLED",
+      "messageArgs": [],
+      "messageKey": null,
+      "ok": false,
+      "operationId": "4e62dc5e-167d-4f84-9787-d908a18c27fb",
+      "requestId": "159c4c82-a8f2-4c41-8bef-12ce4d18f135",
+      "restartRequired": true,
+      "schemaVersion": 1,
+      "warnings": []
+    },
+    "variant": "custom-grant"
+  }
+}

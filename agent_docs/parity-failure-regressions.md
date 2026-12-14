@@ -6056,3 +6056,23 @@ UNKNOWN result and retained children are preserved; no native cleanup or
 acceptance is claimed. A fresh native run and the final DIRECT/MCP sweep remain
 required. Private source, failure and test evidence is retained under
 `native-resume-20261214/uac-active-tun-identity-9027/`.
+
+
+## Active-TUN known cancelled seed closure (2026-12-14)
+
+Discovery `28f2ae09` ended its unanswered seed with final `CANCELLED`, but the
+case raised `active-tun-seed-not-ready` before returning the settled lease. The
+outer tuple assignment never completed, leaving the original owner parked.
+The exact source and native event/receipt are retained under the private
+`native-resume-20261214/active-tun-seed-cancel-cleanup-9027/` directory.
+
+`test_windows_active_tun_seed_cancel` runs the actual stage and unchanged outer
+lifecycle over finite admission/native boundaries. The same two tests are RED
+on the authenticated whole beforeimage and GREEN on the fix. Its ten controls
+check terminal failure (1), public proxy off, real scoped census, original
+routes, quit/EOF and unused-hold retirement; unknown/unsettled outcomes, any
+requested collector, live scoped state and changed routes still refuse. All
+153 focused compatibility checks pass. Routine affected-agent checks and Fast
+Checks discover the module. This fixture proof neither closes the original
+parked actors nor proves a native pass: fresh native cancellation cleanup,
+successful grant/replacement acceptance and required MCP coverage remain open.

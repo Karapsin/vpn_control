@@ -5,6 +5,28 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Active-TUN cancelled seed closure (2026-12-14)
+
+The same discovery `28f2ae09` exposed a separate closing gap after the unanswered
+seed ended with a known final `CANCELLED`: the active-TUN case required a ready
+TUN before returning its lease. The outer driver consequently lost the settled
+lease and parked instead of closing the known failed case. The fix returns
+only that exact cancelled outcome with no native-ready record or requested
+collector. The existing driver then stops its proxy, performs its scoped
+census and exact route check, quits, waits for original child EOF, and retires
+only the unused hold. Its terminal result remains failure (1), never an
+active-TUN pass. Unknown outcomes and collector holds keep their existing rules.
+
+`test_windows_active_tun_seed_cancel` executes both the actual stage flow and
+outer lifecycle. The same two tests fail on the preserved `9027eedc` source;
+ten focused controls and 153 compatibility checks pass with the fix. Native
+originals, source beforeimages and proof logs are retained privately under
+`native-resume-20261214/active-tun-seed-cancel-cleanup-9027/`. This does not
+unpark, replay or clean the original ca25 actors: their unknown receipt and
+retained state remain intact. A new native cancelled-seed cleanup proof and a
+successful complete active-TUN row, followed by the required MCP coverage and
+final sweep, remain open.
+
 ## Active-TUN UAC phase identities (2026-12-14)
 
 Discovery `28f2ae09-6293-4197-a5e1-a309ab7c8846` reached its seed prompt, but
