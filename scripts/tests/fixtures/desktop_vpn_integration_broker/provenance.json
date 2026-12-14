@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "sourceSha": "063fff200dd4cd81b7239aa5883d5496f1e1fe1c",
+  "sourcePath": "desktopApp/src/main/kotlin/com/kardinal/vpncontrol/desktop/DesktopVpnIntegrationTest.kt",
+  "gitBlob": "c7c03df418e6c2fa76b85d06fc938942ba035e42",
+  "beforeSha256": "72db5ff458f721dfe98f1e1eec4803c40e2d801e7464274a4ec5193c9fd9172f",
+  "originalHostedRunId": 49225212354,
+  "originalJobId": 151440842328,
+  "observedError": "VPN mode unavailable: Windows scoped VPN broker is unavailable in this application image",
+  "scope": "Entire authentic Kotlin probe compiled with inert peers. Captures actual constructor eligibility wiring only; stops before native/network work. Original Windows hosted TUN rerun remains required."
+}

@@ -287,6 +287,7 @@ PREPUSH_COMMANDS = [
     ],
     [sys.executable, "scripts/test_windows_protected_install_role_authority.py"],
     [sys.executable, "scripts/test_windows_tray_notification_oracle.py"],
+    [sys.executable, "scripts/test_desktop_vpn_integration_broker.py"],
     [sys.executable, "scripts/test_desktop_sdk_independence.py"],
     [sys.executable, "scripts/test_windows_native_visual_gradle_configuration.py"],
     [sys.executable, "scripts/test_windows_packaging_graph.py"],

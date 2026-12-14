@@ -11,6 +11,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Close a known cancelled active-TUN seed as a failed case after scoped cleanup, preserving unknown outcomes and collector holds.
 - Reuse bounded original-process exit checks in native fixture tooling.
 - Preserve historical deployment pins across the reviewed bounded process-wait extraction.
+- Use the packaged Windows VPN broker in disposable integration probes.
 
 ## 2.3.8 - 2026-12-14
 

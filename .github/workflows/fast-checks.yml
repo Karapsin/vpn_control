@@ -142,6 +142,8 @@ on:
       - "scripts/test_windows_protected_install_role_authority.py"
       - "scripts/tests/fixtures/windows_protected_install_role_authority/**"
       - "scripts/test_windows_tray_notification_oracle.py"
+      - "scripts/test_desktop_vpn_integration_broker.py"
+      - "scripts/tests/fixtures/desktop_vpn_integration_broker/**"
       - "scripts/tests/fixtures/windows_tray_notification_oracle/**"
       - "scripts/test_windows_native_visual_gradle_configuration.py"
       - "scripts/tests/fixtures/windows_native_visual_gradle_classpath/**"
@@ -320,6 +322,11 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: python scripts/test_windows_tray_notification_oracle.py
+
+      - name: Verify disposable VPN broker construction
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python scripts/test_desktop_vpn_integration_broker.py
 
       - name: Verify desktop build without Android SDK
         if: ${{ !cancelled() }}

@@ -79,6 +79,7 @@ internal object DesktopVpnIntegrationTest {
             runtimeConfigStore = store,
             baseDir = request.stateDir.resolve("runtime"),
             singBoxResolver = DesktopSingBoxResolver(request.stateDir.resolve("runtime/tools")),
+            windowsScopedRuntimeEnabled = DesktopWindowsVpnBroker.isPotentiallyEligible(),
         )
         var runtimeStarted = false
         try {

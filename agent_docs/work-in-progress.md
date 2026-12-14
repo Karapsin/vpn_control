@@ -3682,3 +3682,29 @@ authorized.
 An isolated candidate based on `998e8f7a368a4f9940584756b5e6860667e89469` carries two test-only repairs. The original 410-module run found a cached observed footprint overlapping the red-gate test's static-beforeimage assumption; the test now isolates that assumption while its new causal control preserves conservative production footprint behavior. Fast Checks run `49183694788`, job `151302340102`, found an empty stdout prefix in the 150 ms macOS capture fixture; the test now arms its observation clock only after both real pipe prefixes arrive. Production capture deadlines, output retention, cancellation and RED-selection policy are unchanged.
 
 Complete original tests and failure provenance accompany both routine regressions in `agent_tools/tests/fixtures/red_gate_cached_footprints/` and `agent_tools/tests/fixtures/macos_timeout_prefix/`. The isolated 34-test run passed, and the two focused causal routines each exercised the authentic old test's assertion failure before passing the repaired test. Full streams and both RED tracebacks remain under `.runtime/recovery-20261213/native-resume-20261214/harness-fix-preparation/`. The clone's managed failed tier reported no local failure ledger; it did not replace the preserved original failures. Exact candidate CI is required before development-branch integration. These harness proofs do not replace native Windows acceptance, and the ongoing ordinary guest and original source worktree are unchanged.
+
+### Hosted native integration caller repairs (2026-12-14)
+
+The original `9027eedc` hosted run `49213501610` found two failure types:
+public CLI parsing intercepted the internal Linux TUN probe on Ubuntu, Arch and
+Mint, and the Windows integration workflow omitted its pinned .NET SDK before
+native helper tests. The first-token dispatch fix preserves legal public literal
+values and opt-in/configuration refusals; actual startup RED/GREEN and the
+23-test JVM union are retained. The SDK workflow's actual positive method is RED
+on its authentic beforeimage and GREEN on the fix, with four routine controls.
+Both repairs reached `dev` through the exact-green `b000c477` successor; the
+separate cancellation fix followed through `e2efca7c`.
+
+Exact `063fff20` native rerun `49225212354` passed all three Linux
+install/relaunch/full-TUN rows, Android, and Windows package install/relaunch.
+Windows full TUN then exposed a separate caller omission: its standalone runtime
+manager retained the default disabled scoped-broker flag. This bucket adds only
+the same broker eligibility argument used by the normal service factory, plus
+the causal fixture, routine CI/pre-push check and authenticated fixture byte rule.
+The whole original/current Kotlin producer is compiled with inert peers: the
+eligible constructor oracle is RED before the fix, while eligible/ineligible,
+missing-opt-in and malformed-input controls are GREEN with no network/native
+actions. The existing 23 JVM tests pass. Original source and raw failures remain
+under the private `native-resume-20261214/hosted-native-{linux-failure-9027,windows-tun-063fff20}/`
+directories. Fresh fixed packages, original hosted Windows TUN proof, the final
+Windows DIRECT/MCP matrix and visual/document gates remain required.

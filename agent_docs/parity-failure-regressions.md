@@ -6108,3 +6108,35 @@ the failed originals and never re-signalled the stopped exporter. Live identity
 mismatches and unfinished exits still refuse. Evidence is under the private
 `native-resume-20261214/nbd-process-exit-regression/` and probe directories;
 Windows native acceptance and final validation remain separate requirements.
+
+## Hosted desktop integration dispatch and broker admission (2026-12-14)
+
+Original `9027eedc` run `49213501610` installed the Ubuntu, Arch and Mint
+packages and passed parser/runtime smoke, then rejected the private TUN probe
+through the public CLI parser. This is one shared failure type. Actual startup
+tests are RED on the original source; additional actual public-literal and mixed
+prefix controls are RED on the loose dispatch reorder and GREEN with the
+first-token gate. The final JVM union passes 23 tests without skips. Native
+`063fff20` rerun `49225212354` passes the three original Linux rows
+(`151450421862`, `151450421919`, `151450421932`).
+
+The original Windows job `151402728783` instead failed 24 tests before their
+native bodies because locked SDK 10.0.403 was absent. The workflow now provisions
+that exact committed version before its first desktop consumer. The same
+positive workflow method fails on the authentic original source and passes on
+the fix; all four routine controls pass. The exact-source rerun passes SDK setup
+and actual Windows package install/relaunch. The fixture's explicit `-text`
+checkout control protects original bytes; it is not another native failure type.
+
+That rerun reaches a third failure in Windows job `151440842328`: the disposable
+probe constructs its manager without the normal factory's scoped-broker
+eligibility argument. Its exact disabled-branch error precedes broker readiness
+or authorization. `scripts/test_desktop_vpn_integration_broker.py` compiles the
+entire authentic before/current producer with controlled eligibility and runtime
+peers. The same eligible-constructor assertion fails on the beforeimage, then
+passes with the one-argument repair; ineligible admission and opt-in/configuration
+refusals also pass. HTTP connections are blocked and no native runtime is started.
+Fast Checks and managed pre-push run this source-bound regression after Gradle.
+This proves caller wiring only: a fresh original hosted Windows TUN pass remains
+mandatory, alongside final Windows parity acceptance. Raw failures, beforeimages
+and causal results remain in the private hosted-native recovery directories.
