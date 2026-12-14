@@ -6076,3 +6076,22 @@ requested collector, live scoped state and changed routes still refuse. All
 Checks discover the module. This fixture proof neither closes the original
 parked actors nor proves a native pass: fresh native cancellation cleanup,
 successful grant/replacement acceptance and required MCP coverage remain open.
+
+## Native probe asynchronous exit and zombie descriptor checks (2026-12-14)
+
+Probe `c668e949` first refused immediately after disconnect because its exact
+client had not yet disappeared. The follow-up original-only closure observed a
+terminal zombie but could not read its descriptor directory. Both original
+programs and native failures are preserved. The same positive tests execute
+those authenticated statements and are RED; the shared bounded original-actor
+wait and terminal-state check are GREEN on real child processes. Five new tests,
+five lifecycle tests and 49 VM generation/coordinator tests pass. The emitted
+stop program includes the shared helper and executes it without calling its VM
+entrypoint.
+
+A fresh complete probe (`7d799ca4`) passed with exact local/remote raw-byte
+agreement and all original actors closed. Separate owner-only closure retained
+the failed originals and never re-signalled the stopped exporter. Live identity
+mismatches and unfinished exits still refuse. Evidence is under the private
+`native-resume-20261214/nbd-process-exit-regression/` and probe directories;
+Windows native acceptance and final validation remain separate requirements.

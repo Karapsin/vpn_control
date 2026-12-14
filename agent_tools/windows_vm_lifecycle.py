@@ -45,6 +45,15 @@ def _closed_instance(spec,context,read,process,birth):
             'positiveAbsence':True,'productReady':False}
 
 
+def _wait_actor_absent(row,process,birth,seconds):
+    """Wait only for the original actor's proven terminal identity; never signal."""
+    import time
+    deadline=time.monotonic()+seconds
+    while not _actor_absent(row,process,birth):
+        if time.monotonic()>=deadline:raise ValueError('instance_stop_incomplete')
+        time.sleep(.05)
+
+
 def _stop_instance(spec,context,observed,read,process,birth,qmp,save,closing):
     import os,signal,time
     # observed validates the immutable root/spec/setup/boot, process births,
@@ -53,18 +62,13 @@ def _stop_instance(spec,context,observed,read,process,birth,qmp,save,closing):
     process(qemu);process(tpm);closing()
     save('stop-intent.json',{'schemaVersion':1,'deploymentId':spec['deploymentId'],'hostBootId':context['hostBootId'],
                            'qemu':qemu,'swtpm':tpm,'beforeObservation':before})
-    def wait(row,seconds):
-        deadline=time.monotonic()+seconds
-        while not _actor_absent(row,process,birth):
-            if time.monotonic()>=deadline:raise ValueError('instance_stop_incomplete')
-            time.sleep(.05)
     acknowledged=False
     try:qmp('quit');acknowledged=True
     except (OSError,ValueError):pass
     # A lost quit response is retained as such. Only positive absence closes
     # resources; never send another quit or fall back to a QEMU signal.
     save('stop-quit-observation.json',{'responseClosed':acknowledged})
-    wait(qemu,20);closing()
+    _wait_actor_absent(qemu,process,birth,20);closing()
     signalled=False
     if not _actor_absent(tpm,process,birth):
         fd=os.pidfd_open(tpm['pid'],0)
@@ -72,7 +76,7 @@ def _stop_instance(spec,context,observed,read,process,birth,qmp,save,closing):
             process(tpm);closing()
             signal.pidfd_send_signal(fd,signal.SIGTERM,None,0);signalled=True
         finally:os.close(fd)
-    wait(tpm,5);closing()
+    _wait_actor_absent(tpm,process,birth,5);closing()
     value=_closed_instance(spec,context,read,process,birth)
     save('stop-result.json',{**value,'quitResponseClosed':acknowledged,'tpmSignalSubmitted':signalled})
     return value

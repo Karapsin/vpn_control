@@ -331,7 +331,7 @@ def program(spec:FreshWindowsVmSpec,mode:str,*,setup=None,context=None,media_rea
               +inspect.getsource(swtpm_runtime_owner_accepted)+'\n'+inspect.getsource(_remote_main)+'\n'
               +inspect.getsource(resources._main)+'\n_resource_main=_main\n'
               +inspect.getsource(resources.measurement)+'\nresource_measurement=measurement\n'
-              +inspect.getsource(hardware.qemu_argv)+'\n'+inspect.getsource(lifecycle._actor_absent)+'\n'+inspect.getsource(lifecycle._closed_instance)+'\n'
+              +inspect.getsource(hardware.qemu_argv)+'\n'+inspect.getsource(lifecycle._actor_absent)+'\n'+inspect.getsource(lifecycle._wait_actor_absent)+'\n'+inspect.getsource(lifecycle._closed_instance)+'\n'
               +inspect.getsource(lifecycle._stop_instance)+'\n'+inspect.getsource(instance._vm_main)+'\n_vm_main()\n')
         compile(body,'saved Windows VM instance','exec');return body.encode()
     if mode=='peer':

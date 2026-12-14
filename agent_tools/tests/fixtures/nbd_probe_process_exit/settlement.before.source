@@ -1,0 +1,133 @@
+"""Original-probe auxiliaries only. Never VM/NBD/mount actions; root reviews before execution."""
+import hashlib,json,os,pathlib,select,signal,stat,sys,time
+P=pathlib.Path
+ORIGINAL=P('/home/kardinal/.vc-nbd-probe-c668e949')
+SETTLEMENT=P('/home/kardinal/.vc-nbd-c668e949-settle-7184823c')
+EXPECTED_FILE=[2066,2890503,1000,1000,384,1,67108864]
+EXPECTED_ROOT=[2066,2890492,1000,1000,448]
+BOOT='8b1b0eb6-6036-4b8f-afb7-0cc2d75ab5e9'
+SHA='310f19a3378959c8100a66e5c8a2c398e96b7108be7dd3da6004137e5f05899b'
+PYTHON_SHA='5a8d634b3cf42fa618c2a39c7e674206cefc3b0be3d2f7023d5b1f8ebb51a013'
+ROWS={'exporter':{'pid':1540562,'startTicks':116015800,'ppid':1540559,'cmdlineSha256':'d7ba6037e31f82e14555a27ccb2765e8746979b09c5e13e9f1a8388000340e39','exe':'/usr/bin/qemu-nbd'},
+      'owner':{'pid':1540559,'startTicks':116015788,'ppid':1,'cmdlineSha256':'4b78e02927ce5e56a9ccf6d8bb66c58c96b1ec6d2e332a39eab4aaa29b902674','exe':'/usr/bin/python3.13'}}
+def need(v,s):
+    if not v:raise ValueError(s)
+def ident(s):return [s.st_dev,s.st_ino,s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode),s.st_nlink,s.st_size]
+def save(name,value):
+    fd=os.open(SETTLEMENT/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,'wb') as f:f.write((json.dumps(value,sort_keys=True,indent=2)+'\n').encode());f.flush();os.fsync(f.fileno())
+    fd=os.open(SETTLEMENT,os.O_RDONLY|os.O_DIRECTORY);os.fsync(fd);os.close(fd)
+def fields(pid):return (P('/proc')/str(pid)/'stat').read_text().rsplit(')',1)[1].split()
+def actor_birth(pid):
+    value=fields(pid)
+    if value[0] in {'Z','X'}:raise ValueError('instance_process_dead')
+    return int(value[19])
+def process(row):
+    proc=P('/proc')/str(row['pid']);value=fields(row['pid'])
+    need(int(value[19])==row['startTicks'] and value[0] not in {'Z','X'},'original-actor-live-generation')
+    need(int(value[1])==row['ppid'],'original-parent-link')
+    status=(proc/'status').read_text();uids=next(s.split()[1:] for s in status.splitlines() if s.startswith('Uid:'))
+    need(all(int(x)==1000 for x in uids),'original-actor-uid')
+    need(hashlib.sha256((proc/'cmdline').read_bytes()).hexdigest()==row['cmdlineSha256'],'original-actor-argv')
+    need(os.readlink(proc/'exe')==row['exe'],'original-actor-exe-path')
+    actual=(proc/'exe').stat();binary=P(row['exe']).stat();need((actual.st_dev,actual.st_ino)==(binary.st_dev,binary.st_ino),'original-actor-exe-inode')
+    found=[]
+    for descriptor in (proc/'fd').iterdir():
+        try:s=descriptor.stat()
+        except FileNotFoundError:continue
+        if (s.st_dev,s.st_ino)==tuple(EXPECTED_FILE[:2]):found.append(descriptor.name)
+    need(bool(found),'original-held-file-descriptor');need(int(fields(row['pid'])[19])==row['startTicks'],'original-closing-birth')
+    return {'pid':row['pid'],'birth':row['startTicks'],'parentPid':row['ppid'],'fileDescriptors':found}
+
+# Exact tested primitive from git9027 agent_tools/windows_vm_lifecycle.py follows.
+def _actor_absent(row,process,birth):
+    import os,select
+    def gone():
+        try:start=birth(row['pid'])
+        except FileNotFoundError:return True
+        except ValueError as error:
+            if str(error)=='instance_process_dead':return True
+            raise
+        return start!=row['startTicks']
+    if gone():return True
+    try:process(row)
+    except (FileNotFoundError,ValueError):
+        # /proc can become empty/disappear after the first live birth read.
+        # Only a second positive death/reuse observation closes that race.
+        if gone():return True
+        # An exiting Linux task can still report R with an empty cmdline and
+        # vanished exe before becoming Z. A pidfd wait proves actual death;
+        # a live mismatch still raises after this short bounded observation.
+        try:fd=os.pidfd_open(row['pid'],0)
+        except ProcessLookupError:
+            if gone():return True
+            raise
+        try:
+            if gone():return True
+            if select.select([fd],[],[],.25)[0] and gone():return True
+        finally:os.close(fd)
+        raise
+    return gone()
+
+
+def guard(fd):
+    need(P('/proc/sys/kernel/random/boot_id').read_text().strip()==BOOT and os.geteuid()==1000,'original-pi-boot-user')
+    need(ident(ORIGINAL.lstat())[:5]==EXPECTED_ROOT,'original-directory')
+    need(ident(os.fstat(fd))==EXPECTED_FILE==ident((ORIGINAL/'probe.ext4').lstat()),'original-regular-file-identity')
+    need(stat.S_ISREG(os.fstat(fd).st_mode) and os.fstat(fd).st_blocks*512>=67108864,'original-file-allocation')
+def terminal(row):return _actor_absent(row,process,actor_birth)
+def closure(row):
+    try:value=fields(row['pid'])
+    except FileNotFoundError:return {'pid':row['pid'],'expectedBirth':row['startTicks'],'state':'absent','descriptorClosure':True}
+    if int(value[19])!=row['startTicks']:return {'pid':row['pid'],'expectedBirth':row['startTicks'],'state':'original-absent-pid-reused','descriptorClosure':True}
+    need(value[0] in {'Z','X'},'original-not-terminal')
+    need(list((P('/proc')/str(row['pid'])/'fd').iterdir())==[],'terminal-original-still-has-descriptors')
+    return {'pid':row['pid'],'expectedBirth':row['startTicks'],'state':'kernel-terminal-'+value[0],'descriptorClosure':True}
+def wait_closed(row,seconds=20):
+    end=time.monotonic()+seconds
+    while not terminal(row):need(time.monotonic()<end,'original-terminal-wait-deadline');time.sleep(.05)
+    return closure(row)
+def main():
+    os.umask(0o077);request=json.loads(sys.stdin.buffer.readline(32769))
+    need(request['mode']=='settle-original-probe' and request['probeId']=='c668e949-619e-4d2f-a0ab-6ee81aeab160','settlement-request')
+    local=request['localClosure'];need(local['unbound'] and local['mountAbsent'] and local['originalLocalActorsClosed'] and local['device']=='/dev/nbd15','local-original-closure')
+    need(local['fullDeviceSha256']==SHA,'original-local-byte-join')
+    argv=P('/proc/self/cmdline').read_bytes().rstrip(b'\0').split(b'\0');positions=[i for i,v in enumerate(argv) if v==b'-c']
+    need(len(positions)==1 and positions[0]+1<len(argv) and hashlib.sha256(argv[positions[0]+1]).hexdigest()==request['remoteProgramSha256'],'actual-remote-program-source')
+    actual=P('/proc/self/exe').stat();binary=P('/usr/bin/python3.13').lstat()
+    need(stat.S_ISREG(binary.st_mode) and binary.st_uid==0 and not binary.st_mode&0o022
+         and (actual.st_dev,actual.st_ino)==(binary.st_dev,binary.st_ino) and os.readlink('/proc/self/exe')=='/usr/bin/python3.13','actual-python-runtime')
+    pfd=os.open('/usr/bin/python3.13',os.O_RDONLY|os.O_NOFOLLOW);h=hashlib.sha256()
+    try:
+        while b:=os.read(pfd,1048576):h.update(b)
+        need(ident(os.fstat(pfd))==ident(binary) and h.hexdigest()==PYTHON_SHA,'python-binary-hash')
+    finally:os.close(pfd)
+    need(hasattr(os,'pidfd_open') and hasattr(signal,'pidfd_send_signal'),'pidfd-required')
+    need(not SETTLEMENT.exists(),'settlement-original-intent-refuse-replay')
+    fd=os.open(ORIGINAL/'probe.ext4',os.O_RDWR|os.O_NOFOLLOW);pidfds={};result={'probeId':request['probeId'],'signals':[],'closure':{}}
+    try:
+        guard(fd);os.mkdir(SETTLEMENT,0o700);save('intent.json',request)
+        for name,row in ROWS.items():
+            if terminal(row):continue
+            process(row);pidfds[name]=os.pidfd_open(row['pid'],0);process(row)
+        # Every pidfd is held and reidentified before the first signal.
+        for name in ['exporter','owner']:
+            row=ROWS[name];guard(fd)
+            if not terminal(row):
+                process(row);need(name in pidfds,'original-pidfd-missing')
+                save(name+'-signal-intent.json',{'pid':row['pid'],'birth':row['startTicks'],'signal':'SIGTERM','originalOnly':True})
+                guard(fd);process(row);signal.pidfd_send_signal(pidfds[name],signal.SIGTERM,None,0);result['signals'].append(name)
+            result['closure'][name]=wait_closed(row);save(name+'-terminal.json',result['closure'][name])
+        guard(fd);os.fsync(fd);os.lseek(fd,0,0);h=hashlib.sha256();count=0
+        while b:=os.read(fd,1048576):h.update(b);count+=len(b)
+        guard(fd);need(count==67108864 and h.hexdigest()==SHA,'post-close-held-file-hash')
+        result.update(state='original-probe-auxiliaries-closed',fileBytes=count,fileSha256=h.hexdigest(),postCloseFsync=True,fileIdentity=ident(os.fstat(fd)),allocatedBytes=os.fstat(fd).st_blocks*512,
+                      originalProbeStillUnknown=True,storageQualified=False,vmCalls=0,nbdCalls=0,mountCalls=0)
+        save('result.json',result);print(json.dumps(result,sort_keys=True),flush=True)
+    except BaseException as error:
+        if SETTLEMENT.exists() and not (SETTLEMENT/'result.json').exists():save('result.json',dict(result,state='settlement-unknown-retained',errorClass=type(error).__name__,reason=str(error)[:2048],replayAllowed=False))
+        raise
+    finally:
+        for handle in pidfds.values():os.close(handle)
+        os.close(fd)
+if __name__=='__main__':main()

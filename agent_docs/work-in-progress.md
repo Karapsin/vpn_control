@@ -5,6 +5,28 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Native storage probe process exit (2026-12-14)
+
+The first private NBD probe completed its file/socket and QCOW2 checks, unmounted,
+and disconnected its device, then refused an immediately still-present client
+process. Its auxiliary closure then encountered `EACCES` reading a terminal
+zombie's descriptor directory. Both failures and complete beforeimages remain
+under `native-resume-20261214/pi-nbd-storage-plan-9027/`.
+
+The existing original-process identity check and bounded wait are now shared
+with the emitted VM stop program. `test_nbd_probe_process_exit` reproduces both
+failures on the preserved statements using real delayed-exit and nondumpable
+zombie children. All five new controls and 54 adjacent VM controls pass, without
+sending a signal from the wait helper. Live mismatches and deadlines still
+refuse.
+
+Fresh probe `7d799ca4` passed the same 64 MiB storage scenario with file locks,
+Unix peer credentials, QCOW2 write/flush/read, exact full-file readback and closed
+original actors. The old failed probe receipt remains UNKNOWN; separately
+recorded original-only auxiliary closure settled its processes. These receipts
+do not establish a VM deployment, storage-pool admission or Windows acceptance.
+
+
 ## Active-TUN cancelled seed closure (2026-12-14)
 
 The same discovery `28f2ae09` exposed a separate closing gap after the unanswered

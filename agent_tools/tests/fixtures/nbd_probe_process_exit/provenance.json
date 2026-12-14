@@ -1,0 +1,21 @@
+{
+  "nativeFailureTypes": [
+    "immediate-original-process-absence-before-asynchronous-exit",
+    "terminal-zombie-proc-fd-permission-refusal"
+  ],
+  "nativeProbeId": "c668e949-619e-4d2f-a0ab-6ee81aeab160",
+  "schemaVersion": 1,
+  "sourceSha": "9027eedc38644672eb83799946e68d37d89242a9",
+  "sources": {
+    "probe.before.source": {
+      "bytes": 18952,
+      "originalPath": "/home/kardinal/projects/vpn_control/.runtime/recovery-20261213/native-resume-20261214/pi-nbd-storage-plan-9027/failure-close-75bd83fc/before/probe-operator.unexecuted.py",
+      "sha256": "46f7852b9613866e25ae97ae4e7c5678d691aeda770562accd89c91f6799253d"
+    },
+    "settlement.before.source": {
+      "bytes": 8938,
+      "originalPath": "/home/kardinal/projects/vpn_control/.runtime/recovery-20261213/native-resume-20261214/pi-nbd-storage-plan-9027/failure-close-75bd83fc/failure-zombie-fd-7280b067/before/pi-close-original.unexecuted.py",
+      "sha256": "3df31c46dd5fb50ae8d0cdd40f5c342d9179c32d519a630c6354b8b714c0ce46"
+    }
+  }
+}
