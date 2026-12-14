@@ -3,6 +3,10 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
+## Unreleased
+
+- Run Windows native test scripts through owned files while preserving their original assertions and timeouts.
+
 ## 2.3.8 - 2026-12-14
 
 - Preserve exact Gradle failure logs through hash-bound whitespace exceptions while rejecting changed evidence.

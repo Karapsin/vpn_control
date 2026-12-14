@@ -9,6 +9,32 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Native Windows inline PowerShell output (2026-12-14)
+
+Original full desktop run `5ba29c42-c5f5-4145-96e0-1ff6c5737dff` retained nine
+missing-marker failures in four test classes, with PowerShell exit zero and
+empty output. The unmodified scripts and six resource beforeimages are retained
+beside the original XML in the private `native-desktop-failures-baed/` evidence
+directory. No product failure is inferred from scripts that did not reach their
+required markers.
+
+Diagnostic `ea0f9a5a-cd14-4dd3-8c8b-57b814401fd0` reproduced the empty output
+outside Gradle with both LF and CRLF, while its short command passed. Diagnostic
+`eaeab5d8-68c4-4f4c-91f0-6bd66aadbd3d` then ran the unchanged receipt script:
+inline and encoded forms remained RED, while both file forms produced
+`FIXED_RECEIPT_WAIT_OK`. The plain multiline control passed and the single-line
+GZIP control remained RED. Exact images, ordinary token, JDK, script bytes,
+EOF, child closure and task deletion were checked; the internal Windows cause
+remains unresolved. Both diagnostic operations are terminal and collected.
+
+`WindowsPowerShellTestScript` stages the original script in an owned UTF-8 file
+and transports only its path. The original five call sites keep their existing
+wait, output and marker assertions. Five routine portable tests cover byte and
+argument fidelity, long scripts, single use, terminal cleanup and preservation
+for live or unknown children. They pass in the standalone Kotlin/JUnit check.
+The required native GREEN is the full fixed desktop suite followed by its MCP
+twin; those checks remain open. See the current WIP for the remaining plan.
+
 ### Active-TUN case fixture TLS ownership (2026-12-14)
 
 The first uncommitted loopback-fixture prototype for the new active-TUN Find

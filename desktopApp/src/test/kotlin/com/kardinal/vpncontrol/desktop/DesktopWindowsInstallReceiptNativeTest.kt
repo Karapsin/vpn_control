@@ -17,13 +17,14 @@ class DesktopWindowsInstallReceiptNativeTest {
         val template = javaClass.getResourceAsStream("/windows-install-receipt-native.ps1")!!.bufferedReader().use { it.readText() }
         val script = template.replace("__CAPTURED_NATIVE_GZIP__", Base64.getEncoder().encodeToString(compressed.toByteArray()))
         assertTrue(script.length < 30000 && script.all { it.code < 128 })
-        val process = ProcessBuilder("powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script)
-            .redirectErrorStream(true).start()
-        try {
-            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Fixed native receipt fixture timed out")
-            val output = process.inputStream.bufferedReader().readText()
-            assertEquals(0, process.exitValue(), output)
-            assertContains(output, "FIXED_NATIVE_RECEIPT_OK")
-        } finally { if (process.isAlive) process.destroyForcibly() }
+        WindowsPowerShellTestScript(script, noLogo = true).use { fixture ->
+            val process = fixture.start()
+            try {
+                assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Fixed native receipt fixture timed out")
+                val output = process.inputStream.bufferedReader().readText()
+                assertEquals(0, process.exitValue(), output)
+                assertContains(output, "FIXED_NATIVE_RECEIPT_OK")
+            } finally { if (process.isAlive) process.destroyForcibly() }
+        }
     }
 }

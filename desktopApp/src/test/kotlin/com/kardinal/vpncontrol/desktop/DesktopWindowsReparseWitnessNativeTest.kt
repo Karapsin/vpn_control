@@ -29,15 +29,16 @@ class DesktopWindowsReparseWitnessNativeTest {
             & ([ScriptBlock]::Create((Expand-Fixed '$probe')))
         """.trimIndent()
         assertTrue(script.length < 30000 && script.all { it.code < 128 })
-        val process = ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
-            .redirectErrorStream(true).start()
-        try {
-            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Native witness test timed out")
-            val bytes = process.inputStream.readNBytes(65537)
-            assertTrue(bytes.size <= 65536)
-            val output = bytes.toString(Charsets.UTF_8)
-            assertEquals(0, process.exitValue(), output)
-            assertContains(output, "REPARSE_WITNESS_OK")
-        } finally { if (process.isAlive) process.destroyForcibly() }
+        WindowsPowerShellTestScript(script).use { fixture ->
+            val process = fixture.start()
+            try {
+                assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Native witness test timed out")
+                val bytes = process.inputStream.readNBytes(65537)
+                assertTrue(bytes.size <= 65536)
+                val output = bytes.toString(Charsets.UTF_8)
+                assertEquals(0, process.exitValue(), output)
+                assertContains(output, "REPARSE_WITNESS_OK")
+            } finally { if (process.isAlive) process.destroyForcibly() }
+        }
     }
 }

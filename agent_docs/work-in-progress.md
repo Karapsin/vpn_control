@@ -4,6 +4,34 @@ This is the current parity ledger. Everything below Resumption is retained
 history. Scope remains Windows; other-platform native and visual acceptance is
 deferred and open. No release or host/gateway VPN interruption is authorized.
 
+## Native Windows test transport (2026-12-14)
+
+The recovered changes through `baedcf00` (2.3.8) are on `origin/dev` with all
+five required exact-SHA workflows green. The full ordinary-user Windows desktop
+run `5ba29c42-c5f5-4145-96e0-1ff6c5737dff` nevertheless completed with nine
+failures among 1,544 tests and 84 skips: five inline PowerShell launch sites in
+four test classes returned exit zero without their required output markers.
+Original XML, source beforeimages and cleanup evidence remain in the private
+`native-resume-20261214/native-desktop-failures-baed/` directory.
+
+Fresh diagnostics on the same owned ca25 fixture retained the original JDK,
+ordinary SID, PowerShell image and script bytes. The original receipt script
+failed silently through both inline and encoded invocation, with either line
+ending, but passed through a script file. A plain multiline command passed;
+a single-line GZIP command remained silent. This establishes a working file
+transport without identifying the internal Windows cause. The new test-only
+helper changes those five launch sites while preserving their scripts,
+timeouts and assertions. Five portable transport/cleanup tests pass; the full
+fixed DIRECT desktop run and its real MCP twin are still required.
+
+The independent diagnostic audit is in
+`discriminator-review/stage3-collected-audit.json` under that private directory.
+The 59 product rows, remaining setup/document checks, complete 58-scene visual
+gate, fresh restricted-template proof, final full managed pre-push and final
+exact-SHA development gate remain open. Diagnostic completion is not product
+acceptance. The host and gateway VPNs and the four original VM disks remain
+outside the owned fixture work.
+
 ## Historical gate test isolation (2026-12-14)
 
 The broader `3bfcec74` run exposed a second test-isolation gap: the preserved

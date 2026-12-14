@@ -285,14 +285,15 @@ class DesktopWindowsInstallNativeSourceTest {
             Write-Output 'NATIVE_POLICY_OK'
         """.trimIndent()
         assertTrue(script.length < 30000 && script.all { it.code < 128 }, "Captured bootstrap must fit Windows command line")
-        val process = ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
-            .redirectErrorStream(true).start()
-        try {
-            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Native policy compile timed out")
-            val output = process.inputStream.bufferedReader().readText()
-            assertEquals(0, process.exitValue(), output)
-            assertTrue(output.contains("NATIVE_POLICY_OK"), output)
-        } finally { if (process.isAlive) process.destroyForcibly() }
+        WindowsPowerShellTestScript(script).use { fixture ->
+            val process = fixture.start()
+            try {
+                assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Native policy compile timed out")
+                val output = process.inputStream.bufferedReader().readText()
+                assertEquals(0, process.exitValue(), output)
+                assertTrue(output.contains("NATIVE_POLICY_OK"), output)
+            } finally { if (process.isAlive) process.destroyForcibly() }
+        }
     }
 
     private fun runInventoryFixture(body: String, marker: String) {
@@ -448,13 +449,14 @@ class DesktopWindowsInstallNativeSourceTest {
             $body
         """.trimIndent()
         assertTrue(script.length < 30000 && script.all { it.code < 128 }, "Captured inventory fixture must fit Windows command line")
-        val process = ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
-            .redirectErrorStream(true).start()
-        try {
-            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Native inventory regression timed out")
-            val output = process.inputStream.bufferedReader().readText()
-            assertEquals(0, process.exitValue(), output)
-            assertTrue(output.contains(marker), output)
-        } finally { if (process.isAlive) process.destroyForcibly() }
+        WindowsPowerShellTestScript(script).use { fixture ->
+            val process = fixture.start()
+            try {
+                assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Native inventory regression timed out")
+                val output = process.inputStream.bufferedReader().readText()
+                assertEquals(0, process.exitValue(), output)
+                assertTrue(output.contains(marker), output)
+            } finally { if (process.isAlive) process.destroyForcibly() }
+        }
     }
 }
