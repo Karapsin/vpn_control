@@ -6038,3 +6038,21 @@ running reservations. The ordinary fixture's fresh observation `75617111`
 shows a signed-out console. NF5 guest readiness is not established. Current
 readiness aliases, the remaining two owned
 fixtures, final packages, real MCP twins and the final sweep remain open.
+
+## Active-TUN phase review identity (2026-12-14)
+
+The real seed review in discovery `28f2ae09` failed with `windows_uac_action`
+before packet submission: its child-derived review ID was checked against the
+parent scenario ID. `test_windows_active_tun_uac_identity` runs the actual
+admission, review and renderer against the preserved `9027eedc` beforeimage.
+Both phase review cases are RED there; all six new checks and 269 focused
+compatibility checks are GREEN with separate parent-context and child-input
+identities. Wrong phases, unbound children and changed parent plans still
+refuse. Ordinary packets and the already-working phase decision packets remain
+byte-identical.
+
+The original seed subsequently returned `CANCELLED` and its worker parked. Its
+UNKNOWN result and retained children are preserved; no native cleanup or
+acceptance is claimed. A fresh native run and the final DIRECT/MCP sweep remain
+required. Private source, failure and test evidence is retained under
+`native-resume-20261214/uac-active-tun-identity-9027/`.

@@ -1,0 +1,9 @@
+{
+  "bytes": 157683,
+  "failure": "Actual review raises windows_uac_action at program1107 before journal/send: child review/decision IDs checked against parent correlation. No native review or input occurred.",
+  "observedInput": "e50b02b7-59a4-5f6e-aec4-d078aecd88c1",
+  "observedParent": "28f2ae09-6293-4197-a5e1-a309ab7c8846",
+  "sourceCommit": "9027eedc38644672eb83799946e68d37d89242a9",
+  "sourcePath": "agent_tools/windows_uac_decision.py",
+  "sourceSha256": "33bda68f3212a0bcf27d9f041964fda940e63d23bdc6a3b7d258c3f80e0abd04"
+}

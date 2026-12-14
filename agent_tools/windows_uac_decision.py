@@ -1066,7 +1066,8 @@ def _replace_once(source, marker, replacement):
 
 
 def program(binding, mode, decision, *, attempt=None, answer=None, prompt=None, row=None, context=None, profile=None, profile_sha=None,
-            scenario_operation=None, decision_operation=None, approver="administrator", route=(), route_shas=()):
+            scenario_operation=None, decision_operation=None, approver="administrator", route=(), route_shas=(),
+            input_correlation=None, phase_binding=None, parent_plan=None):
     """A fixed packet patched from the observe producer, as readiness_windows_login does; no pinned source moves.
 
     uac-status embeds no input code at all: its source holds no key path and it reads no stdin. Neither review
@@ -1086,6 +1087,27 @@ def program(binding, mode, decision, *, attempt=None, answer=None, prompt=None, 
     if (mode not in {"uac-decide", "uac-status", "uac-review", "uac-review-status"} or type(decision) is not str
             or str(UUID(decision)) != decision):
         raise ValueError("windows_uac_action")
+    # Context and event custody stay with the original row; phase input owners have their own fixed child IDs.
+    if mode in {"uac-review", "uac-decide"}:
+        input_correlation = scenario_operation if input_correlation is None else input_correlation
+        if not _canonical(scenario_operation) or not _canonical(input_correlation):
+            raise ValueError("windows_uac_action")
+        if phase_binding is not None or parent_plan is not None:
+            try:
+                if (type(parent_plan) is not dict or parent_plan.get("correlationId") != scenario_operation
+                        or type(phase_binding) is not dict):
+                    raise ValueError("windows_uac_action")
+                phase = active_tun.validate_phase_binding(phase_binding, parent_plan, input_correlation)["phase"]
+                if row != _ACTIVE_TUN_PHASE_ROWS[phase]:
+                    raise ValueError("windows_uac_action")
+            except (ValueError, KeyError, TypeError):
+                raise ValueError("windows_uac_action") from None
+            if mode == "uac-decide" and decision != decision_id(input_correlation):
+                raise ValueError("windows_uac_action")
+        elif input_correlation != scenario_operation:
+            raise ValueError("windows_uac_action")
+    elif input_correlation is not None or phase_binding is not None or parent_plan is not None:
+        raise ValueError("windows_uac_action")
     helpers = "import hashlib,json,os,re\n"
     helpers += "UAC_PRELUDE=" + repr(_PRELUDE) + "\nUAC_EXIT=" + repr(_EXIT) + "\n"
     source = packets.program(binding, "observe", decision).decode()
@@ -1103,7 +1125,7 @@ def program(binding, mode, decision, *, attempt=None, answer=None, prompt=None, 
     elif mode == "uac-review":
         if (answer not in DECISIONS or type(attempt) is not int or not 1 <= attempt <= ATTEMPT_LIMIT or type(row) is not dict
                 or row.get("decision") != answer or row.get("prompt") != prompt or not _canonical(scenario_operation)
-                or decision != review_id(scenario_operation) or decision_operation != decision_id(scenario_operation)):
+                or decision != review_id(input_correlation) or decision_operation != decision_id(input_correlation)):
             raise ValueError("windows_uac_action")
         _validate_context(context)
         census = census_source(row, context, binding["setup"][_APPROVER_ACCOUNT[approver]])
@@ -2124,6 +2146,8 @@ def _gates(root, inputs, *, direct, review):
     def refused(reason):
         return _review_refused(reason, operation, decision, inputs) if review else _refused(reason, decision, inputs)
     phase = None
+    phase_binding = None
+    input_correlation = correlation
     try:
         record = _scenario_record(root, correlation)
         if record is None:
@@ -2134,7 +2158,7 @@ def _gates(root, inputs, *, direct, review):
                 if record is None:
                     return refused("uac_scenario_unknown"), None
                 parent_plan = execution.ScenarioPlan.from_mapping(record['plan'])
-                active_tun.validate_phase_binding(alias, parent_plan.as_dict(), correlation)
+                phase_binding = active_tun.validate_phase_binding(alias, parent_plan.as_dict(), correlation)
                 phase, correlation = alias['phase'], parent
     except (OSError, ValueError):
         return refused("uac_scenario_journal_invalid"), None
@@ -2168,7 +2192,8 @@ def _gates(root, inputs, *, direct, review):
         return refused("uac_second_administrator_absent"), None
     account_required = row["decision"] == "approve" and _APPROVER_ACCOUNT["second-administrator"] in binding["setup"]
     directory = root / (_REVIEWS if review else _DECISIONS) / operation
-    admitted = SimpleNamespace(root=root, correlation=correlation, decision=decision, operation=operation, plan=plan, row=row,
+    admitted = SimpleNamespace(root=root, correlation=correlation, input_correlation=input_correlation,
+                               phase_binding=phase_binding, decision=decision, operation=operation, plan=plan, row=row,
                                binding=binding, directory=directory, attempt=None, original=None, profile=None, profile_sha=None,
                                approver=approver, route=[], route_shas=[])
     if review:
@@ -2238,7 +2263,8 @@ def execute(root, inputs, *, deadline=None, direct=False):
     clock.mark("context")
     source = program(binding, "uac-decide", decision, attempt=attempt, answer=inputs["decision"], prompt=inputs["prompt"], row=row, context=context,
                      profile=profile, profile_sha=profile_sha, scenario_operation=correlation, approver=admitted.approver, route=admitted.route,
-                     route_shas=admitted.route_shas)
+                     route_shas=admitted.route_shas, input_correlation=admitted.input_correlation,
+                     phase_binding=admitted.phase_binding, parent_plan=plan.as_dict() if admitted.phase_binding is not None else None)
     directory = _journal_directory(root, decision)
     intended = {"decisionId": decision, "correlationId": inputs["correlationId"], "host": inputs["host"], "environment": inputs["environment"],
                 "scenarioId": plan.scenario_id, "prompt": inputs["prompt"], "decision": inputs["decision"], "replayAllowed": False}
@@ -2455,7 +2481,9 @@ def review(root, inputs, *, deadline=None, direct=False):
     clock.mark("context")
     source = program(admitted.binding, "uac-review", review_operation, attempt=admitted.attempt, answer=inputs["decision"],
                      prompt=inputs["prompt"], row=admitted.row, context=context, scenario_operation=correlation, decision_operation=decision,
-                     approver=admitted.approver, route=admitted.route, route_shas=admitted.route_shas)
+                     approver=admitted.approver, route=admitted.route, route_shas=admitted.route_shas,
+                     input_correlation=admitted.input_correlation, phase_binding=admitted.phase_binding,
+                     parent_plan=admitted.plan.as_dict() if admitted.phase_binding is not None else None)
     directory = _journal_directory(root, review_operation, _REVIEWS)
     intended = {"reviewId": review_operation, "decisionId": decision, "correlationId": inputs["correlationId"], "host": inputs["host"],
                 "environment": inputs["environment"], "scenarioId": admitted.plan.scenario_id, "prompt": inputs["prompt"],

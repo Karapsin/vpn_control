@@ -1,8 +1,31 @@
 # Windows GUI/CLI parity: current ledger
 
 This is the current parity ledger. Everything below Resumption is retained
-history. Scope remains Windows; other-platform native and visual acceptance is
-deferred and open. No release or host/gateway VPN interruption is authorized.
+history. Final parity acceptance remains Windows-only; the user also authorized
+cross-platform native discovery. No release or host/gateway VPN interruption is
+authorized.
+
+## Active-TUN UAC phase identities (2026-12-14)
+
+Discovery `28f2ae09-6293-4197-a5e1-a309ab7c8846` reached its seed prompt, but
+reviewing child `e50b02b7-59a4-5f6e-aec4-d078aecd88c1` failed locally with
+`windows_uac_action` before sending a review packet or credential. Admission
+kept the child's review/decision IDs but replaced its correlation with the
+parent needed by the native context. The renderer then checked those child IDs
+against the parent. The fix retains both identities, revalidates the complete
+phase binding and parent-plan digest, and keeps the native context/event tied
+to the parent. Ordinary packets and both phase decision packets remain
+byte-identical; the observed defect was in review, not the existing decision
+path.
+
+`test_windows_active_tun_uac_identity` reproduces both phase review failures on
+the preserved source and passes all six checks with the fix, including forged
+phase/parent refusals. All 269 focused compatibility checks pass. Original
+evidence is under the private `native-resume-20261214/uac-active-tun-identity-9027/`
+directory. The unanswered seed later ended `CANCELLED`, and its original worker
+parked with retained children. It remains UNKNOWN: no cleanup, replay or native
+acceptance is inferred from the local regression. Native reruns, MCP route
+coverage and the complete final sweep remain required.
 
 ## Native Windows test transport (2026-12-14)
 
@@ -21,8 +44,10 @@ ending, but passed through a script file. A plain multiline command passed;
 a single-line GZIP command remained silent. This establishes a working file
 transport without identifying the internal Windows cause. The new test-only
 helper changes those five launch sites while preserving their scripts,
-timeouts and assertions. Five portable transport/cleanup tests pass; the full
-fixed DIRECT desktop run and its real MCP twin are still required.
+timeouts and assertions. Five portable transport/cleanup tests pass. Both the
+fixed DIRECT desktop run and its real MCP twin on `9027eedc` passed 1,549 tests
+with zero failures/errors and 84 skips, with their original sources and cleanup
+audited. These results do not cover later source changes or the final sweep.
 
 The independent diagnostic audit is in
 `discriminator-review/stage3-collected-audit.json` under that private directory.

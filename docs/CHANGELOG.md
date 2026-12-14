@@ -7,6 +7,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 
 - Run Windows native test scripts through owned files while preserving their original assertions and timeouts.
 - Restore guarded desktop VPN probes and provision the locked Windows SDK for native integration tests.
+- Correct active-TUN UAC review identity while preserving parent operation custody.
 
 ## 2.3.8 - 2026-12-14
 
