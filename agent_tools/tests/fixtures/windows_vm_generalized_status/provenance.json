@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "path": "agent_tools/windows_vm_instance.py",
+  "sourceCommit": "ca3357edf19e3cb3fcf4cd7c2bf5980ce91e4b44",
+  "files": {
+    "before.py": {
+      "path": "agent_tools/windows_vm_instance.py",
+      "bytes": 34145,
+      "sha256": "835f1ffaa9459fd1694b17524142c0d9b38571a22b2165626a7f3172fc34a28d"
+    }
+  },
+  "nativeFailure": "Natural generalized shutdown recorded positive original-actor absence, but normal status selected the live observer without a host stop intent, so exact reservation release stayed blocked with release_status_unknown.",
+  "nativeEvidence": "Private recovery/generalized-status-faads/preserved-manifest.json authenticates original source, release failure and generalized-stop receipts."
+}

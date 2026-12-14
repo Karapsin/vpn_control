@@ -11851,6 +11851,25 @@
         "agent_tools/tests/fixtures/windows_ended_host_restart/cold-carrier.before.source"
       ]
     },
+    "agent_tools/tests/test_windows_vm_generalize_deadline.py": {
+      "reason": "Compile the actual generalize collector and emitted guest RPC over an owned AF_UNIX endpoint and deterministic clock. The exact preserved collector proves deadline overrun RED; current collection retains its single acknowledgement, resumes by status only, and propagates in-flight transport timeouts. Every local endpoint is positively closed; no real VM is contacted.",
+      "scopes": [
+        "agent_tools/windows_vm_image.py",
+        "agent_tools/windows_vm_deploy_remote.py",
+        "agent_tools/windows_guest_input.py",
+        "agent_tools/tests/fixtures/windows_vm_generalize_deadline/"
+      ]
+    },
+    "agent_tools/tests/test_windows_vm_generalized_status.py": {
+      "reason": "Execute the complete original and current instance status functions with real owned Linux actor processes, private original receipts and actual positive-absence checks. Natural generalized shutdown must remain distinct from host stop; schema, terminal, source binding and live actor refusals remain closed. The unchanged real reservation-release consumer accepts only matching positive status. No VM, SSH or real host credential is used.",
+      "scopes": [
+        "agent_tools/windows_vm_instance.py",
+        "agent_tools/windows_vm_lifecycle.py",
+        "agent_tools/windows_vm_reservation_release.py",
+        "agent_tools/tests/test_windows_vm_deploy_release.py",
+        "agent_tools/tests/fixtures/windows_vm_generalized_status/"
+      ]
+    },
     "agent_tools/tests/test_windows_vm_guest.py": {
       "reason": "Compile actual fixed qualification/security functions with physical create-only receipts/seed files and finite QGA/registry epoch IO seams. No credential mutation is claimed by these unit controls.",
       "scopes": [

@@ -4,6 +4,64 @@ This is the current parity ledger. Everything below Resumption is retained
 history. Scope remains Windows; other-platform native and visual acceptance is
 deferred and open. No release or host/gateway VPN interruption is authorized.
 
+## Native continuation after ca3357edf19e (2026-12-14)
+
+The recovered changes and subsequent fixes reached `origin/dev` at
+`ca3357edf19e3cb3fcf4cd7c2bf5980ce91e4b44` through the managed gate. All five
+required workflows passed for that exact SHA. Its complete managed pre-push
+passed 27/27 checks; the final affected run passed 11,804 tests with 232 skips.
+These engineering results do not close Windows product acceptance.
+
+The newly owned template `faad58ac-834d-44ae-b830-0f194ab7b7e1` passed setup
+qualification, restarted into the built-in Administrator's interactive session,
+and completed guest-initiated generalization and shutdown. Original operation
+`ba79d0bc-4afd-46e4-8166-cb6c475fa94a` first returned UNKNOWN/OSError; its
+retained acknowledgement was subsequently collected through status only.
+Both original VM actors are positively absent. The original failure, source
+beforeimages and wire records remain under
+`.runtime/recovery-20261213/generalize-deadline-ba79d0bc/` and the owned VM root.
+
+The actual collector and guest RPC reproduce a deadline defect: polling backoff
+crosses the collection deadline, and the next RPC raises before it connects.
+The native wire timing is consistent with this mechanism; its sanitized original
+exception does not retain a traceback proving the precise throw site. The fix
+checks the deadline before polling and returns pending with the original
+acknowledgement. A causal regression requires authentic-before RED, current
+pending/status-only GREEN, one execution submission and closed socket resources.
+A separate control preserves in-flight transport timeout propagation.
+
+Stopped-disk inspection first refused `instance_disk_logs_nbd`: the running
+kernel's `7.3.4-arch1-2` modules were missing after a package upgrade. The exact
+signed Arch package restored only those modules and their generated indexes;
+the installed newer kernel, boot files and package database stayed unchanged.
+The subsequent read-only disk inspection passed the template evidence gate and
+closed its NBD device and mount. Image `1ef9ce9b-762b-4935-b7ec-03e4aaae91b7`
+was captured with manifest SHA-256
+`4b1c1d196677a43938d6a7f2c86dd40ac8a17dd222986a3ddd194d9d9e155d6c`.
+
+Normal status then exposed a second defect: it recognized stopped actors only
+after a host-stop intent, so a genuinely generalized fixture could not release
+its own memory reservation. The original refusal and actor/generalization
+records are preserved under `.runtime/recovery-20261213/generalized-status-faads/`.
+The read-only correction verifies the original generalization, successful guest
+terminal, both original actor identities and fresh absence before reporting
+stopped. It neither creates a stop intent nor changes reservation-release rules.
+The unchanged release consumer and real owned-process regressions cover this
+path; native fixed-source status and reservation release remain required.
+
+Closed validation trees were byte-verified into the private archive
+`/var/tmp/vpn-control-recovery-archive-b42c7c80-4d15-47f5-b112-ca4c1bc6bd5a/`
+before their originals were removed to recover space. Its manifest, restore
+instructions and cleanup journal retain all evidence. Current locators are in
+`.runtime/recovery-20261213/CURRENT-RECOVERY.json`. All four historical disks and
+the unknown historical update operation remain untouched. Windows product,
+document, native desktop-test and final UAC visual gates remain open. An audit
+also identified missing native coverage for Find Best with an already-active
+TUN: the existing 58 product rows begin their Find Best flows in proxy mode.
+That additional case, a fresh fixed-source template generalization, and complete
+managed pre-push on final contents are explicit remaining obligations. No release
+is authorized.
+
 ## Current Arch recovery checkpoint (2026-12-13)
 
 The transferred checkout is `dev` at `06a4c14060b199ec5d52509f395b4ae62ef16c9e`.

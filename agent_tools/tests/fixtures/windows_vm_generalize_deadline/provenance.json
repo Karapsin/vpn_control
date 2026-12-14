@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "path": "agent_tools/windows_vm_image.py",
+  "sourceCommit": "ca3357edf19e3cb3fcf4cd7c2bf5980ce91e4b44",
+  "sourceSha256": "c6502b08149f1127ada09d71c7b4b917906377028ed818df0481ac30bb03fcbd",
+  "extraction": "Exact refusal_token and generalize_instance function source, in original order; trailing newline retained.",
+  "files": {
+    "before.py": {
+      "path": "agent_tools/windows_vm_image.py",
+      "bytes": 11559,
+      "sha256": "97553d42da06eaeb6476a48011d6fc0bdbb70175e7cbd9f192c525043515723f"
+    }
+  },
+  "nativeEvidence": {
+    "operationId": "ba79d0bc-4afd-46e4-8166-cb6c475fa94a",
+    "result": "UNKNOWN/generalize/OSError with omitted exception text; original wire sequence is consistent with the deterministically proved deadline mechanism, not a retained original traceback.",
+    "records": [
+      {
+        "path": "/home/kardinal/vc-fresh-faad58ac/generalize.6ee62c19d3c5812c22eec686.wire",
+        "bytes": 6559,
+        "sha256": "136b3a31f475f179f188ae2d2a2666ecad0decef3c0ec4971bbb07a3a598721e"
+      },
+      {
+        "path": "/home/kardinal/vc-fresh-faad58ac/generalize.6ee62c19d3c5812c22eec686.partial-wire",
+        "bytes": 15251,
+        "sha256": "d9369dec76bf6c8aabbd9116364fa09dea36b1fe17d7c93d89d49042e0bd3e21"
+      },
+      {
+        "path": "/home/kardinal/vc-fresh-faad58ac/generalize.ack.json",
+        "bytes": 102,
+        "sha256": "75cb5d30f68547fa294aadf2d76e90118c60524e9fe5d41010412b9fcb3cbef4"
+      },
+      {
+        "path": "/home/kardinal/vc-fresh-faad58ac/generalize-intent.json",
+        "bytes": 578,
+        "sha256": "14fc1add2f00c26b8345b23e58104e37f2045df657ac9a60955f74b5c5d93def"
+      },
+      {
+        "path": "/home/kardinal/projects/vpn_control/.runtime/recovery-20261213/native-resume-20261214/generalize/result.json",
+        "bytes": 326,
+        "sha256": "8565ffc37f305a1185578592f8bdb85c5fbd9c603536730ef2914c26cdc5a6cb"
+      },
+      {
+        "path": "/home/kardinal/projects/vpn_control/.runtime/recovery-20261213/native-resume-20261214/generalize/summary.json",
+        "bytes": 268,
+        "sha256": "85e806abe25cc5c7db84722122f9dd9bb3294f4999c6451fc3cce2feaf5f67db"
+      }
+    ]
+  },
+  "routineSuite": "agent_tools.tests.test_windows_vm_generalize_deadline"
+}

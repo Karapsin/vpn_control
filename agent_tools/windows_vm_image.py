@@ -478,6 +478,10 @@ def generalize_instance(spec,setup,operation_id,status_only,root,read,save,proce
             receipt=read(prefix+'.ack.json');require(receipt['operationId']==operation_id and receipt['replayAllowed']is False,'instance_guest_exec_ack')
             deadline=time.monotonic()+seconds
             while True:
+                # Backoff can consume the remaining collection budget. Do not
+                # enter an RPC after its deadline: keep the original ack for
+                # a later status-only collection.
+                if time.monotonic()>=deadline:guard();return None
                 terminal=call(str(root/'qga.sock'),'guest-exec-status',receipt['ack'],_deadline=deadline)
                 if terminal.get('exited')is True:break
                 if time.monotonic()>=deadline:guard();return None

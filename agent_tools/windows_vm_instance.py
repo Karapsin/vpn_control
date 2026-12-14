@@ -223,6 +223,48 @@ def _vm_main():
                 and intent['rootIdentity']==list(structure(os.lstat(root))),'instance_intent')
         require(type(intent['assetIdentities'])is dict and set(intent['assetIdentities'])=={'firmwareCode','installer','drivers'},'instance_asset_receipt')
         return intent
+    def generalized_closed():
+        # The guest can shut down naturally after sysprep, without a host-stop
+        # intent. Revalidate its original receipts and both actor absences.
+        import base64
+        instance_intent();closing()
+        intent=read('generalize-intent.json');stopped=read('generalize-stopped.json')
+        require(not os.path.lexists(root/'generalize-failed.json'),'instance_generalize_failed')
+        require(type(intent)is dict and set(intent)=={'operationId','qualificationId','os','powerShellSha256','finalSha256'}
+                and type(intent['operationId'])is str and re.fullmatch('[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}',intent['operationId'])
+                and type(intent['qualificationId'])is str and re.fullmatch('[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}',intent['qualificationId'])
+                and type(intent['os'])is dict
+                and all(type(intent[key])is str and re.fullmatch('[0-9a-f]{64}',intent[key]) for key in ('powerShellSha256','finalSha256')),
+                'instance_generalize_intent')
+        require(type(stopped)is dict and set(stopped)=={'operationId','qemu','swtpm','observedAtUnixMs'}
+                and stopped['operationId']==intent['operationId']
+                and type(stopped['observedAtUnixMs'])is int and stopped['observedAtUnixMs']>0,'instance_generalize_stopped')
+        terminal=read('generalize.terminal.json')
+        require(type(terminal)is dict and terminal.get('exited')is True and type(terminal.get('exitcode'))is int and terminal['exitcode']==0
+                and not terminal.get('err-data') and not terminal.get('out-truncated',False)
+                and not terminal.get('err-truncated',False),'instance_generalize_terminal')
+        output=json.loads(base64.b64decode(terminal.get('out-data',''),validate=True).decode('utf-8-sig'))
+        require(type(output)is dict and output.get('nonce')==intent['operationId']
+                and output.get('sysprepPrincipal')=='builtin-administrator-interactive'
+                and output.get('finalSha256')==intent['finalSha256']
+                and output.get('finalScheduled')is True and output.get('restartScheduled')is True,
+                'instance_generalize_terminal')
+        actors={}
+        for name in ('qemu','swtpm'):
+            row=read(name+'-started.json');actor=stopped[name]
+            require(type(row)is dict and set(row)=={'pid','startTicks','argv','commandSha256','executableGeneration'}
+                    and all(type(row[key])is int and row[key]>0 for key in ('pid','startTicks'))
+                    and type(row['argv'])is list and row['argv'] and all(type(word)is str for word in row['argv'])
+                    and row['commandSha256']==hashlib.sha256(b'\0'.join(os.fsencode(word)for word in row['argv'])+b'\0').hexdigest()
+                    and type(row['executableGeneration'])is list and len(row['executableGeneration'])==9
+                    and all(type(value)is int for value in row['executableGeneration'])
+                    and type(actor)is dict and set(actor)=={'pid','startTicks'}
+                    and all(type(actor[key])is int and actor[key]>0 for key in ('pid','startTicks'))
+                    and actor=={key:row[key]for key in ('pid','startTicks')},'instance_generalize_actor_changed')
+            require(_actor_absent(row,process,birth),'instance_generalize_incomplete')
+            actors[name]=actor
+        instance_intent();closing()
+        return {**actors,'positiveAbsence':True,'productReady':False}
     def observed():
         intent=instance_intent()
         q=read('qemu-started.json');t=read('swtpm-started.json');pid=process(q);tpid=process(t)
@@ -400,6 +442,11 @@ def _vm_main():
             stop_closing()
             print(json.dumps({'schemaVersion':1,'deploymentId':SPEC['deploymentId'],'mode':MODE,'state':'stopped-observed','reason':None,
                               **value,**evidence,'nativeActionAllowed':False,'replayAllowed':False},separators=(',',':')))
+            return
+        if MODE=='status' and os.path.lexists(root/'generalize-stopped.json'):
+            value=generalized_closed()
+            print(json.dumps({'schemaVersion':1,'deploymentId':SPEC['deploymentId'],'mode':MODE,'state':'stopped-observed','reason':None,
+                              **value,'nativeActionAllowed':False,'replayAllowed':False},separators=(',',':')))
             return
         if MODE in ('generalize','generalize-status'):
             phase='generalize'
