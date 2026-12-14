@@ -14,7 +14,7 @@ import time
 import types
 
 NATIVE_SHA='ee28050bd0e33166956cc4f4ac68ca10cc89c30c01ae93468379895fee268a18'
-CONTRACT_SHA='9da865bf452691e1d92fcc2694409deba3f5aea300d9adbfbb62b221c01145e3'
+CONTRACT_SHA='1e3ed49dbf0a199feef91e5a844c96d4d016c6b4a6bc519557a00a1bd0280c59'
 BOOTSTRAP_CUSTODY=[]
 
 
@@ -143,7 +143,16 @@ def make_owner_class(native_module, contract):
             if hasattr(self,'ordinary_handles'):guard_ordinary_handles(self)
 
         def close_known(self):
-            require(all(x.closed and x.off is not None for x in self.tun_custodies),'system-tun-original-custody-not-closed')
+            seeds=getattr(self,'tun_seed_custodies',[])
+            if self.request['scope']=='tun-seed':
+                require(len(seeds)==1 and len(self.tun_custodies)==1 and self.tun_custodies[0] is seeds[0].original
+                    and seeds[0].closed and seeds[0].retired is not None
+                    and seeds[0].retired.get('complete') is True
+                    and seeds[0].original.closed and seeds[0].original.off is None,
+                    'system-tun-seed-custody-not-retired')
+            else:
+                require(not seeds and all(x.closed and x.off is not None for x in self.tun_custodies),
+                    'system-tun-original-custody-not-closed')
             self.guard()
             records=[]
             for p in self.pins:
@@ -168,8 +177,10 @@ def run_collection(owner, modules):
     if r['scope']=='update':
         publications.append(collector.collect_and_publish(r['collectorRequest'],owner,modules['receipts'],modules['observer']))
     else:
-        custody=collector.collect_ready(r['collectorRequest'],owner,modules['receipts'],modules['observer'])
-        publications.append(collector.publish(custody,'ready'))
+        seed=r['scope']=='tun-seed'
+        custody=collector.collect_ready(r['collectorRequest'],owner,modules['receipts'],modules['observer'],
+            *([modules['nativeCollector']] if seed else []))
+        publications.append(collector.publish(custody,'seed-ready' if seed else 'ready'))
         # This has no OFF action. It waits only on the original handles while
         # the separate public scenario performs OFF and records its own intent.
         while True:
@@ -186,7 +197,7 @@ def run_collection(owner, modules):
             require(len(exited)==2,'system-tun-exact-two-original-privileged-actors')
             if all(exited):break
             time.sleep(0.1)
-        publications.append(collector.publish(custody,'off'))
+        publications.append(collector.publish(custody,'seed-retired' if seed else 'off'))
     caller_hold=wait_caller_ready(owner,modules)
     closing=owner.close_known()
     return {'schemaVersion':1,'state':'collector-completed','operationId':r['operationId'],
@@ -215,6 +226,9 @@ def main():
         owner_class.__init__(owner,request,request_pin)
         modules={key:owner.module(request['modules'][key]['path'],'_fixed_system_'+key+'_'+request['operationId'].replace('-',''))
                  for key in ('receipts','collector','holdProtocol')}
+        if request['scope']=='tun-seed':
+            modules['nativeCollector']=owner.module(request['modules']['nativeCollector']['path'],
+                '_fixed_system_nativeCollector_'+request['operationId'].replace('-',''))
         modules['observer']=owner.task_observer
         result=run_collection(owner,modules)
         data=contract.encoded(result);require(len(data)<=256*1024,'system-final-output-bound')

@@ -42,7 +42,7 @@ DOCUMENT_RESPONSIVE_CASE = (
 
 DOCUMENT_RESPONSIVE_SOURCES = {
     "casesPath": ("windows_document_responsive_cases.py", "1ae4bea2eac10bfae57846871587e4c4004f3dfbcf2711cdf96f93c998f6eea6"),
-    "runtimeStagesPath": ("windows_lifecycle_runtime_stages.py", "0b6b6c7c4c261a8996c140661b7631fb234115ed215e3d3a4a72fd60e25e676e"),
+    "runtimeStagesPath": ("windows_lifecycle_runtime_stages.py", "9dde3b9e02709ef0096d49337fd22d8eca9bc3f5e8c05c27945925a3d92ed39f"),
     "fixtureWorkerPath": ("windows_document_gated_https_fixture.py", "c74b153072e4b4ce464eb483b759bc38e02e208195aa6a5bd076feb17b42f971"),
     "socksSourcePath": ("socks_http_fixture.py", "50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210"),
     "httpsSourcePath": ("https_subscription_relay_fixture.py", "e62f262d9703eb63c0eeca9b823eaae9d1a5780aefdedadf8aebe211492651d4"),
@@ -1132,7 +1132,7 @@ class Owner:
         if action in {"windows-public-update", "windows-proxy-lifecycle"}:
             driver_path = str(Path(__file__).with_name("windows_ordinary_dedicated_driver.py"))
             pin = self.by_path[str(absolute(driver_path)).casefold()]
-            require(pin.record["sha256"] == 'df53d83f13219bc72035e55c0c2ea10cd688e6e1a0591f6d7e73f60ffbd0a518',
+            require(pin.record["sha256"] == '1e288f680729286dcfb1da95ee7e7bacd22be3c4c5ae9be6c6aa4a108f512819',
                     "held-fixed-dedicated-driver-source")
             driver = self.module(driver_path, "_owned_fixed_dedicated_driver")
             return driver.run(self, action)

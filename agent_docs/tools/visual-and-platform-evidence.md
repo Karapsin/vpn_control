@@ -1515,6 +1515,40 @@ followed link) is not built. The two grants have not yet run natively. On S_D4 (
 stopped at publish on the collector root's form. stage-squat ran once (b50d0425): its restart
 was `ACCEPTED`, no journal came in 120 s, and the wait parked without reading the operation.
 
+`windows-scoped-tun.find-best-active-tun` is the separate already-active-TUN
+case for CONFIG-011/DESKTOP-006. It adds one product row; the original Find Best
+rows and their evidence retain their meanings. Its fixed host fixture binds
+only `127.0.0.1`, and the ordinary clone reaches its seed and A/B SOCKS listeners
+through its existing user-network host address. The fixed CUSTOM seed preserves
+an actual TUN inbound and narrow host `/32` route; generated VPN configs exclude
+private LANs, so using them with a private endpoint would not discriminate
+probe routing. The native ordinary request must receive the seed sink token
+from B's exact endpoint, while the product's direct probe reaches B independently.
+The native witness is mandatory even when source/config checks pass.
+
+The original parent scenario has two deterministic child input identities:
+`windows_active_tun_case.phase_correlation(parent, "seed")` and
+`phase_correlation(parent, "find-best")`. The protected parent plan binds them
+create-only. `wait_uac_pending` identifies the pending phase and returns its
+`inputCorrelationId`. Pass that value, with the same host/environment and
+`prompt="vpn-broker", decision="approve"`, to the existing five-field
+`windows-uac-review`/`windows-uac-decision` actions. The parent correlation never
+chooses a phase implicitly; the second phase refuses while the first input's
+outcome is unresolved. Existing reviewed prompt profiles keep their create-only
+layout/account/route guards.
+
+The two SYSTEM collectors are distinct. `tun-seed` keeps the seed's actual
+broker/runtime handles from `seed-ready` until `seed-retired`, which proves
+retirement after the replacement was accepted and explicitly proves no OFF.
+The final `tun` collector uses its existing ready/OFF records and caller hold.
+A pass also needs the same B winner with VPN off and on, final TUN traffic,
+explicit public OFF of B's original generation, exact route restoration,
+controller/fixture EOF and closed host listeners. Host-ledger bytes are retained
+and revalidated during collection. A positively closed failed run also collects
+its ledger and only reached UAC phases; an UNKNOWN input or actor is never
+replayed or counted as complete. Native acceptance of this row remains open
+until fresh DIRECT and real MCP runs satisfy these oracles.
+
 `windows-public-update.<variant>` runs one `update_cases` variant through the
 dedicated driver as the ordinary user. The update server, its CONNECT proxy and
 the test-only trust store live in the guest on `127.0.0.1`; nothing listens on the

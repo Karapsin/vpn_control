@@ -1281,6 +1281,7 @@ class GeneratedInputTests(unittest.TestCase):
              "file:branches": "C:\\w\\windows_runtime_branch_cases.py",
              "file:listener": "C:\\w\\windows_runtime_tcp_listeners.ps1", "file:traffic": "C:\\w\\windows_lifecycle_traffic_worker.py",
              "file:trafficInput": "C:\\w\\proxy-traffic.json", "file:runtimeTool": "C:\\w\\sing-box.exe",
+             "file:activeTun": "C:\\w\\windows_active_tun_case.py", "file:activeTunNetwork": "C:\\w\\windows_active_tun_network.py",
              "file:reserved": "C:\\w\\windows_tun_reserved_cases.py", "file:relay": "C:\\w\\windows_ssh_relay_fixture.py"}
     ADMISSIONS = {"installed": "sha256-" + "a" * 64, "material": "m", "context": "windows-context-" + "b" * 64, "fixture": "f", "source": "s"}
     TUN = {"administratorSid": ADMIN, "decisionId": str(uuid.uuid4()), "collectorSourceSha256": "c" * 64}
@@ -1295,7 +1296,8 @@ class GeneratedInputTests(unittest.TestCase):
         if hold is None and variant in proxy.TUN_GRANT_VARIANTS:
             hold = dict(self.HOLD)
         raw = proxy.harness(variant, operation="op", paths=self.PATHS, runtime_sha256="d" * 64, source_sha="e" * 40,
-                            admissions=self.ADMISSIONS, tun=tun, hold=hold)
+                            admissions=self.ADMISSIONS, tun=tun, hold=hold,
+                            active_tun={"seedCollectorSourceSha256": "e" * 64, "network": {}} if variant == "find-best-active-tun" else None)
         tree = ast.parse(raw.decode("ascii"))
         return {node.targets[0].id: ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign)}
 
@@ -1321,7 +1323,9 @@ class GeneratedInputTests(unittest.TestCase):
                 sampled = variant in proxy.TUN_SAMPLED_VARIANTS
                 self.assertEqual(variant in stages.SAMPLED, sampled)
                 self.assertEqual(set(stages.FIELDS) | (set(stages.SAMPLER_FIELDS) if sampled else set()), set(value["tun"]))
-                self.assertEqual(stages.PENDING[variant], value["tun"]["pendingLocation"])
+                # The active-TUN case owns two phases in its dedicated driver; it does not enter begin() as one legacy variant.
+                expected_pending = "Owned B" if variant == "find-best-active-tun" else stages.PENDING[variant]
+                self.assertEqual(expected_pending, value["tun"]["pendingLocation"])
                 self.assertEqual((variant, ADMIN, self.TUN["decisionId"], "c" * 64, self.ADMISSIONS["installed"], self.ADMISSIONS["context"]),
                                  tuple(value["tun"][key] for key in ("variant", "expectedApprovingAdminSid", "uacDecisionId", "collectorSourceSha256",
                                                                      "installedAdmissionArtifactId", "ordinaryContextArtifactId")))
@@ -1329,7 +1333,8 @@ class GeneratedInputTests(unittest.TestCase):
                 self.assertEqual(self.PATHS["file:tun"], value["modules"]["tun"])
                 # A configuration or fault variant adds its location from the proxy rows' branch documents, nothing else of them.
                 self.assertEqual({"runtime", "observer", "tun", *(("branches",) if variant in proxy.TUN_PENDING or variant in proxy.TUN_SIBLING_VARIANTS else ()),
-                          *(("reserved",) if variant in proxy.TUN_RESERVED_VARIANTS else ()), *(("relay",) if variant == "ssh-grant" else ())}, set(value["modules"]))
+                          *(("reserved",) if variant in proxy.TUN_RESERVED_VARIANTS else ()), *(("relay",) if variant == "ssh-grant" else ()),
+                          *(("activeTun", "activeTunNetwork", "branches") if variant == "find-best-active-tun" else ())}, set(value["modules"]))
                 self.assertEqual(variant in proxy.TUN_SIBLING_VARIANTS, "branch" in value)
                 self.assertIsNone(value["gui"])
                 roles = proxy.generated_roles(variant)

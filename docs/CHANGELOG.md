@@ -3,7 +3,7 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.8 - 2026-12-14
 
 - Preserve exact Gradle failure logs through hash-bound whitespace exceptions while rejecting changed evidence.
 - Join owned ADB and privileged SSH fixture listener threads before cleanup.
@@ -14,6 +14,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Repair original Windows login observer imports and cover exact profile re-enrollment.
 - Preserve canonical blocked Windows continuation replies without granting retry authority.
 - Isolate historical gate footprint caches in causal regression fixtures.
+- Add Windows native coverage for Find Best while TUN is active, with separate approvals and a routing witness.
 
 ## 2.3.7 - 2026-12-13
 

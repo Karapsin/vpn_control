@@ -30,10 +30,10 @@ TRAFFIC_VARIANTS = frozenset({"gui-pending", *BRANCH_VARIANTS, *SCHEDULED_VARIAN
 # where its runtime config has the generated TUN, the direct sampler. The configuration and fault variants add their own
 # location from the proxy rows' branch cases (windows_tun_stages.PENDING names it).
 TUN_VARIANTS = ("restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant", "custom-grant", "large-grant",
-                "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant")
+                "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant", "find-best-active-tun")
 TUN_GRANT_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "custom-grant", "large-grant", "resources-grant",
-                                "ssh-grant", "sibling-grant"})
-TUN_SAMPLED_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant", "sibling-grant"})
+                                "ssh-grant", "sibling-grant", "find-best-active-tun"})
+TUN_SAMPLED_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant", "sibling-grant", "find-best-active-tun"})
 TUN_SIBLING_VARIANTS = frozenset({"sibling-grant"})
 TUN_PENDING = {"generated-grant": "Owned generated", "custom-grant": "Owned CUSTOM", "large-grant": "Owned large CUSTOM",
                "vpn-prepare-failure": "Owned prepare failure", "vpn-commit-failure": "Owned commit failure"}
@@ -225,7 +225,7 @@ def tun_inputs(variant, *, paths, admissions, tun):
     return value
 
 
-def harness(variant, *, operation, paths, runtime_sha256, source_sha, admissions, tun=None, hold=None):
+def harness(variant, *, operation, paths, runtime_sha256, source_sha, admissions, tun=None, hold=None, active_tun=None):
     """The literal harness: one docstring and the two constants the dedicated driver allows.
 
     SYSTEM_COLLECTOR_CLOSE_HOLD is a TUN grant's close hold (the inputs hold_protocol.validate_inputs takes) and None
@@ -278,16 +278,23 @@ def harness(variant, *, operation, paths, runtime_sha256, source_sha, admissions
         if variant == "ssh-grant":
             value["modules"]["relay"] = paths["file:relay"]
         value["tun"] = tun_inputs(variant, paths=paths, admissions=admissions, tun=tun)
+    if variant == "find-best-active-tun":
+        if type(active_tun) is not dict:
+            raise ValueError("active_tun_inputs")
+        value["activeTun"] = active_tun
+        value["modules"].update(activeTun=paths["file:activeTun"], activeTunNetwork=paths["file:activeTunNetwork"], branches=paths["file:branches"])
+    elif active_tun is not None:
+        raise ValueError("active_tun_wrong_variant")
     family = "windows-scoped-tun." if variant in TUN_VARIANTS else "windows-proxy-lifecycle."
     text = ('"""Literal inputs of ' + family + variant + ' for one operation; no other statement runs."""\n'
             "LIFECYCLE_INPUTS = " + ascii(value) + "\nSYSTEM_COLLECTOR_CLOSE_HOLD = " + ascii(hold) + "\n")
     return text.encode("ascii")
 
 
-def files(variant, *, operation, paths, runtime_sha256, source_sha, admissions, tls, tun=None, hold=None):
+def files(variant, *, operation, paths, runtime_sha256, source_sha, admissions, tls, tun=None, hold=None, active_tun=None):
     """Every generated file of one row, by role, from material made once by ``material``."""
     found = {"harness": harness(variant, operation=operation, paths=paths, runtime_sha256=runtime_sha256,
-                                source_sha=source_sha, admissions=admissions, tun=tun, hold=hold),
+                                source_sha=source_sha, admissions=admissions, tun=tun, hold=hold, active_tun=active_tun),
              "certificate": tls["certificate"], "privateKey": tls["privateKey"], "trustStore": tls["trustStore"]}
     if variant in TRAFFIC_VARIANTS or variant in TUN_SIBLING_VARIANTS:
         found["trafficInput"] = traffic_input(variant, operation)

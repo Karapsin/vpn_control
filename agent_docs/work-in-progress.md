@@ -126,6 +126,42 @@ That additional case, a fresh fixed-source template generalization, and complete
 managed pre-push on final contents are explicit remaining obligations. No release
 is authorized.
 
+## Active TUN Find Best case (2026-12-14)
+
+The new `windows-scoped-tun.find-best-active-tun` row closes a coverage gap;
+it does not relabel the earlier proxy-start Find Best rows. The inventory now
+contains 59 product rows, three setup rows and one component qualification row.
+Native DIRECT and real MCP executions of the added row remain required.
+
+The case compares two supported SOCKS candidates through owned host-loopback
+listeners reached over the clone's existing user network. A fixed CUSTOM seed
+contains a real TUN and a narrow host `/32` route, so the private-LAN exclusion
+in generated VPN configs cannot make the witness trivially direct. The ordinary
+worker must receive the seed sink token from B's endpoint; the product's direct
+probe must independently reach B. The off/on winner, actual interface/routes,
+two original elevated generations, seed retirement after replacement acceptance,
+final explicit OFF, exact route restoration and all owned listener closure are
+required. Failure of the native mapping or witness is a failure, not permission
+to substitute localhost or change VM/host networking.
+
+Two explicit phase identities keep the seed and replacement UAC decisions
+separate. A seed input still unresolved cannot authorize the second phase. The
+seed collector publishes retirement, never an OFF claim; the final collector
+retains the original OFF and caller-hold guards. Closed failed runs preserve
+and collect their host ledger and only the UAC phases actually reached; UNKNOWN
+input or actor outcomes remain unsettled.
+
+The work is developed in an independent 998-based checkout. Readiness and VM
+instance producer hashes stay at their 998 values; case/collector/ordinary-driver
+pins are refreshed together. Existing create-only UAC profiles can remain valid
+only while their deployment, account, geometry and exact crop/route hashes still
+match. No profile overwrite or clone/source equivalence is inferred.
+
+The new loopback fixture's first private prototype left its wrapped server TLS
+socket open. Its exact uncommitted beforeimage is retained; the same real-socket
+closure oracle produces RED there and GREEN after explicit close. This is new
+fixture-development evidence, not recovered historical or Windows native proof.
+
 ## Current Arch recovery checkpoint (2026-12-13)
 
 The transferred checkout is `dev` at `06a4c14060b199ec5d52509f395b4ae62ef16c9e`.

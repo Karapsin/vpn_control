@@ -42,7 +42,7 @@ ACTION_FIELDS = {"pythonRuntime", "action", "msiPath", "installerLogPath", "unin
                  "uninstallLogPath", "uninstallRoot", "qualificationArgv",
                  "expectedExitCode", "cliPath", "workspace", "productVersion", "casesPath",
                  "harnessPath", "documentAcceptance", "postbootAcceptance", "responsiveWork", "bootstrap"}
-DEDICATED_DRIVER_SHA = 'df53d83f13219bc72035e55c0c2ea10cd688e6e1a0591f6d7e73f60ffbd0a518'
+DEDICATED_DRIVER_SHA = '1e288f680729286dcfb1da95ee7e7bacd22be3c4c5ae9be6c6aa4a108f512819'
 DEDICATED_CASES = {
     "windows-public-update": ("windows_public_updater/update_cases.py", 'a8cb7e533bacb2749632d91c30a0b1c2982e53e1ccfa05b0e1ee0062bc66140b'),
     "windows-proxy-lifecycle": ("windows_lifecycle_cases.py", "9a965b3db065ca98bdfa8c63cccaa059e676cf53a49c6705cf648e0989a3f987"),
@@ -54,7 +54,7 @@ POSTBOOT_ACTION_PHASES = {"windows-preboot-reboot": "preboot-reboot", "windows-p
 POSTBOOT_SCENARIOS = {"windows-preboot-reboot": frozenset({"reconnect", "explicit-off", "autostart-migration", "query-first"}),
                       "windows-postboot-final": frozenset({"reconnect", "explicit-off", "autostart-migration"})}
 POSTBOOT_RUNTIME_AUTHORITY = ("app", "native", "windows-amd64", "native-helpers.json")
-POSTBOOT_ROLE_HASHES = {'autostart': 'b03f82fd862ec231e6387c8c55ecc24018a9305fc10357c68d24247c5df10c3e', 'lifecycle': '9a965b3db065ca98bdfa8c63cccaa059e676cf53a49c6705cf648e0989a3f987', 'listenerScript': '1b62f857e627770be43057749f527128f573b89885590310ad51d95443c0b928', 'migrationScript': 'a9d9c4d10f442aba05c25314e5ebf9df1bdc595d453974fcc0b7cbfa6bf26dd1', 'observer': '6d08edf9e57b09e98ce80d414b2ac12da4f39eb82e27cd2a3f06d9f900e04dcb', 'postbootAction': '058a8353b0e2199ab27bf30aeae7a12f57b49ce02731fd236f99d22ee19fd441', 'prebootAction': 'a408e59ece60cd4d301417ee820d6148a8d199f7b6d4f9b4616155472a5c4ef4', 'runtime': 'c7b13b508cd5d89c79c618930d1c9ea288a753e65d8c7c5bd5a472b74944438f', 'runtimeStages': '0b6b6c7c4c261a8996c140661b7631fb234115ed215e3d3a4a72fd60e25e676e', 'snapshotScript': 'a24e734a034bb2f1b1b8e481eceddb59cd103fbed653eaa3fabd67921fa9a707', 'sourceRoles': '20935673ed2dcc58c6a2214136dda371782a76e4084b46fa611088fafd7c601b', 'startScript': '9f7b4b5ad3ffa7743bd9961463cb0d38ef791b0d8191313984e0f74bf0a9d502', 'startupCollector': '3f8f198fde10df843c69a2c1ead1beb05ed59f4d26c097dece6448f5f40d1723', 'trafficWorker': 'c37423c7627e6972eff2b7d717904f9b07fdaeb5b1d880d1606559b58d2e2e2d', 'upstreamFixture': '50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210'}
+POSTBOOT_ROLE_HASHES = {'autostart': 'b03f82fd862ec231e6387c8c55ecc24018a9305fc10357c68d24247c5df10c3e', 'lifecycle': '9a965b3db065ca98bdfa8c63cccaa059e676cf53a49c6705cf648e0989a3f987', 'listenerScript': '1b62f857e627770be43057749f527128f573b89885590310ad51d95443c0b928', 'migrationScript': 'a9d9c4d10f442aba05c25314e5ebf9df1bdc595d453974fcc0b7cbfa6bf26dd1', 'observer': '6d08edf9e57b09e98ce80d414b2ac12da4f39eb82e27cd2a3f06d9f900e04dcb', 'postbootAction': '058a8353b0e2199ab27bf30aeae7a12f57b49ce02731fd236f99d22ee19fd441', 'prebootAction': 'a408e59ece60cd4d301417ee820d6148a8d199f7b6d4f9b4616155472a5c4ef4', 'runtime': 'c7b13b508cd5d89c79c618930d1c9ea288a753e65d8c7c5bd5a472b74944438f', 'runtimeStages': '9dde3b9e02709ef0096d49337fd22d8eca9bc3f5e8c05c27945925a3d92ed39f', 'snapshotScript': 'a24e734a034bb2f1b1b8e481eceddb59cd103fbed653eaa3fabd67921fa9a707', 'sourceRoles': '20935673ed2dcc58c6a2214136dda371782a76e4084b46fa611088fafd7c601b', 'startScript': '9f7b4b5ad3ffa7743bd9961463cb0d38ef791b0d8191313984e0f74bf0a9d502', 'startupCollector': '3f8f198fde10df843c69a2c1ead1beb05ed59f4d26c097dece6448f5f40d1723', 'trafficWorker': 'c37423c7627e6972eff2b7d717904f9b07fdaeb5b1d880d1606559b58d2e2e2d', 'upstreamFixture': '50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210'}
 POSTBOOT_ROLES = frozenset(['autostart', 'gui', 'lifecycle', 'listenerScript', 'migrationScript', 'observer', 'postbootAction', 'powerShell', 'prebootAction', 'runtime', 'runtimeAuthority', 'runtimeStages', 'snapshotScript', 'sourceRoles', 'startScript', 'startupCollector', 'trafficWorker', 'upstreamFixture'])
 
 DOCUMENT_RESPONSIVE_CASE = (
@@ -64,7 +64,7 @@ DOCUMENT_RESPONSIVE_CASE = (
 
 DOCUMENT_RESPONSIVE_SOURCES = {
     "casesPath": ("windows_document_responsive_cases.py", "1ae4bea2eac10bfae57846871587e4c4004f3dfbcf2711cdf96f93c998f6eea6"),
-    "runtimeStagesPath": ("windows_lifecycle_runtime_stages.py", "0b6b6c7c4c261a8996c140661b7631fb234115ed215e3d3a4a72fd60e25e676e"),
+    "runtimeStagesPath": ("windows_lifecycle_runtime_stages.py", "9dde3b9e02709ef0096d49337fd22d8eca9bc3f5e8c05c27945925a3d92ed39f"),
     "fixtureWorkerPath": ("windows_document_gated_https_fixture.py", "c74b153072e4b4ce464eb483b759bc38e02e208195aa6a5bd076feb17b42f971"),
     "socksSourcePath": ("socks_http_fixture.py", "50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210"),
     "httpsSourcePath": ("https_subscription_relay_fixture.py", "e62f262d9703eb63c0eeca9b823eaae9d1a5780aefdedadf8aebe211492651d4"),

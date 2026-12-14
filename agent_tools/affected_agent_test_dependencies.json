@@ -9926,6 +9926,19 @@
         "agent_tools/tests/fixtures/whole_observer_binary/provenance.json"
       ]
     },
+    "agent_tools/tests/test_windows_active_tun_collectors.py": {
+      "reason": "Only the existing declared pin/request factory functions are extracted by name and compiled with inert contract peers; no source search or native loader executes.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_system_collector/current_collector_body.py"
+      ]
+    },
+    "agent_tools/tests/test_windows_active_tun_network.py": {
+      "reason": "One exact unpublished prototype beforeimage runs the same real loopback/TLS close oracle as current source. It is not recovered historical or native Windows proof; the original owned sockets are retained and closed after the expected RED.",
+      "scopes": [
+        "agent_tools/tests/fixtures/windows_active_tun_network/before.source",
+        "agent_tools/tests/fixtures/windows_active_tun_network/provenance.json"
+      ]
+    },
     "agent_tools/tests/test_windows_artifact_transfer.py": {
       "reason": "Complete current artifact producer and these exact authenticated before modules, source literals, native receipts and regression inputs are the only repository readers. Two whole original decoders execute as registered controlled modules; old callers supply exact PS literals or one original launch function AST at an inert primitive. The whole original native-runner test module is compiled but only its original runner is called against one mock child handle. Optional real Windows regression programs use explicit native infrastructure scopes and remain distinct from repository source authority. No native executable or supplied target path becomes a repository directory dependency. Two further exact whole original test modules provide the qualification and constructor-attachment counterfactuals; only their original runner/pure receipt validator are invoked. One additional exact whole producer-before module and exact failed PowerShell payload provide the same prelaunch saved-source oracle for the supported1024-UTF16 QGA transport reservation. Raw32767 and60000-byte caps, exact stdin payload and original UNKNOWN non-replay remain separate. The saved PowerShell payload is authenticated data, not Python or source-loading authority; no universal GLib helper-size/native-cause claim is made.",
       "scopes": [
@@ -11997,6 +12010,16 @@
         "agent_tools/tests/fixtures/xvfb_lifecycle_contract/observed-display-decisions.json"
       ]
     },
+    "agent_tools/windows_active_tun_case.py": {
+      "reason": "The fixed active-TUN case receives only the dedicated driver pinned stage modules. It derives two phase identities from the parent, waits on exact protected records, and calls the fixed custom seed policy; caller paths or callbacks are never source selectors.",
+      "scopes": [
+        "agent_tools/windows_tun_stages.py",
+        "agent_tools/windows_lifecycle_runtime_stages.py",
+        "agent_tools/windows_lifecycle_cases.py",
+        "agent_tools/windows_runtime_branch_cases.py",
+        "agent_tools/windows_active_tun_network.py"
+      ]
+    },
     "agent_tools/windows_document_cli_cases.py": {
       "reason": "The one document-acceptance action has exactly three separately admitted helper source roles, loaded through original Owner.module from immutable request pins: client, native document observer, export-race helper. This exact reviewed adapter source and the closed task schema supply the finite canonical source context; directories, workspace, endpoint, socket, principal and fixture paths are runtime data, not source authority. No arbitrary module family or external source scope is granted. Its known-failure release (close_known) and large-import readback read only the owner's retained objects and the Windows module it already loads; no further loader or source scope is added.",
       "scopes": [
@@ -12032,7 +12055,7 @@
       ]
     },
     "agent_tools/windows_ordinary_dedicated_driver.py": {
-      "reason": "Only windows-public-update and windows-proxy-lifecycle enter this fixed source-bound dispatcher. Cases have fixed sibling filenames and exact reviewed hashes; helper roles have exact byte pins. The harness is two immutable literal constants, not executable source or callbacks. Updater roles are the exact reviewed eight modules; proxy lifecycle has only four variants and exact fixture/traffic producers. Caller/hold protocol keep their exact sibling names. Protected roots, workspaces, credentials, certificates, data files, actors, request paths and admission IDs are runtime data, never source selectors. Autostart, LogonUI, arbitrary environment and generic source hooks are not exposed. One scheduled variant, scheduled-refresh, loads only the exact pinned windows_lifecycle_scheduled_cases role with its own literal inputs (the installed GUI sibling of the CLI it looks for, and the exact traffic worker and its input); it changes the product only through public CLI calls, never starts a GUI, and turns its refresh policy off before its own closing; a scheduled run still open at its deadline parks. One no-tray variant, no-tray-close, loads only the exact pinned windows_no_tray_desktop role with the same six literal input fields; it creates one owned private desktop, starts only the installed GUI with --state-dir there through the owner's CreateProcessW path, posts one WM_CLOSE from a thread of that desktop and closes the desktop once the GUI is terminal; a known failure's closing quits the GUI first, and a window still unresolved at its bound parks. Parent SYSTEM wrapper is not loaded here. Six additional named proxy-only configuration/failure/sibling variants use exact0b90 and listener1b62 source pins plus strict nine-field data. They add no no-tray, autostart or input action; the old four paths retain their original continuity meaning. Four scoped TUN variants, restart-deny, restart-grant, find-best-deny and find-best-grant, load only the exact pinned windows_tun_stages role with their own literal tun inputs naming that same variant; each grant also requires its literal SYSTEM collector close hold (scope tun, stage off, the pinned TUN observer and receipts helper), asks the host job for the TUN collector once, only after its TUN came up, reads the machine-owned ready and off records under ProgramData joined to the row's own source, and releases the hold only after the stages' own off; an unused hold retires and a failure after the collector was asked parks. A proven cancelled update grant closes and exits 1; protected storage always parks. A reviewed oracle failure in a proxy row closes what the row started by its own public steps, once, and exits 1; unknown errors, open children and TUN rows still park. The same closing also takes an oracle failure inside start_runtime once its serve answered, TUN rows included, since no prompt or broker exists before their stages begin; a failure before that still parks. On the scenario route the restart-deny inputs are the job's own and name the runtime's installed admission, context and product config, which the driver joins; the stages are passed the observer for their closing census, and a census that finds anything scoped left behind parks. A TUN refusal before the stages ask for the restart, a final refusal of the request itself, or an oracle failure once the stages show the operation settled (the denial's own code, a known end such as a refused preparation or a cancelled grant, or a grant's exact off) closes the proxy like any known failure, with the census after its off, and exits 1; any other failure after the request still parks. A grant's direct sampler is the reviewed sibling windows_tun_direct_sampler.py, held at its exact digest. Three reserved scoped TUN variants, resources-grant, ssh-grant and stage-squat, also load the exact pinned windows_tun_reserved_cases role (ssh-grant also the exact pinned windows_ssh_relay_fixture role) and pass its one Case to the stages; the two grants use the restart grant's collector route and hold, and run the case's window between the stages' sampler and the product's off and its after-off step after the off record; stage-squat is approved with no collector or hold and closes like a pass only on the broker's CONFLICT; the case's relay closes with the row, and a known failure's closing closes it too.",
+      "reason": "Only windows-public-update and windows-proxy-lifecycle enter this fixed source-bound dispatcher. Cases have fixed sibling filenames and exact reviewed hashes; helper roles have exact byte pins. The harness is two immutable literal constants, not executable source or callbacks. Updater roles are the exact reviewed eight modules; proxy lifecycle has only four variants and exact fixture/traffic producers. Caller/hold protocol keep their exact sibling names. Protected roots, workspaces, credentials, certificates, data files, actors, request paths and admission IDs are runtime data, never source selectors. Autostart, LogonUI, arbitrary environment and generic source hooks are not exposed. One scheduled variant, scheduled-refresh, loads only the exact pinned windows_lifecycle_scheduled_cases role with its own literal inputs (the installed GUI sibling of the CLI it looks for, and the exact traffic worker and its input); it changes the product only through public CLI calls, never starts a GUI, and turns its refresh policy off before its own closing; a scheduled run still open at its deadline parks. One no-tray variant, no-tray-close, loads only the exact pinned windows_no_tray_desktop role with the same six literal input fields; it creates one owned private desktop, starts only the installed GUI with --state-dir there through the owner's CreateProcessW path, posts one WM_CLOSE from a thread of that desktop and closes the desktop once the GUI is terminal; a known failure's closing quits the GUI first, and a window still unresolved at its bound parks. Parent SYSTEM wrapper is not loaded here. Six additional named proxy-only configuration/failure/sibling variants use exact0b90 and listener1b62 source pins plus strict nine-field data. They add no no-tray, autostart or input action; the old four paths retain their original continuity meaning. Four scoped TUN variants, restart-deny, restart-grant, find-best-deny and find-best-grant, load only the exact pinned windows_tun_stages role with their own literal tun inputs naming that same variant; each grant also requires its literal SYSTEM collector close hold (scope tun, stage off, the pinned TUN observer and receipts helper), asks the host job for the TUN collector once, only after its TUN came up, reads the machine-owned ready and off records under ProgramData joined to the row's own source, and releases the hold only after the stages' own off; an unused hold retires and a failure after the collector was asked parks. A proven cancelled update grant closes and exits 1; protected storage always parks. A reviewed oracle failure in a proxy row closes what the row started by its own public steps, once, and exits 1; unknown errors, open children and TUN rows still park. The same closing also takes an oracle failure inside start_runtime once its serve answered, TUN rows included, since no prompt or broker exists before their stages begin; a failure before that still parks. On the scenario route the restart-deny inputs are the job's own and name the runtime's installed admission, context and product config, which the driver joins; the stages are passed the observer for their closing census, and a census that finds anything scoped left behind parks. A TUN refusal before the stages ask for the restart, a final refusal of the request itself, or an oracle failure once the stages show the operation settled (the denial's own code, a known end such as a refused preparation or a cancelled grant, or a grant's exact off) closes the proxy like any known failure, with the census after its off, and exits 1; any other failure after the request still parks. A grant's direct sampler is the reviewed sibling windows_tun_direct_sampler.py, held at its exact digest. Three reserved scoped TUN variants, resources-grant, ssh-grant and stage-squat, also load the exact pinned windows_tun_reserved_cases role (ssh-grant also the exact pinned windows_ssh_relay_fixture role) and pass its one Case to the stages; the two grants use the restart grant's collector route and hold, and run the case's window between the stages' sampler and the product's off and its after-off step after the off record; stage-squat is approved with no collector or hold and closes like a pass only on the broker's CONFLICT; the case's relay closes with the row, and a known failure's closing closes it too. The one added active-TUN row loads only its exact pinned case and network-policy modules; it uses two fixed phase identities, a seed retirement collector, and the original final TUN collector/hold. No caller supplies a callback or executable source.",
       "scopes": [
         "agent_tools/windows_public_updater/update_cases.py",
         "agent_tools/windows_public_updater/update_receipts.py",
@@ -12057,7 +12080,9 @@
         "agent_tools/windows_lifecycle_scheduled_cases.py",
         "agent_tools/windows_no_tray_desktop.py",
         "agent_tools/windows_tun_reserved_cases.py",
-        "agent_tools/windows_ssh_relay_fixture.py"
+        "agent_tools/windows_ssh_relay_fixture.py",
+        "agent_tools/windows_active_tun_case.py",
+        "agent_tools/windows_active_tun_network.py"
       ]
     },
     "agent_tools/windows_public_updater/update_cases.py": {
@@ -12073,6 +12098,14 @@
         "agent_tools/windows_public_updater/native_collector.py"
       ]
     },
+    "agent_tools/windows_scenario_host_job.py": {
+      "reason": "Additional fixed active-TUN imports come only from the authenticated scenario bundle. The host listener binds loopback only and the two collector roles are selected by the fixed stage table.",
+      "scopes": [
+        "agent_tools/windows_active_tun_case.py",
+        "agent_tools/windows_active_tun_network.py",
+        "agent_tools/windows_tun_replacement_observer.py"
+      ]
+    },
     "agent_tools/windows_system_collector/caller_hold.py": {
       "reason": "The fixed caller hold loads only its exact sibling protocol7044 and exact receipts5e2 module via retained Owner.module. The current ordinary Owner file is hashed as original worker source metadata, never executed by this hold loader. Protected SYSTEM request/events/READY/release records, native generation fields and original task bindings are data. No SYSTEM launcher, installer, source/profile selector or replay is granted; source-closing ACK is produced by the separately admitted parent wrapper.",
       "scopes": [
@@ -12081,10 +12114,33 @@
         "agent_tools/windows_ordinary_process_owner.py"
       ]
     },
+    "agent_tools/windows_system_collector/collector_contract.py": {
+      "reason": "The tun-seed contract pins a fixed wrapper, the unchanged TUN native producer and its audit source; these hash dependencies are source inputs, never runtime source selection.",
+      "scopes": [
+        "agent_tools/windows_tun_replacement_observer.py",
+        "agent_tools/windows_tun_native_observer.py",
+        "agent_tools/windows_tun_stages.py"
+      ]
+    },
+    "agent_tools/windows_system_collector/system_collector_worker.py": {
+      "reason": "The added tun-seed scope loads the separately pinned nativeCollector role only after the closed contract admitted it; all other scope branches retain their existing producers.",
+      "scopes": [
+        "agent_tools/windows_tun_replacement_observer.py",
+        "agent_tools/windows_tun_native_observer.py"
+      ]
+    },
     "agent_tools/windows_tun_native_observer.py": {
       "reason": "Only the closed TUN audit role for the already bundled exact windows_tun_stages source is loaded through real source-held Owner.module. Ready scope/actor/binding and fixed two audit child reads provide data; no new launcher, arbitrary source/path, actor adoption or cleanup action. UPDATE does not acquire this role.",
       "scopes": [
         "agent_tools/windows_tun_stages.py"
+      ]
+    },
+    "agent_tools/windows_tun_replacement_observer.py": {
+      "reason": "The seed wrapper receives the exact nativeCollector role admitted by collector_contract and retains that original observer custody; no module is selected by untrusted data.",
+      "scopes": [
+        "agent_tools/windows_tun_native_observer.py",
+        "scripts/windows_broker_fixture_observer.py",
+        "agent_tools/windows_public_updater/update_receipts.py"
       ]
     },
     "agent_tools/windows_uac_visual_bounds.py": {

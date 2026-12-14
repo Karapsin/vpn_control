@@ -11,6 +11,7 @@ import json
 import ntpath
 import os
 from pathlib import Path
+import re
 import subprocess
 import time
 import uuid
@@ -157,9 +158,17 @@ def read_ready(owner, child, path, operation):
     return ready
 
 
-def start_runtime(owner, inputs, observer):
+def start_runtime(owner, inputs, observer, *, active_tun_endpoints=None):
     """Create one fixture, fresh persistent serve, two local profiles, proxy A ON."""
     validate_inputs(owner, inputs)
+    if active_tun_endpoints is not None:
+        value=active_tun_endpoints
+        require(type(value) is dict and set(value)=={'operationId','host','aPort','bPort','trafficUrl'}
+            and value['operationId']==inputs['operationId'] and value['host']=='10.0.2.2'
+            and all(type(value[key]) is int and 1<=value[key]<=65535 for key in ('aPort','bPort'))
+            and value['aPort']!=value['bPort']
+            and re.fullmatch(r'https://localhost:[0-9]{1,5}/traffic/'+re.escape(inputs['operationId']),value['trafficUrl']),
+            'runtime-fixed-active-tun-endpoints')
     workspace, fixture_root = Path(inputs["workspace"]), Path(inputs["fixtureRoot"])
     require(not workspace.exists() and not fixture_root.exists()
             and not any(child.label == "serve" for child in owner.children), "fresh-runtime-owned-workspace")
@@ -207,12 +216,14 @@ def start_runtime(owner, inputs, observer):
     require(result(owner, workspace, identity, "locations", "list")["data"]["locations"] == [], "empty-runtime-location-population")
     for name in ("Owned A", "Owned B"):
         # ProxyLinkParser takes socks://; the owner answers any other scheme, socks5:// too, INVALID_ARGUMENT.
-        link = f"socks://127.0.0.1:{ready['advertisedSocksPort']}#{name.replace(' ', '%20')}\n".encode()
+        host,port=('127.0.0.1',ready['advertisedSocksPort']) if active_tun_endpoints is None else (
+            active_tun_endpoints['host'],active_tun_endpoints['aPort' if name=='Owned A' else 'bPort'])
+        link = f"socks://{host}:{port}#{name.replace(' ', '%20')}\n".encode()
         path = publish(owner, owner.root / (name.replace(" ", "-") + ".txt"), link)
         guarded("locations", "add", "--input", str(path))
     guarded("locations", "select", "Owned A")
     guarded("routing", "set", "ignore-rules", "true")
-    for key, value in (("mode", "proxy-only"), ("validation.test-url", ready["trafficUrl"]),
+    for key, value in (("mode", "proxy-only"), ("validation.test-url", ready["trafficUrl"] if active_tun_endpoints is None else active_tun_endpoints['trafficUrl']),
                        ("validation.retry-count", "0"), ("validation.batch-size", "1"),
                        ("validation.active-verification-window-size", "1")):
         guarded("settings", "set", key, value)

@@ -53,13 +53,13 @@ import uuid
 RESERVED_VARIANTS = frozenset({'resources-grant','ssh-grant','stage-squat'})
 SIBLING_VARIANTS = frozenset({'sibling-grant'})
 VARIANTS = frozenset({'restart-grant','restart-deny','find-best-grant','find-best-deny',
-    'generated-grant','custom-grant','large-grant','vpn-prepare-failure','vpn-commit-failure'})|RESERVED_VARIANTS|SIBLING_VARIANTS
+    'generated-grant','custom-grant','large-grant','vpn-prepare-failure','vpn-commit-failure','find-best-active-tun'})|RESERVED_VARIANTS|SIBLING_VARIANTS
 # Approved variants whose TUN SYSTEM collector proves the broker and its runtime from the ready record to the off record.
-GRANTS = frozenset({'restart-grant','find-best-grant','generated-grant','custom-grant','large-grant','resources-grant','ssh-grant'})|SIBLING_VARIANTS
+GRANTS = frozenset({'restart-grant','find-best-grant','generated-grant','custom-grant','large-grant','resources-grant','ssh-grant','find-best-active-tun'})|SIBLING_VARIANTS
 # Grants whose runtime config is the product's generated VPN config, with its TUN inbound: only through that TUN may the
 # direct sampler run. A CUSTOM document in VPN mode keeps its own inbounds and these define no TUN, so the sampler's
 # benchmark address would leave the guest: custom-grant and large-grant never sample.
-SAMPLED = frozenset({'restart-grant','find-best-grant','generated-grant','resources-grant','ssh-grant'})|SIBLING_VARIANTS
+SAMPLED = frozenset({'restart-grant','find-best-grant','generated-grant','resources-grant','ssh-grant','find-best-active-tun'})|SIBLING_VARIANTS
 # Each configuration or fault variant's own location, added from a document before it is selected.
 CONFIGS = {'generated-grant':'Owned generated','custom-grant':'Owned CUSTOM','large-grant':'Owned large CUSTOM'}
 FAULTS = {'vpn-prepare-failure':'Owned prepare failure','vpn-commit-failure':'Owned commit failure'}
@@ -594,7 +594,7 @@ def capture_refused(owner, state, inputs, runtime, cases, observer, reserved, kn
     return body
 
 
-def begin(owner, state, inputs, runtime, cases, observer, branches=None, reserved=None):
+def begin(owner, state, inputs, runtime, cases, observer, branches=None, reserved=None, *, active_seed=None):
     variant=inputs.get('variant') if type(inputs) is dict else None
     sampled=variant in SAMPLED
     require(type(inputs) is dict and set(inputs)==FIELDS|(SAMPLER_FIELDS if sampled else set()) and inputs['schemaVersion']==1
@@ -606,7 +606,16 @@ def begin(owner, state, inputs, runtime, cases, observer, branches=None, reserve
     require(inputs['pendingLocation']==PENDING[variant] and str(Path(inputs['guiPath'])).casefold() in owner.by_path
             and inputs['expectedApprovingAdminSid']!=owner.request['context']['ordinarySid'],
             'scoped-tun-fixed-pending-location-admin-role')
-    require(inputs['uacDecisionId']==decision_id(owner.request['operationId']),'scoped-tun-route-decision')
+    expected_decision=decision_id(owner.request['operationId'])
+    if active_seed is not None:
+        require(type(active_seed) is dict and set(active_seed)=={'correlationId','document'}
+            and variant=='custom-grant' and branches is not None and callable(active_seed['document']),
+            'scoped-tun-active-seed-binding')
+        expected_phase=str(uuid.uuid5(uuid.UUID('403294b2-c11d-4a58-93f8-083c165dbf3f'),
+            owner.request['operationId']+':seed'))
+        require(active_seed['correlationId']==expected_phase,'scoped-tun-active-seed-phase')
+        expected_decision=decision_id(expected_phase)
+    require(inputs['uacDecisionId']==expected_decision,'scoped-tun-route-decision')
     require((reserved is not None)==(inputs['variant'] in RESERVED_VARIANTS)
             and (reserved is None or reserved.variant==inputs['variant'] and reserved.pending==inputs['pendingLocation']),
             'scoped-tun-reserved-case-binding')
@@ -629,7 +638,8 @@ def begin(owner, state, inputs, runtime, cases, observer, branches=None, reserve
         if inputs['variant']=='resources-grant':
             capture_refused(owner,state,inputs,runtime,cases,observer,reserved,
                             {'before':before,'initial':config.initial,'baseline':baseline})
-    added=None if branches is None else document(owner,state,variant,branches)
+    added=(active_seed['document'](owner,state,branches) if active_seed is not None
+           else None if branches is None else document(owner,state,variant,branches))
     tails=(('locations','select',PENDING[variant]),('settings','set','mode','vpn'))
     if added is not None:
         tails=(('locations','add','--input',added['path']),)+tails
@@ -787,7 +797,7 @@ def find_best_selection(lease, status):
     return {'locationId':selected,'winner':'active-a' if selected==a else 'pending-b','pendingSelectionKept':selected==b}
 
 
-def finish(owner, lease, runtime, cases, observer, handoff=None, receipts=None):
+def finish(owner, lease, runtime, cases, observer, handoff=None, receipts=None, *, ready_reader=None):
     """The public terminal of the row's own request. A grant whose TUN came up asks handoff(lease, 'ready') for its
     SYSTEM collector's ready record only now: the collector finds the broker and its runtime only once they run."""
     require(lease in owner.tun_operation_leases and not lease['finished'],'scoped-tun-finish-once')
@@ -853,7 +863,10 @@ def finish(owner, lease, runtime, cases, observer, handoff=None, receipts=None):
             return {'terminal':terminal,'status':status,'nativeRecord':None,'knownFailure':terminal['code']}
     else:
         require(variant in GRANTS and handoff is not None and receipts is not None,'actual-tun-native-file-required')
-        native_record=read_native_record(owner,lease,handoff(lease,'ready'),receipts,'ready')
+        require(ready_reader is None or lease.get('activeTunSeed') is True and variant=='custom-grant',
+                'scoped-tun-seed-reader-binding')
+        native_record=(read_native_record if ready_reader is None else ready_reader)(
+            owner,lease,handoff(lease,'ready'),receipts,'ready')
         require(native_record['stage']=='ready'
                 and native_record['productOperationId']==lease['accepted']['operationId'],
                 'actual-machine-protected-tun-ready-observation-required')

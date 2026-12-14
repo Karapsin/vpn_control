@@ -44,6 +44,7 @@ from uuid import UUID, uuid5
 import zlib
 
 from . import native_scenario_execution as execution
+from . import windows_active_tun_case as active_tun
 from . import readiness_windows_login as login
 from . import readiness_windows_remote as packets
 from . import ssh_transport as transport
@@ -2060,6 +2061,51 @@ def _status(root, binding, decision, inputs, directory, attempt, deadline):
     return value
 
 
+_ACTIVE_TUN_PHASE_ROWS = {
+    'seed': {'prompt':'vpn-broker','decision':'approve','event':'scoped-tun-awaiting-current-input',
+             'field':'variant','value':'custom-grant','variant':None,
+             'sidEvent':'scoped-tun-awaiting-current-input','sidField':'expectedApprovingAdminSid'},
+    'find-best': {'prompt':'vpn-broker','decision':'approve','event':'active-tun-find-best-awaiting-input',
+                  'field':'variant','value':'find-best-active-tun','variant':None,
+                  'sidEvent':'active-tun-find-best-awaiting-input','sidField':'expectedApprovingAdminSid'},
+}
+
+
+def _active_tun_seed_settled(root, parent):
+    """A later prompt has a separate identity but cannot outrun an unresolved seed input.
+
+    This proves only completed input custody; the later packet still independently
+    joins its own current native event and consent process before typing any key.
+    """
+    correlation = active_tun.phase_correlation(parent, "seed")
+    decision = decision_id(correlation)
+    directory = root / _DECISIONS / decision
+    if not os.path.lexists(directory):
+        return False
+    for path, mask in ((root / ".runtime", 0o022), (root / _DECISIONS, 0o077), (directory, 0o077)):
+        info = path.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & mask:
+            raise ValueError("windows_uac_journal_owner")
+    numbers = sorted(int(found[1]) for found in (_ATTEMPT_INTENT.fullmatch(name) for name in os.listdir(directory)) if found)
+    if not numbers or numbers != list(range(1, numbers[-1] + 1)):
+        return False
+    for number in numbers:
+        path = directory / ("attempt-%04d.result.json" % number)
+        if not os.path.lexists(path):
+            return False
+        value = json.loads(_read_private(path))
+        if number != numbers[-1]:
+            if value.get("state") != "refused":
+                return False
+            continue
+        return value == {"state": "input-ack-only", "promptClosed": True,
+                         "approvalSucceeded": False, "productOutcomeProved": False,
+                         "attempt": number, "decisionId": decision,
+                         "correlationId": correlation, "prompt": "vpn-broker",
+                         "decision": "approve", "replayAllowed": False}
+    return False
+
+
 def _gates(root, inputs, *, direct, review):
     """execute's and review's gates before their first contact, in their order, on local files alone; nothing is written.
 
@@ -2077,21 +2123,40 @@ def _gates(root, inputs, *, direct, review):
 
     def refused(reason):
         return _review_refused(reason, operation, decision, inputs) if review else _refused(reason, decision, inputs)
+    phase = None
     try:
         record = _scenario_record(root, correlation)
-    except ValueError:
+        if record is None:
+            alias = active_tun.read_phase_binding(root, correlation)
+            if alias is not None:
+                parent = active_tun.canonical(alias.get('parentCorrelationId'))
+                record = _scenario_record(root, parent)
+                if record is None:
+                    return refused("uac_scenario_unknown"), None
+                parent_plan = execution.ScenarioPlan.from_mapping(record['plan'])
+                active_tun.validate_phase_binding(alias, parent_plan.as_dict(), correlation)
+                phase, correlation = alias['phase'], parent
+    except (OSError, ValueError):
         return refused("uac_scenario_journal_invalid"), None
     if record is None:
         return refused("uac_scenario_unknown"), None
     plan = execution.ScenarioPlan.from_mapping(record["plan"])
     table = {**ROWS, **(DIRECT_ROWS if direct else {})}
-    row = table.get(plan.scenario_id)
+    row = (_ACTIVE_TUN_PHASE_ROWS[phase] if phase is not None and plan.scenario_id == active_tun.SCENARIO_ID
+           else table.get(plan.scenario_id))
     if (plan.host, plan.environment) != (inputs["host"], inputs["environment"]) or plan.correlation_id != correlation:
         return refused("uac_scenario_mismatch"), None
     if row is None:
         return refused("uac_scenario_not_in_table"), None
     if row["prompt"] != inputs["prompt"] or row["decision"] != inputs["decision"]:
         return refused("uac_row_mismatch"), None
+    if phase == "find-best":
+        try:
+            settled = _active_tun_seed_settled(root, correlation)
+        except (OSError, ValueError):
+            return refused("uac_phase_predecessor_invalid"), None
+        if not settled:
+            return refused("uac_phase_predecessor_unresolved"), None
     try:
         binding = _binding(root, plan)
     except ValueError:
@@ -2175,7 +2240,7 @@ def execute(root, inputs, *, deadline=None, direct=False):
                      profile=profile, profile_sha=profile_sha, scenario_operation=correlation, approver=admitted.approver, route=admitted.route,
                      route_shas=admitted.route_shas)
     directory = _journal_directory(root, decision)
-    intended = {"decisionId": decision, "correlationId": correlation, "host": inputs["host"], "environment": inputs["environment"],
+    intended = {"decisionId": decision, "correlationId": inputs["correlationId"], "host": inputs["host"], "environment": inputs["environment"],
                 "scenarioId": plan.scenario_id, "prompt": inputs["prompt"], "decision": inputs["decision"], "replayAllowed": False}
     try:
         login._retain_local(directory, "intent.json", intended)
@@ -2392,7 +2457,7 @@ def review(root, inputs, *, deadline=None, direct=False):
                      prompt=inputs["prompt"], row=admitted.row, context=context, scenario_operation=correlation, decision_operation=decision,
                      approver=admitted.approver, route=admitted.route, route_shas=admitted.route_shas)
     directory = _journal_directory(root, review_operation, _REVIEWS)
-    intended = {"reviewId": review_operation, "decisionId": decision, "correlationId": correlation, "host": inputs["host"],
+    intended = {"reviewId": review_operation, "decisionId": decision, "correlationId": inputs["correlationId"], "host": inputs["host"],
                 "environment": inputs["environment"], "scenarioId": admitted.plan.scenario_id, "prompt": inputs["prompt"],
                 "decision": inputs["decision"], "route": admitted.route_shas, "replayAllowed": False}
     try:

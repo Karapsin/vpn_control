@@ -70,7 +70,7 @@ class NativeScenarioBundleTest(unittest.TestCase):
         # case module, the responsive row three, the scheduled-refresh row its case module, the no-tray-close row its
         # desktop module, the SSH relay row two, two levels deep under scripts/integration among them, the cache row its
         # source, the reserved scoped-TUN cases their one case module and the GUI picker row its picker steps.
-        self.assertEqual(68, len(verify_bundle(self.root, destination, receipt["manifestSha256"])["files"]))
+        self.assertEqual(71, len(verify_bundle(self.root, destination, receipt["manifestSha256"])["files"]))
         self.assertEqual({"agent_tools", "scripts", MANIFEST_NAME}, {item.name for item in destination.iterdir()})
         self.assertTrue((destination / "scripts/integration/socks_http_fixture.py").is_file(), "a nested script moves with its top-level name")
         self.assertEqual([], list(self.root.parent.glob("native-scenario-stage-*")))

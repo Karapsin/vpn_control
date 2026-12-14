@@ -177,15 +177,15 @@ def _proxy_row(variant: str) -> dict[str, Any]:
 # windows-scoped-tun.<variant>: windows_tun_stages through the same action and runtime as the proxy rows. Active proxy A,
 # pending VPN B, then an async restart or find-best raises the vpn-broker prompt, which only windows-uac-decision answers.
 TUN_VARIANTS = ("restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant", "custom-grant", "large-grant",
-                "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant")
+                "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant", "find-best-active-tun")
 _TUN_SIBLING = frozenset({"sibling-grant"})
 _TUN_FILES = (("agent_tools/windows_tun_stages.py", "tun", "data"),)
 # A grant has the TUN SYSTEM collector; only a grant whose runtime config has the generated TUN runs the direct sampler.
 _TUN_GRANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "custom-grant", "large-grant", "resources-grant",
-                         "ssh-grant", "sibling-grant"})
-_TUN_SAMPLED = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant", "sibling-grant"})
+                         "ssh-grant", "sibling-grant", "find-best-active-tun"})
+_TUN_SAMPLED = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant", "sibling-grant", "find-best-active-tun"})
 # The configuration and fault variants add their location from the proxy rows' branch cases (its documents only).
-_TUN_BRANCH = frozenset({"generated-grant", "custom-grant", "large-grant", "vpn-prepare-failure", "vpn-commit-failure"})
+_TUN_BRANCH = frozenset({"generated-grant", "custom-grant", "large-grant", "vpn-prepare-failure", "vpn-commit-failure", "find-best-active-tun"})
 _TUN_BRANCH_FILES = (("agent_tools/windows_runtime_branch_cases.py", "branches", "data"),)
 # The product refuses a preparation failure before it asks for the broker: no prompt, so no decision row and no join.
 _TUN_PROMPTLESS = frozenset({"vpn-prepare-failure"})
@@ -222,6 +222,11 @@ def _tun_row(variant: str) -> dict[str, Any]:
                           ("trustStore", "proxy-trust.jks"), *((("trafficInput", "proxy-traffic.json"),) if variant in _TUN_SIBLING else ()),
                           *((("samplerInput", "tun-direct-traffic.json"),) if sampled else ())),
                extracted=(("runtimeTool", "sing-box.exe"),), refusal=_TUN_REFUSED.get(variant))
+    if variant == "find-best-active-tun":
+        row["guestFiles"] += (("agent_tools/windows_active_tun_case.py", "activeTun", "data"),
+                              ("agent_tools/windows_active_tun_network.py", "activeTunNetwork", "data"),
+                              ("agent_tools/windows_tun_replacement_observer.py", "seedCollector", "data"))
+        row["tun"].update(collectorStages=("tun-seed", "tun"), finalStage="tun")
     if variant not in _TUN_PROMPTLESS:
         # windows_uac_decision.ROWS answers the row's one vpn-broker prompt. Collect joins the row's own decision terminal: a deny's,
         # since an expired prompt is the same CANCELLED as Esc, and a grant's, so a pass names the reviewed approval.
@@ -230,6 +235,8 @@ def _tun_row(variant: str) -> dict[str, Any]:
         row["denyJoin"] = deny
         if not deny:
             row["approveJoin"] = True  # A grant and the commit-readiness fault, whose broker also ran on that approval.
+    if variant == "find-best-active-tun":
+        row["uac"]["events"] = ["scoped-tun-awaiting-current-input","active-tun-find-best-awaiting-input"]
     return row
 
 
@@ -1546,6 +1553,12 @@ class NativeScenarioWindowsDriver:
         # Which public route started this job; the matrix needs a direct and an MCP twin of every row.
         _create_private(directory / ROUTE_NAME, json.dumps({"schemaVersion": 1, "correlationId": plan.correlation_id,
                                                             "route": self.route}, sort_keys=True).encode())
+        if plan.scenario_id == 'windows-scoped-tun.find-best-active-tun':
+            from . import windows_active_tun_case
+            try:
+                windows_active_tun_case.create_phase_bindings(self.root, plan.as_dict())
+            except (OSError, ValueError) as error:
+                raise native_scenario_execution.SubmitNotSent('windows_scenario_uac_phase_binding_unavailable') from error
         config = ssh_transport.load_config(self.configuration_root)
         # The job body every row of this bundle runs, kept here as the exact bytes the host's cached copy must be.
         body = render_job_body(bundle, verified)
@@ -1717,8 +1730,16 @@ class NativeScenarioWindowsDriver:
             return None
         self._retain_uac_context(plan, reply.get("context"))
         observed = reply.get("observedAt")
-        return {"token": _uac_token(uac, reply.get("status")), "ended": reply["ended"],
+        result={"token": _uac_token(uac, reply.get("status")), "ended": reply["ended"],
                 "observedAt": observed if type(observed) in (int, float) else None}
+        if plan.scenario_id == "windows-scoped-tun.find-best-active-tun" and result["token"] is not None:
+            from . import windows_active_tun_case
+            status=reply.get("status");phase=status.get("uacPhase")
+            _need(phase in windows_active_tun_case.PHASES and status.get("uacInputCorrelationId")
+                  ==windows_active_tun_case.phase_correlation(plan.correlation_id,phase),
+                  "windows_active_tun_phase_status_invalid")
+            result.update(phase=phase,inputCorrelationId=status["uacInputCorrelationId"])
+        return result
 
     def wait_job(self, plan: native_scenario_execution.ScenarioPlan, seconds: int) -> dict[str, Any] | None:
         """One host read that returns as soon as this job's durable owner has ended, for a client to ask status at once.
@@ -1787,6 +1808,8 @@ class NativeScenarioWindowsDriver:
                 # complete original evidence, while its acceptance must still remain unknown.
                 self._retain_collection_file(plan, "scenario-receipt.json", raw)
                 self._pull_evidence(config, plan, data, json.loads(raw).get("evidence"))
+                if plan.scenario_id == "windows-scoped-tun.find-best-active-tun":
+                    self._pull_active_tun(config, plan, data, json.loads(raw))
                 if not self._decision_joined(config, plan, summary, json.loads(raw)):
                     # A deny row or a TUN grant passes, and a grant fails by its CANCELLED, only with its decision's
                     # own terminal; retained raw evidence alone never supplies it.
@@ -1813,6 +1836,42 @@ class NativeScenarioWindowsDriver:
         approval-unanswered and never counts. Without either it stays unsettled, as a deny row's pass does, rather than
         stand as a failure of the product. Any other failure needs no join.
         """
+        if plan.scenario_id == "windows-scoped-tun.find-best-active-tun":
+            if summary["result"] not in {"passed","failed"}:
+                return False
+            from . import windows_active_tun_case
+            phases=(windows_active_tun_case.PHASES if summary["result"]=="passed"
+                    else self._active_tun_reached_phases(plan,receipt))
+            refusals=[]
+            if not phases:
+                summary["windows"].update(uacDecision="not-requested",uacDecisionPhases=[])
+                return True
+            root = _binding(self.root, plan)["spec"]["root"]
+            for phase in phases:
+                correlation = windows_active_tun_case.phase_correlation(plan.correlation_id, phase)
+                decision = str(uuid.uuid5(uuid.UUID(correlation), "windows-uac-decision"))
+                with self._admitted(config, plan, _READ_ADMISSION_SECONDS + _OBSERVE_SECONDS):
+                    reply = self._send(config, plan.host, _py(_READ_DECISION, root, decision),
+                        seconds=_OBSERVE_SECONDS, plan=plan, label="read-decision-" + phase)
+                value = reply.get("value") if isinstance(reply, Mapping) and reply.get("state") == "read" else None
+                if summary["result"]=="failed" and _refused_before_input(reply):
+                    self._retain_collection_file(plan,"uac-phase-"+phase+"-refused.json",
+                        (json.dumps(reply,sort_keys=True,separators=(",", ":"))+"\n").encode())
+                    refusals.append(reply["reason"])
+                    continue
+                if not (isinstance(value, Mapping) and set(value) == _DECISION_FIELDS
+                        and value["state"] == "input-ack-only" and value["operationId"] == decision
+                        and value["decision"] == "approve" and value["prompt"] == "vpn-broker"
+                        and value["promptClosed"] is True and value["approvalSucceeded"] is False
+                        and value["productOutcomeProved"] is False and value["replayAllowed"] is False
+                        and type(value["attempt"]) is int):
+                    return False
+                self._retain_collection_file(plan, "uac-phase-" + phase + ".json",
+                    (json.dumps(value,sort_keys=True,separators=(",", ":"))+"\n").encode())
+            summary["windows"]["uacDecisionPhases"]=list(phases)
+            summary["windows"]["uacDecision"] = ("approve-acknowledged-prompt-closed" if summary["result"]=="passed"
+                else "approve-refused:"+refusals[0] if refusals else "approve-reached-phases-known" if phases else "not-requested")
+            return True
         row = _row(plan.scenario_id)
         uac = row.get("uac") or {}
         grant = uac.get("decision") == "approve" and row.get("approveJoin") is True
@@ -1848,6 +1907,68 @@ class NativeScenarioWindowsDriver:
             summary["windows"]["uacDecision"] = "approve-refused:" + reply["reason"]
             return True
         return update
+
+    def _active_tun_reached_phases(self,plan,receipt):
+        """A closed failed run joins only input phases its retained journal reached."""
+        task=receipt.get("task")
+        if task is None or isinstance(task,Mapping) and task.get("state")=="refused-before-launch":
+            return ()
+        _need(isinstance(task,Mapping) and task.get("state")=="task-finished" and task.get("taskDeleted") is True,
+              "windows_active_tun_failed_task_unsettled")
+        record=receipt.get("evidence")
+        _need(isinstance(record,Mapping) and isinstance(record.get("name"),str)
+              and _EVIDENCE_NAME.fullmatch(record["name"]),"windows_active_tun_failed_evidence_absent")
+        raw=self.configuration_root.joinpath(*_EVIDENCE_PARENT,plan.correlation_id,record["name"]).read_bytes()
+        _need(hashlib.sha256(raw).hexdigest()==record["sha256"],"windows_active_tun_failed_evidence_changed")
+        try:
+            events=sorted(host_job.evidence_events(raw))
+        except (ValueError,KeyError,TypeError,host_job.zipfile.BadZipFile):
+            raise NativeScenarioWindowsError("windows_active_tun_failed_evidence_invalid") from None
+        seed=[(index,event) for index,(_,event) in enumerate(events) if event.get("kind")=="scoped-tun-awaiting-current-input"
+              and event.get("value",{}).get("variant")=="custom-grant"]
+        final=[(index,event) for index,(_,event) in enumerate(events) if event.get("kind")=="active-tun-find-best-awaiting-input"]
+        _need(len(seed)<=1 and len(final)<=1 and (not final or seed)
+              and (not final or seed[0][0]<final[0][0])
+              and all(event.get("operationId")==plan.correlation_id for _,event in [*seed,*final]),
+              "windows_active_tun_failed_phase_journal_invalid")
+        return tuple([*(('seed',) if seed else ()),*(('find-best',) if final else ())])
+
+    def _pull_active_tun(self, config, plan, data, receipt):
+        from . import windows_active_tun_network
+        value=receipt.get("activeTun")
+        if value is None and receipt.get("result")!="passed":
+            return
+        _need(type(value) is dict and value.get("hostListenersClosed") is True
+            and value.get("ledgerFile")=="active-tun-host-ledger.json"
+            and type(value.get("ledgerBytes")) is int and 0<value["ledgerBytes"]<=2*1024*1024,
+            "windows_active_tun_native_witness_missing")
+        chunks=[];offset=0
+        with self._admitted(config,plan,_READ_ADMISSION_SECONDS+3*_OBSERVE_SECONDS):
+            while offset<value["ledgerBytes"]:
+                reply=self._send(config,plan.host,_py(_PULL,data,"active-tun-host-ledger.json",str(offset),str(_EVIDENCE_CHUNK)),
+                    seconds=_OBSERVE_SECONDS,plan=plan,label="pull-active-tun-ledger")
+                _need(type(reply) is dict and reply.get("size")==value["ledgerBytes"],"windows_active_tun_ledger_unavailable")
+                raw=base64.b64decode(reply["data"],validate=True)
+                _need(0<len(raw)<=_EVIDENCE_CHUNK,"windows_active_tun_ledger_unavailable")
+                chunks.append(raw);offset+=len(raw)
+        raw=b"".join(chunks)
+        _need(len(raw)==value["ledgerBytes"] and hashlib.sha256(raw).hexdigest()==value["ledgerFileSha256"],
+            "windows_active_tun_ledger_changed")
+        self._retain_collection_file(plan,"active-tun-host-ledger.json",raw)
+        ledger=json.loads(raw)
+        _need(type(ledger) is list and ledger and ledger[-1].get("kind")=="closed",
+              "windows_active_tun_ledger_not_closed")
+        if receipt.get("result")!="passed":
+            return
+        _need(value.get("nativeWitnessValidated") is True,"windows_active_tun_native_witness_missing")
+        directory=self.configuration_root.joinpath(*_EVIDENCE_PARENT,plan.correlation_id)
+        evidence=(directory/receipt["evidence"]["name"]).read_bytes()
+        try:
+            events=host_job.evidence_events(evidence)
+        except (ValueError,KeyError,TypeError,host_job.zipfile.BadZipFile):
+            raise NativeScenarioWindowsError("windows_active_tun_evidence_invalid") from None
+        checked=windows_active_tun_network.validate_evidence(plan.correlation_id,value["network"],ledger,events)
+        _need(checked==value.get("proof"),"windows_active_tun_witness_changed")
 
     def _summary(self, plan: native_scenario_execution.ScenarioPlan, raw: bytes, job_exit: Any) -> dict[str, Any] | None:
         receipt = json.loads(raw)
@@ -1946,7 +2067,7 @@ MATRIX_SCENARIOS: dict[str, dict[str, tuple[str, ...]]] = {
         # active A and pending B with no broker left, a grant commits its winner (A or B) with traffic through its TUN.
         # Neither runs Find Best while a TUN is already up, so CONFIG-011's "whether VPN is active" stays unclaimed.
         "find-best": (_P + "find-best-success", _P + "find-best-verification-failure", _P + "find-best-cancel",
-                      _T + "find-best-deny", _T + "find-best-grant"),
+                      _T + "find-best-deny", _T + "find-best-grant", _T + "find-best-active-tun"),
         # SSH proves import, the SSH Routing truth table and route choice; RLY a stdin key import and refreshes through a
         # real in-guest relay, connected and disconnected, an unpinned host key and a stopped relay without fallback.
         "ssh-import-routing": (_SSH, _RLY),

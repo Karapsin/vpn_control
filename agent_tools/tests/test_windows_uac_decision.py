@@ -1088,10 +1088,10 @@ class PacketTests(unittest.TestCase):
                 if source is cases:
                     self.assertIn(row["value"], cases)
         self.assertEqual({"restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant", "custom-grant", "large-grant",
-                         "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant"},
+                         "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant", "find-best-active-tun"},
                          set(dedicated_driver.TUN_VARIANTS))
         # vpn-prepare-failure is refused by the product before any prompt (windows_tun_stages.PROMPTLESS): nothing to answer.
-        self.assertEqual({"windows-scoped-tun." + variant for variant in dedicated_driver.TUN_VARIANTS - tun_stages.PROMPTLESS},
+        self.assertEqual({"windows-scoped-tun." + variant for variant in dedicated_driver.TUN_VARIANTS - tun_stages.PROMPTLESS - {"find-best-active-tun"}},
                          {name for name in decision.ROWS if name.startswith("windows-scoped-tun.")},
                          "the driver runs exactly the TUN variants the table answers, and the one that raises no prompt")
         # A returned CANCELLED is a known failure only for the synchronous grants: the async waits and protected storage park.
@@ -1103,7 +1103,14 @@ class PacketTests(unittest.TestCase):
         for name, row in windows.RECIPES.items():
             if "uac" in row:
                 with self.subTest(name=name):
-                    self.assertEqual(row["uac"], {key: decision.ROWS[name][key] for key in ("prompt", "decision", "event")})
+                    if name == "windows-scoped-tun.find-best-active-tun":
+                        self.assertNotIn(name, decision.ROWS)
+                        phases = decision._ACTIVE_TUN_PHASE_ROWS
+                        self.assertEqual({key: row["uac"][key] for key in ("prompt", "decision", "event")},
+                                         {key: phases["seed"][key] for key in ("prompt", "decision", "event")})
+                        self.assertEqual(row["uac"]["events"], [phases[phase]["event"] for phase in ("seed", "find-best")])
+                    else:
+                        self.assertEqual(row["uac"], {key: decision.ROWS[name][key] for key in ("prompt", "decision", "event")})
 
     @unittest.skipUnless(POSIX, "alias pins are read through POSIX descriptors")
     def test_this_leaf_stays_out_of_every_alias_pin(self):

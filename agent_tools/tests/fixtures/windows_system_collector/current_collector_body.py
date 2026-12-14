@@ -48,8 +48,10 @@ def inputs(scope='update',with_hold=False):
     modules={key:{'path':r'C:\CollectorSources'+'\\'+('hold_protocol' if key=='holdProtocol' else key)+'.py','sha256':value}
         for key,value in {**C.FIXED,'collector':C.COLLECTORS[scope],'contract':W.CONTRACT_SHA,'worker':W.WORKER_SHA}.items()}
     py=r'C:\AdmittedPython';names=sorted(C.PYTHON_REQUIRED)
-    if scope=='tun':
+    if scope in ('tun','tun-seed'):
         modules['audit']={'path':r'C:\CollectorSources\windows_tun_stages.py','sha256':C.TUN_AUDIT_SHA}
+    if scope=='tun-seed':
+        modules['nativeCollector']={'path':r'C:\CollectorSources\windows_tun_native_observer.py','sha256':C.COLLECTORS['tun']}
     files=[pin(r['path'],r['sha256']) for r in modules.values()]+[pin(str(PureWindowsPath(py)/n)) for n in names]
     directories={root,py}
     for p in [root,root+'\\collector-request.json',*[x['path'] for x in files]]:
@@ -68,6 +70,10 @@ def inputs(scope='update',with_hold=False):
         common.update(productOperationId=OP,originRequestId=ORD,controllerId=OP,ownerActor={},guiActor=None,
             helperActor={},runtimeActor={},helperImagePath=r'C:\Installed\helper.exe',helperImageSha256='d'*64,
             runtimeImagePath=r'C:\Installed\runtime.exe',runtimeImageSha256='e'*64,configuration={})
+    if scope=='tun-seed':
+        native={**common,'collectorSourceSha256':C.COLLECTORS['tun']}
+        common={key:common[key] for key in ('schemaVersion','ordinaryTaskOperationId','sourceSha','collectorSourceSha256','context')}
+        common['nativeRequest']=native
     request={'schemaVersion':1,'operationId':OP,'ordinaryTaskOperationId':ORD,'scope':scope,'operationRoot':root,
         'requestPath':root+'\\collector-request.json','context':context,
         'pythonRuntime':{'root':py,'interpreterPath':py+'\\python.exe','version':'3.13.15','architecture':'amd64'},

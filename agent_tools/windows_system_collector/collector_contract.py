@@ -21,8 +21,9 @@ FIXED = {
 COLLECTORS = {
     'update': '900b0b571e5445f5679dad4dd6152373833949a99fe7fc2a746d975fd4419a74',
     'tun': '08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9',
+    'tun-seed': '276be64bf70bcc39f58aff04b67a9d75861e06d469973bf1251e6c16e4843c85',
 }
-TUN_AUDIT_SHA='8009986eb7f3e87dccdffea4829e40daab42bf16974b2ee2f709d74844a4f581'
+TUN_AUDIT_SHA='fbe87ba9679b4388c11afeebd84d606727c7bb726fb1cf1b36bcdea78a891904'
 TASK_OWNER_SHA='ba9afe8db7e35b18c380327534a884f3e284a11ff5f7bffb660685dc4dca86b6'
 CALLER_HOLD_SHA='fa20d1d382e918040dd6d5457825c80692fedcd3641c56343c2c2773dbc730f4'
 PYTHON_REQUIRED = {'python.exe','python313.dll','Lib/os.py','Lib/subprocess.py',
@@ -103,7 +104,8 @@ def validate(request, private_hashes, guest_context=None):
                     'machineGuid':c['machineGuid'],'hardwareUuid':c['hardwareUuid']}, 'collector-guest-context-join')
     require(type(private_hashes) is dict and set(private_hashes)=={'contract','worker'},'collector-private-source-roles')
     expected={**FIXED,**{k:sha(v) for k,v in private_hashes.items()},'collector':COLLECTORS[request['scope']]}
-    if request['scope']=='tun':expected['audit']=TUN_AUDIT_SHA
+    if request['scope'] in {'tun','tun-seed'}:expected['audit']=TUN_AUDIT_SHA
+    if request['scope']=='tun-seed':expected['nativeCollector']=COLLECTORS['tun']
     modules=request['modules']
     require(type(modules) is dict and set(modules)==set(expected), 'collector-fixed-source-roles')
     module_paths=set()
@@ -126,6 +128,7 @@ def validate(request, private_hashes, guest_context=None):
         rec=task[role];key=rec['path'].casefold();task_paths.add(key)
         require(files.get(key)==rec,'collector-original-task-held-input-'+role)
     hold=request['closeHold']
+    require(request['scope']!='tun-seed' or hold is None,'collector-seed-has-no-final-off-hold')
     if hold is not None:
         require(type(hold) is dict and set(hold)=={'schemaVersion','callerSourcePin','holdReadyPath','releasePath','scope','stage','sourceSha'}
             and type(hold['schemaVersion']) is int and hold['schemaVersion']==1,'collector-close-hold-schema')
@@ -180,6 +183,16 @@ def validate(request, private_hashes, guest_context=None):
             'ordinaryWorkerPid','ordinaryWorkerBirth','expectedHelperSha256'}
             and r.get('stage') in {'before-install','authorization','terminal-actors','returned-cleanup','fault-ready'},
                 'collector-finite-updater-stage')
+    elif request['scope']=='tun-seed':
+        require(set(r)=={'schemaVersion','ordinaryTaskOperationId','sourceSha','collectorSourceSha256','context','nativeRequest'}
+            and type(r['nativeRequest']) is dict, 'collector-finite-tun-seed-request')
+        original=r['nativeRequest']
+        require(set(original)=={'schemaVersion','ordinaryTaskOperationId','productOperationId','originRequestId','controllerId',
+            'collectorSourceSha256','sourceSha','context','ownerActor','guiActor','helperActor','runtimeActor',
+            'helperImagePath','helperImageSha256','runtimeImagePath','runtimeImageSha256','configuration'}
+            and original['ordinaryTaskOperationId']==r['ordinaryTaskOperationId']
+            and original['sourceSha']==r['sourceSha'] and original['context']==r['context']
+            and original['collectorSourceSha256']==COLLECTORS['tun'], 'collector-seed-native-request-join')
     else:
         require(set(r)=={'schemaVersion','ordinaryTaskOperationId','productOperationId','originRequestId','controllerId',
             'collectorSourceSha256','sourceSha','context','ownerActor','guiActor','helperActor','runtimeActor',

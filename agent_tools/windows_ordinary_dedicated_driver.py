@@ -28,15 +28,15 @@ UPDATE_MODULES = {
     "lifecycle": CASE_SHA["windows-proxy-lifecycle"],
     "collector": "900b0b571e5445f5679dad4dd6152373833949a99fe7fc2a746d975fd4419a74",
 }
-RUNTIME_SHA = "0b6b6c7c4c261a8996c140661b7631fb234115ed215e3d3a4a72fd60e25e676e"
+RUNTIME_SHA = "9dde3b9e02709ef0096d49337fd22d8eca9bc3f5e8c05c27945925a3d92ed39f"
 FIXTURE_WORKER_SHA = "cc30090de39143e260ad1b5e33aea4c5da0de8557118ec1c3b323ccf14b52c7a"
 SOCKS_SHA = "50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210"
 HTTPS_SHA = "e62f262d9703eb63c0eeca9b823eaae9d1a5780aefdedadf8aebe211492651d4"
 TRAFFIC_SHA = "c37423c7627e6972eff2b7d717904f9b07fdaeb5b1d880d1606559b58d2e2e2d"
 CALLER_SHA = "fa20d1d382e918040dd6d5457825c80692fedcd3641c56343c2c2773dbc730f4"
 PROTOCOL_SHA = "8b691d399f91763794a3a33fe91dbbb868b1b9c6d8649a83fff7c2aeb4896839"
-CONTRACT_SHA='9da865bf452691e1d92fcc2694409deba3f5aea300d9adbfbb62b221c01145e3'
-SYSTEM_WORKER_SHA='29fb17d3f980d1b0e505ff58f57f00fd31202b03b5e84bf5e2bfef78ba50e0e1'
+CONTRACT_SHA='1e3ed49dbf0a199feef91e5a844c96d4d016c6b4a6bc519557a00a1bd0280c59'
+SYSTEM_WORKER_SHA='ca976b9e4ddabcef78655e90a97a67d80e0d59589d482394a3bdabcaa9569b59'
 NO_SYSTEM = frozenset({"public-ready", "download-cancelled", "checksum-rejected"})
 FINAL_TERMINAL = frozenset({"uac-denied", "install-cancelled"})
 FINAL_RETURNED = frozenset({"participating-copy-lock", "native-install-failed", "success-off",
@@ -60,20 +60,23 @@ BRANCH_VARIANTS = CONFIG_VARIANTS | FAILURE_VARIANTS | {"sibling-off"}
 TUN_SIBLING_VARIANTS = frozenset({"sibling-grant"})
 RESERVED_VARIANTS = frozenset({"resources-grant", "ssh-grant", "stage-squat"})
 TUN_VARIANTS = frozenset({"restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant", "custom-grant",
-                          "large-grant", "vpn-prepare-failure", "vpn-commit-failure"}) | RESERVED_VARIANTS | TUN_SIBLING_VARIANTS
+                          "large-grant", "vpn-prepare-failure", "vpn-commit-failure", "find-best-active-tun"}) | RESERVED_VARIANTS | TUN_SIBLING_VARIANTS
 TUN_GRANT_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "custom-grant", "large-grant", "resources-grant",
-                                "ssh-grant"}) | TUN_SIBLING_VARIANTS
-TUN_SAMPLED_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant"}) | TUN_SIBLING_VARIANTS
+                                "ssh-grant", "find-best-active-tun"}) | TUN_SIBLING_VARIANTS
+TUN_SAMPLED_VARIANTS = frozenset({"restart-grant", "find-best-grant", "generated-grant", "resources-grant", "ssh-grant", "find-best-active-tun"}) | TUN_SIBLING_VARIANTS
 TUN_CONFIG_VARIANTS = frozenset({"generated-grant", "custom-grant", "large-grant"})
-TUN_BRANCH_VARIANTS = TUN_CONFIG_VARIANTS | {"vpn-prepare-failure", "vpn-commit-failure"}
+TUN_BRANCH_VARIANTS = TUN_CONFIG_VARIANTS | {"vpn-prepare-failure", "vpn-commit-failure", "find-best-active-tun"}
 RESERVED_SHA='5cde1e42d7a460febf5e3bd5bc34ed146600e29f8df666f8b161bee654e2fd03'
 RELAY_SHA = "b903710460bf8d5ff28dcccdc9a39eaf0756a3ce0a62a62c474b3b6af1d7c753"  # ssh-grant's in-guest SSH relay
-TUN_SHA='8009986eb7f3e87dccdffea4829e40daab42bf16974b2ee2f709d74844a4f581'
+TUN_SHA='fbe87ba9679b4388c11afeebd84d606727c7bb726fb1cf1b36bcdea78a891904'
 SAMPLER_SHA = "e2915de32a47f46251e1af807f181950ceb120d2e3d998c8b3c679645553a697"  # A grant's direct TUN sampler
 TUN_COLLECTOR_SHA='08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9'  # windows_tun_native_observer: COLLECTORS["tun"]
 NATIVE_NEED = "update-native-observation-needed"  # The one native-need kind the SYSTEM run reports (windows_scenario_system_run).
 TUN_EVIDENCE = "tun-evidence-"  # windows_tun_native_observer.publish: its machine records under ProgramData
 TUN_RECORD_BYTES = 262144
+ACTIVE_TUN_SHA = "8cefe784942c4d9c208512e7ff0d58c0ceb92c6d54cff9deaaed5408cb77b6ce"
+ACTIVE_TUN_NETWORK_SHA = "8c7924ecbd2f5c2b8c68e6cb11439ef1d2bdf61a8f19b9e7f8d49d6415d5be7a"
+SEED_COLLECTOR_SHA = "276be64bf70bcc39f58aff04b67a9d75861e06d469973bf1251e6c16e4843c85"
 BRANCH_SHA = "c7b13b508cd5d89c79c618930d1c9ea288a753e65d8c7c5bd5a472b74944438f"
 LISTENER_SHA = "1b62f857e627770be43057749f527128f573b89885590310ad51d95443c0b928"
 # The owner's own scheduled refresh with no GUI (windows_lifecycle_scheduled_cases), sampled by the same traffic worker.
@@ -304,7 +307,8 @@ def lifecycle_inputs(owner, value):
     scheduled = value["variant"] in SCHEDULED_VARIANTS
     no_tray = value["variant"] in NO_TRAY_VARIANTS
     extra = (({"branch"} if branch else set()) | ({"tun"} if tun else set())
-             | ({"scheduled"} if scheduled else set()) | ({"noTray"} if no_tray else set()))
+             | ({"scheduled"} if scheduled else set()) | ({"noTray"} if no_tray else set())
+             | ({"activeTun"} if value["variant"]=="find-best-active-tun" else set()))
     require(set(value) == fields | extra and type(value["schemaVersion"]) is int and value["schemaVersion"] == 1,
             "dedicated-proxy-input-schema")
     # The stages pick restart or find-best, deny or grant, from their own inputs: they must name this variant.
@@ -327,6 +331,11 @@ def lifecycle_inputs(owner, value):
         roles["scheduled"] = SCHEDULED_SHA
     if no_tray:
         roles["noTray"] = NO_TRAY_SHA
+    if value["variant"] == "find-best-active-tun":
+        roles.update(activeTun=ACTIVE_TUN_SHA, activeTunNetwork=ACTIVE_TUN_NETWORK_SHA)
+        require(type(value["activeTun"]) is dict and set(value["activeTun"])=={"network","seedCollectorSourceSha256"}
+                and value["activeTun"]["seedCollectorSourceSha256"]==SEED_COLLECTOR_SHA,
+                "dedicated-fixed-active-tun-inputs")
     module_roles(owner, value["modules"], roles)
     runtime_inputs = value["runtime"]
     require(type(runtime_inputs) is dict and type(runtime_inputs.get("schemaVersion")) is int
@@ -598,8 +607,14 @@ def run_lifecycle(owner, cases, harness):
         branches = owner.module(inputs["modules"]["branches"], "_owned_dedicated_runtime_branches")
     runtime.validate_inputs(owner, inputs["runtime"])
     installed_version(owner)
+    active = active_network = active_endpoints = None
+    if inputs["variant"] == "find-best-active-tun":
+        active = owner.module(inputs["modules"]["activeTun"], "_owned_active_tun_case")
+        active_network = owner.module(inputs["modules"]["activeTunNetwork"], "_owned_active_tun_network")
+        active_endpoints = active.endpoints(inputs["activeTun"]["network"], owner.operation)
     try:
-        state = runtime.start_runtime(owner, inputs["runtime"], observer)
+        state = runtime.start_runtime(owner, inputs["runtime"], observer,
+            **({"active_tun_endpoints":active_endpoints} if active is not None else {}))
     except AssertionError as error:
         # Once its serve answered as a controller, the start kept what the closing needs: a reviewed
         # oracle that failed there is closed like a later one. No TUN stage has begun, so a TUN row
@@ -622,7 +637,11 @@ def run_lifecycle(owner, cases, harness):
                 # Armed before the request. Until the TUN came up and its collector was asked, nothing waits on it.
                 caller = owner.module(grant["callerPath"], "_owned_dedicated_caller_hold")
                 hold = caller.CallerCollectionHold(owner, grant["inputs"])
-            if inputs["variant"] in RESERVED_VARIANTS:
+            if active is not None:
+                lease,outcome=active.run_stages(owner,state,inputs,runtime,cases,observer,tun,branches,
+                    active_network,grant["receipts"],
+                    lambda current,stage:tun_record(owner,current,grant["receipts"],stage))
+            elif inputs["variant"] in RESERVED_VARIANTS:
                 module = owner.module(inputs["modules"]["reserved"], "_owned_dedicated_tun_reserved")
                 relay = owner.module(inputs["modules"]["relay"], "_owned_dedicated_tun_relay") if "relay" in inputs["modules"] else None
                 reserved = module.Case(owner, inputs["variant"], relay=relay)
@@ -630,7 +649,9 @@ def run_lifecycle(owner, cases, harness):
             else:
                 lease = tun.begin(owner, state, inputs["tun"], runtime, cases, observer,
                                   **({"branches": branches} if inputs["variant"] in TUN_BRANCH_VARIANTS else {}))
-            if grant is None:
+            if active is not None:
+                receipts=grant["receipts"]
+            elif grant is None:
                 outcome = tun.finish(owner, lease, runtime, cases, observer)
             else:
                 receipts = grant["receipts"]
@@ -705,6 +726,8 @@ def run_lifecycle(owner, cases, harness):
             branches.close_fixture_files_after_off(owner, state, runtime)
         if tun is not None:
             tun_census(owner, tun, lease, observer)  # No broker, scoped runtime, private stage or TUN route is left.
+        if active is not None:
+            active.after_off(owner,lease)
         if inputs["variant"] in TUN_BRANCH_VARIANTS:
             branches.close_fixture_files_after_off(owner, state, runtime)  # The location document, kept on disk.
         if reserved is not None:

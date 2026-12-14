@@ -159,6 +159,7 @@ COLLECTOR_MODULES = {"holdProtocol": "hold_protocol", "taskGuard": "task_guard",
 # product's own off, the off record; its close hold is hold_protocol's tun scope, stage off.
 TUN_COLLECTOR_MODULES = {**COLLECTOR_MODULES, "observer": "observer", "audit": "tun"}
 TUN_STAGE = "tun"
+TUN_SEED_STAGE = "tun-seed"
 # The scoped VPN broker of the installed build, which native-helpers.json declares beside the installer helper, and the
 # runtime it stages under ProgramData for its job (windows-vpn-broker.cs: a private vpn-control-vpn-<uuid> folder).
 VPN_BROKER = ("app", "native", "windows-amd64", "vpn-control-vpn-broker.exe")
@@ -1720,6 +1721,7 @@ class Job:
         # A close hold's release program that outlived its deadline or parked: {"stage", "reason"}. It stays open (its
         # fence blocks the VM's next job) and is never sent again; only the owner's own finish proves its release.
         self.release_unresolved = None
+        self.active_tun_network = self.active_tun_ready = self.active_tun_proof = None
 
     def _timed(self, kind, name, began):
         try:
@@ -3132,14 +3134,22 @@ class Job:
         variant = self.row["proxy"]["variant"]
         runtime = self._runtime_extract(proxy)
         tls = proxy.material(secrets.randbits, time.time())
+        active_tun = None
+        if variant == "find-best-active-tun":
+            network = self._load("windows_active_tun_network")
+            self.active_tun_network = network.Pair.from_memory(self.op, tls["certificate"], tls["privateKey"])
+            self.active_tun_ready = self.active_tun_network.start()
+            active_tun = {"network":self.active_tun_ready,
+                          "seedCollectorSourceSha256":self.file_pins["seedCollector"]["sha256"]}
         admissions = {"installed": "sha256-" + self.package_target()["sha256"], "material": "proxy-material-" + _sha(tls["certificate"]),
                       "context": "windows-context-" + _sha(planner.data(self.context)),
                       "fixture": "proxy-fixture-" + self.plan["files"]["agent_tools/windows_lifecycle_runtime_fixture_worker.py"]["sha256"],
                       "source": "sha256-" + self.plan["bundleHash"]}
         # A TUN row's stage inputs: this context's administrator SID, this operation's one UAC decision and the TUN
         # collector source the pinned contract names. None of them comes from a caller.
+        phase = self._load("windows_active_tun_case").phase_correlation(self.op, "find-best") if active_tun else self.op
         tun = None if not self.row.get("tun") else {
-            "administratorSid": self.administrator_sid, "decisionId": decision_id(self.op),
+            "administratorSid": self.administrator_sid, "decisionId": decision_id(phase),
             "collectorSourceSha256": self._load("windows_system_collector/collector_contract").COLLECTORS["tun"]}
         # A grant's close hold names its one collector before the task runs, from this job's own pins of its chain.
         hold = None if not self._tun_grant() else {
@@ -3150,7 +3160,7 @@ class Job:
             "collectorSourceSha256": self.file_pins["collector"]["sha256"], "receiptsPath": self.paths["file:receipts"]}
         try:
             generated = proxy.files(variant, operation=self.op, paths=self.paths, runtime_sha256=runtime["sha256"],
-                                    source_sha=self.plan["product"]["sourceSha"], admissions=admissions, tls=tls, tun=tun, hold=hold)
+                                    source_sha=self.plan["product"]["sourceSha"], admissions=admissions, tls=tls, tun=tun, hold=hold, active_tun=active_tun)
         except (ValueError, KeyError):
             raise KnownFailure("proxy_files_unbuilt") from None
         if [role for role, _ in self.row["generated"]] != list(generated):
@@ -3309,7 +3319,14 @@ class Job:
         except Exception:
             return
         if self.row.get("uac"):
-            value["uacDecision"] = self._uac_decision()
+            if self.row.get("proxy",{}).get("variant") == "find-best-active-tun":
+                phases=self._load("windows_active_tun_case")
+                phase="find-best" if "active-tun-find-best-awaiting-input" in value.get("uacEvents",[]) else "seed"
+                decisions={name:self._uac_decision(phases.phase_correlation(self.op,name)) for name in phases.PHASES}
+                value.update(uacPhase=phase,uacInputCorrelationId=phases.phase_correlation(self.op,phase),
+                             uacDecisions=decisions,uacDecision=decisions[phase])
+            else:
+                value["uacDecision"] = self._uac_decision()
         temporary = self.data / "status.json.new"
         temporary.write_bytes((json.dumps(value, sort_keys=True) + "\n").encode())
         os.replace(temporary, self.data / "status.json")
@@ -3349,9 +3366,10 @@ class Job:
             raise Unknown("principal_probe_unreadable") from None
         self.principal = principal_outcome(found)
 
-    def _uac_decision(self):
+    def _uac_decision(self, correlation=None):
         """The decision's own input terminal in the VM root, read only; None until it exists."""
-        path = self.root / "windows-uac" / decision_id(self.op) / "input.terminal.json"
+        correlation=self.op if correlation is None else correlation
+        path = self.root / "windows-uac" / decision_id(correlation) / "input.terminal.json"
         try:
             descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
         except OSError:
@@ -3365,7 +3383,7 @@ class Job:
             return None
         finally:
             os.close(descriptor)
-        if type(terminal) is not dict or terminal.get("operationId") != decision_id(self.op):
+        if type(terminal) is not dict or terminal.get("operationId") != decision_id(correlation):
             return None
         return {key: terminal.get(key) for key in ("state", "decision", "prompt", "promptClosed")}
 
@@ -3629,7 +3647,7 @@ class Job:
         tun, a TUN grant's one stage: the owner's native need in place of its child events, a census of the CLI image
         and of the scoped broker with every process it started, and the product's runtime config in its workspace.
         """
-        tun = stage == TUN_STAGE
+        tun = stage in {TUN_STAGE, TUN_SEED_STAGE}
         installs = False if tun else self._installs()
         counterfeit = not tun and stage == "terminal-actors" and self._counterfeit()
         deny = not tun and stage == "terminal-actors" and not installs and not counterfeit
@@ -3710,8 +3728,9 @@ class Job:
             self._keep("collectors/" + stage + "/backup-reads.json", (json.dumps(reads, sort_keys=True) + "\n").encode())
         # A TUN grant's owner asks once, naming the product's own operation of the need the status reported.
         asked = [event(name, UPDATE_NEED)["value"] for name in sorted(files)
-                 if re.fullmatch(r"event-[0-9]{6}-" + UPDATE_NEED + r"\.json", name)] if tun else []
-        if tun and (len(asked) != 1 or asked[0].get("stage") != TUN_STAGE
+                 if re.fullmatch(r"event-[0-9]{6}-" + UPDATE_NEED + r"\.json", name)
+                 and event(name, UPDATE_NEED)["value"].get("stage")==stage] if tun else []
+        if tun and (len(asked) != 1 or asked[0].get("stage") != stage
                     or asked[0].get("productOperationId") != need.get("productOperationId")):
             raise ValueError("collector_tun_need")
         return {"owner": {"pid": intent["ownerPid"], "birth": intent["ownerBirthFileTimeUtc"]},
@@ -3721,8 +3740,8 @@ class Job:
 
     def _collector_request(self, stage, need, collector, root, observed):
         """One request the frozen contract admits: the task's live actors, its exact pins and this stage's inputs only."""
-        if stage == TUN_STAGE:
-            return self._tun_collector_request(collector, root, observed)
+        if stage in {TUN_STAGE,TUN_SEED_STAGE}:
+            return self._tun_collector_request(collector, root, observed, seed=stage==TUN_SEED_STAGE)
         contract = self._load("windows_system_collector/collector_contract")
         sid, session = self.context["ordinarySid"], self.context["ordinarySessionId"]
         python = self.python_tree
@@ -3863,7 +3882,7 @@ class Job:
             self._keep("collectors/authorization/census.json", (json.dumps(observed["census"], sort_keys=True) + "\n").encode())
         return request
 
-    def _tun_collector_request(self, collector, root, observed):
+    def _tun_collector_request(self, collector, root, observed, *, seed=False):
         """A TUN grant's one request, which the frozen contract admits for scope tun and windows_tun_native_observer reads.
 
         Its actors come from the SYSTEM census alone (tun_actors): the controller the owner's recorded serve leads to,
@@ -3899,15 +3918,16 @@ class Job:
                                    runtime_sha256=self.tun_runtime_sha256, administrator_sid=self.administrator_sid, sid=sid, session=session)
         pin = observed["productPins"][0]
         caller = self.file_pins["caller_hold"]
-        modules = {role: {"path": self.paths["file:" + name], "sha256": self.file_pins[name]["sha256"]} for role, name in TUN_COLLECTOR_MODULES.items()}
+        roles = {**TUN_COLLECTOR_MODULES, **({"collector":"seedCollector","nativeCollector":"collector"} if seed else {})}
+        modules = {role: {"path": self.paths["file:" + name], "sha256": self.file_pins[name]["sha256"]} for role, name in roles.items()}
         request = {"schemaVersion": 1, "operationId": collector, "ordinaryTaskOperationId": self.op, "scope": "tun",
                    "operationRoot": root, "requestPath": root + "\\collector-request.json",
                    "context": {"bootIdentifier": self.context["bootIdentifier"], "bootFileTimeUtc": self.context["bootFileTimeUtc"],
                                "machineGuid": self.context["machineGuid"], "hardwareUuid": self.raw_context["boot"]["hardwareUuid"].lower(),
                                "ordinarySid": sid, "ordinarySessionId": session, "systemSessionId": 0},
                    "pythonRuntime": self._python_runtime(),
-                   "filePins": [*(self.file_pins[name] for name in TUN_COLLECTOR_MODULES.values()), *python["filePins"],
-                                self.file_pins["owner"], self.file_pins["worker"], self.request_pin, self.worker, caller],
+                   "filePins": [*(self.file_pins[name] for name in roles.values()), *python["filePins"],
+                                self.file_pins["owner"], self.file_pins["worker"], self.request_pin, self.worker, *([] if seed else [caller])],
                    "directoryPins": [*self.directory_pins, *python["directoryPins"]], "treePins": [python["tree"]], "modules": modules,
                    "collectorRequest": {"schemaVersion": 1, "ordinaryTaskOperationId": self.op, "productOperationId": need["productOperationId"],
                                         "originRequestId": need["originRequestId"], "controllerId": need["controllerId"],
@@ -3924,12 +3944,22 @@ class Job:
                                  "sourceSha": self.plan["product"]["sourceSha"],
                                  "holdReadyPath": self.operation_root + "\\collector-hold-" + collector + ".ready.json",
                                  "releasePath": root + "\\close-release.json"}}
+        if seed:
+            original = request["collectorRequest"]
+            request.update(scope=TUN_SEED_STAGE,closeHold=None,
+                collectorRequest={"schemaVersion":1,"ordinaryTaskOperationId":self.op,
+                    "sourceSha":original["sourceSha"],"collectorSourceSha256":self.file_pins["seedCollector"]["sha256"],
+                    "context":original["context"],"nativeRequest":original})
         contract.validate(request, {"contract": self.file_pins["collector_contract"]["sha256"], "worker": self.file_pins["system_worker"]["sha256"]},
                           self._lower_context())
         # The collector's own admission of the request it will read, before it is published: a refusal here starts nothing.
-        self._load("windows_tun_native_observer").validate(request["collectorRequest"], self._load("windows_public_updater/update_receipts"))
+        if seed:
+            self._load("windows_tun_replacement_observer").validate(request["collectorRequest"],
+                self._load("windows_public_updater/update_receipts"),self._load("windows_tun_native_observer"))
+        else:
+            self._load("windows_tun_native_observer").validate(request["collectorRequest"], self._load("windows_public_updater/update_receipts"))
         self.tun_facts = facts
-        self._keep("collectors/" + TUN_STAGE + "/census.json", (json.dumps(observed["census"], sort_keys=True) + "\n").encode())
+        self._keep("collectors/" + (TUN_SEED_STAGE if seed else TUN_STAGE) + "/census.json", (json.dumps(observed["census"], sort_keys=True) + "\n").encode())
         return request
 
     def _lower_context(self):
@@ -4179,7 +4209,7 @@ class Job:
              "taskArguments": task["policyExpected"]["Arguments"], "deadlineSeconds": self.row["deadlineSeconds"],
              # A BSTR is UTF-16: the planner's UTF-8 declaration describes bytes COM never sees.
              "taskXml": re.sub(r"\A<\?xml[^>]*\?>\s*", "", task["xmlUtf8"]),
-             "uacKinds": [self.row["uac"]["event"]] if self.row.get("uac") else [], "nativeNeeds": bool(self.update) or self._tun_grant(),
+             "uacKinds": self.row["uac"].get("events",[self.row["uac"]["event"]]) if self.row.get("uac") else [], "nativeNeeds": bool(self.update) or self._tun_grant(),
              "legacyAutostart": self.legacy_autostart}
         source = self._rendered(lambda: self._system_run_source(m))
         terminal, pid = self.guest_program("system-run", source, budget=self.row["deadlineSeconds"] + RUN_MARGIN_SECONDS,
@@ -4369,7 +4399,42 @@ class Job:
             pass
 
     # Stage 7 and the end of the job.
+    def _finish_active_tun(self, code):
+        if self.active_tun_network is None:
+            return
+        if code not in KNOWN_EXITS or self._open_programs() or self.task is not None and (
+                self.task.get("state") != "task-finished" or self.task.get("taskDeleted") is not True):
+            # No unrelated stop and no early destruction of the original fixture.
+            # Its own listeners remain retained with the unresolved host process.
+            return
+        self.active_tun_network.close()
+        ledger=self.active_tun_network.snapshot()
+        raw=_encoded(ledger)
+        self._keep("active-tun-host-ledger.json",raw)
+        self.active_tun_proof={"hostListenersClosed":True,"ledgerFile":"active-tun-host-ledger.json",
+                               "ledgerFileSha256":_sha(raw),"ledgerBytes":len(raw),
+                               "network":self.active_tun_ready,"nativeWitnessValidated":False}
+        if code == EXIT_PASSED and self.plan.get("stopAfter") is None:
+            if self.evidence is None:
+                raise ValueError("active_tun_guest_evidence_absent")
+            evidence=(self.data/self.evidence["name"]).read_bytes()
+            if _sha(evidence)!=self.evidence["sha256"]:
+                raise ValueError("active_tun_guest_evidence_changed")
+            try:
+                value=self._load("windows_active_tun_network").validate_evidence(
+                    self.op,self.active_tun_ready,ledger,evidence_events(evidence))
+            except (ValueError,KeyError,TypeError) as error:
+                self.active_tun_proof["failure"]=str(error)[:120]
+                raise KnownFailure("active_tun_native_witness_failed") from None
+            self.active_tun_proof.update(nativeWitnessValidated=True,proof=value)
+
     def _finish(self, code, failure):
+        try:
+            self._finish_active_tun(code)
+        except KnownFailure as error:
+            code,failure=EXIT_FAILED,token(error)
+        except (ValueError,OSError,KeyError,TypeError):
+            code,failure=EXIT_UNKNOWN,"active_tun_fixture_closure_unproven"
         try:
             if self.owns_data:
                 # The raw identity as the guest reports it: this is what a first proof reads.
@@ -4392,6 +4457,8 @@ class Job:
                                         task=self.task, evidence=self.evidence, guest_programs=self.programs,
                                         installed=self.installed, python=self.python_facts, windows=windows, preboot=self.preboot,
                                         reboot=self._reboot_receipt(code) if self.row.get("reboot") else None)
+                if self.active_tun_network is not None:
+                    receipt["activeTun"] = self.active_tun_proof
                 if self.document:
                     receipt["document"] = {"variant": self.document["variant"], "principal": self.principal}
                 if self.since_install:

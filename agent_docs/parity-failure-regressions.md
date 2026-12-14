@@ -9,6 +9,25 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Active-TUN case fixture TLS ownership (2026-12-14)
+
+The first uncommitted loopback-fixture prototype for the new active-TUN Find
+Best row closed the HTTP streams but retained the wrapped server TLS socket.
+The exact beforeimage (`f904e8bfd8b830aa4b84c3e530e8d7c847541a06d3b103776825736a96ba7a61`)
+and provenance are under
+`agent_tools/tests/fixtures/windows_active_tun_network/`. It was authored during
+this recovery on a ca3357-based private clone; it is not a recovered historical
+producer or Windows native observation.
+
+`test_windows_active_tun_network.TlsCausalTests` runs one identical positive
+oracle against the preserved source and current fixture using real owned
+loopback/TLS sockets. Keeping the actual wrapped socket reachable exposes one
+expected RED assertion on the prototype; explicit close passes. The oracle
+closes only those owned sockets after observation. Normal fixture controls also
+cover loopback-only binds, distinct caught/direct tokens, refused foreign
+destinations, exact listener closure and anonymous TLS-input descriptor cleanup.
+Native DIRECT/MCP proof of the added product row remains required independently.
+
 ### Arch recovery of full pre-push 0159 (2026-12-13)
 
 The surviving original `015905f3-4b14-447c-941a-870465d4f51a` completed all

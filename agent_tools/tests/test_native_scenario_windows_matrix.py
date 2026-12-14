@@ -1316,6 +1316,7 @@ class TableTests(unittest.TestCase):
                           "windows-scoped-tun.restart-grant": ["windows-native-cli:scoped-elevation", "windows-scoped-vpn:scoped-uac-tun-traffic"],
                           "windows-scoped-tun.find-best-deny": ["windows-native-cli:find-best"],
                           "windows-scoped-tun.find-best-grant": ["windows-native-cli:find-best"],
+                          "windows-scoped-tun.find-best-active-tun": ["windows-native-cli:find-best"],
                           "windows-scoped-tun.generated-grant": ["windows-scoped-vpn:generated-custom-config"],
                           "windows-scoped-tun.custom-grant": ["windows-scoped-vpn:generated-custom-config"],
                           "windows-scoped-tun.large-grant": ["windows-scoped-vpn:large-config"],

@@ -1,0 +1,17 @@
+{
+  "actualRedControl": "same exact positive all-retained-server-TLS-fds-closed assertion",
+  "baseSourceSha": "ca3357edf19e3cb3fcf4cd7c2bf5980ce91e4b44",
+  "failure": "retained server SSLSocket was not explicitly closed when BaseHTTPRequestHandler streams closed",
+  "historicalRecoveryEvidence": false,
+  "kind": "exact-uncommitted-prototype-beforeimage",
+  "origin": "new active-TUN native case fixture developed in isolated active-tun-scenario-clone before rebase to 998",
+  "privateProof": [
+    "active-tun-network-tls-before-final.stdout",
+    "active-tun-network-tls-before-final.stderr",
+    "active-tun-network-fixed.stderr"
+  ],
+  "productOrVmRuntimeExecuted": false,
+  "schemaVersion": 1,
+  "sourcePath": "agent_tools/windows_active_tun_network.py",
+  "sourceSha256": "f904e8bfd8b830aa4b84c3e530e8d7c847541a06d3b103776825736a96ba7a61"
+}

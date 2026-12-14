@@ -46,7 +46,7 @@ SCENARIO_ARTIFACT_KEYS = {
     **{"windows-scoped-tun." + variant: frozenset({"bundleManifest", "scenarioInput", "targetPackage"})
        for variant in ("restart-deny", "restart-grant", "find-best-deny", "find-best-grant",
                         "generated-grant", "custom-grant", "large-grant", "vpn-prepare-failure", "vpn-commit-failure",
-                        "resources-grant", "ssh-grant", "stage-squat", "sibling-grant")},
+                        "resources-grant", "ssh-grant", "stage-squat", "sibling-grant", "find-best-active-tun")},
     **{"windows-public-update." + variant: frozenset({"bundleManifest", "scenarioInput", "targetPackage", "fixtureReceipt"})
        for variant in ("public-ready", "download-cancelled", "checksum-rejected", "uac-denied", "install-cancelled", "participating-copy-lock",
                        "protected-storage-rejected", "success-off", "success-reconnect",

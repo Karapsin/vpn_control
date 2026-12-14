@@ -53,7 +53,7 @@ DOCUMENT_ROWS = ("windows-document-acceptance", *("windows-document-cold." + var
 RESPONSIVE_ROW = "windows-document-responsive"
 ADMITTED_DOCUMENT_ROWS = (*DOCUMENT_ROWS, RESPONSIVE_ROW)
 TUN_ROWS = tuple("windows-scoped-tun." + variant for variant in ("restart-deny", "restart-grant", "find-best-deny", "find-best-grant",
-                                                          "generated-grant", "custom-grant", "large-grant", "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant"))
+                                                          "generated-grant", "custom-grant", "large-grant", "vpn-prepare-failure", "vpn-commit-failure", "resources-grant", "ssh-grant", "stage-squat", "sibling-grant", "find-best-active-tun"))
 # windows_tun_reserved_cases' rows: its case module (and ssh-grant's relay) beside the stages; stage-squat is approved
 # but has no collector, sampler or hold.
 TUN_RESERVED = {"resources-grant": {"agent_tools/windows_tun_reserved_cases.py": "reserved"},
@@ -1728,7 +1728,7 @@ class ScopedTunTableTests(unittest.TestCase):
                                  (row["evidenceClass"], row["bootstrapMode"], row["workerAction"], row["priorInstall"], row["package"]))
                 grant, sampled = variant in proxy.TUN_GRANT_VARIANTS, variant in proxy.TUN_SAMPLED_VARIANTS
                 # A grant's one SYSTEM collector stage, tun, is also its final one: the driver's hold waits on it.
-                self.assertEqual(({"variant": variant}, {"variant": variant, **({"collectorStages": ("tun",), "finalStage": "tun"} if grant else {})}),
+                self.assertEqual(({"variant": variant}, {"variant": variant, **({"collectorStages": ("tun-seed", "tun") if variant == "find-best-active-tun" else ("tun",), "finalStage": "tun"} if grant else {})}),
                                  (row["proxy"], row["tun"]))
                 self.assertEqual(tuple((role, proxy.GENERATED[role]) for role in proxy.generated_roles(variant)), row["generated"])
                 files = {relative: role for relative, role, _ in row["guestFiles"]}
@@ -1739,6 +1739,11 @@ class ScopedTunTableTests(unittest.TestCase):
                                   **({"agent_tools/windows_runtime_branch_cases.py": "branches"} if variant in proxy.TUN_PENDING else {}),
                                   **({"agent_tools/windows_runtime_branch_cases.py": "branches", "agent_tools/windows_runtime_tcp_listeners.ps1": "listener",
                                       "agent_tools/windows_lifecycle_traffic_worker.py": "traffic"} if variant in proxy.TUN_SIBLING_VARIANTS else {}),
+                                  **({"agent_tools/windows_active_tun_case.py":"activeTun",
+                                      "agent_tools/windows_active_tun_network.py":"activeTunNetwork",
+                                      "agent_tools/windows_tun_replacement_observer.py":"seedCollector",
+                                      "agent_tools/windows_runtime_branch_cases.py":"branches"}
+                                     if variant == "find-best-active-tun" else {}),
                                   "agent_tools/windows_ordinary_task_owner.ps1": "owner", "agent_tools/windows_ordinary_process_owner.py": "worker"}, files)
                 self.assertEqual(variant in proxy.TUN_SIBLING_VARIANTS, "traffic" in files.values(),
                                  "only the sibling grant also samples its ordinary loopback sibling")
@@ -1753,9 +1758,9 @@ class ScopedTunTableTests(unittest.TestCase):
         refusals = {variant: windows.RECIPES["windows-scoped-tun." + variant]["refusal"] for variant in windows.TUN_VARIANTS}
         self.assertEqual({variant: None for variant in ("restart-deny", "restart-grant", "find-best-deny", "find-best-grant", "generated-grant",
                                                          "custom-grant", "large-grant", "vpn-prepare-failure", "vpn-commit-failure",
-                                                         "resources-grant", "ssh-grant", "stage-squat", "sibling-grant")}, refusals)
+                                                         "resources-grant", "ssh-grant", "stage-squat", "sibling-grant", "find-best-active-tun")}, refusals)
         # vpn-prepare-failure is refused by the product before any prompt: it has no decision row.
-        self.assertEqual({"windows-scoped-tun." + variant for variant in windows.TUN_VARIANTS if variant != "vpn-prepare-failure"},
+        self.assertEqual({"windows-scoped-tun." + variant for variant in windows.TUN_VARIANTS if variant not in {"vpn-prepare-failure","find-best-active-tun"}},
                          {name for name in uac.ROWS if name.startswith("windows-scoped-tun.")})
 
     def test_the_grant_collector_modules_are_the_contract_roles(self):
@@ -1778,6 +1783,12 @@ class ScopedTunTableTests(unittest.TestCase):
             name = "windows-scoped-tun." + variant
             row = windows.RECIPES[name]
             with self.subTest(variant=variant):
+                if variant == "find-best-active-tun":
+                    self.assertNotIn(name,uac.ROWS,"the parent must never implicitly choose a phase")
+                    self.assertEqual(["scoped-tun-awaiting-current-input","active-tun-find-best-awaiting-input"],row["uac"]["events"])
+                    self.assertEqual({"seed","find-best"},set(uac._ACTIVE_TUN_PHASE_ROWS))
+                    self.assertTrue(row["approveJoin"])
+                    continue
                 self.assertEqual(name in uac.ROWS, "uac" in row, "a prompt reaches a guest only where the decision table answers it")
                 if "uac" in row:
                     table = uac.ROWS[name]
