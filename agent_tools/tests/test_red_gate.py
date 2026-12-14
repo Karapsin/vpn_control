@@ -27,8 +27,9 @@ class RedGateTests(unittest.TestCase):
         environment = mock.patch.dict(os.environ, {red_gate.RECORD_ENV: str(self.record)})
         environment.start(); self.addCleanup(environment.stop)
         os.environ.pop(red_gate.CHANGED_ENV, None)
-        red_gate.closure.cache_clear(); red_gate._footprints.cache_clear()
+        red_gate.closure.cache_clear(); red_gate._footprints.cache_clear(); red_gate.image_closure.cache_clear()
         self.addCleanup(red_gate.closure.cache_clear); self.addCleanup(red_gate._footprints.cache_clear)
+        self.addCleanup(red_gate.image_closure.cache_clear)
 
     def changed(self, paths):
         target = self.directory / ('changed-%d.json' % len(list(self.directory.iterdir())))
@@ -126,11 +127,11 @@ class RedGateTests(unittest.TestCase):
         # This case isolates static beforeimage imports. A cached footprint may
         # already contain files this test previously read while computing them.
         with mock.patch.object(red_gate, '_footprints', return_value={}):
-            red_gate.closure.cache_clear()
+            red_gate.closure.cache_clear(); red_gate.image_closure.cache_clear()
             try:
                 self._assert_beforeimage_import_and_environment_gates()
             finally:
-                red_gate.closure.cache_clear()
+                red_gate.closure.cache_clear(); red_gate.image_closure.cache_clear()
 
     def _assert_beforeimage_import_and_environment_gates(self):
         """Review finding 13: a RED proof also depends on what its beforeimage imports and on requirements-mcp.txt."""
@@ -144,6 +145,9 @@ class RedGateTests(unittest.TestCase):
         before = type(sys)('red_gate_before')
         before.__file__ = red_gate.__file__
         exec(compile(raw, 'red_gate.before.source', 'exec'), before.__dict__)
+        # This is a second gate module with its own loader and cache. Its
+        # static-import counterfactual must receive the same empty table.
+        before._footprints = mock.Mock(return_value={})
         for paths, reason in ((['agent_tools/readiness_fixture_registry.py'], 'beforeimage-import-changed'),
                               (['agent_tools/requirements-mcp.txt'], 'environment-changed')):
             with self.subTest(paths=paths):
@@ -200,6 +204,40 @@ class RedGateTests(unittest.TestCase):
             self.assertTrue(red_gate.red_required(self, BEFORE))
             self.assertEqual('imported-module-changed', self.records()[-1]['reason'])
         red_gate.closure.cache_clear()
+
+
+    def test_historical_gate_footprint_loader_isolated_from_retained_cache(self):
+        fixture = Path(__file__).with_name('fixtures') / 'red_gate_cached_footprints'
+        image = fixture / 'historical-cache.before.py'
+        raw = image.read_bytes()
+        pin = json.loads((fixture / 'provenance.json').read_text())['files'][image.name]
+        self.assertEqual((pin['bytes'], pin['sha256']), (len(raw), hashlib.sha256(raw).hexdigest()))
+        name = 'red_gate_historical_footprint_loader_before'
+        before = type(sys)(name); before.__file__ = str(image)
+        sys.modules[name] = before; self.addCleanup(sys.modules.pop, name, None)
+        exec(compile(raw, str(image), 'exec'), before.__dict__)
+        # The actual retained CI table records the environment for this owner.
+        # A finite table proves that the separately loaded old gate reads it,
+        # even while the current gate's loader is patched to an empty table.
+        owner = image.resolve().relative_to(red_gate.ROOT).as_posix()
+        cache = json.dumps({'edges': {SELF: ['agent_tools/requirements-mcp.txt'],
+                                     owner: ['agent_tools/requirements-mcp.txt']}})
+        cache_path = red_gate.ROOT / '.rag_index/agent-test-footprints.json'
+        original_read = Path.read_text
+        def read(path, *args, **kwargs):
+            return cache if path == cache_path else original_read(path, *args, **kwargs)
+        target = 'test_beforeimage_imports_and_the_mcp_environment_rerun_red_RED_before_GREEN'
+        with mock.patch.object(Path, 'read_text', read):
+            red_gate.closure.cache_clear(); red_gate.image_closure.cache_clear()
+            if red_gate.red_required(self, image, fixture / 'provenance.json'):
+                old = unittest.TestResult(); before.RedGateTests(target).run(old)
+                self.assertEqual((1, []), (old.testsRun, old.errors))
+                self.assertEqual(1, len(old.failures))
+                self.assertIn('True is not false', old.failures[0][1])
+                self.assertIn('requirements-mcp.txt', old.failures[0][0].id())
+            current = unittest.TestResult(); type(self)(target).run(current)
+            self.assertEqual((1, [], []), (current.testsRun, current.errors, current.failures))
+        red_gate.closure.cache_clear(); red_gate.image_closure.cache_clear()
 
 
 if __name__ == '__main__':

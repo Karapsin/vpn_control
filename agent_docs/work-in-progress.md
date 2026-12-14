@@ -4,6 +4,18 @@ This is the current parity ledger. Everything below Resumption is retained
 history. Scope remains Windows; other-platform native and visual acceptance is
 deferred and open. No release or host/gateway VPN interruption is authorized.
 
+## Historical gate test isolation (2026-12-14)
+
+The broader `3bfcec74` run exposed a second test-isolation gap: the preserved
+gate loaded by the static-import regression has its own footprint reader, so
+mocking only the current gate still let the retained CI cache change its
+expected result. The test now supplies the same empty fixture table to both
+gate instances and clears the image-closure cache when switching inputs.
+Production dependency tracking is unchanged. The actual retained cache
+reproduces both original failures; a whole-beforeimage regression and the
+complete ten-test module pass with the corrected fixture. Original evidence
+remains under the private `red-gate-3bf-repeat/` directory.
+
 ## Original continuation reply and phase evidence (2026-12-14)
 
 The corrected observer passed against original login `1253dc16`: its native

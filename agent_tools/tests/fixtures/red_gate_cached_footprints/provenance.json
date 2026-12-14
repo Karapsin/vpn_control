@@ -6,6 +6,12 @@
       "path": "agent_tools/tests/test_red_gate.py",
       "bytes": 9498,
       "sha256": "9eda831add96944670957a4089cce7434eef9ad3b652e9e374b8d1614ab23862"
+    },
+    "historical-cache.before.py": {
+      "path": "agent_tools/tests/test_red_gate.py",
+      "bytes": 12516,
+      "sha256": "992a77fc0921a3e65b6535055f2e2034320e69b111feec1807d8f86736da5e36",
+      "sourceCommit": "3bfcec74b363f6d04ebcbe2ebb6fa9aa27905fd6"
     }
   },
   "failure": "The fetched footprint already lists readiness_fixture_registry.py as a read dependency of test_red_gate.py; the unfixed test assumes it belongs only to the beforeimage closure.",
@@ -18,5 +24,10 @@
       "owner": "agent_tools/tests/test_red_gate.py",
       "dependency": "agent_tools/readiness_fixture_registry.py"
     }
+  },
+  "historicalLoaderFailure": {
+    "test": "test_beforeimage_imports_and_the_mcp_environment_rerun_red_RED_before_GREEN",
+    "observedFootprintDependency": "agent_tools/requirements-mcp.txt",
+    "failure": "The independently loaded historical gate retained its own footprint reader despite the current gate mock."
   }
 }
