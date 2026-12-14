@@ -6183,3 +6183,20 @@ missing, reordered, disabled and duplicate-check controls join the existing
 refusals. The computed-only catalog change adds one script and removes no source;
 all 435 action/module/host-proof bindings remain unchanged. This is a check
 enrollment failure, not a new native product defect or Windows acceptance.
+
+
+## Windows integration launcher lifetime (2026-12-14)
+
+Hosted `a08eb619` job `151501415965` reached broker readiness and failed
+with `UNAVAILABLE`. The log shows the launcher changed from the installed
+per-user package to the build tree after MSI removal. Admission includes the
+process image and its ancestors. The log cannot identify the rejected check.
+
+`agent_tools.tests.test_windows_integration_sdk.WindowsIntegrationLauncherTests`
+runs the actual workflow commands and installed verification script under
+PowerShell on POSIX, with inert Windows processes and build peers. The same
+ordering and launcher oracle fails on the preserved workflow and passes after
+moving the TUN probe into the installed verification lifetime. It covers
+failure propagation, cleanup, normal smoke-only runs and refusal on a self-hosted
+runner. The affected agent suite and Fast Checks run this regression. Windows
+ACLs, native readiness and tunnel traffic still require the hosted all profile.

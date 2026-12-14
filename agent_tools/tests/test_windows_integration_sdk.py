@@ -8,7 +8,11 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import os
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -121,6 +125,77 @@ class WindowsIntegrationSdkTests(unittest.TestCase):
                 setup[key] = value
                 with self.assertRaises(ValueError):
                     sdk_handoff(rows, len(rows))
+
+
+LAUNCHER = FIXTURE.with_name('windows_integration_launcher')
+INSTALLED_SCRIPT = ROOT / 'scripts/test_windows_installed_desktop.ps1'
+
+
+@unittest.skipUnless(os.name == 'posix' and shutil.which('pwsh'), 'POSIX PowerShell fixture')
+class WindowsIntegrationLauncherTests(unittest.TestCase):
+    """Run the hosted steps and actual installed-app verifier with inert process peers."""
+    def execute(self, workflow, install, *, probe_exit=0, default=False, self_hosted=False):
+        rows = steps(workflow, 'windows-full-vpn')
+        commands = [row['run'] for row in rows if 'package_windows_desktop.ps1' in row['run']
+                    or 'test_windows_installed_desktop.ps1' in row['run']
+                    or 'run_desktop_vpn_integration.py' in row['run']]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            scripts = root / 'scripts'
+            scripts.mkdir()
+            (scripts / INSTALLED_SCRIPT.name).write_bytes(install)
+            (scripts / 'package_windows_desktop.ps1').write_text(
+                'param([switch]$SkipInstalledPackageRegressionTests)\n'
+                'if (!$SkipInstalledPackageRegressionTests) { '
+                '& ./scripts/test_windows_installed_desktop.ps1 -PackageRoot dist/windows }\n')
+            image = root / 'desktopApp/build/compose/binaries/main/app/vpn-control/vpn-control.exe'
+            installed = root / 'local app data/vpn-control/vpn-control.exe'
+            helper = installed.parent / 'app/native/windows-amd64/vpn-control-install-helper.exe'
+            for file in [image, root / 'dist/windows/sample.msi', helper, root / 'gradlew.bat']:
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text('#!/bin/sh\necho VPN_INSTALL_HELPER_VALIDATE_ONLY_OK\n')
+                file.chmod(0o700)
+            if default:
+                commands = ['./scripts/test_windows_installed_desktop.ps1 -PackageRoot dist/windows']
+            if self_hosted:
+                commands.insert(0, "$env:RUNNER_ENVIRONMENT = 'self-hosted'")
+            command = root / 'probe.ps1'
+            command.write_text((LAUNCHER / 'peers.ps1').read_text() + f'\n$ProbeExit = {probe_exit}\n'
+                               + '\n'.join(commands) + '\n')
+            run = subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-File', str(command)],
+                                 cwd=root, capture_output=True, text=True, timeout=30)
+            events = [line[6:] for line in run.stdout.splitlines() if line.startswith('EVENT ')]
+            if self_hosted:
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn('requires a hosted Windows runner', run.stderr)
+                self.assertEqual(events, [])
+                return
+            self.assertEqual(bool(probe_exit), bool(run.returncode), run.stderr + run.stdout)
+            if probe_exit:
+                self.assertIn('Full Windows VPN integration failed', run.stderr)
+            expected = ['install', f'smoke {installed}', f'smoke {installed}']
+            if not default:
+                expected.append(f'probe {installed}')
+            self.assertEqual(events, expected + ['uninstall'], 'wrong installed launcher or lifecycle')
+
+    def test_hosted_tun_uses_installed_launcher_before_cleanup(self):
+        self.execute(WORKFLOW.read_text(), INSTALLED_SCRIPT.read_bytes())
+
+    def test_real_hosted_beforeimage_uses_build_tree_after_uninstall(self):
+        before = json.loads((LAUNCHER / 'provenance.json').read_text())['before']
+        for name, digest in before.items():
+            self.assertEqual(hashlib.sha256((LAUNCHER / name).read_bytes()).hexdigest(), digest)
+        with self.assertRaisesRegex(AssertionError, 'wrong installed launcher or lifecycle'):
+            self.execute((LAUNCHER / 'workflow.before.yml').read_text(), (LAUNCHER / 'install.before.ps1').read_bytes())
+
+    def test_probe_failure_propagates_and_uninstalls(self):
+        self.execute(WORKFLOW.read_text(), INSTALLED_SCRIPT.read_bytes(), probe_exit=1)
+
+    def test_self_hosted_tun_refused_before_install(self):
+        self.execute(WORKFLOW.read_text(), INSTALLED_SCRIPT.read_bytes(), self_hosted=True)
+
+    def test_normal_install_checks_never_request_a_tunnel(self):
+        self.execute(WORKFLOW.read_text(), INSTALLED_SCRIPT.read_bytes(), default=True)
 
 
 if __name__ == '__main__':

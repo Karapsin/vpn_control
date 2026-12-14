@@ -1,10 +1,16 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$PackageRoot,
-    [string]$ValidationRoot
+    [string]$ValidationRoot,
+    [switch]$DisposableVpnIntegration
 )
 
 $ErrorActionPreference = "Stop"
+
+if ($DisposableVpnIntegration -and ($env:GITHUB_ACTIONS -cne "true" -or
+    $env:RUNNER_ENVIRONMENT -cne "github-hosted" -or $env:RUNNER_OS -cne "Windows")) {
+    throw "Disposable Windows VPN integration requires a hosted Windows runner"
+}
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $RepoRoot
@@ -175,6 +181,12 @@ try {
 
     Invoke-InstalledSmoke -Launcher $Launcher -StateDirectory $SmokeStateDir -Label "installed app"
     Invoke-InstalledSmoke -Launcher $Launcher -StateDirectory $RelaunchStateDir -Label "installed app relaunch"
+
+    if ($DisposableVpnIntegration) {
+        # Broker admission checks the running image and its entire physical ancestry.
+        & python (Join-Path $RepoRoot "scripts/run_desktop_vpn_integration.py") --launcher $Launcher
+        if ($LASTEXITCODE -ne 0) { throw "Full Windows VPN integration failed" }
+    }
 
     Write-Host "[vpn-control] verified installed Windows package regression checks:"
     Write-Host " - msi:      $($MsiPackage.FullName)"

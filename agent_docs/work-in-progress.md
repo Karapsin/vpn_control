@@ -5,6 +5,18 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Hosted Windows TUN launcher (2026-12-14)
+
+Run `49243647118` on `a08eb619` passed Linux and Android traffic. Windows
+installed and relaunched the MSI, removed it and then ran the TUN probe from
+the build tree. Broker readiness failed with `UNAVAILABLE`. Full Windows
+traffic now runs from the installed launcher after both smoke runs and before
+MSI cleanup, only on the disposable hosted runner. The original log and
+beforeimages remain under the private `native-resume-20261214/` directories
+`hosted-native-windows-tun-063fff20/` and `ci-resume-da30-1227/`.
+The exact failed native admission predicate remains unknown. A new hosted
+run must establish whether the installed launcher passes readiness and traffic.
+
 ## Original clone context in secure recovery (2026-12-14)
 
 The first native resolution from `5bf94c2f` refused locally before dispatch:

@@ -1,0 +1,12 @@
+{
+  "sourceCommit": "a08eb6194ba1df939c3400eda95c2cc16bc4d61a",
+  "observedRun": 49243647118,
+  "observedJob": 151501415965,
+  "rawJobLogSha256": "7cae4a87575234d880cf0e3e7ac56910fb0611a8be3274f14b9c2d3d6afbf836",
+  "before": {
+    "workflow.before.yml": "81086e3127da3af4a14d63aa1b7bdebd5cee0a02c5c03fd813b8e23a7897e8e1",
+    "install.before.ps1": "255998b81c00c7dd385f2c34cafb560d24a6e3720b94b1632f71f84ff5dcfa6c"
+  },
+  "failure": "The TUN probe launched the build tree after MSI uninstall. Broker readiness returned UNAVAILABLE.",
+  "limit": "Launcher selection and ordering are reproducible. The specific failed native admission check is unknown. Hosted Windows full traffic must run again."
+}
