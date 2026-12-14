@@ -1,0 +1,23 @@
+{
+  "failureType": "private-original-pool-preflight-refuses-transient-new-process-without-rechecking",
+  "nativeEvidence": {
+    "beforeCensusSha256": "4e73f05130bfd8383f202c8443a3e82d2f8977ddfc7b7b09491f047479211e8d",
+    "beforePoolId": "4fd0f9f3-55b1-4a3d-bd58-88231f9b788d",
+    "beforeUnknownSha256": "37ed8ef5da897c033a91a2022d9d5c2c0e42912ce5a5a2fa394933f462abdd49",
+    "fixedReadOnlyFullProcessCensusSha256": "40bd13786a113157199d2a242357feb9a961982df39a3bf0d397528ff99f71fc",
+    "fixedReadOnlyProcesses": 651,
+    "fixedReadOnlyTurns": 5,
+    "nativeAcceptanceNotGrantedByRoutineTest": true
+  },
+  "schemaVersion": 1,
+  "sources": {
+    "pool.before.source": {
+      "bytes": 26665,
+      "sha256": "0b97e454165d74ab363daea851ee920f843a6f463d735b36779d8b0ce5d0c92f"
+    },
+    "pool.fixed.source": {
+      "bytes": 27310,
+      "sha256": "d4df4c9b9a65678459fc0ab069f82de3e0e1589b24e26676029097c39f139870"
+    }
+  }
+}

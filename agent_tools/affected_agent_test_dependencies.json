@@ -12360,6 +12360,51 @@
         "agent_tools/windows_vm_guest.py",
         "agent_tools/private_credential_file.py"
       ]
+    },
+    "agent_tools/tests/test_nbd_device_census.py": {
+      "reason": "Execute authenticated original and fixed private pool census bodies with actual owned kernel-process birth/FD peers. Reproduce a real newcomer in the closing enumeration, require bounded stable coverage, and retain errors/FD holders/mount holders/deadline/preemption refusals. Explicit unit mount/FD metadata peers confer no native admission authority.",
+      "scopes": [
+        "agent_tools/tests/fixtures/nbd_device_census/"
+      ]
+    },
+    "agent_tools/tests/test_nbd_pool_observer_identity.py": {
+      "reason": "Execute authenticated original/fixed pool observer kernel+device predicates on captured native special-device metadata. Timestamp-only change reproduces the original refusal while intrinsic identity/type/major/minor and exact kernel PID/birth/TGID remain required. No block I/O, SSH, mount, signals, or fixture authority.",
+      "scopes": [
+        "agent_tools/tests/fixtures/nbd_pool_observer_identity/"
+      ]
+    },
+    "agent_tools/tests/fixtures/ssh_provider_setup_cleanup/provider.before.source": {
+      "reason": "Run the complete nested provider fixture from ccaad2862947 in a module beside its current replacement. The setup refusal exercises the original read-only source guard. It uses the historical provider fixture scopes and never reaches a transport.",
+      "scopes": [
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/mcp_server.before.py.gz",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/mcp_server.checkpoint74.py.gz",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/mcp_server.reviewed-after.py.gz",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/native_review_source_closure.before.py.gz",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/check_output_retention.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/mcp_server.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/native_review_source_closure.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/private_inventory_lock.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/provenance.json",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_channel_inventory_diagnostics.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_channel_selection.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_connection_recovery.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_connection_session.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_direct_nested_channel.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_fresh_nested_channel.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_nested_socket_noninteractive_observation.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_nested_socket_owned_home_observation.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_nested_socket_retirement.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_nested_socket_route_diagnostic.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_recovery_adoption.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/reviewed_optimizer/ssh_transport.py",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/ssh_direct_nested_channel.before-reviewed74.py.gz",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/ssh_fresh_nested_channel.before.py.gz",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/ssh_fresh_nested_channel.closure-provider-before.py.gz",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/ssh_fresh_nested_channel.current-provider-before.py.gz",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/ssh_fresh_nested_channel.inventory-provider-before.py.gz",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/ssh_transport.before-reviewed74.py.gz",
+        "agent_tools/tests/fixtures/ssh_direct_ended_v1/ssh_transport.checkpoint74.py.gz"
+      ]
     }
   },
   "schemaVersion": 2

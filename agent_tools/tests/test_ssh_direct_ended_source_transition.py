@@ -32,8 +32,18 @@ MCP_REVIEWED_AFTER=historical('mcp_server.reviewed-after.py.gz','5707593229d5fa3
 @unittest.skipUnless(fixture_owner.COORDINATOR_CAPABLE,'POSIX private TempFS provider required')
 class ProviderEndedHistoryTests(unittest.TestCase):
     def setUp(self):
-        self.owner=fixture_owner.DirectChannelTests('runTest');self.owner.setUp()
+        # Nested fixtures call setUp directly and cannot register our cleanup
+        # if setup raises. In that case unwind our own patches immediately.
+        try:
+            self._prepare_provider()
+        except BaseException:
+            self.doCleanups()
+            raise
+
+    def _prepare_provider(self):
+        self.owner=fixture_owner.DirectChannelTests('runTest')
         self.addCleanup(self.owner.doCleanups)
+        self.owner.setUp()
         self.root=self.owner.root;self.corr=self.owner.corr;self.calls=self.owner.calls
         self.source=self.root/'owned-provider-source';self.source.mkdir(mode=0o700)
         for name in direct._SOURCE_NAMES:
@@ -43,10 +53,9 @@ class ProviderEndedHistoryTests(unittest.TestCase):
         self.provider_path=self.source/'ssh_fresh_nested_channel.py'
         self.provider_path.write_bytes(PROVIDER_BEFORE)
         (self.source/'mcp_server.py').write_bytes(MCP_BEFORE)
-        self.addCleanup(mock.patch.stopall)
-        mock.patch.object(direct,'__file__',str(self.source/'ssh_direct_nested_channel.py')).start()
+        self.enterContext(mock.patch.object(direct,'__file__',str(self.source/'ssh_direct_nested_channel.py')))
         self.module=self.load()
-        mock.patch.object(direct,'_dependencies',side_effect=lambda:(session,self.module,_Held)).start()
+        self.enterContext(mock.patch.object(direct,'_dependencies',side_effect=lambda:(session,self.module,_Held)))
         self.journal=self.root/'.rag_index/ssh-direct-nested-channel'
     @property
     def result(self):return self.owner.result

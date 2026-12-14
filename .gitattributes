@@ -414,3 +414,8 @@ scripts/capture_visual_windows_qemu.py -text
 /agent_tools/tests/fixtures/secure_resource_recovery/** -text
 /agent_tools/tests/fixtures/secure_recovery_clone_context/** -text
 /agent_tools/tests/fixtures/windows_integration_launcher/** -text
+
+# Authenticated private NBD pool census and current-observer failure evidence.
+/agent_tools/tests/fixtures/nbd_device_census/** -text whitespace=-blank-at-eof
+/agent_tools/tests/fixtures/nbd_pool_observer_identity/** -text whitespace=-blank-at-eof
+/agent_tools/tests/fixtures/ssh_provider_setup_cleanup/** -text

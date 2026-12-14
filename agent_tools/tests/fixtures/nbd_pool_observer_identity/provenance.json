@@ -1,0 +1,18 @@
+{
+  "capturedNodeSha256": "5227a27322a9fc12eb796f4f4f299db6ab3d620bae49b9ead753df2778876aec",
+  "causeLimit": "Timestamp fields differ; their external updater was not identified. Full source/kernel/client joins remain required.",
+  "failureType": "private-readonly-observer-assumes-special-device-timestamps-are-intrinsic-identity",
+  "nativeFailureResultSha256": "5df7a659ad15807269007ff94fe4d3a132d10bae1e2e7d7cb0ef930952897ea9",
+  "nativeFixedFullProofSha256": "079a54ec7aa94330a7a94f3d12eadcc67cb12e18f3bfcb8ac0c98aa5199db689",
+  "schemaVersion": 1,
+  "sources": {
+    "observer.before.source": {
+      "bytes": 13093,
+      "sha256": "80a3963f8c0ae2a3dad8dc2cae19a475c191039c7dbe14188b6d417490c2ff6a"
+    },
+    "observer.fixed.source": {
+      "bytes": 13317,
+      "sha256": "84b1333417ad814039728536353f1c406b9805cd36222720d1caf2de736d379a"
+    }
+  }
+}

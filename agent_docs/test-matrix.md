@@ -368,3 +368,12 @@ The owned SSH program stage also selects the dedicated owner-observation
 module. It exercises a real inert child through the caller deadline and
 stock reaper, and verifies that observe-only reconciliation never enters
 the submit branch.
+
+The normal agent suite includes `test_nbd_device_census` on Linux and
+`test_nbd_pool_observer_identity` where POSIX device-number APIs exist.
+They run authenticated source predicates with real local process peers or
+captured device metadata. `test_ssh_provider_setup_cleanup` covers nested
+provider setup on eligible POSIX hosts. Each regression runs the same
+oracle on the preserved beforeimage through `red_gate` and on the fixed
+implementation. These checks require no SSH transport, mount, block-device
+access or VM and confer no native acceptance.

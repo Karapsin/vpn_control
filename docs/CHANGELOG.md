@@ -6,6 +6,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 ## Unreleased
 
 - Run hosted Windows VPN traffic checks from the installed app before MSI cleanup.
+- Cover native storage preflight checks and isolate failed SSH test setup.
 
 ## 2.3.9 - 2026-12-14
 

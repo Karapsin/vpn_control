@@ -1,0 +1,89 @@
+{
+  "client": {
+    "argv": [
+      "/usr/bin/qemu-nbd",
+      "--fork",
+      "--connect=/dev/nbd15",
+      "--socket=/home/kardinal/.vc-nbd-pool-local-b73ddf76/local-client.sock",
+      "--pid-file=/home/kardinal/.vc-nbd-pool-local-b73ddf76/client.pid",
+      "--discard=ignore",
+      "--detect-zeroes=off",
+      "--image-opts",
+      "driver=nbd,server.type=unix,server.path=/home/kardinal/.vc-nbd-pool-local-b73ddf76/remote.sock,export=vc-pool-b73ddf76"
+    ],
+    "argvSha256": "907a4b11e824840f14362bb6f020cea3bb5ff9f74acc6b6df8d7cb27f1573168",
+    "binarySha256": "6ec66fa6fefa09821d437efff83c56fe36725a7cd229b1dc4e53bf70cf5070cb",
+    "birth": "26777040",
+    "kernelPid": 49824,
+    "kernelPidBirth": "26777050",
+    "nodeIdentity": [
+      9,
+      1843,
+      0,
+      993,
+      432,
+      1,
+      0,
+      1797230728885016772,
+      1797230728885016772
+    ],
+    "pid": 49756,
+    "pidFileIdentity": [
+      66307,
+      103847219,
+      0,
+      0,
+      384,
+      1,
+      6,
+      1797232528784157118,
+      1797232528784157118
+    ]
+  },
+  "expectedNodeIdentity": [
+    9,
+    1843,
+    0,
+    993,
+    432,
+    1,
+    0,
+    1797230728885016772,
+    1797230728885016772
+  ],
+  "major": 43,
+  "minor": 480,
+  "modeType": "block",
+  "mountRecord": [
+    "485",
+    "64",
+    "43:480",
+    "/",
+    "/home/kardinal/vc-nbd-pool-b73ddf76",
+    "rw,nosuid,nodev,relatime",
+    "shared:501",
+    "-",
+    "ext4",
+    "/dev/nbd15",
+    "rw"
+  ],
+  "mountStructuralIdentity": [
+    1059808,
+    2,
+    1000,
+    1000,
+    448
+  ],
+  "observedNodeIdentity": [
+    9,
+    1843,
+    0,
+    993,
+    432,
+    1,
+    0,
+    1797232529023143401,
+    1797232529023143401
+  ],
+  "sourcePinNote": "The exact v2 full proof separately joined original local/Pi source/actors/file/socket/UUID. These unit inputs exercise only the original kernel/device predicate."
+}

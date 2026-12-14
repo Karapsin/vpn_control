@@ -6200,3 +6200,50 @@ moving the TUN probe into the installed verification lifetime. It covers
 failure propagation, cleanup, normal smoke-only runs and refusal on a self-hosted
 runner. The affected agent suite and Fast Checks run this regression. Windows
 ACLs, native readiness and tunnel traffic still require the hosted all profile.
+
+## Private NBD pool census and special-device observation
+
+The first persistent pool attempt `4fd0f9f3` refused before control-directory
+creation or any remote, export, attach or mount effect. Its final census saw
+a new process after its immediate scan rounds. The original source, census
+(`4e73f051`, no holders or errors) and UNKNOWN receipt remain unchanged.
+A separate exact-owner operation closed the parked owner and released its
+original lock. The fresh pool `b73ddf76` used a bounded 30-second read-only
+census that inspected newcomers and retained each turn. It required a stable
+turn with no unsettled process, holder or error. Its privileged preflight
+(`40bd1378`) covered 651 processes in five turns.
+
+`test_nbd_device_census` preserves the private operator bytes (`0b97e454`
+and `d4df4c9b`). The original predicate fails when a second owned child
+appears in the closing enumeration. The fixed predicate inspects the child
+and observes a stable turn. Tests also retain an unprivileged descriptor
+permission refusal, explicit descriptor and mount holders, a deadline under
+continuous arrivals and a refusal when preempted before the first turn.
+
+The first read-only observer (`80a3963f`) refused the original device after
+its node mtime and ctime changed. The updater remains unknown. Intrinsic
+fields and rdev stayed unchanged. The separate observer (`84b13334`) records
+timestamps and requires intrinsic identity, type, rdev and the original
+kernel and client binding. `test_nbd_pool_observer_identity` runs both
+authenticated predicates on the captured native tuples. Only the fixed
+predicate tolerates the observed timestamp change. The suite rejects changes
+to intrinsic fields, type, major or minor number and kernel PID, birth or
+TGID. The original refusal (`5df7a659`) and later host and Pi observation
+(`079a54ec`) are historical evidence. They grant no current pool admission.
+
+## Nested SSH fixture cleanup on source refusal
+
+The local affected run on `ccaad2862947` with the NBD controls pending
+reported 145 failed cases. Two historical provider setups encountered
+`route_parent_changed`. The second ran inside an inventory test that called
+`setUp` directly and registered cleanup only after it returned. Its exact
+temporary path appears in the following missing-file failures.
+The original external directory change remains unidentified.
+
+`test_ssh_provider_setup_cleanup` executes the complete beforeimage and
+current provider through the original observation fixture. Changing a
+temporary source directory after pinning triggers the real guard in both.
+The old setup leaves the provider path redirected and the process clock's
+sleep function mocked. The corrected fixture unwinds its own patches and
+temporary files before propagating the refusal. The production source
+guard and original failure records remain unchanged.

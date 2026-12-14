@@ -3765,3 +3765,14 @@ regeneration adds only the check script to 423 of 435 action closures; action
 modules, handlers and host proofs are unchanged. This correction changes tests
 and enrollment metadata only. The original hosted native rerun continues
 against its published source, with no replay or native outcome inferred here.
+
+## Native storage regressions and nested fixture cleanup
+
+The original private pool refusal `4fd0f9f3` and first current-device
+observation refusal remain preserved. The separate `b73ddf76` preflight
+and read-only host and Pi observation passed at the time. Later storage
+operations need fresh checks. Two routine modules cover those predicates.
+The affected run exposed a nested test fixture cleanup leak after a source
+refusal. A third module covers the leaked provider path and mocked sleep.
+No original UNKNOWN operation was retried. Windows acceptance, final
+pre-push validation and exact-SHA delivery remain open.

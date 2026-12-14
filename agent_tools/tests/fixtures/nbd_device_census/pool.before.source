@@ -1,0 +1,335 @@
+"""DRAFT ONLY: reviewed-once180GiB persistent Pi NBD pool; no VM APIs or teardown effects."""
+import argparse,fcntl,hashlib,json,os,pathlib,re,select,shlex,socket,stat,struct,subprocess,sys,time
+P=pathlib.Path
+HERE=P(__file__).resolve().parent
+INPUT=HERE/'pool.inputs.json'
+INPUT_SHA='e23baf4eca93d3e9afbf7b2650be7f182441db721ddb736cc3fffb202a2a3293'
+ID='4fd0f9f3-55b1-4a3d-bd58-88231f9b788d'
+CONTROL=P('/home/kardinal/.vc-nbd-pool-local-4fd0f9f3')
+MOUNT=P('/home/kardinal/vc-nbd-pool-4fd0f9f3')
+DEVICE=P('/dev/nbd15')
+SYS=P('/sys/block/nbd15')
+SOCK='/home/kardinal/projects/vpn_control/.runtime/recovery-20261213/ssh-access/route-agent.sock'
+SSH=['/usr/bin/ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no',
+     '-o','ControlMaster=no','-o','ControlPath=none','-o','ServerAliveInterval=15','-o','ServerAliveCountMax=3',
+     '-o','ConnectionAttempts=1','-o','ConnectTimeout=10']
+JOURNAL=HERE/'actual-pool'
+ORDINAL=0
+ACTORS=[]
+SELF_SHA=None
+SELF_ID=None
+LEASE=None
+def need(v,s):
+    if not v:raise ValueError(s)
+def identity(s):return [s.st_dev,s.st_ino,s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode),s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]
+def structural(s):return identity(s)[:5]
+def birth(pid):return (P('/proc')/str(pid)/'stat').read_text().rsplit(')',1)[1].split()[19]
+def digest(path):
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW);s=os.fstat(fd);h=hashlib.sha256()
+    try:
+        need(stat.S_ISREG(s.st_mode),'regular-source')
+        while b:=os.read(fd,1048576):h.update(b)
+        need(identity(s)==identity(os.fstat(fd))==identity(path.lstat()),'source-generation-changed');return h.hexdigest()
+    finally:os.close(fd)
+def drop():
+    os.setgroups([]);os.setresgid(1000,1000,1000);os.setresuid(1000,1000,1000)
+def newlog(name):
+    fd=os.open(JOURNAL/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600);os.fchown(fd,1000,1000);return os.fdopen(fd,'wb')
+def save(name,value):
+    with newlog(name) as f:f.write((json.dumps(value,sort_keys=True,indent=2)+'\n').encode());f.flush();os.fsync(f.fileno())
+def guards(inputs):
+    actual=P('/proc/self/exe').stat();expected=P(inputs['localPythonPath']).stat()
+    need((actual.st_dev,actual.st_ino)==(expected.st_dev,expected.st_ino),'python-runtime-image')
+    need(identity(P(__file__).resolve().lstat())==SELF_ID and digest(P(__file__).resolve())==SELF_SHA,'operator-changed')
+    need(digest(INPUT)==INPUT_SHA,'pool-input-pin')
+    for name,pin in inputs['files'].items():
+        q=HERE/name;need(identity(q.lstat())==pin['identity'] and digest(q)==pin['sha256'],'private-source-pin:'+name)
+    for name,pin in inputs['localBinaries'].items():
+        q=P(name);s=q.lstat();need(s.st_uid==0 and stat.S_ISREG(s.st_mode) and not s.st_mode&0o022 and digest(q)==pin['sha256'],'local-tool-pin:'+name)
+    need(P('/proc/sys/kernel/random/boot_id').read_text().strip()==inputs['hostBootId'],'host-boot')
+def actor(child,argv,label,persistent=False):
+    proc=P('/proc')/str(child.pid);parts=(proc/'stat').read_text().rsplit(')',1)[1].split()
+    value={'label':label,'pid':child.pid,'birth':parts[19],'argv':argv,'expectedBinarySha256':digest(P(argv[0])),'parentPid':int(parts[1])}
+    ACTORS.append(value);index=len(ACTORS);save('actor-%03d.json'%index,value)
+    def ended_original():
+        try:current=(proc/'stat').read_text().rsplit(')',1)[1].split()
+        except FileNotFoundError:return False
+        return current[19]==value['birth'] and current[0] in {'Z','X'}
+    try:
+        raw=(proc/'cmdline').read_bytes();exe=(proc/'exe').stat();expected=P(argv[0]).stat()
+        need((exe.st_dev,exe.st_ino)==(expected.st_dev,expected.st_ino) and raw.rstrip(b'\0').split(b'\0')==[v.encode() for v in argv],'original-actor-live-image-or-argv')
+        proof={'state':'exact-live-original','actualArgvSha256':hashlib.sha256(raw).hexdigest(),'exePath':os.readlink(proc/'exe'),'exeIdentity':structural(exe)}
+    except (FileNotFoundError,ValueError):
+        # Never relax a live mismatch. A finite original child may already be a kernel
+        # zombie; run() must still wait/reap this same Popen and retain its real code.
+        need(not persistent and ended_original(),'actor-live-identity-unresolved')
+        proof={'state':'exact-kernel-terminal-original-child','requiresOriginalPopenWait':True}
+    save('actor-proof-%03d.json'%index,proof);return value
+
+def run(argv,label,inputs,user=False,seconds=30):
+    global ORDINAL
+    guards(inputs);argv=[str(P(argv[0]).resolve(strict=True)),*argv[1:]]
+    need(argv[0] in inputs['localBinaries'],'unowned-executable');ORDINAL+=1;prefix='%03d-%s'%(ORDINAL,label)
+    with newlog(prefix+'.stdout.private') as out,newlog(prefix+'.stderr.private') as err:
+        child=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=out,stderr=err,preexec_fn=drop if user else None)
+        owned=actor(child,argv,label)
+        try:code=child.wait(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            save(prefix+'.unknown.json',{'state':'unknown-original-running','actor':owned,'replayAllowed':False});raise
+    save(prefix+'.result.json',{'returnCode':code,'actor':owned,'waitedOriginal':True,'stdoutSha256':digest(JOURNAL/(prefix+'.stdout.private')),'stderrSha256':digest(JOURNAL/(prefix+'.stderr.private'))})
+    need(code==0,'command-failed:'+label);guards(inputs)
+    return (JOURNAL/(prefix+'.stdout.private')).read_bytes()
+def line(stream,seconds=30):
+    raw=bytearray();end=time.monotonic()+seconds
+    while True:
+        need(time.monotonic()<end,'original-reply-deadline')
+        ready,_,_=select.select([stream.fileno()],[],[],max(0,end-time.monotonic()));need(bool(ready),'original-reply-deadline')
+        b=os.read(stream.fileno(),1);need(bool(b),'original-reply-eof');raw+=b;need(len(raw)<=65536,'reply-bound')
+        if b==b'\n':return json.loads(raw)
+def dev_unused(label):
+    s=DEVICE.lstat();need(stat.S_ISBLK(s.st_mode) and os.major(s.st_rdev)==43 and os.minor(s.st_rdev)==480,'pinned-nbd15-node')
+    need((SYS/'size').read_text().strip()=='0' and not (SYS/'pid').exists(),'device-already-associated')
+    need(not list((SYS/'holders').iterdir()) and not list(SYS.glob('nbd15p*')),'device-holders-or-partitions')
+    need(str(DEVICE) not in P('/proc/swaps').read_text(),'device-is-swap')
+    for row in P('/proc/self/mountinfo').read_text().splitlines():need(row.split()[2]!='43:480','device-mounted')
+    errors=[];holders=[];observed={}
+    for turn in range(4):
+        pending=[]
+        for proc in P('/proc').iterdir():
+            if not proc.name.isdecimal():continue
+            try:
+                b=birth(int(proc.name))
+                if observed.get(proc.name)!=b:pending.append((proc,b))
+            except FileNotFoundError:continue
+        if not pending:break
+        for proc,b in pending:
+            try:
+                need(birth(int(proc.name))==b,'census-birth')
+                for fd in (proc/'fd').iterdir():
+                    try:t=fd.stat()
+                    except FileNotFoundError:continue
+                    if stat.S_ISBLK(t.st_mode) and t.st_rdev==s.st_rdev:holders.append({'pid':proc.name,'fd':fd.name})
+                for row in (proc/'mountinfo').read_text().splitlines():
+                    if row.split()[2]=='43:480':holders.append({'pid':proc.name,'kind':'mount'})
+                need(birth(int(proc.name))==b,'census-birth');observed[proc.name]=b
+            except (FileNotFoundError,ProcessLookupError):continue
+            except BaseException as e:errors.append({'pid':proc.name,'class':type(e).__name__,'reason':str(e)[:160]})
+    unsettled=[]
+    for proc in P('/proc').iterdir():
+        if not proc.name.isdecimal():continue
+        try:
+            if observed.get(proc.name)!=birth(int(proc.name)):unsettled.append(proc.name)
+        except FileNotFoundError:pass
+    value={'nodeIdentity':identity(s),'device':str(DEVICE),'processes':len(observed),'holders':holders,'errors':errors,'unsettled':unsettled}
+    value['endedUnixNs']=time.time_ns()
+    save('unused-device-census-'+label+'.json',value);need(not holders and not errors and not unsettled,'device-census-not-closed');return value
+def mount_record():
+    rows=[r.split() for r in P('/proc/self/mountinfo').read_text().splitlines() if r.split()[4]==str(MOUNT)]
+    need(len(rows)==1 and rows[0][2]=='43:480' and 'ext4' in rows[0],'exact-ext4-mount');return rows[0]
+def user_probe_source():
+    return r'''import os,pathlib,fcntl,socket,struct,hashlib,json,subprocess
+p=pathlib.Path('/home/kardinal/vc-nbd-pool-4fd0f9f3')
+assert os.geteuid()==1000 and p.stat().st_uid==1000 and p.stat().st_mode&0o777==0o700
+fd=os.open(p/'capability.original',os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+raw=b'owned-nbd-pool-4fd0f9f3\n';os.write(fd,raw);os.fsync(fd);s=os.fstat(fd)
+assert s.st_nlink==1 and s.st_uid==1000 and s.st_mode&0o777==0o600
+fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+peer=subprocess.run(['/usr/bin/python3','-I','-c',"import os,fcntl,sys;f=os.open(sys.argv[1],os.O_RDWR);\ntry:fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)\nexcept BlockingIOError:sys.exit(17)\nsys.exit(0)",str(p/'capability.original')],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+assert peer.returncode==17 and peer.stdout==b'' and peer.stderr==b''
+assert not (p/'capability.renamed').exists();os.rename(p/'capability.original',p/'capability.renamed')
+t=(p/'capability.renamed').stat();assert (s.st_dev,s.st_ino,s.st_uid,s.st_mode)==(t.st_dev,t.st_ino,t.st_uid,t.st_mode)
+os.lseek(fd,0,0);assert os.read(fd,1024)==raw;assert (p/'capability.renamed').read_bytes()==raw;os.close(fd)
+d=os.open(p,os.O_RDONLY|os.O_DIRECTORY);os.fsync(d);os.close(d)
+server=socket.socket(socket.AF_UNIX);client=socket.socket(socket.AF_UNIX);server.bind(str(p/'peer.sock'));node=(p/'peer.sock').lstat();server.listen(1);client.connect(str(p/'peer.sock'));accepted,_=server.accept()
+assert struct.unpack('3i',accepted.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))[:2]==(os.getpid(),1000)
+assert (p/'peer.sock').lstat().st_ino==node.st_ino
+accepted.close();client.close();server.close();os.unlink(p/'peer.sock')
+print(json.dumps({'state':'file-lock-and-af-unix-pass','fileDev':t.st_dev,'fileInode':t.st_ino,'sha256':hashlib.sha256(raw).hexdigest(),'socketPeerPid':os.getpid(),'socketPeerUid':1000,'flockPeerExit':17,'allEndpointsClosed':True},sort_keys=True))'''
+
+# Exact existing actor-absence primitive and mechanically extracted bounded wait.
+def _actor_absent(row,process,birth):
+    import os,select
+    def gone():
+        try:start=birth(row['pid'])
+        except FileNotFoundError:return True
+        except ValueError as error:
+            if str(error)=='instance_process_dead':return True
+            raise
+        return start!=row['startTicks']
+    if gone():return True
+    try:process(row)
+    except (FileNotFoundError,ValueError):
+        # /proc can become empty/disappear after the first live birth read.
+        # Only a second positive death/reuse observation closes that race.
+        if gone():return True
+        # An exiting Linux task can still report R with an empty cmdline and
+        # vanished exe before becoming Z. A pidfd wait proves actual death;
+        # a live mismatch still raises after this short bounded observation.
+        try:fd=os.pidfd_open(row['pid'],0)
+        except ProcessLookupError:
+            if gone():return True
+            raise
+        try:
+            if gone():return True
+            if select.select([fd],[],[],.25)[0] and gone():return True
+        finally:os.close(fd)
+        raise
+    return gone()
+
+def _wait_actor_absent(row,process,birth,seconds):
+    """Wait only for the original actor's proven terminal identity; never signal."""
+    import time
+    deadline=time.monotonic()+seconds
+    while not _actor_absent(row,process,birth):
+        if time.monotonic()>=deadline:raise ValueError('instance_stop_incomplete')
+        time.sleep(.05)
+
+def _probe_birth(pid):
+    value=(P('/proc')/str(pid)/'stat').read_text().rsplit(')',1)[1].split()
+    if value[0] in {'Z','X'}:raise ValueError('instance_process_dead')
+    return int(value[19])
+def _probe_process(row):
+    proc=P('/proc')/str(row['pid']);value=(proc/'stat').read_text().rsplit(')',1)[1].split()
+    need(int(value[19])==row['startTicks'] and value[0] not in {'Z','X'},'original-client-live-birth')
+    actual=(proc/'exe').stat();binary=P('/usr/bin/qemu-nbd').stat()
+    need((actual.st_dev,actual.st_ino)==(binary.st_dev,binary.st_ino),'original-client-live-image')
+    need((proc/'cmdline').read_bytes().rstrip(b'\0').split(b'\0')==[x.encode() for x in row['argv']],'original-client-live-argv')
+def _probe_exit_receipt(row):
+    try:value=(P('/proc')/str(row['pid'])/'stat').read_text().rsplit(')',1)[1].split()
+    except FileNotFoundError:return {'state':'absent','originalExitProved':True,'descriptorClosureBasis':'positive-process-absence'}
+    if int(value[19])!=row['startTicks']:return {'state':'original-absent-pid-reused','originalExitProved':True,'descriptorClosureBasis':'different-process-generation'}
+    need(value[0] in {'Z','X'},'original-client-not-kernel-terminal')
+    return {'state':'kernel-terminal-'+value[0],'originalExitProved':True,'descriptorClosureBasis':'exact-kernel-terminal-process-no-userspace-fd-query'}
+
+def retained_unknown(reason):
+    try:save('unknown.json',{'state':'unknown-retained-persistent-pool','operationId':ID,'reason':reason,'actors':ACTORS,'replayAllowed':False,'autoCleanup':False})
+    except FileExistsError:pass
+    while True:time.sleep(5)
+
+def remote_start_source():
+    # Finite bootstrap only. The child owner has a new session and regular log descriptors.
+    return r'''import hashlib,json,os,pathlib,stat,subprocess,sys,time
+P=pathlib.Path
+request=json.loads(sys.stdin.buffer.read(65537));assert len(json.dumps(request))<65536
+root=P('/home/kardinal/.vc-nbd-pool-4fd0f9f3');source=request.pop('source')
+assert request['operationId']=='4fd0f9f3-55b1-4a3d-bd58-88231f9b788d' and os.geteuid()==1000
+assert hashlib.sha256(source.encode()).hexdigest()==request['remoteProgramSha256']
+assert os.readlink('/proc/self/exe')=='/usr/bin/python3.13'
+assert hashlib.sha256(P('/usr/bin/python3.13').read_bytes()).hexdigest()==request['remotePythonSha256']
+home=P('/home/kardinal');s=home.lstat();expected=request['identity']
+assert s.st_dev==expected['homeDevice'] and s.st_ino==expected['homeInode'] and P('/proc/sys/kernel/random/boot_id').read_text().strip()==expected['bootId']
+assert not root.exists() and root.parent==home
+os.umask(0o077);os.mkdir(root,0o700)
+def save(name,raw):
+ fd=os.open(root/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+ with os.fdopen(fd,'wb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
+ d=os.open(root,os.O_RDONLY|os.O_DIRECTORY);os.fsync(d);os.close(d)
+save('request.json',(json.dumps(request,sort_keys=True)+'\n').encode());save('remote-pool-owner.py',source.encode())
+argv=['/usr/bin/python3.13','-I',str(root/'remote-pool-owner.py')]
+with (root/'owner.stdout.private').open('xb') as out,(root/'owner.stderr.private').open('xb') as err:
+ child=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=out,stderr=err,start_new_session=True,close_fds=True,cwd=str(root))
+birth=(P('/proc')/str(child.pid)/'stat').read_text().rsplit(')',1)[1].split()[19]
+save('bootstrap-actor.json',(json.dumps({'pid':child.pid,'birth':birth,'argv':argv,'argvSha256':hashlib.sha256(b'\0'.join(x.encode() for x in argv)+b'\0').hexdigest(),'sourceSha256':request['remoteProgramSha256'],'stdinIndependent':True},sort_keys=True)+'\n').encode())
+end=time.monotonic()+1500
+while not (root/'export-ready.json').exists():
+ assert child.poll() is None and time.monotonic()<end,'persistent owner startup unknown; never replay'
+ if (root/'unknown.json').exists():raise ValueError((root/'unknown.json').read_text())
+ time.sleep(.2)
+raw=(root/'export-ready.json').read_bytes();assert len(raw)<65536
+print(raw.decode(),end='',flush=True)
+'''
+
+def owned_start(inputs):
+    global LEASE
+    try:
+        guards(inputs)
+        LEASE=os.open('/run/lock/vpn-control-nbd15.lock',os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
+        ls=os.fstat(LEASE);need(stat.S_ISREG(ls.st_mode) and ls.st_uid==0 and stat.S_IMODE(ls.st_mode)==0o600 and ls.st_nlink==1,'device-lease-unsafe')
+        fcntl.flock(LEASE,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        save('owner-started.json',{'pid':os.getpid(),'birth':birth(os.getpid()),'argvSha256':hashlib.sha256(P('/proc/self/cmdline').read_bytes()).hexdigest(),'operatorSha256':SELF_SHA,'operatorIdentity':SELF_ID,'hostBootId':inputs['hostBootId'],'leaseIdentity':identity(ls),'stdinIndependent':True})
+        dev_unused('initial')
+        need(not CONTROL.exists() and not MOUNT.exists(),'pool-control-or-mount-exists')
+        os.mkdir(CONTROL,0o700);os.chown(CONTROL,1000,1000);os.mkdir(MOUNT,0o700);os.chown(MOUNT,1000,1000)
+        environment=os.environ.copy();environment['SSH_AUTH_SOCK']=SOCK
+        remote_source=(HERE/'remote-pool-owner.draft.py').read_text()
+        request={'operationId':ID,'mode':'create-format-export-persistent','identity':inputs['piIdentity'],'remoteProgramSha256':hashlib.sha256(remote_source.encode()).hexdigest(),'remotePythonSha256':inputs['remotePythonSha256'],'source':remote_source}
+        remote_argv=SSH+['rpi',inputs['piPythonPath']+' -I -c '+shlex.quote(remote_start_source())]
+        guards(inputs)
+        with newlog('remote-start.stdout.private') as out,newlog('remote-start.stderr.private') as err:
+            remote=subprocess.Popen(remote_argv,env=environment,preexec_fn=drop,stdin=subprocess.PIPE,stdout=out,stderr=err,start_new_session=True)
+            ra=actor(remote,remote_argv,'finite-remote-bootstrap',persistent=True)
+            raw=(json.dumps(request,sort_keys=True)+'\n').encode();need(len(raw)<65536,'remote-request-bound');remote.stdin.write(raw);remote.stdin.flush();remote.stdin.close()
+            try:code=remote.wait(timeout=1560)
+            except subprocess.TimeoutExpired:raise ValueError('original-remote-bootstrap-pending-no-replay')
+        need(code==0,'remote-bootstrap-not-closed')
+        ready_raw=(JOURNAL/'remote-start.stdout.private').read_bytes();need(len(ready_raw)<65536,'remote-ready-bound');ready=json.loads(ready_raw)
+        save('remote-ready.json',ready)
+        size=180*1024**3
+        need(ready['state']=='persistent-pool-export-ready' and ready['operationId']==ID and ready['bytes']==size and ready['allocatedBytes']>=size,'remote-export-ready')
+        need(ready['ownerSourceSha256']==request['remoteProgramSha256'] and ready['bootId']==inputs['piIdentity']['bootId'],'remote-owner-source-boot')
+        tunnel_argv=SSH+['-N','-T','-o','ExitOnForwardFailure=yes','-o','StreamLocalBindUnlink=no','-o','StreamLocalBindMask=0177','-L',str(CONTROL/'remote.sock')+':/home/kardinal/.vc-nbd-pool-4fd0f9f3/nbd.sock','rpi']
+        guards(inputs)
+        with newlog('tunnel.stdout.private') as out,newlog('tunnel.stderr.private') as err:
+            tunnel=subprocess.Popen(tunnel_argv,env=environment,preexec_fn=drop,stdin=subprocess.DEVNULL,stdout=out,stderr=err,start_new_session=True)
+        ta=actor(tunnel,tunnel_argv,'persistent-private-unix-forward',persistent=True);end=time.monotonic()+15
+        while not (CONTROL/'remote.sock').exists():need(tunnel.poll() is None and time.monotonic()<end,'tunnel-start-unknown');time.sleep(.05)
+        sock=(CONTROL/'remote.sock').lstat();need(stat.S_ISSOCK(sock.st_mode) and sock.st_uid==1000 and not sock.st_mode&0o077,'private-forward-socket')
+        save('tunnel-socket.json',{'identity':identity(sock),'path':str(CONTROL/'remote.sock'),'actor':ta})
+        listing=run(['/usr/bin/qemu-nbd','--list','--socket='+str(CONTROL/'remote.sock')],'export-list',inputs,user=True)
+        found=re.findall(rb'^\s*flags:\s*(0x[0-9a-fA-F]+)',listing,re.M)
+        need(len(found)==1 and b'vc-pool-4fd0f9f3' in listing and str(size).encode() in listing,'nbd-export-name-size-flags')
+        flags=int(found[0],16);capabilities={'flagsHex':hex(flags),'sendFlush':bool(flags&4),'sendFua':bool(flags&8),'rawListingSha256':hashlib.sha256(listing).hexdigest()}
+        save('nbd-negotiated-capabilities.json',capabilities);need(capabilities['sendFlush'] and capabilities['sendFua'],'flush-and-fua-required')
+        argv=['/usr/bin/qemu-nbd','--fork','--connect='+str(DEVICE),'--socket='+str(CONTROL/'local-client.sock'),'--pid-file='+str(CONTROL/'client.pid'),'--discard=ignore','--detect-zeroes=off','--image-opts','driver=nbd,server.type=unix,server.path='+str(CONTROL/'remote.sock')+',export=vc-pool-4fd0f9f3']
+        fresh=dev_unused('pre-attach');guards(inputs)
+        need(time.time_ns()-fresh['endedUnixNs']<5*10**9 and not (SYS/'pid').exists() and (SYS/'size').read_text().strip()=='0','fresh-unused-device-before-attach')
+        run(argv,'attach-original',inputs,seconds=30)
+        pidfile=CONTROL/'client.pid';node=pidfile.lstat();need(stat.S_ISREG(node.st_mode) and node.st_uid==0 and not node.st_mode&0o077 and node.st_nlink==1,'client-pidfile')
+        server_pid=int(pidfile.read_text().strip());server_birth=birth(server_pid);kernel_pid=int((SYS/'pid').read_text().strip());status=(P('/proc')/str(kernel_pid)/'status').read_text();tgid=int(next(v.split()[1] for v in status.splitlines() if v.startswith('Tgid:')))
+        need(tgid==server_pid and int((SYS/'size').read_text())==size//512,'kernel-client-original-server')
+        row={'pid':server_pid,'startTicks':int(server_birth),'argv':argv};_probe_process(row)
+        client={'pid':server_pid,'birth':server_birth,'kernelPid':kernel_pid,'kernelPidBirth':birth(kernel_pid),'nodeIdentity':identity(DEVICE.lstat()),'pidFileIdentity':identity(node),'argv':argv,'argvSha256':hashlib.sha256(b'\0'.join(x.encode() for x in argv)+b'\0').hexdigest(),'binarySha256':inputs['localBinaries']['/usr/bin/qemu-nbd']['sha256']}
+        save('kernel-association.json',client)
+        fs=run(['/usr/bin/blkid','-p','-o','export',str(DEVICE)],'device-fs-read',inputs)
+        need(('UUID='+ready['filesystemUuid']).encode() in fs and b'TYPE=ext4' in fs,'same-regularfile-fs-uuid')
+        run(['/usr/bin/mount','-t','ext4','-o','nodev,nosuid,nodiscard',str(DEVICE),str(MOUNT)],'mount-new-ext4',inputs)
+        mountinfo=mount_record();os.chown(MOUNT,1000,1000);os.chmod(MOUNT,0o700)
+        pure_source=user_probe_source().replace('/usr/bin/python3',inputs['localPythonPath'])
+        pure=run([inputs['localPythonPath'],'-I','-c',pure_source],'file-socket-probe',inputs,user=True);save('file-socket-proof.json',json.loads(pure))
+        tiny=str(MOUNT/'tiny.qcow2')
+        run(['/usr/bin/qemu-img','create','-f','qcow2',tiny,'16M'],'tiny-qcow-create',inputs,user=True)
+        run(['/usr/bin/qemu-io','-f','qcow2','-c','write -P 0xa5 0 4M','-c','flush','-c','read -P 0xa5 0 4M',tiny],'tiny-qcow-io',inputs,user=True)
+        run(['/usr/bin/qemu-img','check','-f','qcow2',tiny],'tiny-qcow-check',inputs,user=True)
+        need(mount_record()==mountinfo and birth(server_pid)==server_birth and tunnel.poll() is None,'source-mount-and-original-actors-closing')
+        mount_struct=structural(MOUNT.lstat());st=os.statvfs(MOUNT);available=st.f_bavail*st.f_frsize
+        required=2*(70*1024**3+8*1024**2)+2*1024**3+20*1024**3
+        need(available>=required,'two-vm-plus-prepush-capacity-not-admissible')
+        guards(inputs)
+        save('ready.json',{'state':'persistent-private-nbd-pool-ready','operationId':ID,'mount':str(MOUNT),'mountRecord':mountinfo,'mountIdentity':identity(MOUNT.lstat()),'mountStructuralIdentity':mount_struct,'filesystemUuid':ready['filesystemUuid'],'remote':ready,'client':client,'tunnel':ta,'availableBytes':available,'twoVmPlusFloorPlus20GiBPrepushRequiredBytes':required,'nativeVmClaimsCreated':False,'nativeVmCalls':0,'sourceChecksPassed':True,'stdinIndependent':True,'autoReconnect':False,'requiresOriginalOnlyRetirement':True,'operatorSha256':SELF_SHA,'inputSha256':INPUT_SHA,'flushFua':capabilities})
+        while True:
+            guards(inputs);need(mount_record()==mountinfo and structural(MOUNT.lstat())==mount_struct,'pool-mount-changed');_probe_process(row)
+            need(int((SYS/'pid').read_text())==kernel_pid and birth(kernel_pid)==client['kernelPidBirth'] and tunnel.poll() is None and birth(tunnel.pid)==ta['birth'],'original-client-or-forward-ended')
+            time.sleep(5)
+    except BaseException as error:retained_unknown(type(error).__name__+':'+str(error))
+
+def main():
+    global SELF_SHA,SELF_ID
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--execute',action='store_true');parser.add_argument('--owned-start',action='store_true');parser.add_argument('--expected-sha256');args=parser.parse_args()
+    if not args.execute and not args.owned_start:
+        print(json.dumps({'state':'draft-inert','bytes':180*1024**3,'device':str(DEVICE),'vmCalls':0,'poolEffects':False}));return
+    need(os.getresuid()==(0,0,0),'root-required');os.umask(0o077)
+    SELF_SHA=args.expected_sha256;SELF_ID=identity(P(__file__).resolve().lstat());need(SELF_SHA and digest(P(__file__).resolve())==SELF_SHA,'operator-sha')
+    need(digest(INPUT)==INPUT_SHA,'input-sha');inputs=json.loads(INPUT.read_bytes());guards(inputs)
+    if args.owned_start:
+        need(not args.execute and JOURNAL.is_dir() and not (JOURNAL/'owner-started.json').exists(),'owned-start-once-only');owned_start(inputs);return
+    need(not JOURNAL.exists() and not CONTROL.exists() and not MOUNT.exists(),'existing-pool-refuse-replay')
+    os.mkdir(JOURNAL,0o700);os.chown(JOURNAL,1000,1000)
+    save('intent.json',{'operationId':ID,'onceOnly':True,'operatorSha256':SELF_SHA,'inputSha256':INPUT_SHA,'vmCalls':0,'replayAllowed':False})
+    argv=[inputs['localPythonPath'],'-I',str(P(__file__).resolve()),'--owned-start','--expected-sha256',SELF_SHA]
+    with newlog('owner.stdout.private') as out,newlog('owner.stderr.private') as err:
+        child=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=out,stderr=err,start_new_session=True,close_fds=True,cwd=str(HERE))
+    value={'label':'detached-root-pool-owner','pid':child.pid,'birth':birth(child.pid),'argv':argv,'argvSha256':hashlib.sha256((P('/proc')/str(child.pid)/'cmdline').read_bytes()).hexdigest()};save('submission-owner.json',value);save('submitted.json',{'state':'original-pool-owner-started','actor':value,'operationId':ID,'nextAction':'read original ready.json/unknown.json only; never repeat --execute','replayAllowed':False})
+    print(json.dumps({'state':'submitted','operationId':ID,'ownerPid':child.pid,'ownerBirth':value['birth'],'journal':str(JOURNAL),'replayAllowed':False},sort_keys=True))
+
+if __name__=='__main__':main()
+

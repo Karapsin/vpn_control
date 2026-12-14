@@ -1,0 +1,11 @@
+{
+  "files": {
+    "provider.before.source": {
+      "path": "agent_tools/tests/test_ssh_direct_ended_source_transition.py",
+      "sha256": "e2801a7c15f64fd93f90d2b14e2ca264a7b7702982a7cf41d5fda3b612fbb8a0"
+    }
+  },
+  "sourceCommit": "ccaad28629470b256ea246e7cb3a50509e30405c",
+  "affectedStderrSha256": "58427b9812967d0d3e62b64ddf344c02e5947e4ade5d86605be53dd784eb15ec",
+  "nativeFailureClaimed": false
+}
