@@ -11545,7 +11545,8 @@
         "agent_tools/tests/fixtures/secure_preadmission_recovery/windows_vm_deploy.py.before.source",
         "agent_tools/tests/fixtures/secure_recovery_principal/provenance.json",
         "agent_tools/tests/fixtures/secure_recovery_principal/windows_vm_deploy.py.before.source",
-        "agent_tools/tests/fixtures/secure_resource_recovery/"
+        "agent_tools/tests/fixtures/secure_resource_recovery/",
+        "agent_tools/tests/fixtures/secure_recovery_clone_context/"
       ]
     },
     "agent_tools/tests/test_windows_sleep_route.py": {
@@ -12336,6 +12337,19 @@
     },
     "agent_tools/tests/fixtures/secure_resource_recovery/recovery.before.source": {
       "reason": "Complete authenticated original secure recovery module is loaded for the same coordinator and generated native-resolution positive oracles. Only controlled source/receipt/transport peers execute; imports retain their literal repository closure. No VM or credential action.",
+      "scopes": [
+        "agent_tools/ssh_transport.py",
+        "agent_tools/native_review_source_closure.py",
+        "agent_tools/windows_vm_deploy_remote.py",
+        "agent_tools/native_vm_spec.py",
+        "agent_tools/windows_vm_deploy.py",
+        "agent_tools/windows_vm_instance.py",
+        "agent_tools/windows_vm_guest.py",
+        "agent_tools/private_credential_file.py"
+      ]
+    },
+    "agent_tools/tests/fixtures/secure_recovery_clone_context/recovery.before.source": {
+      "reason": "Authentic complete recovery beforeimage executes the same clone and restricted-blank context generator oracles. Controlled local source/receipt peers only; no native dispatch.",
       "scopes": [
         "agent_tools/ssh_transport.py",
         "agent_tools/native_review_source_closure.py",

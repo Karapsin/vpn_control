@@ -3,7 +3,7 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.9 - 2026-12-14
 
 - Run Windows native test scripts through owned files while preserving their original assertions and timeouts.
 - Restore guarded desktop VPN probes and provision the locked Windows SDK for native integration tests.
@@ -14,6 +14,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Use the packaged Windows VPN broker in disposable integration probes.
 - Enroll the disposable VPN broker check in workflow, pre-push and source-closure contracts.
 - Recover fixture security setup after a verified pre-effect host resource refusal.
+- Preserve the original clone context during fixture security recovery.
 
 ## 2.3.8 - 2026-12-14
 

@@ -9,6 +9,18 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Secure recovery rejects the original clone context before dispatch
+
+Native resolution from `5bf94c2f` raised `secure_recovery_mode` locally because
+the authenticated original context included an image identity. The original
+caller and resolution identity are retained; no resolution or credential
+operation reached the host. Recovery now preserves and validates the original
+optional image or restricted-network context, never allowing both together.
+The two exact generator oracles fail on the preserved source and pass by
+executing the fixed complete generated callers up to a controlled native-entry
+boundary. Invalid image, network and extra fields still refuse. These controls
+run in `test_windows_secure_recovery`; native continuation remains mandatory.
+
 ### Secure operation refuses during the host resource preflight
 
 The original `71bdb32b` secure operation returned a complete UNKNOWN reply in

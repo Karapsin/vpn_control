@@ -1,5 +1,5 @@
 """Exact secure preadmission resolution, retained failures and one continuation."""
-import ast,base64,contextlib,hashlib,inspect,io,json,os,tempfile,types,unittest,uuid
+import ast,base64,contextlib,hashlib,inspect,io,json,os,sys,tempfile,types,unittest,uuid
 from pathlib import Path
 from unittest import mock
 from agent_tools import windows_secure_recovery as recovery,windows_vm_deploy as deploy
@@ -9,6 +9,7 @@ from agent_tools.tests import red_gate
 
 RECOVERY_SUBJECT = recovery
 RESOURCE_FIXTURE = Path(__file__).parent/'fixtures/secure_resource_recovery'
+CLONE_CONTEXT_FIXTURE = Path(__file__).parent/'fixtures/secure_recovery_clone_context'
 
 def resource_fixture():
     metadata=(RESOURCE_FIXTURE/'provenance.json').read_bytes()
@@ -164,6 +165,36 @@ class SecureRecoveryTests(unittest.TestCase):
         for mode in recovery.MODES:
             source=recovery.program(self.spec,mode,setup=self.setup,context={**self.context,'secureRecovery':identity},operation_id=identity['operationId'])
             compile(source,'actual saved caller','exec');self.assertNotIn(b'INERT_UNIQUE_FIXTURE_SECRET',source)
+    def context_program(self, original):
+        identity={'schemaVersion':1,'deploymentId':self.spec.deployment_id,'originalOperationId':self.old,
+                  'originalSourceSha256':'c'*64,'resolutionId':str(uuid.uuid4()),'operationId':str(uuid.uuid4())}
+        source=RECOVERY_SUBJECT.program(self.spec,'secure-resolve',setup=self.setup,
+            context={**original,'secureRecovery':identity},operation_id=identity['operationId'])
+        class BeforeNativeBoundary(Exception):pass
+        observed={}
+        def boundary(frame,event,arg):
+            if event=='call' and frame.f_code.co_filename=='<secure-context-producer>' and frame.f_code.co_name=='main':
+                observed.update(CONTEXT=frame.f_globals['CONTEXT'],RECOVERY=frame.f_globals['RECOVERY'])
+                raise BeforeNativeBoundary()
+            return boundary
+        previous=sys.gettrace();sys.settrace(boundary)
+        try:
+            with self.assertRaises(BeforeNativeBoundary):exec(compile(source,'<secure-context-producer>','exec'),{})
+        finally:sys.settrace(previous)
+        self.assertEqual(original,observed['CONTEXT'])
+        self.assertEqual(identity,observed['RECOVERY'])
+        return source
+    def test_actual_captured_clone_context_survives_recovery_generation(self):
+        _,original=clone_context_fixture()
+        self.context_program(original)
+    def test_restricted_blank_context_survives_recovery_generation(self):
+        self.context_program({**self.context,'network':'restricted'})
+    def test_invalid_clone_or_network_context_never_generates_a_caller(self):
+        _,original=clone_context_fixture()
+        for extra in ({'image':{}},{'network':'unrestricted'},
+                      {'image':original['image'],'network':'restricted'},{'unexpected':True}):
+            with self.subTest(extra=extra),self.assertRaises(ValueError):
+                self.context_program({**self.context,**extra})
 
 class NativeResolutionBodyTests(unittest.TestCase):
     def run_body(self,*,terminal=None,intent_exists=False,actor_change=False,mode='secure-resolve',lost=False,resource=False,resource_record=None):
@@ -230,5 +261,29 @@ class ResourceCounterfactualTests(unittest.TestCase):
         self.assertEqual((len(result.errors),len(result.failures)),(1,1))
         self.assertIn('secure_recovery_not_preadmission',result.errors[0][1])
         self.assertIn('proven-unsubmitted',result.failures[0][1])
+
+def clone_context_fixture():
+    raw=(CLONE_CONTEXT_FIXTURE/'recovery.before.source').read_bytes()
+    context=(CLONE_CONTEXT_FIXTURE/'captured-original-context.json').read_bytes()
+    provenance=(CLONE_CONTEXT_FIXTURE/'provenance.json').read_bytes()
+    if hashlib.sha256(provenance).hexdigest()!='0978b960bb785bead0210fbbe30b097afa383e0a13474b4580f2b6cd7e8a89a1':
+        raise ValueError('secure_clone_context_provenance_changed')
+    metadata=json.loads(provenance)
+    if hashlib.sha256(raw).hexdigest()!=metadata['beforeSha256'] or hashlib.sha256(context).hexdigest()!=metadata['contextSha256']:
+        raise ValueError('secure_clone_context_fixture_changed')
+    return raw,json.loads(context)
+
+class CloneContextCounterfactualTests(unittest.TestCase):
+    def test_same_context_oracles_fail_on_original_recovery(self):
+        if not red_gate.red_required(self,CLONE_CONTEXT_FIXTURE/'recovery.before.source'):return
+        raw,_=clone_context_fixture();before=types.ModuleType('agent_tools._clone_recovery_before')
+        before.__package__='agent_tools';before.__file__=str(CLONE_CONTEXT_FIXTURE/'recovery.before.source')
+        exec(compile(raw,before.__file__,'exec'),before.__dict__)
+        result=unittest.TestResult()
+        with mock.patch.dict(globals(),{'RECOVERY_SUBJECT':before}):
+            SecureRecoveryTests('test_actual_captured_clone_context_survives_recovery_generation').run(result)
+            SecureRecoveryTests('test_restricted_blank_context_survives_recovery_generation').run(result)
+        self.assertEqual(result.testsRun,2);self.assertEqual(len(result.errors),2);self.assertEqual(result.failures,[])
+        self.assertTrue(all('secure_recovery_mode' in error for _,error in result.errors))
 
 if __name__=='__main__':unittest.main()

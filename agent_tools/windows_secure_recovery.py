@@ -190,7 +190,12 @@ def _remote_run():
 
 def program(spec,mode,*,setup,context,operation_id):
     from . import windows_vm_instance as instance,windows_vm_guest as guest,windows_vm_deploy_remote as remote
-    if mode not in MODES or set(context)!={'hostBootId','pending','secureRecovery'}:raise ValueError('secure_recovery_mode')
+    from . import windows_vm_image as image
+    required={'hostBootId','pending','secureRecovery'}
+    if mode not in MODES or type(context)is not dict or not required<=set(context)<=required|{'image','network'}:raise ValueError('secure_recovery_mode')
+    if 'image'in context:image.validate_context_image(context['image'])
+    if 'network'in context:image.validate_context_network(context['network'])
+    if 'image'in context and 'network'in context:raise ValueError('secure_recovery_mode')
     identity=context['secureRecovery'];_uuid(operation_id)
     fields={'schemaVersion','deploymentId','originalOperationId','originalSourceSha256','resolutionId','operationId'}
     if set(identity)not in (fields,fields|{'resourcePreflightRefusal'})or 'resourcePreflightRefusal'in identity and identity['resourcePreflightRefusal']is not True:raise ValueError('secure_recovery_identity')

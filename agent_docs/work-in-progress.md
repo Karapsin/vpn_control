@@ -5,6 +5,21 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Original clone context in secure recovery (2026-12-14)
+
+The first native resolution from `5bf94c2f` refused locally before dispatch:
+the original cloned VM carried an `image` context, but the recovery producer
+accepted only the older blank-context shape. The original resolution identity
+and refusal remain in `secure-resource-recovery-71bdb32b/clone-context-refusal/`.
+No remote resolution or credential operation was submitted by that call.
+
+Recovery now validates and preserves the original optional image or restricted
+network context, retaining their mutual exclusion. The same two producer
+oracles fail on the preserved source, then execute the fixed generated callers
+up to the controlled native-entry boundary with the exact original context.
+Invalid image, network and extra-context inputs still refuse. The original
+native continuation remains open until its own result is collected.
+
 ## Secure recovery after host resource refusal (2026-12-14)
 
 Fresh fixture `71bdb32b` booted and passed setup qualification. Its first secure

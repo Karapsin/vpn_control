@@ -1,0 +1,9 @@
+{
+  "beforeSha256": "a81f3fcced757d23b73c52dd6831b8c4de40d8052d1485fcb4e7a3949c555587",
+  "contextSha256": "55ad064fce9747b5d362c7c082e617a5cc792e576fa00c232621f29afafe61f2",
+  "failure": "secure_recovery_mode before secure-resolve transport",
+  "originalClaimSha256": "da974903caed077d230c373a4be0483e88fd7a34b28a5cb57ed4ad9220dc3d2b",
+  "schemaVersion": 1,
+  "scope": "Actual producer rejects retained clone image context; no remote resolution or credential action occurred.",
+  "sourceSha": "5bf94c2faefcfd41403a8c917de923f4a49ed38b"
+}

@@ -465,6 +465,10 @@ absence of secure and qualification effect records before fencing a distinct
 continuation. Other unknowns remain refused. An observer failure never permits
 replaying the original secure call.
 
+The recovery producer preserves the original optional image identity or
+restricted-network setting. Both are validated with the normal deployment
+validators and remain mutually exclusive.
+
 Frame return has a separate bounded output budget. The command limit stays
 60,000 bytes: only a short filename/hash invocation crosses the command boundary.
 PNG length/hash and source custody must close before the coordinator returns its
