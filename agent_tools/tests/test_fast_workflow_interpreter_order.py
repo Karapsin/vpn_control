@@ -54,6 +54,7 @@ GRADLE_RESTORE_POLICY = "Read Gradle cache restore policy"
 NATIVE_VISUAL_REGRESSION = "Verify native visual Gradle configuration regression"
 PROTECTED_ROLE_AUTHORITY = "Verify protected install role authority"
 TRAY_NOTIFICATION_ORACLE = "Verify Windows tray notification oracle"
+DISPOSABLE_VPN_BROKER = "Verify disposable VPN broker construction"
 
 
 def steps(source, job="fast-checks"):
@@ -231,7 +232,7 @@ class WorkflowInterpreterOrderTests(unittest.TestCase):
                          | {"Install qemu-img for agent fixtures", "Test real Linux TPM ownership census",
                             "Test real Linux creator pre-VM root census", VISUAL_NOW, GRADLE_CACHE_POLICY,
                             GRADLE_RESTORE_POLICY, NATIVE_VISUAL_REGRESSION, PROTECTED_ROLE_AUTHORITY,
-                            TRAY_NOTIFICATION_ORACLE}, set(current))
+                            TRAY_NOTIFICATION_ORACLE, DISPOSABLE_VPN_BROKER}, set(current))
         self.assertEqual("""      - name: Verify native visual Gradle configuration regression
         if: ${{ !cancelled() }}
         timeout-minutes: 10
@@ -247,6 +248,14 @@ class WorkflowInterpreterOrderTests(unittest.TestCase):
         timeout-minutes: 5
         run: python scripts/test_windows_tray_notification_oracle.py""".strip(), current[TRAY_NOTIFICATION_ORACLE].strip())
         self.assertEqual(position(source, PROTECTED_ROLE_AUTHORITY) + 1, position(source, TRAY_NOTIFICATION_ORACLE))
+        self.assertEqual("""      - name: Verify disposable VPN broker construction
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python scripts/test_desktop_vpn_integration_broker.py""".strip(), current[DISPOSABLE_VPN_BROKER].strip())
+        self.assertEqual(position(source, TRAY_NOTIFICATION_ORACLE) + 1, position(source, DISPOSABLE_VPN_BROKER))
+        self.assertLess(position(source, DISPOSABLE_VPN_BROKER), position(source, "Verify desktop build without Android SDK"))
+        self.assertIn('      - "scripts/test_desktop_vpn_integration_broker.py"', source)
+        self.assertIn('      - "scripts/tests/fixtures/desktop_vpn_integration_broker/**"', source)
         self.assertIn('      - "scripts/test_windows_tray_notification_oracle.py"', source)
         self.assertIn('      - "scripts/tests/fixtures/windows_tray_notification_oracle/**"', source)
         self.assertIn('      - "scripts/test_windows_protected_install_role_authority.py"', source)
@@ -285,7 +294,15 @@ class WorkflowInterpreterOrderTests(unittest.TestCase):
         without_authority = source.replace(authority, "", 1)
         tray = current[TRAY_NOTIFICATION_ORACLE]
         without_tray = source.replace(tray, "", 1)
+        broker = current[DISPOSABLE_VPN_BROKER]
+        without_broker = source.replace(broker, "", 1)
         mutations = (
+            without_broker,
+            without_broker.replace(tray, broker + tray, 1),
+            source.replace(broker, broker + broker, 1),
+            source.replace(broker, broker.replace("!cancelled()", "success()"), 1),
+            source.replace(broker, broker.replace("timeout-minutes: 5", "timeout-minutes: 1"), 1),
+            source.replace(broker, broker.replace("python scripts/", "true # python scripts/"), 1),
             without_tray,
             without_tray.replace(authority, tray + authority, 1),
             source.replace(tray, tray + tray, 1),

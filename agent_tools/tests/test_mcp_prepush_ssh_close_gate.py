@@ -109,6 +109,7 @@ class PrepushSshCloseGateTests(unittest.TestCase):
              ":app:verifyDebugAndroidTestSignatures"],
             [sys.executable, "scripts/test_windows_protected_install_role_authority.py"],
             [sys.executable, "scripts/test_windows_tray_notification_oracle.py"],
+            [sys.executable, "scripts/test_desktop_vpn_integration_broker.py"],
             [sys.executable, "scripts/test_desktop_sdk_independence.py"],
             [sys.executable, "scripts/test_windows_native_visual_gradle_configuration.py"],
             [sys.executable, "scripts/test_windows_packaging_graph.py"],
@@ -126,6 +127,7 @@ class PrepushSshCloseGateTests(unittest.TestCase):
         native = [sys.executable, "scripts/test_windows_native_visual_gradle_configuration.py"]
         authority = [sys.executable, "scripts/test_windows_protected_install_role_authority.py"]
         tray = [sys.executable, "scripts/test_windows_tray_notification_oracle.py"]
+        broker = [sys.executable, "scripts/test_desktop_vpn_integration_broker.py"]
         sdk = [sys.executable, "scripts/test_desktop_sdk_independence.py"]
         def remove(commands, selected):
             commands.remove(selected)
@@ -150,7 +152,18 @@ class PrepushSshCloseGateTests(unittest.TestCase):
         def disabled_tray(commands):
             commands[commands.index(tray)] = ["true"]
             return commands
+        def broker_before_tray(commands):
+            commands.remove(broker)
+            commands.insert(commands.index(tray), broker)
+            return commands
+        def disabled_broker(commands):
+            commands[commands.index(broker)] = ["true"]
+            return commands
         mutations = (
+            lambda commands: remove(commands, broker),
+            broker_before_tray,
+            disabled_broker,
+            lambda commands: commands + [list(broker)],
             lambda commands: remove(commands, tray),
             tray_before_authority,
             disabled_tray,

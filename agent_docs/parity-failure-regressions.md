@@ -6140,3 +6140,17 @@ Fast Checks and managed pre-push run this source-bound regression after Gradle.
 This proves caller wiring only: a fresh original hosted Windows TUN pass remains
 mandatory, alongside final Windows parity acceptance. Raw failures, beforeimages
 and causal results remain in the private hosted-native recovery directories.
+
+### Disposable-probe check enrollment follow-up
+
+Fast Checks `49243394387` for `a08eb619` rejected the new check in two independent
+exact inventories and reported its missing computed source closure. The original
+test files, catalog and failed logs are retained under the private
+`hosted-native-windows-tun-063fff20/ci-inventory-a08/` evidence directory.
+The same two inventory assertions and two catalog assertions are actual RED
+before repair. Their complete three modules pass 22 tests after explicit check
+enrollment and official `dispatch_source_closure --write` regeneration. New
+missing, reordered, disabled and duplicate-check controls join the existing
+refusals. The computed-only catalog change adds one script and removes no source;
+all 435 action/module/host-proof bindings remain unchanged. This is a check
+enrollment failure, not a new native product defect or Windows acceptance.

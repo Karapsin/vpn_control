@@ -3708,3 +3708,15 @@ actions. The existing 23 JVM tests pass. Original source and raw failures remain
 under the private `native-resume-20261214/hosted-native-{linux-failure-9027,windows-tun-063fff20}/`
 directories. Fresh fixed packages, original hosted Windows TUN proof, the final
 Windows DIRECT/MCP matrix and visual/document gates remain required.
+
+The first probe checkpoint `a08eb619` exposed an enrollment omission in Fast
+Checks: the independent workflow-step and managed-command inventories still
+expected their old lists, and the computed dispatch catalog lacked the newly
+referenced check script. The same four positive assertions reproduce RED on
+the preserved checkpoint; the corrected full inventory/catalog modules pass
+22 tests. Exact step bodies, order, timeout, missing/duplicate/disabled-check
+refusals and all previous requirements remain enforced. Official catalog
+regeneration adds only the check script to 423 of 435 action closures; action
+modules, handlers and host proofs are unchanged. This correction changes tests
+and enrollment metadata only. The original hosted native rerun continues
+against its published source, with no replay or native outcome inferred here.
