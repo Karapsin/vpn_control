@@ -36,8 +36,12 @@ traffic now runs from the installed launcher after both smoke runs and before
 MSI cleanup, only on the disposable hosted runner. The original log and
 beforeimages remain under the private `native-resume-20261214/` directories
 `hosted-native-windows-tun-063fff20/` and `ci-resume-da30-1227/`.
-The exact failed native admission predicate remains unknown. A new hosted
-run must establish whether the installed launcher passes readiness and traffic.
+The exact failed native admission predicate remains unknown. In hosted run
+`49255770703` on `c4f46bad`, Windows passed the installed TUN probe and Android
+passed full VPN. Linux image job `151544724688` stopped in release hygiene
+because the platform prerequisite test still required the removed build-tree
+step. The updated test checks MSI packaging before the installed-app probe.
+The Linux traffic rerun and full Windows acceptance remain open.
 
 ## Original clone context in secure recovery (2026-12-14)
 

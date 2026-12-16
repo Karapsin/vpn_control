@@ -1567,7 +1567,12 @@ class VisualPlatformTest(unittest.TestCase):
         windows = workflow.split("  windows-full-vpn:", 1)[1].split("  android-full-vpn:", 1)[0]
         android = workflow.split("  android-full-vpn:", 1)[1]
         self.assertIn("iproute2", linux)
-        self.assertIn(":desktopApp:createDistributable", windows)
+        installer = r"run: .\scripts\package_windows_desktop.ps1 -SkipInstalledPackageRegressionTests"
+        probe = r"run: .\scripts\test_windows_installed_desktop.ps1 -PackageRoot dist\windows -DisposableVpnIntegration"
+        commands = [line.strip() for line in windows.splitlines() if line.startswith("        run: ")]
+        self.assertIn(installer, commands)
+        self.assertIn(probe, commands)
+        self.assertLess(commands.index(installer), commands.index(probe))
         self.assertIn("set -eu", android)
         self.assertNotIn("set -euo pipefail", android)
         self.assertNotIn("socks_http_fixture.py", android)

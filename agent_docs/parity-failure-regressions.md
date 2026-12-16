@@ -6229,8 +6229,18 @@ PowerShell on POSIX, with inert Windows processes and build peers. The same
 ordering and launcher oracle fails on the preserved workflow and passes after
 moving the TUN probe into the installed verification lifetime. It covers
 failure propagation, cleanup, normal smoke-only runs and refusal on a self-hosted
-runner. The affected agent suite and Fast Checks run this regression. Windows
-ACLs, native readiness and tunnel traffic still require the hosted all profile.
+runner. The affected agent suite and Fast Checks run this regression. The
+Windows full VPN job passed on `c4f46bad` in hosted run `49255770703`.
+
+Release hygiene in Linux image job `151544724688` and 12 required jobs from
+`c4f46bad` through `9facd3a6` still required the old `createDistributable`
+step. The same prerequisite test failed locally against the installed-app
+workflow. It now checks that the MSI build runs before the installed verification
+with `-DisposableVpnIntegration`. All 107 tests in `scripts/test_visual_platform.py`
+and the nine SDK and launcher tests passed locally. Release hygiene runs the
+prerequisite test routinely. The original logs, inputs and results are under
+the private `native-resume-20261214/dec16-ci-repair-9fac/` and
+`resume-20261216-0952/` directories.
 
 ## Private NBD pool census and special-device observation
 
