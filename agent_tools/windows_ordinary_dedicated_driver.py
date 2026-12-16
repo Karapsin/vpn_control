@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import json
 from pathlib import Path, PureWindowsPath
 import re
 import time
@@ -33,10 +34,10 @@ FIXTURE_WORKER_SHA = "cc30090de39143e260ad1b5e33aea4c5da0de8557118ec1c3b323ccf14
 SOCKS_SHA = "50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210"
 HTTPS_SHA = "e62f262d9703eb63c0eeca9b823eaae9d1a5780aefdedadf8aebe211492651d4"
 TRAFFIC_SHA = "c37423c7627e6972eff2b7d717904f9b07fdaeb5b1d880d1606559b58d2e2e2d"
-CALLER_SHA = "fa20d1d382e918040dd6d5457825c80692fedcd3641c56343c2c2773dbc730f4"
-PROTOCOL_SHA = "8b691d399f91763794a3a33fe91dbbb868b1b9c6d8649a83fff7c2aeb4896839"
-CONTRACT_SHA='1e3ed49dbf0a199feef91e5a844c96d4d016c6b4a6bc519557a00a1bd0280c59'
-SYSTEM_WORKER_SHA='ca976b9e4ddabcef78655e90a97a67d80e0d59589d482394a3bdabcaa9569b59'
+CALLER_SHA = "8049e36aff2d173bc7a12a89a99798fa66742c337ee61265f6ac75e1931f6927"
+PROTOCOL_SHA = "516c0f30974be4cd74e7f7c24a69c617694cb5f151a5b2c1f8ef3292f39310c7"
+CONTRACT_SHA='6d5b89e61e753a0886e96a45d3839e260ddf8ba88d7b8637c838adc15dd6ec25'
+SYSTEM_WORKER_SHA='8d418d95c2d54cf8a09b8c43b6485b5df68f0f640a89daca6f100346650004f4'
 NO_SYSTEM = frozenset({"public-ready", "download-cancelled", "checksum-rejected"})
 FINAL_TERMINAL = frozenset({"uac-denied", "install-cancelled"})
 FINAL_RETURNED = frozenset({"participating-copy-lock", "native-install-failed", "success-off",
@@ -70,13 +71,13 @@ RESERVED_SHA='5cde1e42d7a460febf5e3bd5bc34ed146600e29f8df666f8b161bee654e2fd03'
 RELAY_SHA = "b903710460bf8d5ff28dcccdc9a39eaf0756a3ce0a62a62c474b3b6af1d7c753"  # ssh-grant's in-guest SSH relay
 TUN_SHA='fbe87ba9679b4388c11afeebd84d606727c7bb726fb1cf1b36bcdea78a891904'
 SAMPLER_SHA = "e2915de32a47f46251e1af807f181950ceb120d2e3d998c8b3c679645553a697"  # A grant's direct TUN sampler
-TUN_COLLECTOR_SHA='08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9'  # windows_tun_native_observer: COLLECTORS["tun"]
+TUN_COLLECTOR_SHA='f7cbf95f69ecb67394468faf63bed92aea685074afe56bfb07cdfb0c66192707'  # windows_tun_native_observer: COLLECTORS["tun"]
 NATIVE_NEED = "update-native-observation-needed"  # The one native-need kind the SYSTEM run reports (windows_scenario_system_run).
 TUN_EVIDENCE = "tun-evidence-"  # windows_tun_native_observer.publish: its machine records under ProgramData
 TUN_RECORD_BYTES = 262144
 ACTIVE_TUN_SHA = "f4c482b0485e7a85f7be0a23e32d4f89a6dfc19afa32f7cce212daf8b29a0025"
 ACTIVE_TUN_NETWORK_SHA = "8c7924ecbd2f5c2b8c68e6cb11439ef1d2bdf61a8f19b9e7f8d49d6415d5be7a"
-SEED_COLLECTOR_SHA = "276be64bf70bcc39f58aff04b67a9d75861e06d469973bf1251e6c16e4843c85"
+SEED_COLLECTOR_SHA = "e8379c1048a448a732e498ec8d888566e43e090fa944996090c5f6b4a8090c2b"
 BRANCH_SHA = "c7b13b508cd5d89c79c618930d1c9ea288a753e65d8c7c5bd5a472b74944438f"
 LISTENER_SHA = "1b62f857e627770be43057749f527128f573b89885590310ad51d95443c0b928"
 # The owner's own scheduled refresh with no GUI (windows_lifecycle_scheduled_cases), sampled by the same traffic worker.
@@ -475,8 +476,16 @@ def tun_record(owner, lease, receipts, stage):
     if stage == "ready":
         require(not getattr(owner, "tun_collector_requested", False), "dedicated-tun-collector-once")
         serve = lease["state"]["serve"]
+        observation = {}
+        if lease["inputs"]["variant"] == "resources-grant":
+            # This file is private to the ordinary SID. Capture it before asking SYSTEM for evidence.
+            source = str(PureWindowsPath(__file__).parent / "windows_tun_native_observer.py")
+            held_source(owner, source, TUN_COLLECTOR_SHA)
+            observer = owner.module(source, "_owned_tun_scope_observer")
+            observation["scopeObservation"] = observer.capture_scope(
+                owner, lease["state"]["workspace"], owner.operation, owner.request["context"]["ordinarySid"])
         owner.tun_collector_requested = True  # Before the event: from its first byte on, the collector may hold this owner.
-        owner.event(NATIVE_NEED, {"stage": "tun", "jobId": None, "productOperationId": lease["accepted"]["operationId"],
+        owner.event(NATIVE_NEED, {**observation, "stage": "tun", "jobId": None, "productOperationId": lease["accepted"]["operationId"],
             "originRequestId": lease["accepted"]["requestId"], "controllerId": lease["state"]["identity"],
             "serve": {"pid": serve.pid, "birthFileTimeUtc": serve.birth}, "ordinaryTaskOperationId": owner.operation,
             "evidenceFile": path, "collectorSourceSha256": lease["inputs"]["collectorSourceSha256"], "resubmitAllowed": False})
@@ -501,6 +510,10 @@ def tun_record(owner, lease, receipts, stage):
             raw = held.read(TUN_RECORD_BYTES)
         finally:
             held.close()
+        if stage == "ready" and observation:
+            binding = json.loads(raw)["observations"]["stage"]["terminalAuditExpected"]["binding"]
+            require({key: binding[key] for key in ("scopeId", "scopeRecord")} == observation["scopeObservation"],
+                    "dedicated-tun-ordinary-scope-join")
         record = {"path": path, "sha256": hashlib.sha256(raw).hexdigest(), "sizeBytes": len(raw)}
         owner.event("scoped-tun-native-record-handed", {"stage": stage, "nativeFile": held.opening, **record, "readOnly": True})
         return record

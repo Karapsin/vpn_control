@@ -278,6 +278,11 @@ class DriverGrantTests(unittest.TestCase):
                                "ordinaryContextArtifactId": "peer-context", "runtimeConfigPath": str(PureWindowsPath(runtime["workspace"]) / "runtime-config.json"),
                                "collectorSourceSha256": contract.COLLECTORS["tun"],
                                "samplerPath": owner.source("windows_tun_direct_sampler.py", "agent_tools/windows_tun_direct_sampler.py")}
+        if variant == "resources-grant":
+            owner.request["context"] = {"ordinarySid": SID}
+            source = owner.source("windows_tun_native_observer.py", "agent_tools/windows_tun_native_observer.py")
+            self.scope = {"scopeId": "peer-scope", "scopeRecord": {"sha256": "a"*64}}
+            owner.modules[source] = types.SimpleNamespace(capture_scope=lambda *args: self.scope)
         self.records = GrantRecords(owner.calls)
         self.hold_inputs = owner.tun_grant(self.records)
         owner.modules[path] = stages or self.stages()
@@ -303,7 +308,10 @@ class DriverGrantTests(unittest.TestCase):
             if failures.get("cancelled"):
                 lease.update(finished=True, knownEnd="CANCELLED")
                 return {"terminal": {"code": "CANCELLED"}, "status": {}, "nativeRecord": None, "cancelled": True}
-            test.records.records[test.EVIDENCE + "\\ready.json"] = b'{"stage":"ready"}'
+            ready = {"stage": "ready"}
+            if lease["inputs"]["variant"] == "resources-grant":
+                ready["observations"] = {"stage": {"terminalAuditExpected": {"binding": test.scope}}}
+            test.records.records[test.EVIDENCE + "\\ready.json"] = json.dumps(ready, separators=(",", ":")).encode()
             record = handoff(lease, "ready")
             calls.append(("ready-handed", record["sha256"]))
             lease.update(finished=True, nativeReady={"stage": "ready"})
@@ -402,6 +410,47 @@ class DriverGrantTests(unittest.TestCase):
                         dedicated_driver.run(self.owner, "windows-proxy-lifecycle")
                     self.assertNotIn("tun-traffic", self.owner.calls)
                     self.assertNotIn("wait-release", self.owner.calls)
+
+    def test_resources_rejects_a_different_scope_in_the_machine_record(self):
+        self.check_resource_handoff(changed=True)
+
+    def test_resources_observes_the_private_scope_before_requesting_system(self):
+        self.check_resource_handoff(changed=False)
+
+    def check_resource_handoff(self, changed):
+        workspace = PROFILE + "\\AppData\\Local\\VpnControlOrdinary-" + self.OPERATION + "\\workspace"
+        lease = {"inputs": {"variant": "resources-grant", "programData": "C:\\ProgramData",
+                            "collectorSourceSha256": contract.COLLECTORS["tun"]},
+                 "state": {"identity": CONTROLLER, "workspace": workspace,
+                           "serve": types.SimpleNamespace(pid=SERVE_PID, birth=str(SERVE_BIRTH))},
+                 "accepted": {"operationId": PRODUCT_OPERATION, "requestId": REQUEST_ID}}
+        self.owner.operation = self.OPERATION
+        self.owner.request["context"] = {"ordinarySid": SID}
+        self.records.records[self.EVIDENCE + "\\ready.json"] = b"{}"
+        capture = mock.Mock(side_effect=ValueError("private scope changed"))
+        with mock.patch.object(dedicated_driver, "held_source") as held, mock.patch.object(
+                self.owner, "module", return_value=types.SimpleNamespace(capture_scope=capture)):
+            with self.assertRaisesRegex(ValueError, "private scope changed"):
+                dedicated_driver.tun_record(self.owner, lease, self.records, "ready")
+            self.assertEqual([], self.events(dedicated_driver.NATIVE_NEED))
+            self.assertFalse(getattr(self.owner, "tun_collector_requested", False))
+            held.assert_called_once_with(self.owner, mock.ANY, contract.COLLECTORS["tun"])
+            capture.assert_called_once_with(self.owner, workspace, self.OPERATION, SID)
+            capture.side_effect = None
+            capture.return_value = {"scopeId": "worker-observation", "scopeRecord": {"sha256": "a"*64}}
+            binding = copy.deepcopy(capture.return_value)
+            if changed:
+                binding["scopeRecord"]["sha256"] = "b"*64
+            ready = {"observations": {"stage": {"terminalAuditExpected": {"binding": binding}}}}
+            self.records.records[self.EVIDENCE + "\\ready.json"] = json.dumps(ready).encode()
+            if changed:
+                with self.assertRaisesRegex(ValueError, "dedicated-tun-ordinary-scope-join"):
+                    dedicated_driver.tun_record(self.owner, lease, self.records, "ready")
+                self.assertEqual([], self.events("scoped-tun-native-record-handed"))
+            else:
+                dedicated_driver.tun_record(self.owner, lease, self.records, "ready")
+            [need] = self.events(dedicated_driver.NATIVE_NEED)
+            self.assertEqual(capture.return_value, need["scopeObservation"])
 
     def test_the_ready_record_is_asked_for_once_and_the_off_record_only_after_it(self):
         lease = {"inputs": {"variant": "restart-grant", "programData": "C:\\ProgramData", "collectorSourceSha256": contract.COLLECTORS["tun"]},
@@ -650,6 +699,23 @@ class TunGrantFamilyTests(FamilyBase):
         raw = self.qga.files[job.WORKSPACE_PREFIX + plan["operationId"] + "\\proxy-harness.py"]
         tree = ast.parse(raw.decode("ascii"))
         return {node.targets[0].id: ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign)}
+
+    def test_resource_grant_relays_only_the_ordinary_workers_ready_scope(self):
+        install, _ = self.install_base()
+        plan = self.family_plan("windows-scoped-tun.resources-grant", prior=install)
+        plan.update(administrator="recoveryadmin")
+        self.addCleanup(self.forget_modules, plan["operationId"])
+        workspace = PROFILE + "\\AppData\\Local\\VpnControlOrdinary-" + plan["operationId"] + "\\workspace"
+        scope = str(uuid.uuid4())
+        raw = ('{"schemaVersion":1,"scopeId":"' + scope + '"}').encode()
+        proof = {"scopeId": scope, "scopeRecord": {"path": workspace + "\\runtime-resource-scope.json",
+                 "parentIdentity": "a"*24, "fileIdentity": "b"*24, "sizeBytes": len(raw),
+                 "sha256": hashlib.sha256(raw).hexdigest()}}
+        self.qga.need["scopeObservation"] = proof
+        code = job.run_job(self.rt, plan, self.files)
+        self.assertTrue(self.qga.collectors, (code, self.receipt(plan).get("failure")))
+        [request] = self.qga.collectors
+        self.assertEqual(request["collectorRequest"]["scopeObservation"], proof)
 
     def test_the_grant_serves_its_one_collector_inside_the_run_and_releases_the_hold(self):
         self.granted()

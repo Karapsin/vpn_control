@@ -196,12 +196,12 @@
       "sha256": "1b62f857e627770be43057749f527128f573b89885590310ad51d95443c0b928"
     },
     "agent_tools/windows_tun_native_observer.py": {
-      "bytes": 38433,
-      "currentRoleAdjustment": "Remove exactly one extra EOF newline from the canonical current observer role; complete AST unchanged. originalPath/originalSourceSha256 retain the source-exact historical origin.",
+      "bytes": 39854,
+      "currentRoleAdjustment": "The current observer receives the private scope proof from the ordinary worker and checks the protected stage as SYSTEM. Original source metadata is retained.",
       "originalPath": "/Users/karapsin_de/projects/vpn_control/.runtime/windows-parity-20261019/windows-product-runner/windows-lifecycle-private-preparation-v2/tun_native_observer.py",
       "originalSourceBytes": 12820,
       "originalSourceSha256": "ec5256d42208585695e1566df5697c8c4c010631258876e08a1ea61874172de1",
-      "sha256": "08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9"
+      "sha256": "f7cbf95f69ecb67394468faf63bed92aea685074afe56bfb07cdfb0c66192707"
     },
     "agent_tools/windows_tun_stages.py": {
       "bytes": 91241,

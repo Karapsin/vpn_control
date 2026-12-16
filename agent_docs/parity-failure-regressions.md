@@ -6350,3 +6350,28 @@ execution and the namespace returns to idle. A held second link, replacement
 inode or different admission still fails before submission. The tests run
 in the affected agent suite and Fast Checks against local isolated processes.
 No guest transport or VM state is required.
+
+## Windows resource grant and the private workspace scope
+
+The 57a00864 and c71b68bf resource grants reached the native observation request
+without a ready handoff in the reviewed snapshots. The restart grant 7bcceba8
+completed its ready and off handoffs. No guest error text establishes why the
+resource jobs stalled. Their original outcomes and replay fences stand.
+
+The old collector independently attempts a SYSTEM read of the private
+runtime-resource-scope.json. The export writer grants access only to the
+ordinary SID and the broker checks that restriction. The ordinary task now
+reads the scope twice through its pinned observer before requesting collection.
+SYSTEM checks the scope proof against the expected workspace and canonical
+bytes, observes the protected stage and retains its original actor handles.
+The worker compares the returned binding against its own observation. Closing
+still requires the matching broker admission and terminal receipt.
+
+The routine test_windows_tun_terminal_audit suite loads the original observer
+with digest 08c6d2b7 from native-observer.proposed.source. The kernel peer
+denies its SYSTEM open with STATUS_ACCESS_DENIED. The corrected reader passes
+as the ordinary SID and rejects a changed file identity, owner or proof.
+test_windows_tun_grant exercises the worker and host request handoffs and a
+mismatched machine response. These checks model access and do not qualify
+Windows. A fresh resources-grant on an independent admitted fixture must
+still prove readiness, traffic, original process termination, audit and cleanup.

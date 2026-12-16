@@ -13,6 +13,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Fix English count labels for subscriptions with one location.
 - Keep detached VM disk reservations on their original filesystem.
 - Verify Windows CLI location transfers across workspaces with independent location IDs.
+- Verify private Windows VPN resource scopes under the ordinary test account before SYSTEM collection.
 
 ## 2.3.9 - 2026-12-14
 

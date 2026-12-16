@@ -210,6 +210,11 @@ class AuditKernelPeer:
   dirs=['C:\\','C:\\ProgramData',STAGE,'C:\\Users','C:\\Users\\recovery','C:\\Users\\recovery\\AppData','C:\\Users\\recovery\\AppData\\Local',str(PureWindowsPath(WORKSPACE).parent),WORKSPACE]
   for path in dirs:self.add(path,True,b'')
   scope=WORKSPACE+'\\runtime-resource-scope.json';self.add(scope,False,('{"schemaVersion":1,"scopeId":"'+SCOPE+'"}').encode(),SID)
+  # JnaWindowsInstallNative.createExportPartial protects this leaf for the ordinary SID alone.
+  self.objects[scope.casefold()]['sddl']=f'O:{SID}D:P(A;;FA;;;{SID})'
+  self.principal='S-1-5-18';self.elevation=1;self.scope_opens=[]
+  self.owner=types.SimpleNamespace(guard=lambda:None,guard_context=lambda:None,event=lambda *_:None,
+   native=types.SimpleNamespace(token=lambda:{'sid':self.principal,'elevation':self.elevation}))
   self.ready,self.off=fixture({'parentIdentity':self.legacy(WORKSPACE),'fileIdentity':self.legacy(scope)})
   for name,item in self.off['terminalAudit']['files'].items():self.add(STAGE+'\\'+name,False,base64.b64decode(item['firstBase64']))
   self.k=types.SimpleNamespace();self.a=types.SimpleNamespace();self.n=types.SimpleNamespace()
@@ -230,8 +235,17 @@ class AuditKernelPeer:
   text=ctypes.cast(oa.ObjectName,ctypes.POINTER(self.native._AuditApi.US)).contents;name=ctypes.wstring_at(text.Buffer,text.Length//2)
   path=str(PureWindowsPath(self.handles[oa.RootDirectory]['object']['path'])/name);directory=bool(options&1)
   assert access==(0x120081 if directory else 0x80120080)and share==7 and disposition==1 and options==(0x200021 if directory else 0x200060)
+  if name.casefold()=='runtime-resource-scope.json':
+   self.scope_opens.append(self.principal)
+   if self.principal!=SID:
+    out._obj.value=None
+    return -1073741790  # STATUS_ACCESS_DENIED
   if self.mode in ('open-denied','ambiguous-open')and name=='terminal-resource-receipt':out._obj.value=99999 if self.mode=='ambiguous-open'else None;return -1
-  out._obj.value=self.open(path,access,share);return 0
+  out._obj.value=self.open(path,access,share)
+  if self.mode=='scope-replaced'and name=='runtime-resource-scope.json'and len(self.scope_opens)==2:
+   handle=self.handles[out._obj.value]
+   handle['object']={**handle['object'],'id':999}  # Identical bytes under a different file identity.
+  return 0
  def close(self,handle):
   assert handle in self.handles and handle not in self.closed;self.closed.append(handle)
   if self.mode=='close-unknown'and self.handles[handle]['object']['path'].endswith('\\.admission'):return 0
@@ -274,10 +288,32 @@ class NativeArgumentAndClosureTests(unittest.TestCase):
  def test_actual_native_argument_reader_and_closure_with_inert_kernel(self):
   native=load(ROOT/'windows_tun_native_observer.py','_actual_audit_native_observer')
   for mode in ('valid','payload','open-denied','ambiguous-open','changed-read','close-unknown'):
-   peer=AuditKernelPeer(native,mode);owner=types.SimpleNamespace(guard=lambda:None,guard_context=lambda:None);request={'runtimeImagePath':STAGE+'\\sing-box.exe','ordinaryTaskOperationId':OP,'controllerId':CONTROL,'ownerActor':ACTOR,
+   peer=AuditKernelPeer(native,mode);owner=peer.owner
+   request={'runtimeImagePath':STAGE+'\\sing-box.exe','ordinaryTaskOperationId':OP,'controllerId':CONTROL,'ownerActor':ACTOR,
      'context':{'programData':'C:\\ProgramData','workspace':WORKSPACE,'ordinarySid':SID,'approvingAdminSid':ADMIN}}
    observed={'cache':{'enabled':True,'path':STAGE+'\\cache-'+CACHE+'.db'},'ruleSets':[{'path':STAGE+'\\'+RULE}]}
+   if mode=='valid':
+    before=BEFORE.parent/'windows_tun_terminal_audit_qualification/native-observer.proposed.source'
+    raw=before.read_bytes()
+    self.assertEqual(hashlib.sha256(raw).hexdigest(),'08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9')
+    old=types.ModuleType('_private_scope_before')
+    exec(compile(raw,str(before),'exec'),vars(old))
+    denied=AuditKernelPeer(old)
+    with mock.patch.object(old.os,'name','nt'),mock.patch.object(old.ctypes,'WinDLL',denied.dll,create=True):
+     with self.assertRaisesRegex(ValueError,'tun-audit-relative-open'):
+      old._TerminalAuditCustody(request,denied.owner,fixed,observed)
+    self.assertEqual(denied.scope_opens,['S-1-5-18'])
+    self.assertEqual(set(denied.handles),set(denied.closed))
    with self.subTest(mode=mode),mock.patch.object(native.os,'name','nt'),mock.patch.object(native.ctypes,'WinDLL',peer.dll,create=True),mock.patch.object(native.ctypes,'get_last_error',lambda:getattr(peer,'last_error',0),create=True):
+    binding=peer.ready['observations']['stage']['terminalAuditExpected']['binding']
+    peer.principal,peer.elevation=SID,0
+    captured=native.capture_scope(owner,WORKSPACE,OP,SID)
+    self.assertEqual(captured,{key:binding[key]for key in ('scopeId','scopeRecord')})
+    self.assertEqual(peer.scope_opens,[SID,SID])
+    self.assertEqual(set(peer.handles),set(peer.closed))
+    self.assertEqual(peer.allocated,{})
+    peer.principal,peer.elevation='S-1-5-18',1
+    request['scopeObservation']=json.loads(json.dumps(captured))
     audit=native._TerminalAuditCustody(request,owner,fixed,observed)
     # The independently captured original scope expectation must precede ALL terminal metadata opens/reads.
     self.assertEqual(audit.ready['binding'],peer.ready['observations']['stage']['terminalAuditExpected']['binding'])
@@ -291,8 +327,46 @@ class NativeArgumentAndClosureTests(unittest.TestCase):
      else:
       with self.assertRaises(ValueError):fixed.terminal_audit_proof(ready,off)
     self.assertEqual(set(peer.handles),set(peer.closed));self.assertNotIn(99999,peer.closed);self.assertEqual(peer.allocated,{})
+    self.assertEqual(peer.scope_opens,[SID,SID])  # SYSTEM never attempts the private open, even on failure.
     files={path for kind,path,*_ in peer.calls if kind=='open'and not peer.objects[path.casefold()]['directory']}
     self.assertEqual(files-{WORKSPACE+'\\runtime-resource-scope.json'}, {STAGE+'\\.admission',STAGE+'\\terminal-resource-receipt'}if mode not in ('open-denied','ambiguous-open')else{STAGE+'\\.admission'})
+ def test_scope_capture_requires_ordinary_owner_before_native_open(self):
+  native=load(ROOT/'windows_tun_native_observer.py','_audit_capture_principal')
+  for sid,elevation in ((ADMIN,0),(SID,1),('S-1-5-18',1)):
+   peer=AuditKernelPeer(native);peer.principal,peer.elevation=sid,elevation
+   with self.subTest(sid=sid,elevation=elevation),mock.patch.object(native.os,'name','nt'),mock.patch.object(native.ctypes,'WinDLL',peer.dll,create=True):
+    with self.assertRaisesRegex(ValueError,'tun-audit-ordinary-scope-token'):native.capture_scope(peer.owner,WORKSPACE,OP,SID)
+    self.assertEqual(peer.calls,[])
+    self.assertEqual(peer.scope_opens,[])
+ def test_scope_capture_rejects_another_operation_owner_or_replaced_file(self):
+  native=load(ROOT/'windows_tun_native_observer.py','_audit_capture_namespace')
+  for mode,reason in (('foreign-task','owned-workspace'),('foreign-owner','original-scope-record'),('scope-replaced','ready-scope-namespace')):
+   peer=AuditKernelPeer(native,mode);peer.principal,peer.elevation=SID,0
+   if mode=='foreign-owner':peer.objects[(WORKSPACE+'\\runtime-resource-scope.json').casefold()]['sid']=ADMIN
+   with self.subTest(mode=mode),mock.patch.object(native.os,'name','nt'),mock.patch.object(native.ctypes,'WinDLL',peer.dll,create=True):
+    with self.assertRaisesRegex(ValueError,'tun-audit-'+reason):
+     native.capture_scope(peer.owner,WORKSPACE,JOB if mode=='foreign-task'else OP,SID)
+    self.assertEqual(set(peer.handles),set(peer.closed))
+    self.assertEqual(peer.allocated,{})
+ def test_system_invalid_observation_never_falls_back_to_opening_private_scope(self):
+  native=load(ROOT/'windows_tun_native_observer.py','_audit_missing_ordinary_observation')
+  peer=AuditKernelPeer(native)
+  request={'runtimeImagePath':STAGE+'\\sing-box.exe','ordinaryTaskOperationId':OP,'controllerId':CONTROL,'ownerActor':ACTOR,
+    'context':{'programData':'C:\\ProgramData','workspace':WORKSPACE,'ordinarySid':SID,'approvingAdminSid':ADMIN}}
+  observed={'cache':{'enabled':True,'path':STAGE+'\\cache-'+CACHE+'.db'},'ruleSets':[{'path':STAGE+'\\'+RULE}]}
+  binding=peer.ready['observations']['stage']['terminalAuditExpected']['binding']
+  for field,value in (('absent',None),('path',binding['scopeRecord']['path'].replace(OP,JOB)),('sha256','0'*64),
+                      ('scopeId',JOB),('parentIdentity','0'*23),('fileIdentity','1'*25),('sizeBytes',True),('extra',0)):
+   if field!='absent':
+    proof={key:copy.deepcopy(binding[key])for key in ('scopeId','scopeRecord')}
+    if field=='scopeId':proof[field]=value
+    else:proof['scopeRecord'][field]=value
+    request['scopeObservation']=proof
+   with self.subTest(field=field),mock.patch.object(native.os,'name','nt'),mock.patch.object(native.ctypes,'WinDLL',peer.dll,create=True):
+    with self.assertRaisesRegex(ValueError,'tun-audit-ordinary-scope-proof'):
+     native._TerminalAuditCustody(request,peer.owner,fixed,observed)
+    self.assertEqual(peer.scope_opens,[])
+    self.assertEqual(peer.calls,[])
  def test_new_ctypes_abi_layout_is_mathematical_only_not_native_qualification(self):
   native=load(ROOT/'windows_tun_native_observer.py','_audit_layout_only')
   self.assertEqual(ctypes.sizeof(native._AuditApi.US),16);self.assertEqual(native._AuditApi.US.Buffer.offset,8)

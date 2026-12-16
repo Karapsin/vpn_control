@@ -143,6 +143,8 @@ def validate(request, receipts):
     required={'schemaVersion','ordinaryTaskOperationId','productOperationId','originRequestId','controllerId',
         'collectorSourceSha256','sourceSha','context','ownerActor','guiActor','helperActor','runtimeActor',
         'helperImagePath','helperImageSha256','runtimeImagePath','runtimeImageSha256','configuration'}
+    if type(request)is dict and 'scopeObservation' in request:
+        required.add('scopeObservation')
     require(type(request) is dict and set(request)==required and request['schemaVersion']==1
             and all(request[key] is not None for key in required-{'guiActor'}), 'tun-native-request-pending')
     for key in ('ordinaryTaskOperationId','productOperationId','originRequestId','controllerId'):
@@ -154,6 +156,7 @@ def validate(request, receipts):
     require(type(request['context']) is dict and set(request['context'])==cf
             and request['context']['ordinarySid']!=request['context']['approvingAdminSid'],
             'tun-native-ordinary-approving-context')
+    if 'scopeObservation' in request:validate_scope(request['scopeObservation'],request['context']['workspace'])
     config=request['configuration']
     require(type(config) is dict and set(config)=={'path','sha256','sizeBytes'}
             and receipts.canonical_path(config['path'])==receipts.canonical_path(request['context']['workspace'])/'runtime-config.json'
@@ -306,6 +309,57 @@ class _AuditApi:
         require(record['opening']==record['closing'],'tun-audit-read-generation');return bytes(first)
 
 
+def _scope_workspace(workspace,operation):
+    require(workspace.name=='workspace'and workspace.parent.name=='VpnControlOrdinary-'+operation
+        and workspace.drive.casefold()=='c:'and len(workspace.parts)==7
+        and tuple(x.casefold()for x in workspace.parts[1:2]+workspace.parts[3:5])==('users','appdata','local')
+        and re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}',workspace.parts[2]),'tun-audit-owned-workspace')
+
+
+def capture_scope(owner,workspace,operation,ordinary_sid):
+    """Read only the current ordinary user's private scope before requesting SYSTEM custody."""
+    workspace=PureWindowsPath(workspace)
+    _scope_workspace(workspace,operation)
+    owner.guard()
+    token=owner.native.token()
+    require(token['sid']==ordinary_sid and token['elevation']==0,'tun-audit-ordinary-scope-token')
+    api=_AuditApi(owner)
+    api.end=time.monotonic()+60
+    record={}
+    try:
+        parent=api.root()
+        for name in workspace.parts[1:]:parent=api.child(parent,name,True)
+        scope=api.child(parent,'runtime-resource-scope.json',False)
+        raw=api.read_equal(scope,record,128)
+        match=re.fullmatch(rb'\{"schemaVersion":1,"scopeId":"([a-f0-9-]{36})"}',raw)
+        require(match is not None and record['opening']['security']['ownerSid']==ordinary_sid,'tun-audit-original-scope-record')
+        named=api.child(parent,'runtime-resource-scope.json',False)
+        require(api.snapshot(named)==record['opening'],'tun-audit-ready-scope-namespace')
+        result={'scopeId':match.group(1).decode(),'scopeRecord':{'path':str(workspace/'runtime-resource-scope.json'),
+            'parentIdentity':api.legacy(parent),'fileIdentity':api.legacy(scope),'sizeBytes':len(raw),
+            'sha256':hashlib.sha256(raw).hexdigest()}}
+        api.budget()
+    finally:
+        api.close()
+    owner.guard()
+    return result
+
+
+def validate_scope(value,workspace):
+    require(type(value)is dict and set(value)=={'scopeId','scopeRecord'} and type(value['scopeId'])is str
+        and re.fullmatch('[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}',value['scopeId']),
+        'tun-audit-ordinary-scope-proof')
+    record=value['scopeRecord']
+    raw=('{"schemaVersion":1,"scopeId":"'+value['scopeId']+'"}').encode()
+    require(type(record)is dict and set(record)=={'path','parentIdentity','fileIdentity','sizeBytes','sha256'}
+        and record['path']==str(PureWindowsPath(workspace)/'runtime-resource-scope.json')
+        and type(record['sizeBytes'])is int and record['sizeBytes']==len(raw)
+        and record['sha256']==hashlib.sha256(raw).hexdigest()
+        and all(type(record[key])is str and re.fullmatch('[0-9a-f]{24}',record[key]) for key in ('parentIdentity','fileIdentity')),
+        'tun-audit-ordinary-scope-proof')
+    return value
+
+
 class _TerminalAuditCustody:
     """Fixed two metadata children of this row's already native-verified runtime parent."""
     def __init__(self,request,owner,pure,stage_observation):
@@ -318,35 +372,21 @@ class _TerminalAuditCustody:
         match=re.fullmatch(r'cache-([a-f0-9-]{36})\.db',cache_path.name)
         if cache_path.parent!=stage or match is None:return  # No owned mutable metadata stage: old strict census remains.
         resource=pure._audit_canonical_uuid(match.group(1));workspace=PureWindowsPath(context['workspace'])
-        require(workspace.name=='workspace'and workspace.parent.name=='VpnControlOrdinary-'+request['ordinaryTaskOperationId']
-            and workspace.drive.casefold()=='c:'and len(workspace.parts)==7
-            and tuple(x.casefold()for x in workspace.parts[1:2]+workspace.parts[3:5])==('users','appdata','local')
-            and re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}',workspace.parts[2]),'tun-audit-owned-workspace')
+        _scope_workspace(workspace,request['ordinaryTaskOperationId'])
+        proof=validate_scope(request.get('scopeObservation'),workspace)
+        scope_id=pure._audit_canonical_uuid(proof['scopeId'])
         owner.guard()
         self.api=_AuditApi(owner);self.api.end=time.monotonic()+60
         try:
             self.root=self.api.root();self.parent=self.api.child(self.root,'ProgramData',True);self.stage=self.api.child(self.parent,stage.name,True)
             stage_pin=self.api.snapshot(self.stage);pure._audit_security(stage_pin,context['approvingAdminSid'],True)
-            scope_handles=[];parent=self.root
-            try:
-                for name in workspace.parts[1:]:parent=self.api.child(parent,name,True);scope_handles.append(parent)
-                scope=self.api.child(parent,'runtime-resource-scope.json',False);scope_handles.append(scope);scope_record={};self.partial['readyScope']=scope_record
-                raw=self.api.read_equal(scope,scope_record,128)
-                match=re.fullmatch(rb'\{"schemaVersion":1,"scopeId":"([a-f0-9-]{36})"}',raw)
-                require(match is not None and scope_record['opening']['security']['ownerSid']==context['ordinarySid'],'tun-audit-original-scope-record')
-                named_scope=self.api.child(parent,'runtime-resource-scope.json',False);scope_handles.append(named_scope)
-                require(self.api.snapshot(named_scope)==scope_record['opening'],'tun-audit-ready-scope-namespace')
-                scope_id=pure._audit_canonical_uuid(match.group(1).decode())
-                expected={'version':1,'jobId':stage.name.removeprefix('vpn-control-vpn-'),'scopeId':scope_id,'controllerId':request['controllerId'],
-                    'nativeOwner':{'pid':request['ownerActor']['pid'],'creationFileTime':request['ownerActor']['creationFileTime'],'sid':context['ordinarySid']},
-                    'scopeRecord':{'path':str(workspace/'runtime-resource-scope.json'),'parentIdentity':self.api.legacy(parent),'fileIdentity':self.api.legacy(scope),'sizeBytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()},
-                    'resources':[{'id':resource,'kind':'CACHE'}],
-                    'manifestNames':sorted({'sing-box.exe','config.json','received.json','runtime.log','cache.db',cache_path.name,'publication-'+resource+'.journal',
-                        *(PureWindowsPath(x['path']).name for x in stage_observation['ruleSets']if PureWindowsPath(x['path']).parent==stage)})}
-                self.api.budget();pure._audit_expected(expected);self.ready={'schemaVersion':1,'stage':stage_pin,'binding':expected}
-            finally:
-                for value in reversed(scope_handles):self.api.close_one(value)
-            require(all(self.api.acks),'tun-audit-ready-scope-close')
+            expected={'version':1,'jobId':stage.name.removeprefix('vpn-control-vpn-'),'scopeId':scope_id,'controllerId':request['controllerId'],
+                'nativeOwner':{'pid':request['ownerActor']['pid'],'creationFileTime':request['ownerActor']['creationFileTime'],'sid':context['ordinarySid']},
+                'scopeRecord':proof['scopeRecord'],
+                'resources':[{'id':resource,'kind':'CACHE'}],
+                'manifestNames':sorted({'sing-box.exe','config.json','received.json','runtime.log','cache.db',cache_path.name,'publication-'+resource+'.journal',
+                    *(PureWindowsPath(x['path']).name for x in stage_observation['ruleSets']if PureWindowsPath(x['path']).parent==stage)})}
+            self.api.budget();pure._audit_expected(expected);self.ready={'schemaVersion':1,'stage':stage_pin,'binding':expected}
             self.api.budget();owner.guard()
         except BaseException as error:
             try:

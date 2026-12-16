@@ -3944,6 +3944,12 @@ class Job:
                                  "sourceSha": self.plan["product"]["sourceSha"],
                                  "holdReadyPath": self.operation_root + "\\collector-hold-" + collector + ".ready.json",
                                  "releasePath": root + "\\close-release.json"}}
+        if self.row.get("tun", {}).get("variant") == "resources-grant":
+            if seed or "scopeObservation" not in need:
+                raise ValueError("collector_tun_scope_missing")
+            request["collectorRequest"]["scopeObservation"] = need["scopeObservation"]
+        elif "scopeObservation" in need:
+            raise ValueError("collector_tun_scope_unexpected")
         if seed:
             original = request["collectorRequest"]
             request.update(scope=TUN_SEED_STAGE,closeHold=None,

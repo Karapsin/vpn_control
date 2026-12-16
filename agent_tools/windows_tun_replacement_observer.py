@@ -11,7 +11,7 @@ from ctypes import wintypes as W
 import re
 from pathlib import Path, PureWindowsPath
 
-NATIVE_SHA = '08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9'
+NATIVE_SHA = 'f7cbf95f69ecb67394468faf63bed92aea685074afe56bfb07cdfb0c66192707'
 PREFIX = 'tun-seed-evidence-'
 
 

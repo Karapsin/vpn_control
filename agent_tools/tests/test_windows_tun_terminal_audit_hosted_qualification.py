@@ -21,7 +21,7 @@ import types
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_NATIVE_SHA = '08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9'
+EXPECTED_NATIVE_SHA = 'f7cbf95f69ecb67394468faf63bed92aea685074afe56bfb07cdfb0c66192707'
 EXPECTED_BOOTSTRAP_SHA = 'f79882b40f88e0ce2da70ba136b4b5e91264ebd276f9e2b57c20571ab95e67f1'
 EXPECTED_OLD_BOOTSTRAP_SHA = '779a1bb40bf9836ec4a395206d0ed6089cb3b6ab0b8e9451c56d1cfa2a0739e3'
 OP = '11111111-2222-4333-8444-555555555555'
@@ -91,11 +91,14 @@ class ActualRuntimeSourceGuardTests(unittest.TestCase):
         history = FIXTURES / 'qualification-temporary-phase.before.source'
         temporary_phase = globals().copy()
         exec(compile(history.read_bytes(), str(history), 'exec'), temporary_phase)
+        current = qualified_native_bytes()[1]
+        proposed_sha = '08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9'
+        temporary_phase['EXPECTED_NATIVE_SHA'] = proposed_sha
         native = (FIXTURES / 'native-observer.proposed.source').read_bytes()
         native_before = (FIXTURES / 'native-observer.before.source').read_bytes()
         template = (FIXTURES / 'bootstrap.proposed.ps1').read_bytes()
         template_before = (FIXTURES / 'bootstrap.before.ps1').read_bytes()
-        self.assertEqual(hashlib.sha256(native).hexdigest(), EXPECTED_NATIVE_SHA)
+        self.assertEqual(hashlib.sha256(native).hexdigest(), proposed_sha)
         self.assertEqual(hashlib.sha256(native_before).hexdigest(), BEFORE_NATIVE_SHA)
         self.assertEqual(hashlib.sha256(template).hexdigest(), EXPECTED_BOOTSTRAP_SHA)
         self.assertEqual(hashlib.sha256(template_before).hexdigest(), EXPECTED_OLD_BOOTSTRAP_SHA)
@@ -111,7 +114,7 @@ class ActualRuntimeSourceGuardTests(unittest.TestCase):
             (FIXTURES / 'bootstrap.proposed.ps1').write_bytes(template)
             temporary_phase['ROOT'], temporary_phase['FIXTURES'] = ROOT, FIXTURES
             try:
-                production.write_bytes(native)
+                production.write_bytes(current)
                 production_template.write_bytes(template)
                 # The consciously retired BEFORE-only phase refuses integrated production.
                 for getter in ('qualified_native_bytes', 'qualified_template_bytes'):
@@ -126,17 +129,17 @@ class ActualRuntimeSourceGuardTests(unittest.TestCase):
                 # Saved DATA must never provide the integrated runtime, even when present and correct.
                 production.write_bytes(native_before)
                 production_template.write_bytes(template_before)
-                self.assertEqual(hashlib.sha256(temporary_phase['qualified_native_bytes']()[1]).hexdigest(), EXPECTED_NATIVE_SHA)
+                self.assertEqual(hashlib.sha256(temporary_phase['qualified_native_bytes']()[1]).hexdigest(), proposed_sha)
                 self.assertEqual(hashlib.sha256(temporary_phase['qualified_template_bytes']()).hexdigest(), EXPECTED_BOOTSTRAP_SHA)
                 for getter in (qualified_native_bytes, qualified_template_bytes):
                     with self.assertRaisesRegex(AssertionError, 'fixture fallback forbidden'):
                         getter()
                 # Corrupt saved DATA cannot affect valid actual runtime; the new getters never read it.
-                production.write_bytes(native)
+                production.write_bytes(current)
                 production_template.write_bytes(template)
                 (FIXTURES / 'native-observer.proposed.source').write_bytes(b'corrupt saved DATA')
                 (FIXTURES / 'bootstrap.proposed.ps1').write_bytes(b'corrupt saved DATA')
-                self.assertEqual(qualified_native_bytes()[1], native)
+                self.assertEqual(qualified_native_bytes()[1], current)
                 self.assertEqual(qualified_template_bytes(), template)
                 production.write_bytes(b'unknown runtime')
                 production_template.write_bytes(b'unknown template')

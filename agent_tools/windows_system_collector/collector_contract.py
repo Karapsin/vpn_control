@@ -11,7 +11,7 @@ import re
 import uuid
 
 FIXED = {
-    'holdProtocol': '8b691d399f91763794a3a33fe91dbbb868b1b9c6d8649a83fff7c2aeb4896839',
+    'holdProtocol': '516c0f30974be4cd74e7f7c24a69c617694cb5f151a5b2c1f8ef3292f39310c7',
     'taskGuard': '6c8c4570194b1c2517d443cee890cb3f17d4bebdaa69de8bdd1115aaaee715f7',
     'nativeBridge': '88ad6bbbf8b309bb641017d035bdf6688d37ac5d6e506bcffd4122203850a955',
     'native': 'ee28050bd0e33166956cc4f4ac68ca10cc89c30c01ae93468379895fee268a18',
@@ -20,12 +20,12 @@ FIXED = {
 }
 COLLECTORS = {
     'update': '900b0b571e5445f5679dad4dd6152373833949a99fe7fc2a746d975fd4419a74',
-    'tun': '08c6d2b781b71028c48e6380aefa6fe2a8acda360e8130db3ea8c587e42f85d9',
-    'tun-seed': '276be64bf70bcc39f58aff04b67a9d75861e06d469973bf1251e6c16e4843c85',
+    'tun': 'f7cbf95f69ecb67394468faf63bed92aea685074afe56bfb07cdfb0c66192707',
+    'tun-seed': 'e8379c1048a448a732e498ec8d888566e43e090fa944996090c5f6b4a8090c2b',
 }
 TUN_AUDIT_SHA='fbe87ba9679b4388c11afeebd84d606727c7bb726fb1cf1b36bcdea78a891904'
 TASK_OWNER_SHA='ba9afe8db7e35b18c380327534a884f3e284a11ff5f7bffb660685dc4dca86b6'
-CALLER_HOLD_SHA='fa20d1d382e918040dd6d5457825c80692fedcd3641c56343c2c2773dbc730f4'
+CALLER_HOLD_SHA='8049e36aff2d173bc7a12a89a99798fa66742c337ee61265f6ac75e1931f6927'
 PYTHON_REQUIRED = {'python.exe','python313.dll','Lib/os.py','Lib/subprocess.py',
                    'Lib/threading.py','Lib/json/__init__.py','Lib/ctypes/__init__.py','DLLs/_ctypes.pyd'}
 
@@ -194,9 +194,10 @@ def validate(request, private_hashes, guest_context=None):
             and original['sourceSha']==r['sourceSha'] and original['context']==r['context']
             and original['collectorSourceSha256']==COLLECTORS['tun'], 'collector-seed-native-request-join')
     else:
-        require(set(r)=={'schemaVersion','ordinaryTaskOperationId','productOperationId','originRequestId','controllerId',
+        fields={'schemaVersion','ordinaryTaskOperationId','productOperationId','originRequestId','controllerId',
             'collectorSourceSha256','sourceSha','context','ownerActor','guiActor','helperActor','runtimeActor',
-            'helperImagePath','helperImageSha256','runtimeImagePath','runtimeImageSha256','configuration'},
+            'helperImagePath','helperImageSha256','runtimeImagePath','runtimeImageSha256','configuration'}
+        require(set(r)==fields or (set(r)==fields|{'scopeObservation'} and type(r['scopeObservation']) is dict),
             'collector-finite-tun-request')
     require(len(encoded(request))<=4*1024*1024,'collector-request-byte-bound')
     return request
