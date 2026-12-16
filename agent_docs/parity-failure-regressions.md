@@ -9,6 +9,30 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Detached Windows fixture volumes (2026-12-16)
+
+After a host reboot, three pending Windows claims on two detached filesystems
+charged 210 GiB plus firmware to the local home volume. The nearest existing
+ancestor belonged to the parent filesystem. The original capacity check refused
+a local clone. The beforeimage from `13f7d9df` in
+`agent_tools/tests/fixtures/storage_detached/` reproduces that refusal.
+The same test in `scripts/test_native_fixture_storage.py` passes on the fix
+and runs in release hygiene. It covers a changed device number, a replacement
+volume, a missing UUID, remounting elsewhere and refused writer transitions.
+A private mount namespace also passed a real bind, detach and remount cycle.
+The historical volumes stayed offline.
+
+New claims record a mount root and UUID on identifiable Linux block devices.
+A detached claim keeps its full budget on the original filesystem. A volume
+without a verifiable identity cannot claim the discount. Older tools reject
+the added plan field. Use compatible tools for subsequent ledger operations.
+Keep unbound legacy claims conservative. Only backfill a binding under the
+ledger lock after matching the original deployment ID, complete claim, disk
+paths and contemporaneous mount and filesystem receipts. Preserve the
+beforeimage and writer state, including unsubmitted attempts. No accounting
+change closes a guest operation or authorizes a restart. Private evidence
+is under `resume-20261216-0952/mount-accounting/`.
+
 ### Private Windows fixture preparation and storage
 
 Run the three routine Fast Checks modules with

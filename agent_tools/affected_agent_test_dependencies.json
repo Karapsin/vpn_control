@@ -12197,6 +12197,7 @@
     "scripts/test_native_fixture_storage.py": {
       "reason": "Complete authenticated original storage module has only stdlib dependencies; current pure admission checks exercise finite separate artifact phase, conservative existing retained/pending claims, unchanged start/bootstrap defaults.",
       "scopes": [
+        "agent_tools/tests/fixtures/storage_detached/native_fixture_storage.before.source",
         "agent_tools/tests/fixtures/storage_prepare_image/native_fixture_storage.before.source",
         "agent_tools/tests/fixtures/storage_prepare_image/provenance.json",
         "scripts/native_fixture_storage.py"

@@ -44,6 +44,43 @@ def _existing_directory(path):
     return path
 
 
+_UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
+
+def _device_uuid(device):
+    """Use Linux block-device UUIDs, never a reusable device number as a persistent ID."""
+    matches = []
+    try:
+        for link in Path("/dev/disk/by-uuid").iterdir():
+            if not _UUID.fullmatch(link.name):
+                continue
+            info = link.stat()
+            if stat.S_ISBLK(info.st_mode) and info.st_rdev == device:
+                matches.append(link.name)
+    except OSError:
+        return None
+    return matches[0] if len(matches) == 1 else None
+
+
+def _filesystem(directory):
+    path = _existing_directory(directory)
+    device = path.stat().st_dev
+    uuid = _device_uuid(device)
+    if uuid is None:
+        return None
+    while path != path.parent and path.parent.stat().st_dev == device:
+        path = path.parent
+    return {"uuid": uuid, "mount": str(path)}
+
+
+def _require_attached(plan):
+    if "filesystem" in plan:
+        binding = plan["filesystem"]
+        _need(_filesystem(plan["directory"]) == binding and
+              all(_filesystem(Path(d["path"]).parent) == binding for d in plan["disks"]),
+              "fixture_storage_filesystem_changed")
+
+
 def require_fixture_storage(platform, phase, directory, *, sparse_raw_disks=(),
                             writable_growth_bytes=0):
     """Check the actual destination filesystem before any fixture writer runs."""
@@ -92,6 +129,8 @@ class StoragePlans:
     after that actor is positively absent. Missing/uncertain writers keep their
     full claim. Retiring additionally requires all owned disk names absent.
     Existing retained fixtures must be registered before another writer starts.
+    A filesystem binding is optional for legacy or unidentifiable devices.
+    Never infer a legacy binding from a path after the original mount is gone.
     """
     def __init__(self, directory):
         self.directory = Path(directory).absolute()
@@ -185,7 +224,7 @@ class StoragePlans:
     def _validate(fixture_id, plan):
         _need(type(fixture_id) is str and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,95}", fixture_id), "fixture_storage_id_invalid")
         fields = {"platform", "directory", "disks", "workingBytes", "writerPid", "state"}
-        _need(type(plan) is dict and set(plan) in (fields, fields | {"stagingBytes"}) and
+        _need(type(plan) is dict and set(plan) - {"filesystem"} in (fields, fields | {"stagingBytes"}) and
               ("stagingBytes" not in plan or type(plan["stagingBytes"]) is int and 0 <= plan["stagingBytes"] <= 4 * 1024**4) and plan["platform"] in _WORKING_GIB["start"]
               and plan["state"] in {"pending", "retained", "retired"} and type(plan["workingBytes"]) is int
               and plan["workingBytes"] >= 0 and type(plan["disks"]) is list and 1 <= len(plan["disks"]) <= 16
@@ -197,6 +236,16 @@ class StoragePlans:
         for disk in plan["disks"]:
             _need(type(disk) is dict and set(disk) == {"path", "capacityBytes"} and type(disk["capacityBytes"]) is int
                   and 0 < disk["capacityBytes"] <= 4 * 1024**4, "fixture_storage_disk_invalid")
+
+        if "filesystem" in plan:
+            binding = plan["filesystem"]
+            _need(type(binding) is dict and set(binding) == {"uuid", "mount"}
+                  and type(binding["uuid"]) is str
+                  and _UUID.fullmatch(binding["uuid"])
+                  and type(binding["mount"]) is str and Path(binding["mount"]).is_absolute()
+                  and all(Path(path).is_relative_to(binding["mount"]) for path in
+                          [plan["directory"], *(disk["path"] for disk in plan["disks"])]),
+                  "fixture_storage_filesystem_invalid")
 
     @staticmethod
     def _absent(pid):
@@ -224,6 +273,17 @@ class StoragePlans:
         if plan["state"] == "retired":
             return 0
         destination = _existing_directory(plan["directory"])
+        binding = plan.get("filesystem")
+        if binding and _filesystem(destination) != binding:
+            # The guest may have disappeared with its mount. No disk on the
+            # parent/replacement volume can prove allocation on the original.
+            # Charge the full claim if the original is mounted elsewhere or
+            # the candidate device cannot be positively distinguished.
+            target = _device_uuid(device)
+            if target and target != binding["uuid"] and not any(
+                    Path(d["path"]).exists() for d in plan["disks"]):
+                return 0
+            return max(plan["workingBytes"], sum(d["capacityBytes"] for d in plan["disks"]))
         if destination.stat().st_dev != device:
             return 0
         total = 0
@@ -272,11 +332,25 @@ class StoragePlans:
                 _need(current["platform"] == platform and current["directory"] == str(Path(directory).absolute())
                       and current["workingBytes"] == 0, "fixture_storage_image_plan_invalid")
                 self._image_destination(directory, current["disks"], current.get("stagingBytes", 0))
+        if current:
+            _require_attached(current)
+            _need(_existing_directory(current["directory"]).stat().st_dev == device,
+                  "fixture_storage_filesystem_changed")
+        # Do not let a fresh ID start a writer underneath a detached mount.
+        paths = [Path(directory).resolve()]
+        if current:
+            paths.extend(Path(d["path"]) for d in current["disks"])
+        for plan in state["plans"].values():
+            if plan["state"] != "retired" and "filesystem" in plan:
+                binding = plan["filesystem"]
+                if any(path.is_relative_to(binding["mount"]) for path in paths):
+                    _need(_filesystem(binding["mount"]) == binding, "fixture_storage_filesystem_changed")
         candidate = max(working, self._growth(current, device, seen)) if current else working
         retained = sum(self._growth(plan, device, seen) for key, plan in state["plans"].items() if key != current_id)
         free = shutil.disk_usage(destination).free
         _need(type(free) is int and free >= 0, "fixture_disk_observation_unavailable")
         required = candidate + retained + HEADROOM_BYTES
+        _need(destination.stat().st_dev == device, "fixture_storage_filesystem_changed")
         _need(free >= required, "fixture_disk_capacity_insufficient")
         return {"platform": platform, "phase": phase, "freeBytes": free, "requiredBytes": required,
                 "candidateGrowthBytes": candidate, "otherOwnedGrowthBytes": retained,
@@ -312,6 +386,10 @@ class StoragePlans:
                 if staging_growth_bytes:
                     _need(existing["workingBytes"] >= plan["workingBytes"], "fixture_storage_original_plan_conflict")
             else:
+                binding = _filesystem(plan["directory"])
+                if binding:
+                    plan["filesystem"] = binding
+                    self._validate(fixture_id, plan)
                 state["plans"][fixture_id] = plan
             result = self._check(state, platform, phase, directory, fixture_id)
             if existing is None:
@@ -323,6 +401,7 @@ class StoragePlans:
         with self._locked():
             state = self._read(); plan = state["plans"].get(fixture_id)
             _need(plan is not None and plan["state"] in {"pending", "retained"}, "fixture_storage_original_plan_absent")
+            _require_attached(plan)
             if plan["state"] == "retained":
                 self._absent(plan["writerPid"])
                 plan["state"] = "pending"
@@ -335,6 +414,7 @@ class StoragePlans:
         with self._locked():
             state = self._read(); plan = state["plans"].get(fixture_id)
             _need(plan is not None, "fixture_storage_original_plan_absent")
+            _require_attached(plan)
             self._absent(plan["writerPid"])
             for disk in plan["disks"]:
                 path = Path(disk["path"])

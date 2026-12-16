@@ -115,6 +115,84 @@ class StoragePlansTest(unittest.TestCase):
                                    [{"path": str(self.root / (name + ".img")), "capacityBytes": capacity}],
                                    writer_pid=pid)
 
+    def detached_pool(self, module):
+        pool = self.root / "pool"
+        pool.mkdir(exist_ok=True)
+        guest = pool / "guest"
+        local = self.root.stat().st_dev
+        original_stat = Path.stat
+        device = [local + 1]
+        local_id = "12345678-1234-1234-1234-123456789012"
+        pool_id = "76543210-1234-1234-1234-123456789012"
+
+        def observed(path, *args, **kwargs):
+            info = original_stat(path, *args, **kwargs)
+            if path == pool:
+                return os.stat_result((*info[:2], device[0], *info[3:]))
+            return info
+
+        ledger = module.StoragePlans(self.root / module.__name__)
+        disks = [{"path": str(guest / "disk.qcow2"), "capacityBytes": 70 * storage.GIB}]
+        ids = {local: local_id, local + 1: pool_id, local + 2: pool_id}
+        with mock.patch.object(Path, "stat", observed), mock.patch.object(
+                module, "_device_uuid", ids.get, create=True), mock.patch.object(
+                shutil, "disk_usage", return_value=shutil._ntuple_diskusage(1024**4, 0, 89 * storage.GIB)):
+            ledger.reserve("old", "windows", "start", guest, disks)
+            saved = ledger._read()
+            device[0] = local  # The old mount point is now on the parent filesystem.
+            result = ledger.check("windows", "start", self.root / "new", minimum_growth_bytes=70 * storage.GIB)
+            self.assertEqual(result["otherOwnedGrowthBytes"], 0)
+            for action in (lambda: ledger.check("windows", "start", guest, current_fixture_id="old"),
+                           lambda: ledger.reserve("new", "windows", "start", pool / "other", disks),
+                           lambda: ledger.bind_writer("old", os.getpid()),
+                           lambda: ledger.settle("old", retire=True)):
+                with self.assertRaisesRegex(module.FixtureStorageError, "fixture_storage_filesystem"):
+                    action()
+            self.assertEqual(ledger._read(), saved)
+            # A remount elsewhere still owes all growth on that volume.
+            with mock.patch.object(module, "_device_uuid", return_value=pool_id):
+                with self.assertRaisesRegex(module.FixtureStorageError, "fixture_disk_capacity_insufficient"):
+                    ledger.check("windows", "start", self.root, minimum_growth_bytes=70 * storage.GIB)
+            device[0] = local + 2  # Same filesystem after reboot, different device number.
+            result = ledger.check("windows", "start", pool / "other")
+            self.assertEqual(result["otherOwnedGrowthBytes"], 70 * storage.GIB)
+            with self.assertRaisesRegex(module.FixtureStorageError, "fixture_disk_capacity_insufficient"):
+                ledger.check("windows", "start", pool / "other", minimum_growth_bytes=70 * storage.GIB)
+            ids[device[0]] = local_id  # Reused device number, wrong volume.
+            with self.assertRaisesRegex(module.FixtureStorageError, "fixture_storage_filesystem"):
+                ledger.reserve("old", "windows", "start", guest, disks)
+            del ids[local]
+            device[0] = local
+            with self.assertRaisesRegex(module.FixtureStorageError, "fixture_disk_capacity_insufficient"):
+                ledger.check("windows", "start", self.root, minimum_growth_bytes=70 * storage.GIB)
+
+    def test_detached_pool_survives_reboot_without_charging_local_disk(self):
+        self.detached_pool(storage)
+
+    def test_no_implicit_migration_or_unvalidated_binding(self):
+        with mock.patch.object(storage, "_device_uuid", return_value=None), mock.patch.object(
+                shutil, "disk_usage", return_value=shutil._ntuple_diskusage(1024**4, 0, 32 * storage.GIB)):
+            self.claim("legacy")
+        state = self.ledger._read()
+        plan = state["plans"]["legacy"]
+        self.assertNotIn("filesystem", plan)
+        self.assertEqual(self.ledger._growth(plan, self.root.stat().st_dev, set()), 8 * storage.GIB)
+        for binding in (None, {}, {"uuid": "not-a-uuid", "mount": str(self.root)},
+                        {"uuid": "12345678-1234-1234-1234-123456789012", "mount": str(self.root / "wrong")}):
+            with self.assertRaisesRegex(storage.FixtureStorageError, "fixture_storage_filesystem_invalid"):
+                self.ledger._validate("legacy", dict(plan, filesystem=binding))
+        self.assertEqual(self.ledger._read(), state)
+
+    def test_beforeimage_charges_the_parent_after_detach(self):
+        source = (Path(__file__).resolve().parents[1] / "agent_tools/tests/fixtures/storage_detached"
+                  / "native_fixture_storage.before.source").read_bytes()
+        self.assertEqual(hashlib.sha256(source).hexdigest(),
+                         "ea150bdc67fca6c862f361adf4959d05419ff18d31bd1066b6cdfef1f6bff1ca")
+        before = types.ModuleType("before_storage")
+        exec(compile(source, "<original-storage>", "exec"), before.__dict__)
+        with self.assertRaisesRegex(before.FixtureStorageError, "^fixture_disk_capacity_insufficient$"):
+            self.detached_pool(before)
+
     def test_pending_files_keep_full_claim_and_other_provider_budget_adds(self):
         with mock.patch.object(storage.shutil, "disk_usage", return_value=shutil._ntuple_diskusage(1024**4, 0, 20 * storage.GIB)):
             self.claim("linux-owned")

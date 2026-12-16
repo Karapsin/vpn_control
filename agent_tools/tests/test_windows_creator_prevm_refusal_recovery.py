@@ -1548,13 +1548,14 @@ class CreatorPreVmClosure(unittest.TestCase):
   lifecycle = 'agent_tools/readiness_windows_lifecycle.py'
   self.assertEqual(changed, ['agent_tools/readiness.py', 'agent_tools/readiness_resources.py', lifecycle,
    'agent_tools/readiness_windows_remote.py', 'agent_tools/windows_vm_instance.py', 'agent_tools/windows_vm_resources.py',
-   'agent_tools/windows_vm_unattend.py'])
+   'agent_tools/windows_vm_unattend.py', 'scripts/native_fixture_storage.py'])
   with self.assertRaises(WRITER.Refused) as caught:
    WRITER._epoch(production)
   self.assertEqual(caught.exception.reason, 'source_epoch_changed')
-  missing_lifecycle_refresh = dataclasses.replace(production, sources={**current_pins, lifecycle: production.sources[lifecycle]})
-  with self.assertRaisesRegex(WRITER.Refused, '^source_epoch_changed$'):
-   WRITER._epoch(missing_lifecycle_refresh)
+  for path in (lifecycle, 'scripts/native_fixture_storage.py'):
+   stale = dataclasses.replace(production, sources={**current_pins, path: production.sources[path]})
+   with self.assertRaisesRegex(WRITER.Refused, '^source_epoch_changed$'):
+    WRITER._epoch(stale)
   current = dataclasses.replace(production, sources=current_pins)
   epoch = WRITER._epoch(current)
   self.assertEqual({relpath: epoch[relpath] for relpath in changed}, {relpath: current_pins[relpath] for relpath in changed})
