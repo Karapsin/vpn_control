@@ -3,6 +3,10 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
+## Unreleased
+
+- Verify unused Windows fixture capacity after a blocked start and refresh hosted test timings.
+
 ## 2.3.10 - 2026-12-16
 
 - Run hosted Windows VPN traffic checks from the installed app before MSI cleanup.

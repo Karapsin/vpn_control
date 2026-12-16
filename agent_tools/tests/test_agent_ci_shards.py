@@ -468,7 +468,7 @@ def full_suite_minutes(raw, partition):
 
 
 class HostedDurationTests(unittest.TestCase):
-    """Duration-assigned hosted shards over the measured complete suite (run 43877068416)."""
+    """Duration-assigned hosted shards over the measured complete suite (run 49905430999)."""
     maxDiff = None
     workflow_raw = None
     partition = staticmethod(selector.shard_selection)

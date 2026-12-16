@@ -7,6 +7,27 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Arch pressure refusal and hosted timing (2026-12-17)
+
+On `7aa7077d`, RAM pressure blocked admission after storage reservation.
+The original failure and journal explicitly record no submission. Stock
+settlement refused the unbound writer with `fixture_storage_writer_unresolved`.
+Preserve that generic refusal. The coordinator-only
+`windows_vm_pressure_retirement` binds the archived review and packet to
+this one deployment and checks both original ledgers under lock. An intent
+without closure is unknown. Never retry it. The temporary-home suite
+`test_windows_vm_pressure_retirement` passed 14 cases including changed
+authority, caller-selected reviews, ambiguous publication and lost replies.
+The original and review regressions are under `fresh-2310/pressure-draft`.
+
+On `480e9566`, Fast Checks run `49905430999` failed both
+`HostedDurationTests` and dependent coverage. Local reproduction estimated
+16.01 minutes in all eight groups. The table lacked 192 current modules.
+Summing finished events in all eight public artifacts restored both tests
+without changing selection, fallback weights or the 16-minute bound.
+The beforeimage, RED, public events and GREEN are under
+`fresh-e481/storage-04980142/shard-fix` in the private recovery workspace.
+
 ## Unresolved canonical enrollment and native limits
 
 ### Windows protected-storage collector shutdown (2026-12-16)

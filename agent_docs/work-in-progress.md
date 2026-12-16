@@ -5,6 +5,17 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Arch fixture capacity and CI (2026-12-17)
+
+All four packages passed on `480e9566`. Fast Checks failed the hosted
+duration limit. The refreshed table projects 14.61 minutes per group
+including the new retirement tests. See the [failure index](parity-failure-regressions.md#arch-pressure-refusal-and-hosted-timing-2026-12-17).
+
+The next Arch guest `7aa7077d` was refused before submission. Keep the
+original attempt closed to replay. Verify retirement and available capacity
+before admitting a different deployment on an idle host. Neither retirement
+nor the timing refresh supplies Windows acceptance evidence.
+
 ## Arch Windows discovery (2026-12-16)
 
 On deployment `a5ed84f6`, the published `e48131e3` controller verified
