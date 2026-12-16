@@ -1,9 +1,10 @@
 """The disconnected and streaming case modules against the product's own CLI rules.
 
-Each rule below was observed on the real 2.2.15 packaged CLI with a private
+The original rules were observed on the real 2.2.15 packaged CLI with a private
 temporary --state-dir, where it stopped the unchanged modules (provenance.json).
-An in-memory product answers in the recorded shapes; nothing here starts a
-process. Every oracle is RED on the preserved module and GREEN on the current one.
+Windows 2.3.9 supplied the transfer rows below. An in-memory product answers
+in the recorded shapes without starting a process. Each oracle runs against
+both the preserved and current modules.
 """
 import hashlib
 import importlib.util
@@ -115,11 +116,45 @@ class Product:
         raise AssertionError("unmodelled command: " + " ".join(argv))
 
 
+class TransferProduct(Product):
+    # The two owners' list rows from Windows 2.3.9, child-0393 and child-0398.
+    source = {"index": 1, "name": "PackagedQR 東京", "id": "243cc5222f3e46c6b148486a306829310ab28a2eae8f3e1578f24f6d489f1670"}
+    imported = {"index": 1, "name": "PackagedQR 東京", "id": "bff1cf7f6e2a759b381da0613175eecff03ac18201b232f0828132af76ddbc37"}
+
+    def __init__(self, destination, configuration):
+        super().__init__(())
+        self.destination = destination
+        self.configuration = configuration
+        self.import_modes = []
+
+    def invoke(self, workspace, *arguments, timeout=30):
+        state = self.workspaces[str(workspace)]
+        json_mode = "--json" in arguments
+        if "locations" in arguments and "import" in arguments:
+            self.import_modes.append(json_mode)
+            state["locations"] = list(self.destination)
+            state["configuration"] = self.configuration
+        elif "locations" in arguments and "show" in arguments:
+            data = {"configuration": state.get("configuration", "original")}
+            return self.reply(json_mode, 0, "OK", state["id"], state["revision"], data)
+        elif "locations" in arguments and "delete" in arguments:
+            state["locations"].remove(next(row for row in state["locations"] if row["name"] == arguments[-1]))
+        elif "quit" in arguments:
+            return self.reply(json_mode, 0, "OK", state["id"], state["revision"])
+        else:
+            return super().invoke(workspace, *arguments, timeout=timeout)
+        state["revision"] += 1
+        return self.reply(json_mode, 0, "OK", state["id"], state["revision"])
+
+
 class Child:
     def __init__(self, owner, label, argv):
         self.owner, self.label, self.argv = owner, label, argv
         self.process = types.SimpleNamespace(poll=lambda: None, _handle=7)
         self.pid, self.birth, self.ordinal = 4100 + len(owner.children), "1", len(owner.children)
+
+    def wait(self):
+        return {"exitCode": 0}
 
     def observe(self):
         return None
@@ -154,7 +189,8 @@ class Owner:
 
 
 class CaseRuleTests(unittest.TestCase):
-    BEFORE = {"disconnected": ("disconnected-cases.before.source", "586b2ad33459348535fd655fa6cc9db001708f83eb346291b27e32d1b6c55510"),
+    BEFORE = {"transfer": ("transfer.before.source", "d8fe12e35288f102da06490aa3cf09f0ffda88af9236ebd8dee30282a6025578"),
+              "disconnected": ("disconnected-cases.before.source", "586b2ad33459348535fd655fa6cc9db001708f83eb346291b27e32d1b6c55510"),
               "streaming": ("streaming-cases.before.source", "f40b207f5b482df9cd3061fddadde3e4f6002ec3d8321cdaeadb1d6c5d152462")}
 
     def setUp(self):
@@ -226,6 +262,32 @@ class CaseRuleTests(unittest.TestCase):
                 with self.assertRaisesRegex(AssertionError, reason):
                     oracle(before)
                 oracle(current)
+
+    def run_transfer(self, module, destination, configuration="original", source=None):
+        product = TransferProduct(destination, configuration)
+        case = self.cases(module, product)
+        rows = source or [product.source]
+        product.workspaces[str(case.workspace)]["locations"] = rows
+        document = case.root / "locations.json"
+        document.write_text(json.dumps({"type": "vpn_control_locations", "locations": [r["name"] for r in rows]}))
+        module.independent_transfer(case, document, case.output(document))
+        self.assertEqual([False, True], product.import_modes)
+        self.assertIn("disconnected-independent-transfer-complete", case.owner.events)
+
+    def test_transfer_across_owners_preserves_visible_rows_and_configuration(self):
+        imported = TransferProduct.imported
+        with self.assertRaisesRegex(AssertionError, "independent-transfer-visible-order"):
+            self.run_transfer(self.before("transfer"), [imported])
+        self.run_transfer(disconnected_cases, [imported])
+        for changed in ([], [dict(imported, name="changed")], [dict(imported, index=2)],
+                        [dict(imported, id="broken")], [{k: v for k, v in imported.items() if k != "id"}]):
+            with self.subTest(changed=changed), self.assertRaisesRegex(AssertionError, "independent-transfer"):
+                self.run_transfer(disconnected_cases, changed)
+        other = dict(imported, name="Second", index=2, id="a" * 64)
+        with self.assertRaisesRegex(AssertionError, "independent-transfer-visible-order"):
+            self.run_transfer(disconnected_cases, [other, imported], source=[TransferProduct.source, other])
+        with self.assertRaisesRegex(AssertionError, "independent-transfer-configuration-meaning"):
+            self.run_transfer(disconnected_cases, [imported], configuration="changed")
 
     def test_disconnected_cases_follow_the_product_rules(self):
         self.red_then_green("disconnected", disconnected_cases,

@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import stat
 import time
@@ -468,6 +469,17 @@ def qr_and_transfer_cases(c):
     c.group("qr-transfer", exportedInputsBoundBeforeImport=True)
 
 
+def transfer_rows(rows):
+    # DesktopControlLocationIdentity salts opaque IDs separately for each owner.
+    visible = []
+    for row in rows:
+        identity = row.get("id")
+        require(type(identity) is str and re.fullmatch("[0-9a-f]{64}", identity),
+                "independent-transfer-location-id")
+        visible.append({key: value for key, value in row.items() if key != "id"})
+    return visible
+
+
 def independent_transfer(c, document, original):
     workspace = c.owner.root / "別 transfer destination workspace"
     require(workspace != c.workspace and workspace.parent == c.owner.root
@@ -494,13 +506,13 @@ def independent_transfer(c, document, original):
     require(second.json("settings", "show")["data"] == c.initial_settings,
             "configuration-crossed-workspace-boundary")
     select_current_locations(second)
-    expected = c.json("locations", "list")["data"]["locations"]
+    expected = transfer_rows(c.json("locations", "list")["data"]["locations"])
     for human in (True, False):
         require(second.json("locations", "list")["data"]["locations"] == [],
                 "transfer-destination-not-empty")
         require(c.output(document)["sha256"] == original["sha256"], "source-export-changed")
         second.mutate("locations", "import", "--input", str(document), human=human)
-        require(second.json("locations", "list")["data"]["locations"] == expected,
+        require(transfer_rows(second.json("locations", "list")["data"]["locations"]) == expected,
                 "independent-transfer-visible-order")
         for row in expected:
             selector = row["name"]

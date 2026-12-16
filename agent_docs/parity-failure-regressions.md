@@ -9,6 +9,26 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Windows CLI transfer between owners (2026-12-16)
+
+On the Arch Windows guest, the 2.3.9 discovery run
+`c77766a5-e45b-4b33-80b1-bcfb5003f076` stopped at
+`independent-transfer-visible-order` after importing a location. The
+list responses in child streams 0393 and 0398 agreed on name and index.
+Each desktop owner salts location IDs independently. Comparing those IDs
+across workspaces caused a false failure. The original task closed both
+owners and collected the failed receipt. Keep that result as a failure.
+
+The routine `test_windows_cli_case_rules.py` regression uses the two recorded
+rows and the preserved `transfer.before.source` from `5f577957`. The original
+comparison fails on those rows. Both human and JSON imports pass with ID
+validation per owner and comparison of the remaining fields in order.
+Controls reject invalid IDs, missing or reordered rows, changed names,
+changed indices and different configuration. The private evidence is under
+`mount-accounting/cfg-c77766a5-e45b-4b33-80b1-bcfb5003f076/` in the December
+16 recovery directory. Final acceptance still requires the complete native
+scenario including the subsequent diagnostics and large transfers.
+
 ### Detached Windows fixture volumes (2026-12-16)
 
 After a host reboot, three pending Windows claims on two detached filesystems
