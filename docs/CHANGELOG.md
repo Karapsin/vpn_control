@@ -10,6 +10,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Test Windows fixture storage reservations, service isolation and artifact identity across reads.
 - Wait for concurrent guest job publication before reading an admission record.
 - Check the Windows MSI build and installed VPN probe in release hygiene.
+- Fix English count labels for subscriptions with one location.
 
 ## 2.3.9 - 2026-12-14
 

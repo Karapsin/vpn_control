@@ -338,6 +338,17 @@ class AppStringsCoverageTest {
     }
 
     @Test
+    fun englishSubscriptionCountsUseLabelsForOneZeroAndManyLocations() {
+        val strings = AppStrings(AppLanguage.ENGLISH)
+        for (count in listOf(1, 0, 2)) {
+            assertEquals(
+                listOf("Locations: $count", "Merged locations: $count"),
+                listOf(strings.locationCountLabel(count), strings.locationCountLabel(count, merged = true)),
+            )
+        }
+    }
+
+    @Test
     fun languageOptionsAreSortedByVisibleName() {
         val strings = AppStrings(AppLanguage.ENGLISH)
         val options = sortedLanguageOptions(strings, systemLanguageCode = "en")
