@@ -3,7 +3,7 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.10 - 2026-12-16
 
 - Run hosted Windows VPN traffic checks from the installed app before MSI cleanup.
 - Cover native storage preflight checks and isolate failed SSH test setup.
@@ -14,6 +14,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Keep detached VM disk reservations on their original filesystem.
 - Verify Windows CLI location transfers across workspaces with independent location IDs.
 - Verify private Windows VPN resource scopes under the ordinary test account before SYSTEM collection.
+- Keep Windows update test processes alive until protected storage checks finish.
 
 ## 2.3.9 - 2026-12-14
 

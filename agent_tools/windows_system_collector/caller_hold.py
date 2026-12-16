@@ -13,7 +13,7 @@ from pathlib import PureWindowsPath
 import sys
 import time
 
-PROTOCOL_SHA = '516c0f30974be4cd74e7f7c24a69c617694cb5f151a5b2c1f8ef3292f39310c7'
+PROTOCOL_SHA = '68ef81452fc6c37a751bad822e2589a830be3d68be3ece8427d463627dfc3cd8'
 RECEIPTS_SHA = '5e2e406b82d4a446ab971f27918b3b0f110e67e3eb8cae971b0bfe4256aa71ec'
 INVALID_HANDLE = ctypes.c_void_p(-1).value
 
@@ -126,7 +126,7 @@ class CallerCollectionHold:
     def _guard(self):
         self.owner.guard()
         require(self._worker_actor() == self.worker, 'hold-same-original-ordinary-worker')
-        if self.driver_result == 0:
+        if self.driver_result is not None:
             self._children_terminal()
         for lease in self.observations:
             require(lease.describe() == lease.opening, 'hold-retained-observation-generation')
@@ -145,7 +145,13 @@ class CallerCollectionHold:
     def driver_completed(self, result):
         require(self.state == 'armed', 'hold-driver-result-already-consumed')
         try:
-            require(type(result) is int and result == 0, 'hold-known-driver-result-zero')
+            settled = getattr(self.owner, 'update_counterfeit_settled', None)
+            require(type(result) is int and (result == 0 or (
+                result == 1 and self.inputs['scope'] == 'update' and self.inputs['stage'] == 'terminal-actors'
+                and type(settled) is dict and settled.get('variant') == 'protected-storage-rejected'
+                and type(settled.get('result')) is int and settled['result'] == 1
+                and settled.get('answeredBy') == 'owner' and settled.get('systemUnchanged') is True
+                and settled.get('rootRemoved') is True)), 'hold-known-driver-result-required')
             self._guard(); self._children_terminal()
             self.driver_result = result
             self.state = 'driver-terminal'
@@ -270,7 +276,8 @@ class CallerCollectionHold:
         self.ready_sha256 = digest(raw)
 
     def wait_for_release(self):
-        require(self.state == 'driver-terminal' and self.driver_result == 0, 'hold-known-driver-required-before-ready')
+        require(self.state == 'driver-terminal' and type(self.driver_result) is int and self.driver_result in (0, 1),
+            'hold-known-driver-required-before-ready')
         try:
             self._guard(); self._children_terminal()
             joins = self._collector_binding()
@@ -278,9 +285,12 @@ class CallerCollectionHold:
                 'ordinaryTaskOperationId': self.owner.operation,
                 **{key: self.inputs[key] for key in ('collectorOperationId', 'sourceSha', 'scope', 'stage')},
                 'bootIdentifier': self.owner.request['context']['bootIdentifier'], 'ordinaryWorker': self.worker,
-                'callerSourcePin': self.self_pin, **joins, 'driverKnownResult': 0,
+                'callerSourcePin': self.self_pin, **joins, 'driverKnownResult': self.driver_result,
                 'allOriginalChildrenTerminalAndEof': True}
-            self.protocol.validate_ready(ready)
+            if self.driver_result == 1:
+                require(self.owner.update_counterfeit_settled['operationId'] ==
+                    self.collector_request['collectorRequest']['productOperationId'], 'hold-counterfeit-product-operation')
+            self.protocol.validate_ready(ready, request=self.collector_request)
             self.state = 'ready-publishing'
             self._publish_ready(ready)
             self.state = 'waiting-release'
@@ -294,7 +304,7 @@ class CallerCollectionHold:
                     time.sleep(0.1)
                     continue
                 self.protocol.validate_release(value, self.ready, self.ready_sha256,
-                    self.ready_lease.opening['nativeIdentity'])
+                    self.ready_lease.opening['nativeIdentity'], request=self.collector_request)
                 self._guard()
                 self.release = value
                 self.state = 'released'

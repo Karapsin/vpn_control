@@ -9,6 +9,24 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Unresolved canonical enrollment and native limits
 
+### Windows protected-storage collector shutdown (2026-12-16)
+
+Direct run `04980142-6b99-4fd9-8e06-184996546261` on `e48131e3` ended
+UNKNOWN with host exit 3 and `guest_program_deadline:collector-terminal-actors`.
+The ordinary worker reached event 93, including both storage settlement events
+and owner termination. The installer process census was empty. The original
+host and controller archives and unfixed source are retained on Arch under
+`fresh-e481/storage-04980142`. Preserve the original guest and its claims.
+
+The worker could exit after reading SYSTEM's publication while SYSTEM still
+required both original ordinary processes to be live for its closing checks.
+The exact failing check inside this guest remains unconfirmed.
+`test_windows_protected_storage_hold.py` delayed those checks on the original
+driver and reproduced six `system-original-ordinary-task-not-live-standard`
+errors. All four tests passed with the final hold, including controls for a
+changed request, identity and result. The original protected-storage case
+still requires a fresh eligible Windows guest and complete collection.
+
 ### Windows CLI transfer between owners (2026-12-16)
 
 On the Arch Windows guest, the 2.3.9 discovery run

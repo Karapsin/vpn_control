@@ -360,7 +360,9 @@ class CounterfeitJobTests(UpdateFamilyBase):
         plan, code, receipt = self.counterfeit()
         self.assertEqual((0, None, "passed"), (code, receipt["failure"], receipt["result"]))
         self.assertEqual(["before-install", "fault-ready", "terminal-actors"], [request["collectorRequest"]["stage"] for request in self.qga.collectors])
-        self.assertTrue(all(request["closeHold"] is None for request in self.qga.collectors), "no close hold: the row may end a known failure")
+        self.assertEqual([None, None, "terminal-actors"],
+                         [(request["closeHold"] or {}).get("stage") for request in self.qga.collectors])
+        self.assertTrue(receipt["update"]["collectors"]["terminal-actors"]["released"])
         binding = counterfeit_binding(plan["operationId"])
         stages = {request["collectorRequest"]["stage"]: request["collectorRequest"] for request in self.qga.collectors}
         self.assertEqual(binding, stages["fault-ready"]["faultBinding"])
@@ -943,17 +945,20 @@ class CounterfeitDriverTests(unittest.TestCase):
 
     def settled(self, result, **changes):
         return {"variant": "protected-storage-rejected", "result": result, "code": "OUTCOME_UNKNOWN" if result == 0 else "CANCELLED",
-                "operationId": "x", "systemUnchanged": True, "rootRemoved": True, **changes}
+                "operationId": "x", "answeredBy": "owner", "systemUnchanged": True, "rootRemoved": True, **changes}
 
     def test_a_settled_counterfeit_ends_with_its_own_result(self):
         for result in (0, 1):
             with self.subTest(result=result):
                 self.setUp()
-                self.owner.update("protected-storage-rejected", hold=False)
+                self.owner.update("protected-storage-rejected")
                 self.owner.result = result
                 self.owner.update_counterfeit_settled = self.settled(result)
                 self.assertEqual(result, self.run_driver())
-                self.assertNotIn("arm", self.owner.calls, "no close hold")
+                self.assertIn("arm", self.owner.calls)
+                self.assertIn(("driver-completed", result), self.owner.calls)
+                self.assertIn("wait-release", self.owner.calls)
+                self.assertEqual("released", self.owner.caller_collection_hold.state)
                 self.assertIn("dedicated-update-counterfeit-settled", [call[0] for call in self.owner.calls if isinstance(call, tuple)])
 
     def test_without_its_own_proof_the_row_still_parks(self):
@@ -962,7 +967,7 @@ class CounterfeitDriverTests(unittest.TestCase):
                                     ("grant-proof-only", 1, None), ("other-variant", 0, self.settled(0, variant="uac-denied"))):
             with self.subTest(case=name):
                 self.setUp()
-                self.owner.update("protected-storage-rejected", hold=False)
+                self.owner.update("protected-storage-rejected")
                 self.owner.result = result
                 if proof is not None:
                     self.owner.update_counterfeit_settled = proof

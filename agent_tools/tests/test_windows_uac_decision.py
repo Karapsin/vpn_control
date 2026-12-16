@@ -3501,7 +3501,7 @@ class CancelledGrantDriverTests(unittest.TestCase):
 
     def test_a_cancelled_protected_storage_grant_still_parks(self):
         # A grant's cancellation proof is not the counterfeit's: without its own settlement the dispatcher parks it.
-        self.owner.update("protected-storage-rejected", hold=False)
+        self.owner.update("protected-storage-rejected")
         self.owner.result = 1
         self.owner.update_cancelled_grant = {"variant": "protected-storage-rejected", "operationId": "x"}
         from agent_tools.tests.test_windows_ordinary_task import DedicatedParked

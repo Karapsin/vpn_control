@@ -34,12 +34,12 @@ FIXTURE_WORKER_SHA = "cc30090de39143e260ad1b5e33aea4c5da0de8557118ec1c3b323ccf14
 SOCKS_SHA = "50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210"
 HTTPS_SHA = "e62f262d9703eb63c0eeca9b823eaae9d1a5780aefdedadf8aebe211492651d4"
 TRAFFIC_SHA = "c37423c7627e6972eff2b7d717904f9b07fdaeb5b1d880d1606559b58d2e2e2d"
-CALLER_SHA = "8049e36aff2d173bc7a12a89a99798fa66742c337ee61265f6ac75e1931f6927"
-PROTOCOL_SHA = "516c0f30974be4cd74e7f7c24a69c617694cb5f151a5b2c1f8ef3292f39310c7"
-CONTRACT_SHA='6d5b89e61e753a0886e96a45d3839e260ddf8ba88d7b8637c838adc15dd6ec25'
-SYSTEM_WORKER_SHA='8d418d95c2d54cf8a09b8c43b6485b5df68f0f640a89daca6f100346650004f4'
+CALLER_SHA = "dd1ccd79d868631834f5db00a9663325ec36d83126de4a7580572f7490261d47"
+PROTOCOL_SHA = "68ef81452fc6c37a751bad822e2589a830be3d68be3ece8427d463627dfc3cd8"
+CONTRACT_SHA='b12067c4a37b057ff673eb1eb774567dd8cacf607103de868f553bcf9c12be81'
+SYSTEM_WORKER_SHA='cd394d7a570b17500436a94b54fded156b5bd2e83a8a36ef7e39fce3f76fe22c'
 NO_SYSTEM = frozenset({"public-ready", "download-cancelled", "checksum-rejected"})
-FINAL_TERMINAL = frozenset({"uac-denied", "install-cancelled"})
+FINAL_TERMINAL = frozenset({"uac-denied", "install-cancelled", "protected-storage-rejected"})
 FINAL_RETURNED = frozenset({"participating-copy-lock", "native-install-failed", "success-off",
     "success-reconnect", "success-explicit-off", "different-admin", "wait-client-loss", "installer-wait-client-loss"})
 PROXY_VARIANTS = frozenset({"gui-pending", "find-best-success",
@@ -146,9 +146,7 @@ def literal_harness(owner, action):
 
 def update_hold(owner, inputs, hold_inputs):
     variant = inputs["variant"]
-    # protected-storage-rejected's collectors take no close hold: its terminal-actors may stand beside a known failure,
-    # which a hold (driverKnownResult 0 only) could never release, and nothing of an installer job outlives its case.
-    if variant in NO_SYSTEM or variant == "protected-storage-rejected":
+    if variant in NO_SYSTEM:
         require(hold_inputs is None, "dedicated-no-final-system-collector")
         return None
     require(variant in FINAL_TERMINAL | FINAL_RETURNED, "dedicated-update-variant-not-enabled")
@@ -221,8 +219,8 @@ def run_update(owner, cases, harness):
         # once no helper process was left, and the case removed it through its own handles. Only that proof, naming this
         # result, ends the row known: 0 for a refusal, 1 for any other definite answer. Anything else parks.
         settled = getattr(owner, "update_counterfeit_settled", None)
-        if (hold is not None or type(result) is not int or result not in (0, 1) or type(settled) is not dict
-                or settled.get("variant") != inputs["variant"] or settled.get("result") != result
+        if (hold is None or type(result) is not int or result not in (0, 1) or type(settled) is not dict
+                or settled.get("variant") != inputs["variant"] or type(settled.get("result")) is not int or settled["result"] != result
                 or settled.get("systemUnchanged") is not True or settled.get("rootRemoved") is not True):
             owner.park("dedicated-counterfeit-settlement-unproven")
         if result == 0 and (settled.get("code") == "UNAVAILABLE" or settled.get("answeredBy") == "process-admission"):
@@ -257,9 +255,8 @@ def run_update(owner, cases, harness):
             if not valid:
                 owner.park("dedicated-counterfeit-admission-proof-unproven")
         owner.event("dedicated-update-counterfeit-settled", {**settled, "replayAllowed": False})
-        return result
     cancelled = getattr(owner, "update_cancelled_grant", None)
-    if type(result) is int and result == 1 and cancelled is not None and cancelled.get("variant") == inputs["variant"]:
+    if not protected and type(result) is int and result == 1 and cancelled is not None and cancelled.get("variant") == inputs["variant"]:
         # The case closed everything it started and proved no handoff. No collector was asked to hold this
         # owner, so its armed hold retires here; waiting for a release would park the clone over a known failure.
         if hold is not None:
@@ -276,7 +273,8 @@ def run_update(owner, cases, harness):
         hold.wait_for_release()
         if hold.state != "released":
             owner.park("dedicated-original-collector-release-required")
-    require(type(result) is int and result == 0, "dedicated-known-driver-result-zero")
+    if not protected:
+        require(type(result) is int and result == 0, "dedicated-known-driver-result-zero")
     return result
 
 

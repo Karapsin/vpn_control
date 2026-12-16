@@ -3503,8 +3503,12 @@ class Job:
             self.collected[CANCEL_STAGE] = {"operationId": collector, "requestSha256": pin["sha256"], "publications": 1, "release": None}
         record = {"operationId": collector, "requestSha256": pin["sha256"], "publications": len(result["publications"]), "release": None}
         if request["closeHold"] is not None:
-            # The ready this collector returned proves the driver's result final: 0, every child terminal. Its journal is
+            # The ready this collector returned proves a final driver result with every child terminal. Its journal is
             # copied now, so a release that never returns still leaves the row's evidence and its TUN diagnosis.
+            if result["callerHold"]["ready"]["driverKnownResult"] == 1:
+                if not self.update or not self._counterfeit() or stage != "terminal-actors":
+                    raise Unknown("unexpected_failed_driver_hold")
+                self.counterfeit_driver_failed = True
             self._pre_release_evidence(stage)
             record["release"] = self._collector_release(stage, request, pin, proof, terminal, source, result, seconds)
         return record
@@ -4065,7 +4069,7 @@ class Job:
             protocol = self._load("windows_system_collector/hold_protocol")
             need(type(value) is dict and set(value) == {"ready", "sha256", "nativeFile", "originalHandleRetained"}
                  and value["originalHandleRetained"] is True, "collector-held-ready-proof-schema")
-            ready = protocol.validate_ready(value["ready"])
+            ready = protocol.validate_ready(value["ready"], request=r)
             worker = r["ordinaryTask"]["workerActor"]
             need(value["sha256"] == _sha(protocol.encoded(ready)) and value["nativeFile"]["path"] == h["holdReadyPath"]
                  and value["nativeFile"]["security"]["ownerSid"] == r["context"]["ordinarySid"]
@@ -4098,7 +4102,7 @@ class Job:
                    "systemSourceSha256": _sha(source.encode("ascii"))}
         record = {**protocol.common_from_ready(hold["ready"]), "kind": "collector-close-release", "holdReadySha256": hold["sha256"],
                   "holdReadyNativeIdentity": hold["nativeFile"]["nativeIdentity"], "closure": closure}
-        protocol.validate_release(record, hold["ready"], hold["sha256"], hold["nativeFile"]["nativeIdentity"])
+        protocol.validate_release(record, hold["ready"], hold["sha256"], hold["nativeFile"]["nativeIdentity"], request=request)
         bridge = next(item for item in request["filePins"] if item["path"] == request["modules"]["nativeBridge"]["path"])
         substitutions = {"BRIDGE_PIN_BASE64": base64.b64encode(contract.encoded(bridge)).decode(),
                          "REQUEST_PIN_BASE64": base64.b64encode(contract.encoded(pin)).decode(),
@@ -4281,6 +4285,9 @@ class Job:
         if kinds and "terminal" not in kinds and "refused-before-native-start" not in kinds:
             raise Unknown("task_child_outcome_unknown")
         need(value.get("taskDeleted") is True, "not_deleted")
+        if getattr(self, "counterfeit_driver_failed", False) and (
+                value.get("ownerExitCode") != 1 or value.get("terminalExitCode") != 1):
+            raise Unknown("counterfeit_driver_exit_mismatch")
         need(value.get("ownerExitCode") == expected and value.get("terminalExitCode") == expected, "exit_code")
         need(len(kinds) >= 3 and kinds[0] == "submission-intent" and kinds[-1] == "terminal", "events")
         need(value.get("commandLineMatched") is True, "command_line")

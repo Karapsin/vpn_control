@@ -14,7 +14,7 @@ import time
 import types
 
 NATIVE_SHA='ee28050bd0e33166956cc4f4ac68ca10cc89c30c01ae93468379895fee268a18'
-CONTRACT_SHA='6d5b89e61e753a0886e96a45d3839e260ddf8ba88d7b8637c838adc15dd6ec25'
+CONTRACT_SHA='b12067c4a37b057ff673eb1eb774567dd8cacf607103de868f553bcf9c12be81'
 BOOTSTRAP_CUSTODY=[]
 
 
@@ -72,7 +72,10 @@ def wait_caller_ready(owner, modules):
             raise
         require(value.opening['security']['ownerSid']==owner.request['context']['ordinarySid'],
             'system-ready-original-ordinary-file-owner')
-        raw=value.read(262144);ready=protocol.validate_ready(protocol.decode(raw,262144),expected)
+        raw=value.read(262144);candidate=protocol.decode(raw,262144)
+        # Only the pinned counterfeit request can carry a settled nonzero result.
+        ready=protocol.validate_ready(candidate, {**expected,'driverKnownResult':candidate['driverKnownResult']},
+            request=owner.request)
         require(expected_ready(owner,protocol)==expected,'system-ready-parent-generation-changed')
         owner.guard()
         return {'ready':ready,'sha256':hashlib.sha256(raw).hexdigest(),

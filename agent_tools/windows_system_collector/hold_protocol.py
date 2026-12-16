@@ -155,18 +155,36 @@ def common_from_ready(ready):
     return {key: ready[key] for key in COMMON_FIELDS}
 
 
-def validate_ready(value, expected=None):
+def _counterfeit_failure(value, request):
+    # This is the original, separately pinned SYSTEM request. Scope and stage alone
+    # would also match denied/cancelled installs. Bind the exact canonical request.
+    if type(request) is not dict or hashlib.sha256(encoded(request)).hexdigest() != value['collectorRequestSha256']:
+        return False
+    cr, hold = request.get('collectorRequest'), request.get('closeHold')
+    return (type(cr) is dict and type(hold) is dict
+        and value['scope'] == request.get('scope') == hold.get('scope') == 'update'
+        and value['stage'] == cr.get('stage') == hold.get('stage') == 'terminal-actors'
+        and value['ordinaryTaskOperationId'] == request.get('ordinaryTaskOperationId') == cr.get('ordinaryTaskOperationId')
+        and value['collectorOperationId'] == request.get('operationId')
+        and value['sourceSha'] == cr.get('sourceSha') == hold.get('sourceSha')
+        and value['callerSourcePin'] == hold.get('callerSourcePin')
+        and type(cr.get('faultBinding')) is dict and cr['faultBinding'].get('kind') == 'protected-storage-rejected'
+        and cr.get('actors') == {} and cr.get('fileInputs') == {} and cr['jobId'] is None)
+
+
+def validate_ready(value, expected=None, *, request=None):
     require(type(value) is dict and set(value) == READY_FIELDS and value.get('kind') == 'caller-collector-close-ready',
         'hold-ready-schema')
     _common(value)
-    require(type(value['driverKnownResult']) is int and value['driverKnownResult'] == 0
+    result = value['driverKnownResult']
+    require(type(result) is int and (result == 0 or result == 1 and _counterfeit_failure(value, request))
         and value['allOriginalChildrenTerminalAndEof'] is True, 'hold-ready-known-driver-terminal')
     if expected is not None:
         require(value == expected, 'hold-ready-exact-current-record')
     return value
 
 
-def validate_release(value, ready=None, ready_sha256=None, ready_native_identity=None):
+def validate_release(value, ready=None, ready_sha256=None, ready_native_identity=None, *, request=None):
     require(type(value) is dict and set(value) == RELEASE_FIELDS and value.get('kind') == 'collector-close-release',
         'hold-release-schema')
     _common(value); sha(value['holdReadySha256']); native_identity(value['holdReadyNativeIdentity'])
@@ -180,7 +198,7 @@ def validate_release(value, ready=None, ready_sha256=None, ready_native_identity
     require(closure['qgaStderrSha256'] == closure['childStderrSha256'] == EMPTY_SHA256,
         'hold-release-empty-original-stderr')
     if ready is not None:
-        validate_ready(ready)
+        validate_ready(ready, request=request)
         require(common_from_ready(value) == common_from_ready(ready), 'hold-release-current-ready-joins')
     if ready_sha256 is not None:
         require(value['holdReadySha256'] == sha(ready_sha256), 'hold-release-ready-byte-join')

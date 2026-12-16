@@ -11,14 +11,14 @@ import re
 import sys
 import types
 
-CONTRACT_SHA='6d5b89e61e753a0886e96a45d3839e260ddf8ba88d7b8637c838adc15dd6ec25'
-WORKER_SHA='8d418d95c2d54cf8a09b8c43b6485b5df68f0f640a89daca6f100346650004f4'
+CONTRACT_SHA='b12067c4a37b057ff673eb1eb774567dd8cacf607103de868f553bcf9c12be81'
+WORKER_SHA='cd394d7a570b17500436a94b54fded156b5bd2e83a8a36ef7e39fce3f76fe22c'
 TEMPLATE_SHA='f79882b40f88e0ce2da70ba136b4b5e91264ebd276f9e2b57c20571ab95e67f1'
 EMITTER_SHA='2938a7c6c25d23adc9683ced126fe2d3c0a88614dab59a7b134a624d6f8b0ee8'
 QGA_SHA='bf05c8f08c1e5210ba79ffb59186206e80dc13fef057748dab3596df8ab6f022'
 LABEL='system-collector'
 RELEASE_LABEL='system-collector-release'
-HOLD_PROTOCOL_SHA='516c0f30974be4cd74e7f7c24a69c617694cb5f151a5b2c1f8ef3292f39310c7'
+HOLD_PROTOCOL_SHA='68ef81452fc6c37a751bad822e2589a830be3d68be3ece8427d463627dfc3cd8'
 RELEASE_TEMPLATE_SHA='f1cd7e7f332cf12257e3392a2fc492a69ca108448b684d984e60b58c40b06acc'
 
 
@@ -229,7 +229,7 @@ class RetainedSystemCollector:
         else:
             require(type(value) is dict and set(value)=={'ready','sha256','nativeFile','originalHandleRetained'}
                 and value['originalHandleRetained'] is True,'collector-held-ready-proof-schema')
-            ready=self.protocol.validate_ready(value['ready']);w=r['ordinaryTask']['workerActor']
+            ready=self.protocol.validate_ready(value['ready'],request=r);w=r['ordinaryTask']['workerActor']
             require(value['sha256']==digest(self.protocol.encoded(ready))
                 and value['nativeFile']['path']==h['holdReadyPath']
                 and value['nativeFile']['security']['ownerSid']==r['context']['ordinarySid']
@@ -264,7 +264,8 @@ class RetainedSystemCollector:
             self.release_record={**self.protocol.common_from_ready(ready),'kind':'collector-close-release',
                 'holdReadySha256':hold['sha256'],'holdReadyNativeIdentity':hold['nativeFile']['nativeIdentity'],
                 'closure':closure}
-            self.protocol.validate_release(self.release_record,ready,hold['sha256'],hold['nativeFile']['nativeIdentity'])
+            self.protocol.validate_release(self.release_record,ready,hold['sha256'],hold['nativeFile']['nativeIdentity'],
+                request=self.request)
             c=contract_module(self.contract_source)
             release_phase=c.guid(self.n['NATIVE_PHASE_IDS'].get(RELEASE_LABEL))
             require(release_phase!=self.request['operationId'],'collector-release-distinct-saved-source-phase')

@@ -210,9 +210,9 @@ class ProtectedAdmissionDriverTests(unittest.TestCase):
         self.driver = fixture.CounterfeitDriverTests("runTest")
         self.driver.setUp()
         self.addCleanup(self.driver.doCleanups)
-        self.driver.owner.update("protected-storage-rejected", hold=False)
+        hold = self.driver.owner.update("protected-storage-rejected")
         self.driver.owner.inputs["baseVersion"] = "2.2.15"
-        self.driver.owner.harness({"UPDATE_INPUTS": self.driver.owner.inputs, "SYSTEM_COLLECTOR_CLOSE_HOLD": None})
+        self.driver.owner.harness({"UPDATE_INPUTS": self.driver.owner.inputs, "SYSTEM_COLLECTOR_CLOSE_HOLD": hold})
         self.driver.owner.result = 0
 
     def test_actual_driver_accepts_only_the_complete_consumer_admission_proof(self):

@@ -3852,7 +3852,8 @@ class UpdateQga(FakeQga):
                      "callerSourcePin": hold["callerSourcePin"], "collectorRequestSha256": pin["sha256"],
                      "systemActor": {"pid": pid, "birthFileTimeUtc": "134368653065000001"},
                      "collectorChild": {"pid": worker["pid"], "birthFileTimeUtc": worker["birthFileTimeUtc"]},
-                     "driverKnownResult": 0, "allOriginalChildrenTerminalAndEof": True}
+                     "driverKnownResult": (1 if self.task_exit == 1 and request["collectorRequest"]["faultBinding"].get("kind")
+                                           == "protected-storage-rejected" else 0), "allOriginalChildrenTerminalAndEof": True}
             raw = encoded(ready)
             caller = {"ready": ready, "sha256": hashlib.sha256(raw).hexdigest(), "originalHandleRetained": True,
                       "nativeFile": {"path": hold["holdReadyPath"], "nativeIdentity": self._pin(hold["holdReadyPath"], raw=raw)["nativeIdentity"],

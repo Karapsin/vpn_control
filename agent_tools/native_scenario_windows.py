@@ -293,8 +293,8 @@ _UPDATE_COLLECTORS = {"uac-denied": (("before-install", "terminal-actors"), "ter
                                          "installer-wait-client-loss")},
                       "native-install-failed": (("before-install", "fault-ready", "authorization", "terminal-actors", "returned-cleanup"),
                                                 "returned-cleanup"),
-                      # No close hold: a hold releases only a driver result of 0, and this row may end a known failure.
-                      "protected-storage-rejected": (("before-install", "fault-ready", "terminal-actors"), None)}
+                      # Publication precedes the SYSTEM owner's final checks of both live ordinary process handles.
+                      "protected-storage-rejected": (("before-install", "fault-ready", "terminal-actors"), "terminal-actors")}
 # native-install-failed also takes the pair's failing MSI and its derivation receipt: both from the same frozen set.
 _UPDATE_FAULT_KEYS = {"native-install-failed": ("faultPackage", "faultReceipt")}
 # A connected row's own in-guest SOCKS upstream on its fixed loopback port and the sampler the case runs through the

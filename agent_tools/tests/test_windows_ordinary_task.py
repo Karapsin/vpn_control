@@ -1343,7 +1343,9 @@ class DedicatedDispatchPeer:
                     owner.caller_collection_hold = self
                 def driver_completed(self, value):
                     outer.calls.append(("driver-completed", value))
-                    if type(value) is not int or value != 0:
+                    if type(value) is not int or value != 0 and not (
+                            value == 1 and outer.inputs["variant"] == "protected-storage-rejected"
+                            and getattr(outer, "update_counterfeit_settled", {}).get("result") == 1):
                         outer.park("peer-nonzero-driver")
                     self.state = "driver-terminal"
                 def wait_for_release(self):
@@ -1493,7 +1495,8 @@ class DedicatedDriverControls(unittest.TestCase):
     def test_an_update_asks_the_installed_base_for_its_version_before_any_hold_or_case(self):
         """installed-package of an update row that ends with its base needs --version under this ordinary token: the
         driver asks the installed launcher, whose request names the base version, before it arms a hold or runs the case."""
-        for variant in sorted(dedicated_driver.NO_SYSTEM | dedicated_driver.FINAL_TERMINAL | dedicated_driver.FINAL_RETURNED):
+        for variant in sorted((dedicated_driver.NO_SYSTEM | dedicated_driver.FINAL_TERMINAL | dedicated_driver.FINAL_RETURNED)
+                              - {"protected-storage-rejected"}):
             with self.subTest(variant=variant):
                 owner = DedicatedDispatchPeer(Path(self.temp.name)); owner.update(variant, hold=variant not in dedicated_driver.NO_SYSTEM)
                 self.assertEqual(0, dedicated_driver.run(owner, "windows-public-update"))
@@ -1735,10 +1738,11 @@ class DedicatedDriverControls(unittest.TestCase):
 
     def test_protected_unknown_cannot_be_accepted_as_normal_return(self):
         # A return of the counterfeit-root row ends known only with its case's settlement proof (test_windows_update_faults).
-        self.owner.update("protected-storage-rejected", hold=False)
+        self.owner.update("protected-storage-rejected")
         with self.assertRaisesRegex(DedicatedParked, "^dedicated-counterfeit-settlement-unproven$"):
             dedicated_driver.run(self.owner, "windows-public-update")
-        self.assertNotIn("arm", self.owner.calls)
+        self.assertIn("arm", self.owner.calls)
+        self.assertNotIn("wait-release", self.owner.calls)
 
     def test_transport_gap_refuses_before_scenario_or_hold(self):
         self.owner.update("transport-loss", hold=False)

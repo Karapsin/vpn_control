@@ -5,6 +5,24 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Arch Windows discovery (2026-12-16)
+
+On deployment `a5ed84f6`, the published `e48131e3` controller verified
+restart denial and approval, resource retention, occupied staging and
+exact child stop on the 2.3.9 discovery package from `5f577957`.
+The resources run `829069b9` passed both eight-sample traffic checks,
+the reserved window, terminal audit and OFF. In `d1774abd` the same sibling
+served eight samples after OFF. Both closed without leftover brokers or
+routes. The direct results establish discovery coverage only.
+
+Hosted update run `49875273256` supplied the current target. Both the
+2.3.9 target and the original 2.3.8 baseline passed all 209 installed
+path and digest checks. The first update case ended UNKNOWN. See the
+[collector shutdown regression](parity-failure-regressions.md#windows-protected-storage-collector-shutdown-2026-12-16).
+Leave this guest untouched. On a fresh guest verify protected storage
+before installer grants, then continue the update, reboot, desktop test,
+visual and final direct and MCP evidence work.
+
 ## Concurrent guest job publication (2026-12-14)
 
 Fast Checks on `da30b1d4` exposed a losing reader before the winner

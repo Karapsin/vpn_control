@@ -11,7 +11,7 @@ import re
 import uuid
 
 FIXED = {
-    'holdProtocol': '516c0f30974be4cd74e7f7c24a69c617694cb5f151a5b2c1f8ef3292f39310c7',
+    'holdProtocol': '68ef81452fc6c37a751bad822e2589a830be3d68be3ece8427d463627dfc3cd8',
     'taskGuard': '6c8c4570194b1c2517d443cee890cb3f17d4bebdaa69de8bdd1115aaaee715f7',
     'nativeBridge': '88ad6bbbf8b309bb641017d035bdf6688d37ac5d6e506bcffd4122203850a955',
     'native': 'ee28050bd0e33166956cc4f4ac68ca10cc89c30c01ae93468379895fee268a18',
@@ -25,7 +25,7 @@ COLLECTORS = {
 }
 TUN_AUDIT_SHA='fbe87ba9679b4388c11afeebd84d606727c7bb726fb1cf1b36bcdea78a891904'
 TASK_OWNER_SHA='ba9afe8db7e35b18c380327534a884f3e284a11ff5f7bffb660685dc4dca86b6'
-CALLER_HOLD_SHA='8049e36aff2d173bc7a12a89a99798fa66742c337ee61265f6ac75e1931f6927'
+CALLER_HOLD_SHA='dd1ccd79d868631834f5db00a9663325ec36d83126de4a7580572f7490261d47'
 PYTHON_REQUIRED = {'python.exe','python313.dll','Lib/os.py','Lib/subprocess.py',
                    'Lib/threading.py','Lib/json/__init__.py','Lib/ctypes/__init__.py','DLLs/_ctypes.pyd'}
 
@@ -142,7 +142,10 @@ def validate(request, private_hashes, guest_context=None):
             and ((request['scope']=='update' and hold['stage']==request['collectorRequest']['stage']
                 and hold['stage'] in {'terminal-actors','returned-cleanup'}) or (request['scope']=='tun' and hold['stage']=='off')),
             'collector-fixed-final-hold-role')
-    require(not (request['scope']=='tun' or request['collectorRequest'].get('stage')=='returned-cleanup')
+    cr=request['collectorRequest']
+    protected=(request['scope']=='update' and cr.get('stage')=='terminal-actors'
+        and cr.get('faultBinding',{}).get('kind')=='protected-storage-rejected')
+    require(not (request['scope']=='tun' or cr.get('stage')=='returned-cleanup' or protected)
         or hold is not None,'collector-final-stage-caller-hold-required')
     for p in [root,path(request['requestPath']),*[path(v['path']) for v in files.values()]]:
         require(all(str(a).casefold() in dirs for a in p.parents),'collector-complete-ancestry')

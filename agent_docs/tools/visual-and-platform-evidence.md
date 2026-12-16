@@ -1288,13 +1288,14 @@ left behind parks with everything else kept. Anything else parks and ends UNKNOW
 lost, transport or foreign reply to the request, or any failure while the operation
 is still open.
 
-Admitted: `restart-grant`, for `scoped-uac-tun-traffic` and the TUN half of
-`scoped-elevation` (beside `windows-public-update.success-off`, which counts with the
-target its job reads back after the task, as every update row does). It does not prove
-the TUN half of `exact-child-stop`: no unrelated runtime runs beside it, so its off
-record cannot show the elevated stop spares one the way `sibling-off` shows it for the
-proxy off, and that scenario stays unmapped until a grant variant keeps an owned
-sibling runtime alive through the product's off. Admission refuses it with
+`restart-grant` covers `scoped-uac-tun-traffic` and the TUN half of
+`scoped-elevation`. The other half is `windows-public-update.success-off`, which
+counts with the target its job reads back after the task. For `exact-child-stop`,
+use `sibling-grant` on the TUN side. It keeps an owned sibling runtime alive
+through the product's OFF and checks that the same sibling serves a fresh
+request afterward. A plain restart grant has no sibling to check.
+
+The driver refuses a grant with
 `windows_scenario_uac_profile_unreviewed` unless the deployment holds a reviewed
 `vpn-broker` profile that `windows_uac_decision`'s own load admits: without one the
 decision refuses and the prompt expires into the grant's `CANCELLED`, a run that can
@@ -1751,9 +1752,12 @@ The case settles the run (`settle_counterfeit`):
 The dispatcher accepts 0 or 1 only beside the case's own settlement proof. The job
 then needs, for a pass, the root listed as SYSTEM at `terminal-actors` to hold the
 canary alone and to be absent after the task (`counterfeit_root_changed`,
-`counterfeit_root_left` otherwise). The row takes no close hold, which only a driver
-result of 0 can release. Run it on a clone where no grant ever ran, or before any
-grant row there.
+`counterfeit_root_left` otherwise). The ordinary task stays alive until SYSTEM
+finishes checking the original processes and the host releases the hold for
+`terminal-actors`. Only this protected-storage request permits a settled driver
+failure (1) through that hold. It remains a failed case. Missing settlement,
+changed identity or an inconsistent exit leaves the outcome unknown.
+Run it before any installer grant creates the machine storage root.
 
 The publisher writes each collector request and then protects it with
 `SetAccessControl`, so it reads back
@@ -2342,8 +2346,10 @@ coordinator's argument. `MATRIX_SCENARIOS` is the one reviewed table, built from
 design.md adapter steps 4-8 with the names the code accepts: all 48 Windows
 scenarios and the 16 Windows document scenarios. A scenario whose design rows are not
 all built, or whose native proof has not yet earned a mapping, maps to `()` and
-stays missing. `exact-child-stop` remains unmapped: its sibling-grant recipe and
-routine tests exist, but successful direct proof and its MCP twin remain open.
+stays missing. `exact-child-stop` maps to both
+`windows-proxy-lifecycle.sibling-off` and `windows-scoped-tun.sibling-grant`.
+The matrix requires evidence for both scenarios under its route rules.
+Registration alone gives no acceptance credit.
 The TUN fault and config variants already have recipes and mappings. The three
 `windows-visual` entries intentionally use a separate producer rather than rows:
 its producer (`MATRIX_PRODUCERS`,
