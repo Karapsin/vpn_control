@@ -11,11 +11,11 @@ import re
 import uuid
 
 FIXED = {
-    'holdProtocol': '68ef81452fc6c37a751bad822e2589a830be3d68be3ece8427d463627dfc3cd8',
+    'holdProtocol': '94e1c2349e232d856a2504b9de78f59d0b9f5c2d1a18d3d08faa3f3837a7e176',
     'taskGuard': '313fc2eab198cd47a6977a273cebd7109908fb191e0f27c807e138043310c7f3',
     'nativeBridge': '88ad6bbbf8b309bb641017d035bdf6688d37ac5d6e506bcffd4122203850a955',
     'native': 'ee28050bd0e33166956cc4f4ac68ca10cc89c30c01ae93468379895fee268a18',
-    'receipts': '5e2e406b82d4a446ab971f27918b3b0f110e67e3eb8cae971b0bfe4256aa71ec',
+    'receipts': '4d4f0539c0ba312abf42b3e25a3189aa9cc91c2c111e779a14c759bd6749aeb8',
     'observer': '6d08edf9e57b09e98ce80d414b2ac12da4f39eb82e27cd2a3f06d9f900e04dcb',
 }
 COLLECTORS = {
@@ -25,7 +25,7 @@ COLLECTORS = {
 }
 TUN_AUDIT_SHA='fbe87ba9679b4388c11afeebd84d606727c7bb726fb1cf1b36bcdea78a891904'
 TASK_OWNER_SHA='ba9afe8db7e35b18c380327534a884f3e284a11ff5f7bffb660685dc4dca86b6'
-CALLER_HOLD_SHA='dd1ccd79d868631834f5db00a9663325ec36d83126de4a7580572f7490261d47'
+CALLER_HOLD_SHA='4b13078bccba426e4f67faa182d9d537ecce63dda134ac39b0e31b674b7388c2'
 PYTHON_REQUIRED = {'python.exe','python313.dll','Lib/os.py','Lib/subprocess.py',
                    'Lib/threading.py','Lib/json/__init__.py','Lib/ctypes/__init__.py','DLLs/_ctypes.pyd'}
 

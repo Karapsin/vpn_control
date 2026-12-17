@@ -8,7 +8,7 @@ import re
 import uuid
 
 EMPTY_SHA256 = hashlib.sha256(b'').hexdigest()
-RECEIPTS_SHA = '5e2e406b82d4a446ab971f27918b3b0f110e67e3eb8cae971b0bfe4256aa71ec'
+RECEIPTS_SHA = '4d4f0539c0ba312abf42b3e25a3189aa9cc91c2c111e779a14c759bd6749aeb8'
 COLLECTORS = {
     'update': '900b0b571e5445f5679dad4dd6152373833949a99fe7fc2a746d975fd4419a74',
     'tun': 'f7cbf95f69ecb67394468faf63bed92aea685074afe56bfb07cdfb0c66192707',

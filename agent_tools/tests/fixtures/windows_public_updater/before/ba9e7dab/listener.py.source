@@ -1,0 +1,30 @@
+def select_listener(table, port):
+    """Parse the actual IPv4 OWNER_PID_LISTENER table, not an authored PID flag."""
+    import socket
+    require(type(table) is bytes and 4 <= len(table) <= 512 * 1024, "native-listener-table-bound")
+    import struct
+    count, = struct.unpack_from("<I", table)
+    require(count <= 8192 and len(table) == 4 + count * 24, "native-listener-table-shape")
+    matches = []
+    for index in range(count):
+        state, address, encoded_port, _, _, pid = struct.unpack_from("<6I", table, 4 + index * 24)
+        if state == 2 and address == 0x0100007F and socket.ntohs(encoded_port & 0xffff) == port:
+            require(0 < pid < 2**32, "native-listener-owner-pid")
+            matches.append(pid)
+    require(len(matches) == 1, "one-exact-loopback-listener-owner")
+    return matches[0]
+
+
+def listener_pid(port):
+    require(type(port) is int and 1 <= port <= 65535, "native-endpoint-port")
+    library = ctypes.WinDLL("iphlpapi.dll", use_last_error=True, winmode=0x800)
+    query = library.GetExtendedTcpTable
+    query.argtypes = (W.LPVOID, ctypes.POINTER(W.DWORD), W.BOOL, W.ULONG, ctypes.c_int, W.ULONG)
+    query.restype = W.DWORD
+    needed = W.DWORD()
+    require(query(None, ctypes.byref(needed), False, 2, 3, 0) == 122
+            and 4 <= needed.value <= 512 * 1024, "native-listener-table-size")
+    data = ctypes.create_string_buffer(needed.value)
+    require(query(data, ctypes.byref(needed), False, 2, 3, 0) == 0
+            and 4 <= needed.value <= len(data), "native-listener-table-query")
+    return select_listener(data.raw[:needed.value], port)

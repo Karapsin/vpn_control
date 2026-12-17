@@ -5,6 +5,22 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows copy lock after collector repair (2026-12-17)
+
+All five workflows passed on `ba9e7dab`. After the approved retirement
+of `a5ed84f6`, the new Arch guest `6cbce811` passed installation,
+denial and the 209-file reset. The original retirement archive preserves
+the unresolved outcome. The new copy-lock operation `9f730cb1` passed
+authorization, including all 2,692 file checks. The expected inventory
+failure, unchanged baseline and new controller's status were verified.
+Listener verification then refused the native table. The owner parked
+with exit 3. The temporary credential view was removed after host exit.
+
+Preserve that guest and its resources. Do not replay the operation.
+Six of fourteen updater discovery cases have passed across fixtures.
+The [listener regression](parity-failure-regressions.md#windows-updater-listener-capacity-2026-12-17)
+still needs fresh native proof on an admitted fixture, including cleanup.
+
 ## Windows copy lock and cancellation readback (2026-12-17)
 
 All five workflows passed on `757b2ea4`. On Arch guest `9b6a8ecf` both

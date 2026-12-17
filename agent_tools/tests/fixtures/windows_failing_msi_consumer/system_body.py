@@ -43,7 +43,7 @@ def pin(path,sha='a'*64,directory=False,size=10):
     return r
 
 
-def inputs(scope='update',with_hold=False):
+def inputs(scope='update',with_hold=False,*,C=C,W=W):
     with_hold=with_hold or scope=='tun'
     parent=r'C:\ProgramData\VpnControlOrdinaryTask-'+ORD;root=parent+'\\system-collector-'+OP
     modules={key:{'path':r'C:\CollectorSources'+'\\'+('failing_msi_hold_protocol' if key=='holdProtocol' else key)+'.py','sha256':value}
@@ -658,10 +658,8 @@ def native_chain():
 def native_inputs(with_hold=False):
     """inputs() with the operation root and the request pin in their native read-back forms."""
     c,w,_,_=native_chain()
-    r,p,g=inputs(with_hold=with_hold)
-    for role,digest in (('contract',w.CONTRACT_SHA),('worker',w.WORKER_SHA)):
-        record=r['modules'][role];held=next(x for x in r['filePins'] if x['path']==record['path'])
-        record['sha256']=held['sha256']=digest
+    # Bind every module and nested worker pin to the chain being tested.
+    r,p,g=inputs(with_hold=with_hold,C=c,W=w)
     next(x for x in r['directoryPins'] if x['path']==r['operationRoot'])['security']={
         'ownerSid':NATIVE_ROOT['ownerSid'],'sddl':NATIVE_ROOT['sddl'].replace(NATIVE_SID,SID)}
     p=pin(r['requestPath'],c.request_digest(r),size=len(c.encoded(r)))

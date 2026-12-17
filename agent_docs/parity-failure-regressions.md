@@ -7,6 +7,27 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Windows updater listener capacity (2026-12-17)
+
+Arch copy-lock operation `9f730cb1-1051-4875-9712-54fa3b837c43` reached
+event 267, next-owner recovery, after the protected `FAILED` result
+with code `RUNTIME_FAILED`. The original owner then parked in
+`update_receipts.py` at lines 565, 534 and 511. Keep the original
+`lock-successor/receipt-analysis` archives, checksums and test logs.
+The native failure identifies the shape check. The row count and buffer
+length were not recorded, so the exact Windows values remain unknown.
+
+The previous reader passed the entire returned capacity to a parser
+that requires exactly the declared rows. With one declared row and
+spare capacity, `test_windows_listener_capacity.py` failed on the
+archived `ba9e7dab` source and passed on the bounded reader. The routine
+test runs the original functions as well. It rejects incomplete rows,
+invalid sizes, excessive counts, missing owners and duplicate listeners.
+Both direct and MCP execution use the same pinned guest reader.
+The portable peer cannot establish actual listener ownership, platform
+layout or cleanup. Require a fresh direct case and preserve the original
+unknown outcome without resubmitting it.
+
 ## Windows collector pin traversal (2026-12-17)
 
 On `9b6a8ecf` the original authorization census for

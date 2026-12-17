@@ -531,7 +531,12 @@ def listener_pid(port):
     data = ctypes.create_string_buffer(needed.value)
     require(query(data, ctypes.byref(needed), False, 2, 3, 0) == 0
             and 4 <= needed.value <= len(data), "native-listener-table-query")
-    return select_listener(data.raw[:needed.value], port)
+    # The API buffer may have spare capacity. Only dwNumEntries rows belong
+    # to the IPv4 MIB_TCPTABLE_OWNER_PID snapshot. Keep the parser exact.
+    count = int.from_bytes(data.raw[:4], "little")
+    used = 4 + count * 24
+    require(used <= needed.value, "native-listener-table-shape")
+    return select_listener(data.raw[:used], port)
 
 
 def endpoint_actor(owner, workspace, endpoint_name, controller, observer):

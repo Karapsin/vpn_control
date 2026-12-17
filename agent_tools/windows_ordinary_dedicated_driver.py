@@ -20,7 +20,7 @@ CASE_SHA = {
 CASE_NAME = {"windows-public-update": "windows_public_updater/update_cases.py",
              "windows-proxy-lifecycle": "windows_lifecycle_cases.py"}
 UPDATE_MODULES = {
-    "receipts": "5e2e406b82d4a446ab971f27918b3b0f110e67e3eb8cae971b0bfe4256aa71ec",
+    "receipts": "4d4f0539c0ba312abf42b3e25a3189aa9cc91c2c111e779a14c759bd6749aeb8",
     "server": "507b8fe1e0c3ca8d8e327f0e49312f6040cfc6577154341dbcc3a21badc86c0e",
     "fixture_environment": "0a36302028c3dc2605887a73abcd2850afcbaec302e28f2087a303926681b323",
     "macos_packaging_jdk_preflight": "3e4aa0524cb916c343ce377cb6ca5ab00674d0f6e6981f82ae514f80136cbca5",
@@ -34,10 +34,10 @@ FIXTURE_WORKER_SHA = "cc30090de39143e260ad1b5e33aea4c5da0de8557118ec1c3b323ccf14
 SOCKS_SHA = "50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210"
 HTTPS_SHA = "e62f262d9703eb63c0eeca9b823eaae9d1a5780aefdedadf8aebe211492651d4"
 TRAFFIC_SHA = "c37423c7627e6972eff2b7d717904f9b07fdaeb5b1d880d1606559b58d2e2e2d"
-CALLER_SHA = "dd1ccd79d868631834f5db00a9663325ec36d83126de4a7580572f7490261d47"
-PROTOCOL_SHA = "68ef81452fc6c37a751bad822e2589a830be3d68be3ece8427d463627dfc3cd8"
-CONTRACT_SHA='f124ac21e28db7f834e1b7e836d354e89324ef1f3fa256845a5995cf017d44e0'
-SYSTEM_WORKER_SHA='4fb0413b7706cb982492f8dc21deed9b2bc08a75c11d73ded1c9835053173067'
+CALLER_SHA = "4b13078bccba426e4f67faa182d9d537ecce63dda134ac39b0e31b674b7388c2"
+PROTOCOL_SHA = "94e1c2349e232d856a2504b9de78f59d0b9f5c2d1a18d3d08faa3f3837a7e176"
+CONTRACT_SHA='acc4f26367bf3b244af166a52486a34f245f4618a76c65989ddb30956b9a9252'
+SYSTEM_WORKER_SHA='bab6e61a2e9ce943462ef60015b093cfb1fd8f126381c259427af1669a96f5aa'
 NO_SYSTEM = frozenset({"public-ready", "download-cancelled", "checksum-rejected"})
 FINAL_TERMINAL = frozenset({"uac-denied", "install-cancelled", "protected-storage-rejected"})
 FINAL_RETURNED = frozenset({"participating-copy-lock", "native-install-failed", "success-off",

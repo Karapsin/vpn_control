@@ -11,6 +11,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Test Windows updates from the matched older installer built with the same fixes.
 - Wait for Windows to display the installer prompt before testing cancellation.
 - Check each Windows collector file pin once per guard pass.
+- Check only declared Windows TCP listeners when verifying updater recovery.
 
 ## 2.3.10 - 2026-12-16
 
