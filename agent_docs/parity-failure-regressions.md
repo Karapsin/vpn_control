@@ -7,6 +7,37 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Windows cancellation during installer authorization (2026-12-17)
+
+On `c6e0cfa0`, discovery `8b6cd6a4` accepted cancellation while the
+installer prompt was open. The public wait for the same operation returned
+nonterminal TIMEOUT after 420 seconds. The original actor watch observed
+both processes live and then absent after about 180 seconds. The archive
+lacks the final protected receipt. Keep the parked owner and UNKNOWN
+outcome. The observations cannot establish the final installer phase.
+
+Private evidence in `accept-c6e0cfa0/requalify/cancellation-failure`
+includes the original host and operator archives and source at `60aff236`.
+The following regressions run in the routine desktop test suite.
+
+- `DesktopControlInstallSessionTest` suspends authorization, accepts
+  cancellation and then releases the worker. The original handoff stopped
+  the runtime, committed and requested exit. In the inverse ordering it
+  still accepted cancellation during shutdown. The fixed session reserves
+  the initial handoff under the same lock as cancellation. Cancellation
+  that wins closes the verified worker without shutdown. A later request
+  receives CONFLICT. A separate test reproduced a FAILED worker receipt
+  confirming cancellation. Only a CANCELLED receipt now confirms it.
+  All three failed on the original and passed after the fix.
+- `DesktopWindowsInstallSettlementTest` reproduced three failures when
+  terminal settlement required proof of a successful MSI install. All
+  four tests now pass. The original owner verifies the exact protected
+  FAILED or CANCELLED receipt and closes matching handles. Staged files
+  stay in place. Replacement-owner cleanup still requires its own proof.
+
+The fixed package still requires a fresh native cancellation run with
+both actor exits, protected cancellation and unchanged baseline verified.
+
 ## Arch MSI transfer and listener observation (2026-12-17)
 
 The 2.3.10 first install on `c6e0cfa0`, operation `5edd6321`, ended at

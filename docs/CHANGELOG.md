@@ -7,6 +7,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 
 - Verify unused Windows fixture capacity after a blocked start and refresh hosted test timings.
 - Recheck missing Windows test VM listeners without replaying guest commands.
+- Honor update cancellation before shutdown and settle failed Windows installs without deleting staged files.
 
 ## 2.3.10 - 2026-12-16
 

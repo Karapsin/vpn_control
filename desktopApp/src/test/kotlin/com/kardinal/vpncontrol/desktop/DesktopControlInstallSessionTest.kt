@@ -11,6 +11,69 @@ import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DesktopControlInstallSessionTest {
+    @Test fun failedWorkerReceiptCannotConfirmCancellation() {
+        val job = "00000000-0000-0000-0000-000000000001"
+        var confirmed = false
+        val prepared = DesktopReceiptPreparedInstall(job,
+            readReceipt = { DesktopInstallJobReceipt(job, 2, DesktopInstallJobPhase.FAILED, ControlCode.RUNTIME_FAILED) },
+            publishCommit = { fail("Unexpected commit") }, requestCancellation = {}, release = {},
+            onCancellationConfirmed = { confirmed = true })
+        assertTrue(prepared.cancel().isFailure)
+        assertFalse(confirmed)
+    }
+
+    @Test fun cancellationDuringAuthorizationPreventsRuntimeStopAndCommit() = runTest {
+        installCancellationRace(cancelFirst = true)
+    }
+
+    @Test fun runtimeStopClosesCancellationBeforeCommit() = runTest {
+        installCancellationRace(cancelFirst = false)
+    }
+
+    private suspend fun TestScope.installCancellationRace(cancelFirst: Boolean) {
+        val authorized = CompletableDeferred<Unit>()
+        val stopped = CompletableDeferred<Unit>()
+        val events = mutableListOf<String>()
+        val prepared = object : DesktopPreparedInstall {
+            override val jobId = "00000000-0000-0000-0000-000000000001"
+            override suspend fun commit() = Result.success(Unit).also { events += "commit" }
+            override fun cancel() = Result.success(Unit).also { events += "cancel" }
+            override fun close() { events += "close" }
+        }
+        val handoff = DesktopInstallHandoff(
+            { events += "prompt"; authorized.await(); Result.success(prepared) },
+            { events += "stop"; stopped.await(); Result.success(Unit) },
+            { events += "exit" })
+        lateinit var session: DesktopHeadlessSession
+        session = DesktopHeadlessSession(backgroundScope, { MainUiState() }, { error("Unexpected command") }, {},
+            controllerId = "owner", install = DesktopControlInstallActions(
+                { correlation, _ -> session.prepareInstall(correlation, handoff) },
+                { Result.success(emptyList()) }, handoff::retryCancellation))
+        val result = ControlDocumentCodec.decodeResult(session.execute(DesktopCliCommand.ControlSubmit(ControlRequest(
+            "install", ControlCommand(ControlOperationId.UPDATES_INSTALL), controllerId = "owner", asynchronous = true))).message)
+        val cancel = DesktopCliCommand.OperationCancel(assertNotNull(result.operationId))
+        runCurrent()
+        assertEquals(listOf("prompt"), events)
+        if (cancelFirst) assertTrue(session.execute(cancel).success)
+        authorized.complete(Unit)
+        runCurrent()
+        if (!cancelFirst) {
+            assertEquals(listOf("prompt", "stop"), events)
+            assertEquals("CONFLICT", session.execute(cancel).message)
+        }
+        stopped.complete(Unit)
+        runCurrent()
+        val operation = session.operationSnapshot().single()
+        if (cancelFirst) {
+            assertEquals(listOf("prompt", "cancel", "close"), events)
+            assertEquals(ControlOperationPhase.CANCELLED, operation.phase)
+            assertEquals(ControlValue.Text(prepared.jobId), operation.result?.data?.get("jobId"))
+        } else {
+            assertEquals(listOf("prompt", "stop", "commit", "exit"), events)
+            assertFalse(operation.cancellable)
+        }
+    }
+
     @Test fun exactInstallJournalNameUsesCanonicalProtocolEncoding() {
         val canonical = com.kardinal.vpncontrol.control.ControlProtocolCodec.encodeValues(linkedMapOf(
             "controllerId" to ControlValue.Text("11111111-1111-4111-8111-111111111111"),

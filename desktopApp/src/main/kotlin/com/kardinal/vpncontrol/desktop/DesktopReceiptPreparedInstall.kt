@@ -69,7 +69,8 @@ internal class DesktopReceiptPreparedInstall(
         val deadline = System.nanoTime() + timeoutMillis * 1_000_000
         while (true) {
             val receipt = tracker.accept(readReceipt())
-            if (receipt.phase == DesktopInstallJobPhase.CANCELLED || receipt.phase == DesktopInstallJobPhase.FAILED) break
+            // A failed worker must settle through its protected failure receipt.
+            if (receipt.phase == DesktopInstallJobPhase.CANCELLED) break
             check(!receipt.phase.terminal && receipt.phase != DesktopInstallJobPhase.INSTALLING) { ControlCode.OUTCOME_UNKNOWN.name }
             check(System.nanoTime() < deadline) { ControlCode.OUTCOME_UNKNOWN.name }
             Thread.sleep(50)

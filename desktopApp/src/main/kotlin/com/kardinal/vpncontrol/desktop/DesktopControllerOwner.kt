@@ -187,7 +187,7 @@ internal class DesktopControllerOwner(
             },
             stopRuntime = service::shutdownForExit, requestExit = {})
         installHandoff = handoff
-        val result = handoff.prepare(correlation.requestId)
+        val result = session.prepareInstall(correlation, handoff)
         result.jobId?.let { synchronized(installExitMonitor) {
             installExitFrontend = InstallExitFrontend(correlation, frontend)
         } }

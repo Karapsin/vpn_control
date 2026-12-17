@@ -123,6 +123,19 @@ internal class DesktopOperationRunner(
         return DesktopCliResponse.success(summary(operation).toString())
     }
 
+    // This and cancelResponse share one decision point, before shutdown or commit can run.
+    fun reserveInstallHandoff(correlation: DesktopInstallCorrelation): Boolean = synchronized(guard) {
+        val id = correlation.operationId
+        val external = installs[id] ?: return false
+        check(external.correlation == correlation)
+        if (external.cancelRequested) return false
+        val operation = requireNotNull(ledger.get(id, now()))
+        check(operation.phase == ControlOperationPhase.RUNNING && operation.cancellable)
+        ledger.advance(id, operation.phase, now(), cancellable = false)
+        changed()
+        true
+    }
+
     fun cancelResponse(id: String): DesktopCliResponse {
         val (code, job, external) = synchronized(guard) {
             val code = ledger.requestCancellation(id, now())
@@ -209,15 +222,21 @@ internal class DesktopOperationRunner(
         val fingerprint = MessageDigest.getInstance("SHA-256").digest(
             DesktopCliProtocol.encodeCommand(DesktopCliCommand.ControlSubmit(request.copy(asynchronous = false))).toByteArray())
             .joinToString("") { "%02x".format(it) }
-        val admission = synchronized(guard) { ledger.admit(id, request.requestId, ControlOperationId.UPDATES_INSTALL,
-            fingerprint, mutates = true, cancellable = true, now = now()) }
+        val external = ExternalInstall(DesktopInstallCorrelation(ledger.controllerId, request.requestId, id), actions)
+        val admission = synchronized(guard) {
+            val result = ledger.admit(id, request.requestId, ControlOperationId.UPDATES_INSTALL,
+                fingerprint, mutates = true, cancellable = true, now = now())
+            if (result is ControlOperationAdmission.Started) {
+                installs[id] = external
+                ledger.advance(id, ControlOperationPhase.RUNNING, now())
+            }
+            result
+        }
         when (admission) {
             is ControlOperationAdmission.Rejected -> return DesktopCliResponse.failure(admission.code.wireName, admission.code.exitCode)
             is ControlOperationAdmission.Existing -> return acceptedResponse(admission.operation.id)
             is ControlOperationAdmission.Started -> Unit
         }
-        val external = ExternalInstall(DesktopInstallCorrelation(ledger.controllerId, request.requestId, id), actions)
-        synchronized(guard) { installs[id] = external; ledger.advance(id, ControlOperationPhase.RUNNING, now()) }
         val first = CompletableDeferred<Unit>()
         scope.launch {
             try {
@@ -260,6 +279,7 @@ internal class DesktopOperationRunner(
                         val jobId = recovered.binding?.jobId
                         val resume = synchronized(guard) {
                             val eligible = !external.cancelRequested && !external.ready && !external.lateAuthorizationResumed &&
+                                ledger.get(id, now())?.cancellable == true &&
                                 external.outcome.code == ControlCode.OUTCOME_UNKNOWN && jobId != null &&
                                 recovered.receipt?.phase == DesktopInstallJobPhase.AUTHORIZED
                             if (eligible) {

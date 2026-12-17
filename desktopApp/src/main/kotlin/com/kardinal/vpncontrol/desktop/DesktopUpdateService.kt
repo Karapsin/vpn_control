@@ -338,7 +338,11 @@ internal class DesktopUpdateService(
     }
 
     fun settleVerifiedInstall(correlation: DesktopInstallCorrelation, receipt: DesktopInstallJobReceipt): Result<Unit> = runCatching {
-        releaseInstallInputs(correlation, receipt).getOrThrow()
+        if (osName.startsWith("Windows", true) && receipt.phase != DesktopInstallJobPhase.SUCCEEDED) {
+            windowsInstaller.settleUnsuccessful(correlation, receipt).getOrThrow()
+        } else {
+            releaseInstallInputs(correlation, receipt).getOrThrow()
+        }
         if (receipt.phase == DesktopInstallJobPhase.SUCCEEDED) {
             checkedUpdate = null
             preparedPackage = null

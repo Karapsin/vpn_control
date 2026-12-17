@@ -47,7 +47,7 @@ internal class DesktopInstallHandoff(
     private var lateAuthorizationPrecommitFailure: ControlCode? = null
     private var validatedJobId: String? = null
 
-    suspend fun prepare(requestId: String): DesktopInstallHandoffResult {
+    suspend fun prepare(requestId: String, reserveCommit: () -> Boolean = { true }): DesktopInstallHandoffResult {
         require(requestId.isNotBlank() && requestId.length <= 256)
         if (!admission.tryLock()) return DesktopInstallHandoffResult(ControlCode.BUSY)
         try {
@@ -71,6 +71,10 @@ internal class DesktopInstallHandoff(
             val jobId = prepared.jobId
             require(DesktopInstallJobNames.validJob(jobId))
             validatedJobId = jobId
+            if (!reserveCommit()) {
+                val code = if (abandon()) ControlCode.CANCELLED else ControlCode.OUTCOME_UNKNOWN
+                return DesktopInstallHandoffResult(code, jobId)
+            }
             stopRuntime().getOrThrow()
             externalCommitAttempted = true
             prepared.commit().getOrThrow()

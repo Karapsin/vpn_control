@@ -5,6 +5,31 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows installer cancellation on Arch (2026-12-17)
+
+All five required workflows passed for the observer fix `60aff236`.
+From a clean controller on that SHA, deployment `c6e0cfa0` completed
+the independent 2.3.10 install and 2.3.9 reset with 209 exact paths and
+hashes each. Direct discovery `b20555c6` passed UAC denial with a verified
+input acknowledgement, prompt closure, CANCELLED, no install and both
+collector observations. The historical unknown denials remain unknown.
+
+The next reset passed. The separate `install-cancelled` attempt
+`8b6cd6a4` timed out and parked the owner. Preserve this guest, task
+and source records. No replay or reset. See the
+[cancellation regressions](parity-failure-regressions.md#windows-cancellation-during-installer-authorization-2026-12-17).
+The temporary administrator view was removed after the original host
+exit and closed decision. Original credential custody is unchanged.
+
+Stopped `c206c1ec` has a verified 710-file archive under
+`requalify/cancellation-failure/fresh-plan/cold-archive/evidence`.
+The storage owner retired the original disk claim after a fresh census.
+The other claims are unchanged. All four live guests have unresolved
+operations. Current admission for a new 4 GiB guest requires 68 GiB
+against 60.23 GiB physical. Keep the original reservations and use
+independent capacity proof before a fresh deployment. Discovery,
+final direct and MCP acceptance and reboot qualification remain open.
+
 ## Arch update discovery follow-up (2026-12-17)
 
 The original `a845522e` denial remains unknown. The VM stopped with positive

@@ -42,6 +42,9 @@ internal class DesktopHeadlessSession(
         recoverInstalls = install?.recover)
 
     internal fun operationSnapshot() = operations.snapshot()
+    internal suspend fun prepareInstall(correlation: DesktopInstallCorrelation, handoff: DesktopInstallHandoff) =
+        handoff.prepare(correlation.requestId) { operations.reserveInstallHandoff(correlation) }
+
     internal fun installBarrier() = operations.installBarrier()
     internal val operationChanges get() = operations.changes
 

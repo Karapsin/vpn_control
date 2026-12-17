@@ -75,14 +75,27 @@ internal class DesktopWindowsInstaller(
 
     fun recoverCorrelations(): Result<List<DesktopInstallCorrelationRecovery>> = runCatching { correlations.recoverAll() }
 
-    /** Release only after re-reading the exact protected terminal record; never publish cancellation. */
-    fun releaseCompleted(correlation: DesktopInstallCorrelation, receipt: DesktopInstallJobReceipt): Result<Unit> = runCatching {
+    /** Only the exact protected terminal can retire the retained worker. Never publish cancellation here. */
+    private fun closeTerminal(correlation: DesktopInstallCorrelation, receipt: DesktopInstallJobReceipt): DesktopInstallCorrelationRecovery {
         require(receipt.phase.terminal)
         val recovered = correlations.recoverAll().single { it.binding?.correlation == correlation }
-        require(recovered.binding?.jobId == receipt.jobId && recovered.receipt == receipt)
+        val binding = requireNotNull(recovered.binding)
+        require(binding.receiptAuthority == DesktopInstallReceiptAuthority.MACHINE &&
+            binding.jobId == receipt.jobId && recovered.receipt == receipt)
         pending?.let { require(it.jobId == receipt.jobId); it.close() }
         pending = null
-        completedInputCleanup.release(recovered).getOrThrow()
+        return recovered
+    }
+
+    /** A failed or cancelled job has no successful MSI custody proof. Preserve its inputs for reconciliation. */
+    fun settleUnsuccessful(correlation: DesktopInstallCorrelation, receipt: DesktopInstallJobReceipt): Result<Unit> = runCatching {
+        require(receipt.phase == DesktopInstallJobPhase.FAILED || receipt.phase == DesktopInstallJobPhase.CANCELLED)
+        closeTerminal(correlation, receipt)
+        Unit
+    }
+
+    fun releaseCompleted(correlation: DesktopInstallCorrelation, receipt: DesktopInstallJobReceipt): Result<Unit> = runCatching {
+        completedInputCleanup.release(closeTerminal(correlation, receipt)).getOrThrow()
     }
 
     suspend fun prepare(packageFile: Path, asset: UpdateAsset, launcher: String,
