@@ -5,6 +5,62 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows update discovery on Arch (2026-12-17)
+
+All five workflows passed on `4045e49cb164` and the managed gate advanced
+`origin/dev`. The prepush snapshot taken on `480e9566` with eight changed
+paths matched the delivered tree, modes and gitlink. All 27 checks passed
+(5,197 agent tests including 42 skips, 2,476 Gradle tests including 136
+skips). The published retirement owner closed only the unused `7aa7077d`
+reservation. The other claims were unchanged.
+
+Deployment `a845522e` booted on Arch. Registration covers ordinary locked
+login and wake. Setup qualification and Python passed. The 2.3.10 target
+from hosted run `49915040683` and the original 2.3.9 baseline from
+`e48131e3` matched all 209 installed paths and digests each. The following
+direct discovery rows passed, each with a verified baseline reset.
+
+| Windows update case | Correlation | Verified result |
+| --- | --- | --- |
+| protected-storage-rejected | `1ffa5fc4-253c-4492-86c7-84c8019abb2d` | Three admission probes, no approval, system unchanged, counterfeit root removed, empty helper census and terminal-actors collection complete. This reruns the original collector timeout. |
+| public-ready | `5f025c1d-f2ea-4604-9993-164734ebe91f` | Exact target ready, server and ordinary owner closed. |
+| download-cancelled | `b30e44fa-0557-46cf-bdb8-cab218a04e75` | Partial transfer cancelled, same operation returned to available. |
+| checksum-rejected | `14762a4e-0e76-4e87-a58c-5f1df23af734` | Full corrupted transfer rejected, configuration unchanged. |
+
+**Preserve this guest.** The next reset passed, but the first settled
+foreground was on a sleeping display. A supported wake and a distinct
+desktop observation confirmed the lit ordinary desktop. A local preparation
+script stopped before dispatch on a missing function binding. The remainder
+verified the already registered input and completed preparation for that
+same correlation. Only one denial start was submitted.
+
+The `uac-denied` operation `105c528c-8e7c-474b-9769-c9dc0b9823cb`
+retained a genuine unanswered installer prompt. The reviewed focus crop
+touched an edge. Stock `CropOnEdge` refused it before profile creation or
+decision submission. The guest returned zero and deleted the scheduled
+task. A timeout produces the same cancellation as denial. Without the
+matching decision acknowledgement, collection correctly returned
+`terminal_collection_unverified`. Keep this operation unsettled. Never
+answer the expired prompt, replay the attempt, reset over it or count its
+raw receipt as a pass. Use a separately admitted fixture and validate all
+reviewed regions offline against the new frame before the one-shot answer.
+
+Private evidence under `mount-accounting/fresh-2310` includes
+`setup-next/storage/row/verified.json`, the three
+`update-continuation/runs/*/case/verified.json` audits, the retained
+`update-denial/awake/custody` archives and `discovery-map.json`.
+The read-only eligibility check at the discovery SHA returned 59 direct
+rows. Final freeze, direct evidence, MCP twins and admission dry runs
+remain open. The 16 Windows document clauses still require eight native
+procedures for limited shared coverage.
+
+Hosted visual run `49910802197` authenticated 57 scenes. Review found nine
+exact matches and 48 expected changes. Of these, 46 exceeded automated
+thresholds. The private review is in `visual-prebaseline-4045e49cb164`.
+No baseline was changed. A trusted UAC capture and all final visual
+verdicts remain open, along with the other update cases, reboot
+qualification and pairs, and the native desktop test suite.
+
 ## Arch fixture capacity and CI (2026-12-17)
 
 All four packages passed on `480e9566`. Fast Checks failed the hosted
