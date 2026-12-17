@@ -12,7 +12,7 @@ import uuid
 
 FIXED = {
     'holdProtocol': '68ef81452fc6c37a751bad822e2589a830be3d68be3ece8427d463627dfc3cd8',
-    'taskGuard': '6c8c4570194b1c2517d443cee890cb3f17d4bebdaa69de8bdd1115aaaee715f7',
+    'taskGuard': '313fc2eab198cd47a6977a273cebd7109908fb191e0f27c807e138043310c7f3',
     'nativeBridge': '88ad6bbbf8b309bb641017d035bdf6688d37ac5d6e506bcffd4122203850a955',
     'native': 'ee28050bd0e33166956cc4f4ac68ca10cc89c30c01ae93468379895fee268a18',
     'receipts': '5e2e406b82d4a446ab971f27918b3b0f110e67e3eb8cae971b0bfe4256aa71ec',

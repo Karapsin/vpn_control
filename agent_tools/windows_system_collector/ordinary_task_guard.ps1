@@ -52,7 +52,15 @@ if([ScFacts]::BootIdentifier() -cne $c.bootIdentifier){throw 'SC_NATIVE_BOOT'}
 if((Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToFileTimeUtc().ToString([Globalization.CultureInfo]::InvariantCulture) -cne $c.bootFileTimeUtc){throw 'SC_CIM_BOOT'}
 if((Get-ItemProperty -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography' -Name MachineGuid).MachineGuid -ine $c.machineGuid -or (Get-CimInstance Win32_ComputerSystemProduct).UUID -ine $c.hardwareUuid){throw 'SC_MACHINE_HARDWARE'}
 Assert-OperationRootPolicy;Assert-OriginalTask
-foreach($pin in $script:C.pins){Assert-Pin $pin}
+# Match -ceq and preserve multiplicity. Rescanning all pins per file can outlive the installer.
+$filePinCounts=[Collections.Generic.Dictionary[string,int]]::new([StringComparer]::InvariantCulture)
+foreach($pin in $script:C.pins){
+Assert-Pin $pin
+if(-not $pin.directory){
+$pinPath=$pin.record.path
+if($filePinCounts.ContainsKey($pinPath)){$filePinCounts[$pinPath]++}else{$filePinCounts.Add($pinPath,1)}
+}
+}
 foreach($tree in $script:C.request.treePins){
 $actual=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $todo=[Collections.Generic.Stack[IO.DirectoryInfo]]::new();$todo.Push([IO.DirectoryInfo]::new($tree.root))
@@ -63,7 +71,7 @@ if(($item.Attributes -band [IO.FileAttributes]::ReparsePoint)-ne 0){throw 'SYSTE
 if($item -is [IO.DirectoryInfo]){$todo.Push($item)}else{
 $relative=$item.FullName.Substring($tree.root.Length+1).Replace('\','/')
 if(-not $actual.Add($relative) -or $actual.Count -gt 4096){throw 'SYSTEM_TREE_ALIAS_OR_BOUND'}
-if(@($script:C.pins|Where-Object {-not $_.directory -and $_.record.path -ceq $item.FullName}).Count -ne 1){throw 'SYSTEM_TREE_FILE_NOT_PINNED'}
+if(-not $filePinCounts.ContainsKey($item.FullName) -or $filePinCounts[$item.FullName] -ne 1){throw 'SYSTEM_TREE_FILE_NOT_PINNED'}
 }
 }
 }

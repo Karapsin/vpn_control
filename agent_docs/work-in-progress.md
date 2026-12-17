@@ -5,6 +5,23 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows copy lock and cancellation readback (2026-12-17)
+
+All five workflows passed on `757b2ea4`. On Arch guest `9b6a8ecf` both
+MSI roles passed 209-file readback. Direct denial `33f1f8a2` and
+cancellation `b2cc3c8e` passed. The latter observed stable consent,
+one decision, both actor lifetimes and matching protected and public
+`CANCELLED` results. All 209 baseline files matched and cleanup passed.
+Retain `consent-successor/update-other/runs/install-cancelled/verify.json`.
+
+A new baseline reset passed before participating copy lock `d5d625ec`.
+The authorization collector timed out with host exit 3. Its historical
+SYSTEM notice records `ProcessAbsent`. Preserve the guest and original
+unknown operation. Do not replay, reset or repeat the diagnostic.
+See the [collector regression](parity-failure-regressions.md#windows-collector-pin-traversal-2026-12-17).
+Six of fourteen updater discovery cases have passed across fixtures.
+Recheck capacity before provisioning a fresh guest. Final acceptance remains open.
+
 ## Windows cancellation prompt and Arch capacity (2026-12-17)
 
 All five workflows passed on `ce63d30f`. Both MSI roles on `47aa4c9c`

@@ -7,6 +7,27 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Windows collector pin traversal (2026-12-17)
+
+On `9b6a8ecf` the original authorization census for
+`d5d625ec-251b-48df-b2af-e50020f4f6e9` saw both installer helpers.
+The collector acknowledged the request but never published a terminal.
+The historical SYSTEM notice returned `ProcessAbsent` with closing guards
+intact. The missing process and cause remain unknown. Under
+`consent-successor` retain `lock-analysis/{before,case,host}.tar`,
+`diagnostic-owner/one-read` and the `authorization-analysis` logs.
+
+Earlier workers took about 106 seconds to start. Authorization started
+about 75 seconds into a 180-second helper window. The actual authorization
+worker birth time is unknown. Each PowerShell context check rescanned
+every pin for every file. The routine test
+`test_windows_collector_pin_traversal.py` failed on the archived
+`757b2ea4` traversal with 2,304 path reads for 48 files against a limit
+of 144. Counting exact paths once per pass reduced this to 48. It still
+rejects case changes, directory substitutions, missing and duplicate
+pins, tree changes and native validation failure. The local synthetic
+test isolates traversal cost. A fresh native copy-lock run is required.
+
 ## Windows consent before cancellation (2026-12-17)
 
 On `47aa4c9c` the cancellation event preceded the review refusal
