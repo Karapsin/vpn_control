@@ -12,6 +12,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Wait for Windows to display the installer prompt before testing cancellation.
 - Check each Windows collector file pin once per guard pass.
 - Check only declared Windows TCP listeners when verifying updater recovery.
+- Make the lease timeout test expire after dispatch even on busy CI runners.
 
 ## 2.3.10 - 2026-12-16
 

@@ -250,13 +250,20 @@ class CallerDeadlineTests(unittest.TestCase):
         from agent_tools.tests.test_readiness_entrypoints import controlled_lease_workflow, finish_controlled_leases
         from agent_tools import durable_remote_job as jobs
         raw=controlled_lease_workflow(self.root);self.addCleanup(finish_controlled_leases,self.root);calls=[]
+        # Journal fsync can outlast a short wall-clock budget on a busy runner.
+        # Expire only the caller after dispatch. The detached lease uses real time.
+        limit = time.monotonic() + 10
+        caller = SimpleNamespace(monotonic=time.monotonic, sleep=time.sleep)
         def pending(root,action,inputs,*,deadline=None):
             calls.append(action);raw(root,action,inputs,deadline=deadline)
+            caller.monotonic = lambda: deadline
             return {'operationId':inputs['operationId'],'state':'unknown','jobState':'unknown','nextAction':'observe_original'}
         ready=SimpleNamespace(identities=lambda:tuple(self.record['identities']))
-        with mock.patch.object(gui.workflow,'workflow',side_effect=pending):
-            with self.assertRaises(readiness.ReadinessBlocked):gui.acquire(self.root,'fixture',self.parent,ready,ttl_seconds=.25,deadline=time.monotonic()+.065)
-        self.assertEqual(calls.count('acquire'),1);self.assertNotIn('cancel',calls)
+        with mock.patch.object(gui, 'time', caller), mock.patch.object(gui.workflow,'workflow',side_effect=pending):
+            with self.assertRaises(readiness.ReadinessBlocked) as blocked:
+                gui.acquire(self.root,'fixture',self.parent,ready,ttl_seconds=.25,deadline=limit)
+        self.assertEqual(blocked.exception.reason, 'gui_lease_acquisition_deadline')
+        self.assertEqual(calls, ['acquire'])
         state=self.root/'controlled-lease-jobs';binding=jobs.current_binding('controlled-gui-lease','controlled-setting');generation=jobs.root_generation(state)
         limit=time.monotonic()+5
         while True:
