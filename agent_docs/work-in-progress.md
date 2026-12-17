@@ -5,6 +5,24 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows updater qualification on Arch (2026-12-17)
+
+All five required workflows passed for the cancellation fix at `ad25d71a`.
+The earlier start of `78b42c12` remains unknown and must never be replayed.
+The original pre-creation refusal and a fresh host census established
+absence. The reservation owner released only its 8 GiB of RAM. Keep the
+storage claim and all other reservations. The private proof is under
+`start-audit/ram-closure/authorized-once`.
+
+Fresh guest `47aa4c9c` passed wake, ordinary login, desktop registration
+and both setup checks. Hosted run `50043960821` produced a test pair
+from `ad25d71a`. Both MSI inventories matched all 209 paths and hashes
+in their images. The frozen set includes the 2.3.9 baseline, 2.3.10
+target, fixture receipt, fault MSI and fault receipt. See
+[paired reset coverage](parity-failure-regressions.md#testing-the-fixed-updater-on-the-older-side-of-a-pair-2026-12-17).
+Installation, reset, fresh update discovery, direct and MCP acceptance
+and reboot qualification remain open. Preserve the parked operations.
+
 ## Windows installer cancellation on Arch (2026-12-17)
 
 All five required workflows passed for the observer fix `60aff236`.

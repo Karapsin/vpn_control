@@ -611,10 +611,11 @@ def verified_bundle(root: Path | str, plan: native_scenario_execution.ScenarioPl
     return bundle, verified
 
 
-def _verified_artifact(root: Path | str, artifact_id: str, reason: str) -> tuple[dict[str, Any], Path]:
+def _verified_artifact(root: Path | str, artifact_id: str, reason: str,
+                       location_id: str | None = None) -> tuple[dict[str, Any], Path]:
     """Registered local bytes, re-read now; a remote or changed record refuses."""
     try:
-        verified = native_artifact_registry.verify_artifact_readonly(root, artifact_id)
+        verified = native_artifact_registry.verify_artifact_readonly(root, artifact_id, location_id)
     except (OSError, ValueError):
         raise NativeScenarioWindowsError(reason + "_unavailable") from None
     location = verified.get("location") or {}
@@ -694,7 +695,7 @@ def fixture_receipt(path: Path, artifact: Mapping[str, Any], value: Mapping[str,
     return {"fileName": asset["fileName"], "sourceFingerprint": receipt["sourceFingerprint"]}
 
 
-def _fault_asset(asset: Any, version: str, sha256: str, size: int, name: str) -> bool:
+def _fixture_asset(asset: Any, version: str, sha256: str, size: int, name: str) -> bool:
     return (type(asset) is dict and set(asset) == _ASSET_FIELDS and asset["platform"] == "windows" and asset["architecture"] == "x86_64"
             and asset["packageType"] == "msi" and asset["displayVersion"] == version and asset["fileName"] == name
             and host_job._FIXTURE_FILE.fullmatch(name) is not None and asset["downloadUrl"] == _FIXTURE_URL + name
@@ -721,12 +722,12 @@ def fault_receipt(path: Path, artifact: Mapping[str, Any], value: Mapping[str, A
         parent, output = receipt["parent"], receipt["output"]
         name = fixture["fileName"]
         _need(type(parent) is dict and set(parent) == {"asset", "productCode", "upgradeCode", "productVersion", "packageCode"}
-              and _fault_asset(parent["asset"], version, target["sha256"], target["bytes"], name)
+              and _fixture_asset(parent["asset"], version, target["sha256"], target["bytes"], name)
               and parent["productVersion"] == version and parent["upgradeCode"] == host_job.UPGRADE_CODE
               and all(isinstance(parent[key], str) and _GUID.fullmatch(parent[key]) is not None for key in ("productCode", "packageCode")),
               "windows_scenario_fault_receipt_parent")
         _need(type(output) is dict and set(output) == {"asset", "packageCode"}
-              and _fault_asset(output["asset"], version, fault["sha256"], fault["bytes"], name[:-len(".msi")] + FAULT_SUFFIX)
+              and _fixture_asset(output["asset"], version, fault["sha256"], fault["bytes"], name[:-len(".msi")] + FAULT_SUFFIX)
               and isinstance(output["packageCode"], str) and _GUID.fullmatch(output["packageCode"]) is not None
               and output["packageCode"] != parent["packageCode"], "windows_scenario_fault_receipt_output")
         _need(receipt["delta"] == {**FAULT_DELTA, "packageCode": {"before": parent["packageCode"], "after": output["packageCode"]}},
@@ -738,6 +739,54 @@ def fault_receipt(path: Path, artifact: Mapping[str, Any], value: Mapping[str, A
     return {"fileName": output["asset"]["fileName"], "packageCode": output["packageCode"], "parentPackageCode": parent["packageCode"]}
 
 
+def _paired_reset(root: Path | str, package_id: str, value: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Only a reset can install the earlier test build from a canonical target set."""
+    reason = "windows_scenario_paired_base"
+    try:
+        stored = native_artifact_reuse._load_set_readonly(Path(root), value["artifactSetId"])
+        if not any(p["artifactId"] == package_id and p["artifactKind"] == "desktop-update-base-package"
+                   for p in stored["packages"]):
+            return None
+        verified = native_artifact_reuse.artifact_set_verify_readonly(root, stored)
+        _need(verified["verification"] == "verified" and verified["originalSourceSha"] == value["sourceSha"], reason)
+        canonical = verified["productVersion"]
+        version = value["productVersion"]
+        _need(version != "2.2.13" and host_job._VERSION.fullmatch(version) is not None, reason)
+
+        def member(kind: str, suffix: str, limit: int) -> tuple[dict[str, Any], Path]:
+            entry, = (p for p in stored["packages"] if p["artifactKind"] == kind and p["platform"] == "windows")
+            artifact, path = _verified_artifact(root, entry["artifactId"], reason, entry["locationId"])
+            _need(artifact["artifactKind"] == kind and artifact["platform"] == "windows"
+                  and artifact["sourceSha"] == value["sourceSha"] and path.suffix.lower() == suffix
+                  and type(artifact["size"]) is int and 0 < artifact["size"] <= limit, reason)
+            return artifact, path
+
+        base, path = member("desktop-update-base-package", ".msi", _MAX_PACKAGE_BYTES)
+        target, _ = member(PACKAGE_KINDS["targetPackage"], ".msi", _MAX_PACKAGE_BYTES)
+        receipt, receipt_path = member(PACKAGE_KINDS["fixtureReceipt"], ".json", _MAX_RECEIPT_BYTES)
+        _need(package_id == "sha256-" + base["sha256"] and base["sha256"] != target["sha256"], reason)
+        pair = fixture_receipt(receipt_path, receipt, {"productVersion": canonical},
+                               {"sha256": target["sha256"], "bytes": target["size"]})
+        _need(all(item["sourceFingerprint"] == pair["sourceFingerprint"] for item in (base, target, receipt)), reason)
+        raw = receipt_path.read_bytes()
+        _need(hashlib.sha256(raw).hexdigest() == receipt["sha256"], reason)
+        pair_record = json.loads(raw)
+        _need(type(pair_record["schemaVersion"]) is int and pair_record["schemaVersion"] == 1
+              and pair_record["nativeOs"].startswith("Windows-")
+              and type(pair_record["manifest"]["schemaVersion"]) is int and pair_record["manifest"]["schemaVersion"] == 1
+              and type(pair_record["manifest"]["buildNumber"]) is int, reason)
+        older, newer = pair_record["builds"]
+        for build, item, expected in ((older, base, version), (newer, target, canonical)):
+            asset, = build["assets"]
+            _need(build["version"] == expected and type(build["buildNumber"]) is int
+                  and build["buildNumber"] == host_job.version_build(expected)
+                  and type(asset["sizeBytes"]) is int
+                  and _fixture_asset(asset, expected, item["sha256"], item["size"], f"vpn-control-{expected}.msi"), reason)
+        return {"sha256": base["sha256"], "bytes": base["size"], "localPath": str(path)}
+    except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError):
+        raise NativeScenarioWindowsError(reason) from None
+
+
 def admitted_packages(root: Path | str, plan: native_scenario_execution.ScenarioPlan, row: Mapping[str, Any],
                       value: Mapping[str, Any] | None) -> dict[str, dict[str, Any]]:
     """Package IDs a caller names: platform windows, the role's fixed kind, the input's source, a frozen set's member.
@@ -747,6 +796,11 @@ def admitted_packages(root: Path | str, plan: native_scenario_execution.Scenario
     """
     packages, fixture = {}, None
     for role in [key for key in row["artifactKeys"] if key in PACKAGE_KINDS]:
+        if role == "basePackage" and plan.scenario_id == "windows-msi-base-reset" and value is not None:
+            paired = _paired_reset(root, plan.artifact_ids[role], value)
+            if paired is not None:
+                packages[role] = paired
+                continue
         artifact, path = _verified_artifact(root, plan.artifact_ids[role], "windows_scenario_package")
         _need(artifact.get("platform") == "windows" and artifact.get("artifactKind") == PACKAGE_KINDS[role]
               and type(artifact.get("size")) is int and 0 < artifact["size"] <= _MAX_PACKAGE_BYTES, "windows_scenario_package_kind")

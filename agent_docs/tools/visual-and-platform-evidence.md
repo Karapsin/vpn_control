@@ -1566,10 +1566,15 @@ VM host or the controller. Inputs:
 - `priorInstall`, the `windows-msi-base-reset` that installed that base, and
   `targetInstall`, an earlier `windows-msi-base-install` or `windows-msi-base-reset`
   of the same target MSI, whose job recorded the installed tree the update must
-  leave. The fixture pair's own base build cannot be that base: a frozen set
-  records its source's canonical version, so the reset installs an older MSI built
-  at a commit whose canonical version is `baseVersion`, from that commit's own
-  frozen set.
+  leave. A reset can install an earlier canonical MSI from its own frozen
+  set. To exercise changes in the updater itself, use the immutable pair's
+  older test build. Only `windows-msi-base-reset` admits this additional
+  artifact kind, `desktop-update-base-package`, through `basePackage`.
+  Register the older MSI, target and fixture receipt in the same frozen
+  set. The set retains the target's canonical version. The reset's
+  `productVersion` must match the older build exactly. Admission rechecks
+  all three frozen locations, source and fingerprints, build numbers,
+  asset names, hashes and sizes. Only the older MSI is staged for reset.
 
 The job seals the served MSI read-only, makes a fresh TLS pair in the guest and
 builds the trust store on the host from the public certificate only. It reads the

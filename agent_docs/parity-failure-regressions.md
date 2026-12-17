@@ -7,6 +7,19 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Testing the fixed updater on the older side of a pair (2026-12-17)
+
+The cancellation defect runs in the installed updater. An older canonical
+package would keep running the unfixed code. On `ad25d71a`, the original
+Windows scenario driver rejected a valid same-source test baseline with
+`windows_scenario_package_kind`. The positive case in
+`test_windows_paired_base` failed against that preserved driver. It now
+passes with both a three-member pair and the five-member fault fixture.
+The other tests reject mixed sources, altered locations, incorrect
+versions, other scenarios and mismatched receipts. The original canonical
+reset still works. The native rerun needs a newly verified pair, installation
+readback and the complete installer cancellation audit.
+
 ## Windows cancellation during installer authorization (2026-12-17)
 
 On `c6e0cfa0`, discovery `8b6cd6a4` accepted cancellation while the
