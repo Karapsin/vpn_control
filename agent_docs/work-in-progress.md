@@ -5,6 +5,29 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows cancellation prompt and Arch capacity (2026-12-17)
+
+All five workflows passed on `ce63d30f`. Both MSI roles on `47aa4c9c`
+passed the 209-file readback. Direct denial `c0e59d07` passed with
+a matching decision, both collectors and the original baseline intact.
+A new baseline reset passed before cancellation `8d57fcb7`. The owner
+parked and host exit 3 remains unknown. Preserve this VM, host task and
+original evidence. Do not replay, reset or issue another decision.
+The temporary credential view was removed after the original host exit
+and source closure. See the [timing regression](parity-failure-regressions.md#windows-consent-before-cancellation-2026-12-17).
+
+Two archived inventories matched the original running identity of
+`71bdb32b`. A changed host boot, fresh privileged census and exact
+reservation match allowed release of only its 8 GiB RAM claim. Keep
+its detached storage claim and original unknown outcome. A separate
+pre-creation proof and fresh census established that `78b42c12` had
+no writer, instance or disk. Only its unused storage plan was retired.
+No file was deleted. The original start stays fenced. The records are
+under `start-audit/closure-71b` and `start-audit/storage-owner-78b`.
+All five running reservations matched the observed 24 GiB. Check live
+capacity again before any new deployment. Discovery and final Windows
+acceptance remain open.
+
 ## Windows updater qualification on Arch (2026-12-17)
 
 All five required workflows passed for the cancellation fix at `ad25d71a`.

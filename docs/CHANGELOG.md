@@ -9,6 +9,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Recheck missing Windows test VM listeners without replaying guest commands.
 - Honor update cancellation before shutdown and settle failed Windows installs without deleting staged files.
 - Test Windows updates from the matched older installer built with the same fixes.
+- Wait for Windows to display the installer prompt before testing cancellation.
 
 ## 2.3.10 - 2026-12-16
 

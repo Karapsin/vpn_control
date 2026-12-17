@@ -47,6 +47,7 @@ OUTAGE_SECONDS = 900
 # install-cancelled waits at most this long for its cancelled operation: a prompt the decision answers within its 90 s,
 # the coordinator's three-minute precommit deadline and a margin. A TIMEOUT then parks with the public reply kept.
 CANCEL_WAIT_SECONDS = 420
+CANCEL_CONSENT_SECONDS = 60
 # What a participating copy leaves the installer: its inventory stage never admits the copy, so the coordinator waits
 # out its exit deadline and publishes FAILED RUNTIME_FAILED beside this protected diagnostic
 # (VpnInstallHelperRoles.RunCoordinator, PublishProtectedPreinstallDiagnostic). It never stops the copy.
@@ -433,6 +434,52 @@ def helper_sha256(inputs):
             if name.casefold() == "app/native/windows-amd64/vpn-control-install-helper.exe"]
     require(len(rows) == 1, "installed-base-install-helper")
     return rows[0]["sha256"]
+
+
+def cancel_desktop():
+    """Active console and whether our ordinary session lost read access to its input desktop."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.WTSGetActiveConsoleSessionId.argtypes = ()
+    kernel.WTSGetActiveConsoleSessionId.restype = W.DWORD
+    user = ctypes.WinDLL("user32", use_last_error=True)
+    user.OpenInputDesktop.argtypes = (W.DWORD, W.BOOL, W.DWORD)
+    user.OpenInputDesktop.restype = W.HANDLE
+    user.CloseDesktop.argtypes = (W.HANDLE,)
+    user.CloseDesktop.restype = W.BOOL
+    session = kernel.WTSGetActiveConsoleSessionId()
+    ctypes.set_last_error(0)
+    desktop = user.OpenInputDesktop(0, False, 1)  # DESKTOP_READOBJECTS only, never switch desktops.
+    if not desktop:
+        require(ctypes.get_last_error() == 5, "cancel-consent-desktop-read")
+        return session, True
+    require(user.CloseDesktop(desktop), "cancel-consent-desktop-close")
+    return session, False
+
+
+def cancel_consent_sample(observer, session):
+    rows = [(p["pid"], p["parentPid"]) for p in observer.processes() if p["name"].casefold() == "consent.exe"]
+    active, inaccessible = cancel_desktop()
+    require(0 < active < 0xffffffff and active == session, "cancel-consent-session")
+    require(len(rows) <= 1, "cancel-consent-ambiguous")
+    return (rows[0] if rows else None), inaccessible
+
+
+def wait_cancel_consent(owner, observer, session, operation):
+    """Timing only. The UAC operator still proves identity, secure desktop, policy and current prompt before any input."""
+    until = time.monotonic() + CANCEL_CONSENT_SECONDS
+    previous, switched = None, False
+    while True:
+        owner.guard()
+        current, inaccessible = cancel_consent_sample(observer, session)
+        require(time.monotonic() < until, "cancel-consent-timeout")
+        if previous is not None:
+            require(current == previous and (not switched or inaccessible), "cancel-consent-changed")
+            if switched:
+                owner.event("update-install-consent-observed", {"operationId": operation, "sessionId": session,
+                    "pid": current[0], "parentPid": current[1], "ordinaryDesktopInaccessible": True, "readOnly": True})
+                return
+        previous, switched = current, current is not None and inaccessible
+        time.sleep(0.1)
 
 
 def cancelled_installer_actors(watched, inputs, job):
@@ -943,6 +990,9 @@ def _run_update(owner, harness):
             require(fault.get("root") == counterfeit["root"]
                     and fault.get("canary") == {"nativeFile": counterfeit["canary"], "sha256": counterfeit["binding"]["canary"]["sha256"]},
                     "counterfeit-root-system-join")
+    if variant == "install-cancelled":
+        observer = modules["broker_observer"].WindowsNative()
+        require(cancel_consent_sample(observer, inputs["ordinarySessionId"]) == (None, False), "cancel-consent-baseline")
     arguments = prepared.desktop_install_arguments(ready, inputs["targetVersion"],
         asynchronous=variant in {"install-cancelled", "installer-wait-client-loss"})
     install_child = owner.child("one-public-update-install", [owner.request["cliPath"], "--state-dir", str(workspace), *arguments])
@@ -990,6 +1040,8 @@ def _run_update(owner, harness):
                 and pending.get("data", {}).get("handoffReady") is False,
                 "cancellation-before-committed-installer-handoff")
         install_operation = receipts.canonical_uuid(pending.get("operationId"))
+        # ACCEPTED can precede ShellExecute. Cancel only once a new consent process and desktop switch are stable.
+        wait_cancel_consent(owner, observer, inputs["ordinarySessionId"], install_operation)
         public(owner, workspace, identity, "operations", "cancel", install_operation, final=None)
         owner.event("update-install-cancel-requested-before-authorization", {
             "operationId": install_operation, "originalControllerId": identity,

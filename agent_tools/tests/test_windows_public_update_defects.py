@@ -429,6 +429,7 @@ class WorldProduct:
         if words == ["operations", "wait", DOWNLOAD]:
             return self.envelope(operation=DOWNLOAD)
         if words == ["operations", "cancel", INSTALL]:
+            self.world.cancel_observations.append(list(self.world.consent_observations))
             return self.envelope(final=None)
         if words == ["operations", "wait", INSTALL]:
             if self.cancel_code == "CANCELLED":
@@ -543,6 +544,11 @@ class World:
         self.terminal = terminal or {"version": 1, "jobId": JOB, "sequence": 6, "phase": "SUCCEEDED", "code": "OK"}
         self.diagnostic = diagnostic
         self.traffic, self.closed = [], False
+        # The asynchronous installer answers before consent.exe starts. The switch away from the
+        # ordinary desktop happens one sample later. The stock UAC operator alone may authorize.
+        self.consent_observations, self.cancel_observations = [], []
+        self.consent_samples = [(), (), (711,), (711,), (711,)]
+        self.consent_session, self.switch_at = 2, 4
         receipts = types.SimpleNamespace(
             canonical_uuid=update_receipts.canonical_uuid, canonical_path=update_receipts.canonical_path, within=update_receipts.within,
             encoded=update_receipts.encoded, handoff=update_receipts.handoff, verify_recovery=update_receipts.verify_recovery,
@@ -575,11 +581,22 @@ class World:
                 require_install_ready=lambda *_: None,
                 desktop_install_arguments=lambda ready, version, *, asynchronous=False: [
                     "--json", "--controller-id", "controller-1", "--if-revision", "4", *(["--async"] if asynchronous else []), "updates", "install"]),
-            paths["broker_observer"]: types.SimpleNamespace(),
+            paths["broker_observer"]: types.SimpleNamespace(WindowsNative=lambda: self),
             paths["lifecycle"]: types.SimpleNamespace(prepare_update_traffic=traffic("before"), verify_update_traffic=traffic("after"),
                                                       cleanup_update_traffic=lambda owner, *observations: self.traffic.append(("cleanup", observations)))}
         self.evidence = {"before-install": self.before_install, "authorization": self.authorization, "terminal-actors": self.terminal_actors,
                          "returned-cleanup": self.returned_cleanup, "fault-ready": self.fault_ready, "cancel-actors": self.cancel_actors}
+
+    # Ordinary observation of the current console.
+    def processes(self):
+        index = min(len(self.consent_observations), len(self.consent_samples) - 1)
+        pids = self.consent_samples[index]
+        self.consent_observations.append((any(child.label == "one-public-update-install" and child.terminal
+                                              for child in self.owner.children), pids))
+        return [{"name": "Consent.exe", "pid": pid, "parentPid": 710} for pid in pids]
+
+    def desktop(self):
+        return self.consent_session, len(self.consent_observations) >= self.switch_at
 
     # The SYSTEM collector's records.
     def child_labelled(self, label):
@@ -695,7 +712,7 @@ class World:
 
     def run(self):
         self.harness = {"UPDATE_INPUTS": self.inputs()}
-        with mock.patch.object(self.cases.time, "sleep"):
+        with mock.patch.object(self.cases.time, "sleep"), mock.patch.object(self.cases, "cancel_desktop", self.desktop, create=True):
             return self.cases.run_update(self.owner, self.harness)
 
 
@@ -740,6 +757,15 @@ def refused_without_coordinator(test, scene, result):
     test.assertIn("cancel-watch-complete-job-actors", str(result))
 
 
+def consent_before_cancel(test, scene, result):
+    test.assertEqual([[(False, ()), (True, ()), (True, (711,)), (True, (711,)), (True, (711,))]],
+                     scene.cancel_observations, "cancel preceded the fresh stable prompt")
+    test.assertEqual(1, sum(c.label == "one-public-update-install" for c in scene.owner.children))
+    names = [kind for kind, _ in scene.owner.events]
+    test.assertLess(names.index("update-install-consent-observed"), names.index("update-install-cancel-requested-before-authorization"))
+    passed(test, scene, result)
+
+
 class UpdateVariantPairs(unittest.TestCase):
     """Defects these variants met before reaching a guest, each a pair over the case module as committed at 9a8db1e5."""
 
@@ -763,6 +789,13 @@ class UpdateVariantPairs(unittest.TestCase):
         from agent_tools.windows_public_updater import update_cases as current
         run_pair(self, world_oracle("participating-copy-lock", passed, terminal=COPY_LOCKED, diagnostic=INVENTORY), self.before(), current,
                  "participating-copy-gate-native-busy")
+
+    def test_async_acceptance_does_not_prove_consent_is_pending(self):
+        from agent_tools.windows_public_updater import update_cases as current
+        before = module_from(fixture("update-cases.consent-before.source"), "_before_consent",
+                             ROOT / "agent_tools/windows_public_updater/update_cases.py")
+        run_pair(self, world_oracle("install-cancelled", consent_before_cancel, terminal=CANCELLED),
+                 before, current, "cancel preceded the fresh stable prompt")
 
     def test_a_cancelled_install_passes_only_with_its_watched_coordinator_and_worker(self):
         """The case accepted a CANCELLED terminal with no proof that the job's elevated coordinator and original-user worker
@@ -872,6 +905,46 @@ class UpdateVariantWorldTests(unittest.TestCase):
         scene, result = self.run_world("success-reconnect", clock=True, prepare=without_upstream)
         self.assertIsInstance(result, WorldParked)
         self.assertIn("update-upstream-readiness-unknown-no-replay", str(result))
+
+    def test_cancel_waits_for_one_fresh_stable_consent_prompt(self):
+        scene, result = self.run_world("install-cancelled", terminal=CANCELLED)
+        consent_before_cancel(self, scene, result)
+
+    def test_cancel_desktop_only_uses_ordinary_read_access_and_closes_every_open_handle(self):
+        cases = update_cases_module()
+        native = mock.Mock()
+        native.WTSGetActiveConsoleSessionId.return_value = 2
+        native.OpenInputDesktop.side_effect = [123, None, None, 124]
+        native.CloseDesktop.side_effect = [True, False]
+        with mock.patch.object(cases.ctypes, "WinDLL", return_value=native, create=True), \
+                mock.patch.object(cases.ctypes, "set_last_error", create=True), \
+                mock.patch.object(cases.ctypes, "get_last_error", side_effect=[5, 6], create=True):
+            self.assertEqual((2, False), cases.cancel_desktop())
+            self.assertEqual((2, True), cases.cancel_desktop())
+            with self.assertRaisesRegex(AssertionError, "cancel-consent-desktop-read"):
+                cases.cancel_desktop()
+            with self.assertRaisesRegex(AssertionError, "cancel-consent-desktop-close"):
+                cases.cancel_desktop()
+        self.assertEqual(native.OpenInputDesktop.call_args_list, [mock.call(0, False, 1)] * 4)
+        self.assertEqual(native.CloseDesktop.call_args_list, [mock.call(123), mock.call(124)])
+
+    def test_no_cancel_or_approval_token_with_ambiguous_consent(self):
+        cases = (("pre-existing", [(711,)], 2, 4), ("absent", [()], 2, 1000),
+                 ("multiple", [(), (711, 712)], 2, 2), ("replaced", [(), (711,), (712,)], 2, 2),
+                 ("vanished", [(), (711,), ()], 2, 2), ("wrong-session", [()], 3, 1),
+                 ("desktop-never-switched", [(), (711,)], 2, 1000), ("initially-inaccessible", [()], 2, 1))
+        for reason, samples, session, switch in cases:
+            def prepare(scene):
+                scene.consent_samples, scene.consent_session, scene.switch_at = samples, session, switch
+            with self.subTest(reason=reason):
+                scene, result = self.run_world("install-cancelled", terminal=CANCELLED, clock=True, prepare=prepare)
+                self.assertIsInstance(result, WorldParked)
+                self.assertIn("cancel-consent-", str(result))
+                self.assertFalse(scene.cancel_observations)
+                self.assertFalse(scene.closed)
+                self.assertNotIn("update-install-cancel-requested-before-authorization",
+                                 [kind for kind, _ in scene.owner.events])
+                self.assertLessEqual(sum(c.label == "one-public-update-install" for c in scene.owner.children), 1)
 
     def test_a_cancelled_install_names_its_watched_actors_and_waits_bounded(self):
         scene, result = self.run_world("install-cancelled", terminal=CANCELLED)

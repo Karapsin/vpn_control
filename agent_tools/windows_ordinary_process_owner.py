@@ -1132,7 +1132,7 @@ class Owner:
         if action in {"windows-public-update", "windows-proxy-lifecycle"}:
             driver_path = str(Path(__file__).with_name("windows_ordinary_dedicated_driver.py"))
             pin = self.by_path[str(absolute(driver_path)).casefold()]
-            require(pin.record["sha256"] == 'c5009415114f9633e121b9bb0f48336a7a06522c056a10be08bf7d59af899a4f',
+            require(pin.record["sha256"] == 'eb151443a1f5a813fe30e4af366a4299bfc3f40b2311ebed06edd0e59fe21e8c',
                     "held-fixed-dedicated-driver-source")
             driver = self.module(driver_path, "_owned_fixed_dedicated_driver")
             return driver.run(self, action)

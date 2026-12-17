@@ -7,6 +7,27 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Windows consent before cancellation (2026-12-17)
+
+On `47aa4c9c` the cancellation event preceded the review refusal
+`instance_uac_consent_absent`. No input was sent. Public cancellation
+and a final uninstalled status led to a request for the installer actors.
+The armed watcher saw neither helper in 12,688 polls over 900 seconds.
+The reason for the absent prompt remains unknown. Keep the original
+`post-cancel-ad25/cancel-review-failure` archives and the parked guest.
+
+The old harness treated acceptance of an asynchronous request as
+sufficient to cancel. It could cancel before observing a prompt.
+`test_cancel_waits_for_one_fresh_stable_consent_prompt` fails against
+the preserved `ce63d30f` case with zero consent observations at cancel.
+The corrected case waits for two stable observations of a new consent
+process and loss of ordinary input desktop access in the active session.
+The same test passes. The controls reject missing, stale, ambiguous or
+changing consent and session drift. Native approval still requires the
+independent secure desktop review and the original operator checks.
+Require a fresh complete run with both actors, protected cancellation,
+unchanged installed tree and verified cleanup.
+
 ## Testing the fixed updater on the older side of a pair (2026-12-17)
 
 The cancellation defect runs in the installed updater. An older canonical

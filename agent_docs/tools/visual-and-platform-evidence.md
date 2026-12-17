@@ -1589,8 +1589,13 @@ the grant rows `success-off`, `different-admin`, `success-reconnect`, `success-e
 two fault rows further below. Also admitted:
 
 - `install-cancelled`, whose collector serves `before-install` and
-  `terminal-actors`. The case cancels its install while the prompt is up, and the
-  decision then approves the prompt
+  `terminal-actors`. Before launch the ordinary session must be active,
+  with a readable input desktop and no consent process. After asynchronous
+  acceptance the case waits up to 60 seconds for a unique new consent
+  process and parent to remain stable across two samples while input
+  desktop access is denied. This establishes timing only. The case then
+  requests cancellation. Independent secure desktop verification and
+  personal review are still required before answering the prompt
   (`update-install-cancel-requested-before-authorization`). The job's coordinator
   and worker live only from the approval to the product's own `CANCELLED`, and the
   product keeps no record of the coordinator. So `before-install`, after it
