@@ -37,6 +37,62 @@ class ListeningSocketTests(unittest.TestCase):
         self.assertEqual('GREEN',result['after'])
         self.assertTrue(result['foreignOwnerRejected'])
 
+    def socket_observer(self,source):
+        """Run the embedded observer against actual procfs, changing only when listen starts."""
+        def require(value,reason):
+            if not value:raise ValueError(reason)
+        scope={'os':os,'require':require}
+        exec(compile(textwrap.dedent(source),'socket observation','exec'),scope)
+        return scope
+
+    def observe_transition(self,source,name,transition):
+        scope=self.socket_observer(source)
+        with tempfile.TemporaryDirectory(dir='/tmp') as directory, socket.socket(socket.AF_UNIX) as server, socket.socket(socket.AF_UNIX) as other:
+            path=Path(directory)/name
+            server.bind(str(path))
+            if transition=='duplicate':
+                server.listen()
+                path.unlink()
+                other.bind(str(path))
+                other.listen()
+            def census(filename):
+                self.assertEqual('/proc/net/unix',filename)
+                with open(filename) as rows:
+                    # The first snapshot precedes listen(). The VM socket and descriptor
+                    # survive throughout, except in the explicit replacement case.
+                    import io
+                    data=rows.read(1024**2+1)
+                self.scans+=1
+                if self.scans==1:
+                    if transition=='ready':
+                        server.listen()
+                    elif transition=='replace':
+                        path.unlink()
+                        other.bind(str(path))
+                        other.listen()
+                    elif transition=='overflow':
+                        data=' '*(1024**2+1)
+                return io.StringIO(data)
+            scope['open']=census
+            self.scans=0
+            scope['owns'](os.getpid(),path,True)
+
+    def test_one_missing_listener_snapshot_does_not_abort_the_file_transfer(self):
+        for name in ('qmp.sock','swtpm.sock','qga.sock'):
+            with self.subTest(name=name):
+                self.observe_transition(self.source(),name,'ready')
+                self.assertEqual(2,self.scans)
+
+    def test_missing_listener_recheck_still_requires_the_original_unique_listener(self):
+        for transition,count,reason in (('absent',2,'instance_socket_identity'),
+                                        ('duplicate',1,'instance_socket_identity'),
+                                        ('replace',2,'instance_socket_identity'),
+                                        ('overflow',1,'instance_socket_capacity')):
+            with self.subTest(transition=transition):
+                with self.assertRaisesRegex(ValueError,'^'+reason+'$'):
+                    self.observe_transition(self.source(),'qga.sock',transition)
+                self.assertEqual(count,self.scans)
+
 
 @unittest.skipUnless(os.name=='posix' and hasattr(socket,'AF_UNIX'),'owned Unix socket fixtures')
 class GuestAgentClosingTests(unittest.TestCase):

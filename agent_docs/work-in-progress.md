@@ -5,6 +5,36 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Arch update discovery follow-up (2026-12-17)
+
+The original `a845522e` denial remains unknown. The VM stopped with positive
+absence and its RAM was released. The complete 1,619-file archive was
+verified before retiring the disk reservation. The separate `385533a9` start
+was refused before VM submission. Its unused disk claim was retired under
+both ledger locks after confirming no RAM reservation or writer existed.
+
+On `c206c1ec` both installed trees matched 209 paths and hashes. The new
+denial `c23e3550` matched all four identity regions. The review included the caret
+column in the empty-field rectangle. The decision refused 18 dark pixels
+in that column and issued no key. The guest's zero exit could also mean
+timeout. Collection returned `terminal_collection_unverified`. Keep the
+original unknown and do not replay it. All five host jobs and 47 guest
+commands ended. The VM stopped with positive absence and RAM was released.
+The private `accept-c206c1ec/refusal/field.py` comparison reproduced the
+refusal with the original rectangle. Excluding the initial caret column
+passed both retained frames and refused twelve single dark pixel controls.
+Review each new frame independently, cover the first typed character and
+keep the zero dark pixel limit. This is an operator selection error.
+
+On `c6e0cfa0`, secure setup, wake, login, ordinary qualification and Python
+installation passed. Operation `5edd6321` closed with a failed MSI transfer
+before installation. See the listener observation entry in
+`parity-failure-regressions.md`. Preserve its files and use a new operation
+for requalification. The private evidence directories are siblings under
+`mount-accounting`. The earlier `78b42c12` pending and `71bdb32b` running
+reservations still block reboot qualification. Preserve both authorities.
+No new acceptance or release is claimed.
+
 ## Windows update discovery on Arch (2026-12-17)
 
 All five workflows passed on `4045e49cb164` and the managed gate advanced

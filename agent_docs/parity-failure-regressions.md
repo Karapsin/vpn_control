@@ -7,6 +7,27 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Arch MSI transfer and listener observation (2026-12-17)
+
+The 2.3.10 first install on `c6e0cfa0`, operation `5edd6321`, ended at
+publish with `guest_file_push_lost` and `instance_socket_identity`. The
+guest acknowledged 120,750,080 bytes. Chunk 3685 had no recorded reply.
+The file handle closed and no installer task started. Do not resend the
+chunk. The receipt cannot identify which of QMP, TPM or QGA failed the
+guard, whether a listener was missing or duplicated, or whether the guest
+received the write. The original and beforeimages are in the private
+`mount-accounting/accept-c6e0cfa0/target-failure` directory.
+
+The routine Linux `test_windows_vm_instance.ListeningSocketTests` exercises
+real Unix sockets and procfs. A socket that starts listening just after the
+first census reproduced the refusal on the preserved observer for all three
+paths. The shared direct and MCP observer now opens a second census only
+for an empty match and checks the original pathname identity. Permanent
+absence, replacement, duplicate listeners, excessive census size and foreign
+ownership still fail. The test covers a transient absence. Its occurrence
+in the native transfer remains unconfirmed. A new independent first install
+must verify the complete transfer and installed tree.
+
 ## Arch pressure refusal and hosted timing (2026-12-17)
 
 On `7aa7077d`, RAM pressure blocked admission after storage reservation.

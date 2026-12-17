@@ -132,13 +132,20 @@ def _vm_main():
     def owns(pid,path,is_socket=False):
         fdlist=os.listdir('/proc/'+str(pid)+'/fd');require(len(fdlist)<=8192,'instance_fd_capacity')
         if is_socket:
-            with open('/proc/net/unix') as f:raw=f.read(1024**2+1)
-            require(len(raw)<=1024**2,'instance_socket_capacity')
             # Accepted Unix streams retain the bound pathname too. Identify
             # the listening stream, then prove its descriptor belongs to pid.
-            rows=[r.split() for r in raw.splitlines()[1:]]
-            matches=[r[6] for r in rows if len(r)>=8 and r[-1]==str(path) and
-                     r[3:6]==['00010000','0001','01']]
+            # A procfs walk is not atomic. Reopen once only on absence, keeping
+            # the original descriptor list and socket name pinned. Never repeat
+            # the surrounding guest command or accept an ambiguous census.
+            named=os.lstat(path)
+            for _ in range(2):
+                with open('/proc/net/unix') as f:raw=f.read(1024**2+1)
+                require(len(raw)<=1024**2,'instance_socket_capacity')
+                rows=[r.split() for r in raw.splitlines()[1:]]
+                matches=[r[6] for r in rows if len(r)>=8 and r[-1]==str(path) and
+                         r[3:6]==['00010000','0001','01']]
+                if matches:break
+            require(os.path.samestat(named,os.lstat(path)),'instance_socket_identity')
             require(len(matches)==1,'instance_socket_identity');target='socket:['+matches[0]+']'
             require(any(os.readlink('/proc/'+str(pid)+'/fd/'+n)==target for n in fdlist),'instance_socket_owner')
         else:
