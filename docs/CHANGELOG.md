@@ -7,6 +7,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 
 - Keep Windows account IDs valid during installation checks, private exports and control transfers.
 - Verify the Windows installer worker result against the same job’s protected status in failure tests.
+- Recognize Windows updates blocked by an open copy at either installer lock check during native testing.
 
 ## 2.3.11 - 2026-12-18
 

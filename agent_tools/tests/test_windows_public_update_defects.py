@@ -989,15 +989,20 @@ class UpdateVariantWorldTests(unittest.TestCase):
                 self.assertIn(reason, str(result))
 
     def test_the_copy_lock_terminal_needs_its_diagnostic_and_the_copy_still_running(self):
-        for diagnostic in (None, b'{"version":1,"stage":"READINESS","kind":"OTHER"}'):
+        for diagnostic in (None, b'{"version":1,"stage":"READINESS","kind":"OTHER"}',
+                           b'{"version":1,"stage":"EXCLUSIVE_ADMISSION","kind":"WIN32_API"}',
+                           b'{"version":1,"stage":"EXCLUSIVE_ADMISSION","kind":"OTHER","extra":1}',
+                           b'{"version":true,"stage":"EXCLUSIVE_ADMISSION","kind":"OTHER"}'):
             with self.subTest(diagnostic=diagnostic):
                 scene, result = self.run_world("participating-copy-lock", terminal=COPY_LOCKED, diagnostic=diagnostic)
                 self.assertIsInstance(result, WorldParked)
-        scene, result = self.run_world("participating-copy-lock", terminal=COPY_LOCKED, diagnostic=INVENTORY)
-        passed(self, scene, result)
-        copy = next(child for child in scene.owner.children if child.label == "participating-installed-copy")
-        self.assertEqual((str(scene.root / COPY_LEAF), "serve"), copy.argv[2:])
-        self.assertEqual(2, [words for words, _, _ in scene.product.calls].count(("quit",)), "the copy and the case's recovery owner")
+        for diagnostic in (INVENTORY, b'{"version":1,"stage":"EXCLUSIVE_ADMISSION","kind":"OTHER"}'):
+            with self.subTest(diagnostic=diagnostic):
+                scene, result = self.run_world("participating-copy-lock", terminal=COPY_LOCKED, diagnostic=diagnostic)
+                passed(self, scene, result)
+                copy = next(child for child in scene.owner.children if child.label == "participating-installed-copy")
+                self.assertEqual((str(scene.root / COPY_LEAF), "serve"), copy.argv[2:])
+                self.assertEqual(2, [words for words, _, _ in scene.product.calls].count(("quit",)), "the copy and the case's recovery owner")
 
     def test_the_fault_ready_record_must_name_the_copy_the_case_started(self):
         def other(scene):

@@ -48,10 +48,9 @@ OUTAGE_SECONDS = 900
 # the coordinator's three-minute precommit deadline and a margin. A TIMEOUT then parks with the public reply kept.
 CANCEL_WAIT_SECONDS = 420
 CANCEL_CONSENT_SECONDS = 60
-# What a participating copy leaves the installer: its inventory stage never admits the copy, so the coordinator waits
-# out its exit deadline and publishes FAILED RUNTIME_FAILED beside this protected diagnostic
-# (VpnInstallHelperRoles.RunCoordinator, PublishProtectedPreinstallDiagnostic). It never stops the copy.
-COPY_LOCK_DIAGNOSTIC = {"version": 1, "stage": "INVENTORY", "kind": "OTHER"}
+# DesktopWindowsInstallAdmission.enter takes a shared lock when the gate already exists.
+# A copy started before gate creation is detected later by the coordinator's process inventory.
+COPY_LOCK_STAGES = ("EXCLUSIVE_ADMISSION", "INVENTORY")
 # protected-storage-rejected: before its approved install the ordinary user plants the product's machine storage root,
 # which the product's elevated coordinator would make itself (ProgramData\vpn-control-install-jobs), owned by that user
 # with the full control a squatter keeps, and one canary file in it. The job names the bytes and both SDDLs. The product
@@ -1160,13 +1159,13 @@ def _run_update(owner, harness):
         lease.admit_observed_target(terminal, expected_phase=expected)
         receipts.installed_registration(inputs["baseRegistration"], owner.native)
         if variant == "participating-copy-lock":
-            # The product's documented outcome: the copy is never stopped, the inventory stage never admits it, and the
-            # coordinator ends FAILED RUNTIME_FAILED at its exit deadline with the protected INVENTORY diagnostic. The
-            # copy this owner started is still running when that terminal is read; the owner then closes it itself.
+            # The coordinator leaves the copy running. Only its original owner closes it after the protected refusal.
             require(terminal["code"] == "RUNTIME_FAILED" and blocking_copy is not None and blocking_copy.terminal is None
                     and blocking_copy.process.poll() is None, "participating-copy-gate-native-failure")
-            require(preinstall_diagnostic(owner, inputs, receipts, terminal["jobId"]) == COPY_LOCK_DIAGNOSTIC,
-                    "participating-copy-inventory-diagnostic")
+            diagnostic = preinstall_diagnostic(owner, inputs, receipts, terminal["jobId"])
+            require(isinstance(diagnostic, dict) and type(diagnostic.get("version")) is int
+                    and any(diagnostic == {"version": 1, "stage": stage, "kind": "OTHER"} for stage in COPY_LOCK_STAGES),
+                    "participating-copy-lock-diagnostic")
             close_disconnected(owner, blocking_workspace, blocking_status["controllerId"], blocking_copy)
         if variant == "native-install-failed":
             require(native_terminal.get("workerResult", {}).get("exitCode") not in {None, 0, 3010},

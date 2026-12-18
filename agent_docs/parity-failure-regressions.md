@@ -7,6 +7,24 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Windows participating copy and an existing installer gate (2026-12-18)
+
+Arch operation `44b98975-bcfe-41fd-b409-6277546bfc14` parked at event 203.
+The protected diagnostic recorded version 1, stage `EXCLUSIVE_ADMISSION` and
+kind `OTHER`. The driver required `INVENTORY` and parked before closing its
+copy. Preserve the original unknown outcome and the sealed host, case and
+source archives in `worker-updater-prep/copy-lock-refusal`.
+
+`DesktopWindowsInstallAdmission.enter` takes a shared lock on an existing
+gate. That can block the coordinator before inventory. The diagnostic
+establishes the stage but does not identify the lock holder by itself.
+The driver also requires the bound live copy, failed runtime receipt, original
+installation and successful recovery. The routine
+`UpdateVariantWorldTests.test_the_copy_lock_terminal_needs_its_diagnostic_and_the_copy_still_running`
+parked at the same assertion on archived `15329166fc32` and passed on the fix.
+It exercises both refusal stages through cleanup and rejects missing, malformed,
+readiness and API failure diagnostics. A fresh native operation remains required.
+
 ## Windows desktop discovery on Arch (2026-12-18)
 
 Under private `listener-successor/desktop-discovery`, keep the host and

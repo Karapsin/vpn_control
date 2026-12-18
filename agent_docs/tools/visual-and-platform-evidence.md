@@ -1620,9 +1620,11 @@ two fault rows further below. Also admitted:
   `fault-ready` names that copy, born unelevated as the ordinary user and running
   the installed CLI, before the install is asked for. The case then requires the
   coordinator's documented outcome: `FAILED` `RUNTIME_FAILED`, the protected
-  `preinstall-diagnostic.json` `{"version":1,"stage":"INVENTORY","kind":"OTHER"}`,
-  and the copy still running. The coordinator never stops a copy (it waits out its
-  exit deadline). `returned-cleanup` then checks the case's recovery owner against
+  `preinstall-diagnostic.json` with exactly version 1, kind `OTHER` and stage
+  `EXCLUSIVE_ADMISSION` or `INVENTORY`, and the copy still running. A copy
+  holding a shared lock blocks exclusive admission. A copy started before gate
+  creation blocks process inventory. The coordinator waits out its exit deadline.
+  `returned-cleanup` then checks the case's recovery owner against
   the base's files.
 - `success-reconnect` and `success-explicit-off`, the connected rows. The job
   writes `update-connection-profile.txt` (`socks://127.0.0.1:41082#Update%20fixture`,
