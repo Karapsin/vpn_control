@@ -22,6 +22,7 @@ import hashlib
 import json
 from pathlib import Path, PureWindowsPath
 import re
+import shutil
 import subprocess
 import tempfile
 import types
@@ -94,6 +95,42 @@ def fault_receipt(target_asset, fault_raw, *, fingerprint="f" * 64, **changes):
 
 
 class AgreementTests(unittest.TestCase):
+    def test_publisher_reads_worker_result_only_with_same_job_terminal_receipt(self):
+        shell = shutil.which("pwsh") or shutil.which("powershell.exe")
+        if not shell:
+            self.skipTest("PowerShell required to execute the publisher guard")
+        local = PROFILE + r"\AppData\Local"
+        host = object.__new__(job.Job)
+        host.update = windows.RECIPES[FAILING]["update"]
+        host.context = {"localAppData": local}
+        host.paths = {"productWorkspace": r"C:\test\workspace"}
+        host.install_actors = None
+        with mock.patch.object(host, "_publisher", side_effect=StopIteration) as publish:
+            with self.assertRaises(StopIteration):
+                host._collector_observe("terminal-actors", {"jobId": JOB_ID})
+        pins = publish.call_args.kwargs["productPins"]
+        self.assertEqual([PROTECTED_RECEIPT, WORKER_RESULT], pins)
+        other = PROTECTED_RECEIPT.replace(JOB_ID, str(uuid.UUID(int=1)))
+        cases = [pins, [WORKER_READY], [WORKER_RESULT], [other, WORKER_RESULT],
+                 [PROTECTED_RECEIPT, WORKER_RESULT + ".bak"],
+                 [PROTECTED_RECEIPT, WORKER_RESULT.replace(PROFILE, r"C:\Users\other")],
+                 [PROTECTED_RECEIPT, WORKER_RESULT.replace(JOB_ID, "invalid")]]
+        template = Path(job.__file__).with_name("windows_scenario_publisher.ps1.template").read_text(encoding="utf-8")
+        start = template.index("function Assert-ProductPin(")
+        guard = template[start:template.index("\nfunction ", start)]
+        script = guard + r"""
+$ErrorActionPreference='Stop'
+foreach($case in (ConvertFrom-Json ([Console]::In.ReadToEnd()))){
+ $m=$case
+ try{foreach($path in $m.productPins){Assert-ProductPin $path};'accepted'}
+ catch{[string]$_.Exception.Message}
+}
+"""
+        data = [{"operationRoot": r"C:\test", "localAppData": local, "productPins": paths} for paths in cases]
+        result = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", script],
+                                input=json.dumps(data), capture_output=True, text=True, timeout=30, check=True)
+        self.assertEqual(["accepted"] * 2 + ["PUB_PRODUCT_PIN_PATH"] * (len(cases) - 2), result.stdout.splitlines())
+
     def test_the_builder_the_admission_the_job_and_these_tests_name_one_failing_msi_and_one_counterfeit(self):
         from scripts import windows_native_failure_msi as recipe
         self.assertEqual((FAULT_KIND, FAULT_DELTA, "-native-install-failed.msi", 1603, RELEASE_URL, UPGRADE_CODE, FAULT_RECEIPT_LEAF),

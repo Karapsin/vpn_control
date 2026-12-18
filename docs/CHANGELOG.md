@@ -6,6 +6,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 ## Unreleased
 
 - Keep Windows account IDs valid during installation checks, private exports and control transfers.
+- Verify the Windows installer worker result against the same job’s protected status in failure tests.
 
 ## 2.3.11 - 2026-12-18
 

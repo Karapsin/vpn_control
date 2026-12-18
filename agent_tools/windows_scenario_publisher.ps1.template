@@ -496,11 +496,17 @@ function Get-ProcessCensus($census) {
  return @($found.ToArray())
 }
 function Assert-ProductPin([string]$path) {
- # Only the job's own worker-ready record and its protected receipt, both readable by SYSTEM as the product writes them,
- # and the product's runtime config in this operation's own product workspace.
+ # The failing MSI collector pairs the worker's native return code with the same job's protected receipt.
  $job='[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
  if($path -ceq ($m.operationRoot+'\workspace\runtime-config.json')){return}
- if($path -cnotmatch ('\A'+[regex]::Escape($m.localAppData+'\vpn-control-install-inputs\')+$job+'\\worker-ready\.json\z') -and $path -cnotmatch ('\AC:\\ProgramData\\vpn-control-install-jobs\\'+$job+'\\status\.json\z')){throw 'PUB_PRODUCT_PIN_PATH'}
+ $inputs='\A'+[regex]::Escape($m.localAppData+'\vpn-control-install-inputs\')
+ if($path -cmatch ($inputs+$job+'\\worker-ready\.json\z')){return}
+ if($path -cmatch ('\AC:\\ProgramData\\vpn-control-install-jobs\\'+$job+'\\status\.json\z')){return}
+ if($path -cmatch ($inputs+'('+$job+')\\worker-result\.json\z')){
+  $receipt='C:\ProgramData\vpn-control-install-jobs\'+$Matches[1]+'\status.json'
+  if($m.productPins.Count -eq 2 -and $m.productPins[0] -ceq $receipt -and $m.productPins[1] -ceq $path){return}
+ }
+ throw 'PUB_PRODUCT_PIN_PATH'
 }
 function Get-CollectorObservation {
  # Read only: the task's first two events, every child intent and start, the stdout of closed children and, once

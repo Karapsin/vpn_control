@@ -6592,3 +6592,23 @@ test_windows_tun_grant exercises the worker and host request handoffs and a
 mismatched machine response. These checks model access and do not qualify
 Windows. A fresh resources-grant on an independent admitted fixture must
 still prove readiness, traffic, original process termination, audit and cleanup.
+
+## Failing MSI worker result rejected by the publisher (2026-12-18)
+
+On source `1126c7de`, Windows operation `2f57b0d3` on `e07ea6cd` reached
+authorization after the fault was ready. The terminal actor collector
+requested the protected status and the worker's native result. The publisher
+accepted the status but refused the worker result with `PUB_PRODUCT_PIN_PATH`.
+The host exited 3 with an anchored fence and no final system index. Preserve
+the UNKNOWN outcome and the archived case, host job and original source
+under `draw-successor/fault-pin-refusal`. Local approval access was revoked
+after the prompt closed. Guest cleanup remains unverified.
+
+The routine `AgreementTests` case in `test_windows_update_faults.py` captures
+the real host request and executes the publisher guard in PowerShell.
+It reproduced the refusal before the fix. The corrected guard accepts
+`worker-result.json` only as the second pin alongside that job's protected
+receipt. The regression also checks the ready record and rejects a lone
+result, another job, another profile, an invalid job ID and an extra suffix.
+A fresh Windows case still needs to prove installer exit 1603, recovery of
+the original installation and complete cleanup.
