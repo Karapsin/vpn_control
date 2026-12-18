@@ -1015,7 +1015,14 @@ internal sealed class OwnerInputAdmission : IDisposable {
         if (String.IsNullOrEmpty(local)) throw new IOException("CONFLICT");
         string path=Path.Combine(local,"vpn-control-install-inputs",Request.JobId,leaf);
         try {
-            using (SafeFileHandle file=VpnInstallNative.OpenRead(path,false)) {
+            SafeFileHandle opened;
+            try { opened=VpnInstallNative.OpenRead(path,false); }
+            catch (Win32Exception error) when (initialMissing && leaf=="worker-ready.json" && error.NativeErrorCode==32) {
+                // The ready rename can be visible before its DELETE handle closes. Let the existing
+                // bounded bootstrap poll reopen the same leaf and perform every admission check.
+                return null;
+            }
+            using (SafeFileHandle file=opened) {
                 VpnInstallNative.InspectLinkedAncestor(InputDirectory,file,Owner.Principal);
                 VpnInstallNative.Inspect(file,false,false,Owner.Principal);
                 using (FileStream stream=new FileStream(file,FileAccess.Read,1,false))

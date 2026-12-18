@@ -5,6 +5,18 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows updater discovery on Arch (2026-12-18)
+
+Guest `b9546491` ran the same-source 2.3.10 and 2.3.11 packages on
+`f31d51c2`. UAC denial, native MSI failure, participating copy lock and
+cancellation before authorization passed. Each case retained the verified
+209-file baseline and closed its original task. Copy lock reproduced the
+early EXCLUSIVE_ADMISSION refusal with the live participating copy,
+then completed next-owner recovery and cleanup. Cancellation preceded
+approval at events 53 and 54 and finished CANCELLED. The disconnected
+success case remains unknown. Keep its original evidence and never
+restart that operation. These are discovery results only.
+
 ## Windows desktop suite discovery (2026-12-18)
 
 All five required workflows passed on `a2e5ae6d`, now on dev.

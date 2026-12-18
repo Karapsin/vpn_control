@@ -126,17 +126,25 @@ internal class DesktopWindowsInstallJobBackend(
             ready(); DesktopInstallJobNames.requireReadable(name)
             require(!write || name == DesktopInstallJobNames.CANCEL)
             return file(name, if (write) WindowsInstallNative.READ_WRITE else WindowsInstallNative.READ,
-                cancel = name == DesktopInstallJobNames.CANCEL, cancelWrite = if (write) 1 else null)
+                cancel = name == DesktopInstallJobNames.CANCEL, cancelWrite = if (write) 1 else null,
+                retryStatus = !write && name == DesktopInstallJobNames.STATUS)
         }
         private fun file(name: String, access: Int, create: Boolean = false, sddl: String? = null,
-            cancel: Boolean, clientPrincipal: String? = null, cancelWrite: Int? = null, immutable: Boolean = false): File {
+            cancel: Boolean, clientPrincipal: String? = null, cancelWrite: Int? = null, immutable: Boolean = false,
+            retryStatus: Boolean = false): File {
             val handle = native.open(child(name), access, shareDelete = !cancel && !immutable, createSddl = if (create) requireNotNull(sddl) else null)
             try {
                 val info = native.inspect(handle)
-                WindowsInstallTrust.verify(info, if (cancel) WindowsInstallTrust.Kind.CANCEL else WindowsInstallTrust.Kind.STATUS, clientPrincipal)
-                if (cancel && !create) require(info.size == 1L) { "Invalid cancellation file" }
-                return File(handle, retain(), cancel, access == WindowsInstallNative.READ_WRITE, cancelWrite, immutable)
+                if (!retryStatus || info.links != 0) {
+                    WindowsInstallTrust.verify(info, if (cancel) WindowsInstallTrust.Kind.CANCEL else WindowsInstallTrust.Kind.STATUS, clientPrincipal)
+                    if (cancel && !create) require(info.size == 1L) { "Invalid cancellation file" }
+                    return File(handle, retain(), cancel, access == WindowsInstallNative.READ_WRITE, cancelWrite, immutable)
+                }
             } catch (error: Throwable) { native.close(handle); throw error }
+            // The coordinator may have replaced status.json after open but before initial inspection.
+            // Discard this handle unread. Reopen once through the same pinned job and require full admission.
+            native.close(handle)
+            return file(name, access, cancel = false)
         }
         @Synchronized override fun replaceFile(tempName: String, targetName: String) {
             ready(); require(DesktopInstallJobNames.validTemp(tempName) && targetName == DesktopInstallJobNames.STATUS)

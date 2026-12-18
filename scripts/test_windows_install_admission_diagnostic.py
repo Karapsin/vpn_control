@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fast behavior checks for the exact Java admission diagnostic; requires JDK 17."""
+"""Fast Java and Windows installer admission checks. Requires JDK 17 and PowerShell 7."""
 import json
 import os
 from pathlib import Path
@@ -185,6 +185,186 @@ public final class DesktopWindowsInstallAdmission {
         result = diagnostic.run_probe(self.java, captured, "missing")
         self.assertEqual("rejected", result["admission"])
         self.assertEqual("Implicit diagnostic classpath expansion", result["failure"]["message"])
+
+
+class WindowsWorkerReadyPublicationTest(unittest.TestCase):
+    def test_rename_handle_sharing_conflict_is_reobserved_only_during_bootstrap(self):
+        """Exercise the coordinator's production wait, private reader, file open and decoder."""
+        resources = Path(__file__).resolve().parents[1] / "desktopApp" / "src" / "main" / "resources"
+        with tempfile.TemporaryDirectory(prefix="worker-ready-") as directory:
+            root = Path(directory)
+            for name in ("windows-install-native", "windows-install-original-user-launch",
+                         "windows-install-helper-protocol", "windows-install-helper-inventory",
+                         "windows-install-helper-roles", "windows-install-helper-msi", "windows-install-helper-sessions"):
+                source = (resources / (name + ".cs")).read_text(encoding="utf-8")
+                if name == "windows-install-native":
+                    # Substitute just the system calls. Fail if the interception points move.
+                    for original, substitute in (
+                        ("SafeFileHandle file = CreateFileW(path, 0x80000000 | ReadControl | ReadAttributes,",
+                         "SafeFileHandle file = ReadyProbe.Open(path, 0x80000000 | ReadControl | ReadAttributes,"),
+                        ("void InspectLinkedAncestor(SafeFileHandle parent, SafeFileHandle child, string inputPrincipal) {",
+                         "void InspectLinkedAncestor(SafeFileHandle parent, SafeFileHandle child, string inputPrincipal) {"
+                         " if (ReadyProbe.Inspect(1)) return;"),
+                        ("void Inspect(SafeFileHandle file, bool directory, bool ancestor, string inputPrincipal) {",
+                         "void Inspect(SafeFileHandle file, bool directory, bool ancestor, string inputPrincipal) {"
+                         " if (ReadyProbe.Inspect(2)) return;"),
+                    ):
+                        self.assertEqual(source.count(original), 1, original)
+                        source = source.replace(original, substitute)
+                (root / (name + ".cs")).write_text(source, encoding="utf-8")
+            (root / "ReadyProbe.cs").write_text(READY_PROBE, encoding="utf-8")
+            script = root / "run.ps1"
+            script.write_text("""
+$ErrorActionPreference = 'Stop'
+Add-Type -LiteralPath (Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs').FullName
+[ReadyProbe]::Run($PSScriptRoot)
+""", encoding="utf-8")
+            run = subprocess.run(["pwsh", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", str(script)],
+                                 cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            self.assertIn("WORKER_READY_SHARING_OK", run.stdout)
+
+
+READY_PROBE = r"""
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+
+public static class ReadyProbe {
+    const string Job="ca65d628-0123-4567-8901-deadbeef0000", Sid="S-1-5-21-12345-12345-12345-1000";
+    const string Ready="worker-ready.json", Commit="commit.json", Result="worker-result.json";
+    static string directory, blockedLeaf;
+    static int error, readyOpens, commitOpens, failInspection, checks;
+    static CoordinatorSessionAdapter adapter;
+
+    static void Require(bool ok, string reason) { if (!ok) throw new Exception(reason); }
+
+    // Supply only the retained fields used by ReadPrivateLeaf. Never launch a process or obtain a token.
+    static T Empty<T>() { return (T)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(T)); }
+    static void Set(object instance, string field, object value) {
+        instance.GetType().GetField(field,BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Public).SetValue(instance,value);
+    }
+
+    public static SafeFileHandle Open(string path,uint access,uint share,IntPtr security,uint creation,uint flags,IntPtr template) {
+        Require(Path.GetDirectoryName(path)==directory && access==0x80020080 && share==1 &&
+                creation==3 && flags==0x00200000, "private read authority changed");
+        string leaf=Path.GetFileName(path);
+        if (leaf==Ready) readyOpens++;
+        if (leaf==Commit) commitOpens++;
+        if (leaf!=blockedLeaf && File.Exists(path)) return File.OpenHandle(path);
+        var invalid=new SafeFileHandle(new IntPtr(-1),false);
+        Marshal.SetLastPInvokeError(leaf==blockedLeaf ? error : 2);
+        return invalid;
+    }
+
+    public static bool Inspect(int step) {
+        checks++;
+        if (step==failInspection) throw new Win32Exception(32);
+        return true;
+    }
+
+    sealed class Child : CoordinatorOriginalUserChild {
+        public uint ProcessId => 73;
+        public long CreationFileTime => 88;
+        public string PrincipalSid => Sid;
+        public bool Exited { get; set; }
+        public void Dispose() {}
+        public void ReconcileBeforeAdmission() { throw new Exception(); }
+        public void ReconcileAfterAdmission() { throw new Exception(); }
+        public void ReleaseLaunchImagePinAfterAdmission() { throw new Exception(); }
+    }
+
+    sealed class Wait : CoordinatorWorkerReadyWait {
+        public int Pauses;
+        public bool DeadlineReached { get; set; }
+        public bool CancellationRequested { get; set; }
+        public void Pause() {
+            Require(++Pauses==1 && blockedLeaf==Ready, "unexpected wait");
+            blockedLeaf=null; // The rename handle closes. Reopen the same leaf.
+        }
+    }
+
+    static VpnInstallHelperProtocol.WorkerReady Observe(Child child, Wait wait) {
+        try {
+            return (VpnInstallHelperProtocol.WorkerReady)typeof(CoordinatorSessionAdapter)
+                .GetMethod("ReadWorkerReady",BindingFlags.Instance|BindingFlags.NonPublic)
+                .Invoke(adapter,new object[]{child,wait});
+        } catch (TargetInvocationException failure) {
+            if (failure.InnerException is Win32Exception native)
+                Console.WriteLine("win32="+native.NativeErrorCode+" readyOpens="+readyOpens+" pauses="+wait.Pauses+" "+native.StackTrace);
+            throw failure.InnerException;
+        }
+    }
+
+    static void ExpectNative(Action action,int code) {
+        try { action(); } catch (Win32Exception e) when (e.NativeErrorCode==code) { return; }
+        throw new Exception("suppressed native error "+code);
+    }
+    static void ExpectIo(Action action,string code) {
+        try { action(); } catch (IOException e) when (e.Message==code) { return; }
+        throw new Exception("suppressed "+code);
+    }
+
+    public static void Run(string local) {
+        directory=Path.Combine(local,"vpn-control-install-inputs",Job);
+        Directory.CreateDirectory(directory);
+        var owner=Empty<VpnInstallNative.ProcessPin>();
+        Set(owner,"Principal",Sid);
+        var request=Empty<VpnInstallHelperProtocol.Request>();
+        Set(request,"JobId",Job);
+        var admission=Empty<OwnerInputAdmission>();
+        Set(admission,"Owner",owner);
+        Set(admission,"<Request>k__BackingField",request);
+        Set(admission,"<InputDirectory>k__BackingField",new SafeFileHandle(new IntPtr(42),false));
+        Set(admission,"admittedLocalDirectory",local);
+        adapter=Empty<CoordinatorSessionAdapter>();
+        Set(adapter,"admission",admission);
+        var digest=new string('a',64);
+        var path=Path.Combine(directory,Ready);
+        File.WriteAllBytes(path,VpnInstallHelperProtocol.EncodeWorkerReady(Job,73,88,Sid,digest));
+
+        foreach (string leaf in new[]{Ready,Commit,Result}) {
+            blockedLeaf=leaf;
+            foreach (int code in new[]{2,3}) {
+                error=code;
+                Require(admission.ReadPrivateLeaf(leaf,true)==null,"initial missing");
+                ExpectNative(()=>admission.ReadPrivateLeaf(leaf,false),code);
+            }
+            error=32;
+            ExpectNative(()=>admission.ReadPrivateLeaf(leaf,false),32);
+            if (leaf!=Ready) ExpectNative(()=>admission.ReadPrivateLeaf(leaf,true),32);
+        }
+        blockedLeaf=Ready;
+        foreach (int code in new[]{5,33,87}) {
+            error=code;
+            ExpectNative(()=>admission.ReadPrivateLeaf(Ready,true),code);
+        }
+        blockedLeaf=null;
+        foreach (int step in new[]{1,2}) {
+            failInspection=step;
+            ExpectNative(()=>admission.ReadPrivateLeaf(Ready,true),32);
+        }
+        ExpectIo(()=>admission.ReadPrivateLeaf("other",true),"INVALID_ARGUMENT");
+
+        failInspection=checks=readyOpens=commitOpens=0;
+        error=32;
+        blockedLeaf=Ready;
+        var wait=new Wait();
+        var ready=Observe(new Child(),wait);
+        Require(wait.Pauses==1 && readyOpens==2 && commitOpens==1 && checks==2,"expected one pause and both inspections");
+        Require(ready.JobId==Job && ready.Pid==73 && ready.CreationFileTime==88 &&
+                ready.PrincipalSid==Sid && ready.HelperSha256==digest,"wrong ready");
+        blockedLeaf=Ready;
+        ExpectIo(()=>Observe(new Child(),new Wait{DeadlineReached=true}),"TIMEOUT");
+        ExpectIo(()=>Observe(new Child(),new Wait{CancellationRequested=true}),"CANCELLED");
+        ExpectIo(()=>Observe(new Child{Exited=true},new Wait()),"RUNTIME_FAILED");
+        Console.WriteLine("WORKER_READY_SHARING_OK");
+    }
+}
+"""
 
 
 if __name__ == "__main__":

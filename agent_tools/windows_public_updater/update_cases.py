@@ -89,6 +89,33 @@ def json_result(result, *, codes=("OK",), final=True):
     return value
 
 
+class _HandoffNotReady(Exception):
+    """Private diagnostic only. The original handoff refusal still owns the park."""
+
+
+def _is_unknown_handoff(result, receipts, controller, download):
+    def unique(pairs):
+        value = dict(pairs)
+        require(len(value) == len(pairs), "duplicate-install-result-field")
+        return value
+
+    try:
+        reply = json_result(result, codes=("OUTCOME_UNKNOWN",), final=False)
+        json.loads(result.stdout, object_pairs_hook=unique)
+        data = reply.get("data")
+        if (set(reply) - {"schemaVersion", "controllerId", "requestId", "operationId", "ok", "code", "final", "data",
+                          "message", "messageKey", "messageArgs", "configurationRevision", "restartRequired", "warnings"}
+                or type(result.returncode) is not int or type(reply["schemaVersion"]) is not int or reply["ok"] is not False
+                or reply.get("controllerId") != controller or type(data) is not dict
+                or set(data) != {"jobId", "handoffReady"} or data["handoffReady"] is not False):
+            return False
+        ids = (controller, reply.get("requestId"), reply.get("operationId"), data["jobId"])
+        return (all(uuid.UUID(receipts.canonical_uuid(item)).version == 4 for item in ids)
+                and len(set(ids)) == 4 and not set(ids[1:]).intersection((download["operationId"], download["requestId"])))
+    except (AssertionError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        return False
+
+
 def returned_cancelled(result):
     """Peek only; anything but the product's own CANCELLED stays with the checks that follow."""
     try:
@@ -1126,7 +1153,12 @@ def _run_update(owner, harness):
         owner.update_cancelled_grant = {"variant": variant, "operationId": cancelled.get("operationId")}
         owner.event("update-grant-cancelled-known", {**owner.update_cancelled_grant, "knownFailure": True, "replayAllowed": False})
         return 1
-    accepted = receipts.handoff(result, identity)
+    try:
+        accepted = receipts.handoff(result, identity)
+    except ValueError as error:
+        if variant == "success-off" and _is_unknown_handoff(result, receipts, identity, download):
+            raise _HandoffNotReady from error
+        raise
     handoff = time.monotonic()  # The runtime stopped before the commit this reply acknowledges.
     receipts.preserve(owner, "update-original-handoff.json", accepted)
     collector = receipts.ProtectedReceiptCollector(owner, inputs["programData"], accepted["data"]["jobId"])
@@ -1263,5 +1295,8 @@ def run_update(owner, harness):
         fixture = getattr(owner, "update_fixture", None)
         lease = getattr(owner, "update_application_lease", None)
         if (fixture is not None and not fixture.closed) or (lease is not None and lease.retired and not lease.admitted):
-            owner.park("update-scenario-failed-with-retained-owned-resources", error)
+            if isinstance(error, _HandoffNotReady):
+                owner.park("update-install-handoff-not-ready-outcome-unknown", error.__cause__)
+            else:
+                owner.park("update-scenario-failed-with-retained-owned-resources", error)
         raise

@@ -88,6 +88,7 @@ public static class CoordinatorNativeAdmissionFixtures {
                 RejectsBeforeOutput(invocation,local,input,job,(uint)worker.Id,workerCreated,sid,new string('0',64),machine,"DIGEST");
                 RejectsBootstrapMismatch(invocation,local,input,job,(uint)worker.Id,workerCreated,sid,digest,machine);
                 RejectsBadImageBeforeLaunchPinRelease(invocation,local,input,job,(uint)worker.Id,workerCreated,sid,machine);
+                AdmitsReadyAfterRenameClose(invocation,local,input,job,(uint)worker.Id,workerCreated,sid,digest,machine);
                 AdmitsMatchingBootstrapChild(invocation,local,input,job,(uint)worker.Id,workerCreated,sid,digest,machine);
                 ReleaseFailureReconcilesBeforeAdmission(invocation,local,input,job,(uint)worker.Id,workerCreated,sid,digest,machine);
                 // The positive admission deliberately reserves a gate. Give the
@@ -163,6 +164,41 @@ public static class CoordinatorNativeAdmissionFixtures {
             }
             throw new IOException("Bootstrap mismatch was admitted");
         }
+    }
+
+    sealed class PublicationWait : CoordinatorWorkerReadyWait {
+        readonly IDisposable publication;
+        internal int Pauses;
+        internal PublicationWait(IDisposable handle) { publication=handle; }
+        public bool DeadlineReached { get { return Pauses!=0; } }
+        public bool CancellationRequested { get { return false; } }
+        public void Pause() {
+            if (++Pauses!=1) throw new IOException("Repeated publication wait");
+            publication.Dispose();
+        }
+    }
+
+    static void AdmitsReadyAfterRenameClose(VpnInstallHelperProtocol.Invocation invocation,string local,string input,string job,uint pid,long created,string sid,string digest,string machine) {
+        string path=Path.Combine(input,"worker-ready.json");
+        File.Delete(path);
+        VpnInstallNative.PublishPrivateRecord(path,sid,VpnInstallHelperProtocol.EncodeWorkerReady(job,pid,created,sid,digest));
+        BootstrapChild child=new BootstrapChild(pid,created,sid,false);
+        using (OwnerInputAdmission admission=OwnerInputAdmission.Open(invocation,false,delegate { return local; }))
+        // Recreate the publisher's DELETE access and read-only sharing after its rename.
+        using (var publication=VpnInstallNative.OpenInputDelete(path)) {
+            try {
+                admission.ReadPrivateLeaf("worker-ready.json",false);
+                throw new IOException("Strict ready read lost sharing conflict");
+            } catch (Win32Exception error) when (error.NativeErrorCode==32) { }
+            PublicationWait wait=new PublicationWait(publication);
+            using (CoordinatorOriginalUserBootstrapLease bootstrap=new CoordinatorOriginalUserBootstrapLease(invocation,admission,
+                delegate(VpnInstallHelperProtocol.Invocation ignored,string owner) { return child; },wait,delegate { return machine; })) {
+                if (wait.Pauses!=1 || !publication.IsClosed || bootstrap.Coordinator.JobId!=job)
+                    throw new IOException("Ready publication was not re-opened after one wait");
+            }
+        }
+        if (child.BeforeAdmissionStops!=0 || child.AfterAdmissionReconciliations!=1 || child.LaunchImagePinReleases!=1)
+            throw new IOException("Publication retry lost the original child");
     }
 
     static void AdmitsMatchingBootstrapChild(VpnInstallHelperProtocol.Invocation invocation,string local,string input,string job,uint pid,long created,string sid,string digest,string machine) {

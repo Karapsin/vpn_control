@@ -3439,6 +3439,61 @@ class CancelledGrantUpdateTests(unittest.TestCase):
         self.assertFalse(fixture.closed)
         self.assertFalse(hasattr(owner, "update_cancelled_grant"))
 
+    def test_synchronous_unknown_before_handoff_preserves_the_original_install(self):
+        from agent_tools.windows_public_updater import update_receipts
+
+        controller = "11111111-0000-4000-8000-000000000001"
+        job = "eeeeeeee-0000-4000-8000-000000000005"
+        data = {"jobId": job, "handoffReady": False}
+        body = {"schemaVersion": 1, "controllerId": controller, "requestId": "dddddddd-0000-4000-8000-000000000004",
+                "ok": False, "code": "OUTCOME_UNKNOWN", "message": "", "messageKey": None, "messageArgs": [],
+                "final": False, "operationId": "cccccccc-0000-4000-8000-000000000003", "configurationRevision": 0,
+                "restartRequired": False, "data": data, "warnings": []}
+        text = json.dumps(body)
+        generic = "update-scenario-failed-with-retained-owned-resources"
+
+        def parked(stdout, reason=generic, *, code=2, stderr=""):
+            owner, fixture = self.harness()
+            owner.cli.controller = controller
+            receipts = owner.modules[owner.harness["UPDATE_INPUTS"]["modules"]["receipts"]]
+            receipts.canonical_uuid = update_receipts.canonical_uuid
+            lease = receipts.InstalledApplicationLease()
+            owner.install_result = subprocess.CompletedProcess([], code, stdout, stderr)
+            with mock.patch.object(update_cases.time, "sleep"), self.assertRaises(UpdateParked):
+                update_cases.run_update(owner, owner.harness)
+            self.assertFalse(fixture.closed)
+            self.assertEqual([], self.fixture_closes)
+            self.assertIsInstance(owner.parked[1], update_receipts.Refused)
+            self.assertFalse(lease.retired)
+            self.assertEqual([], owner.terminated)
+            self.assertEqual(1, sum(kind == "update-uac-action-pending" and value["replayAllowed"] is False
+                                    for kind, value in owner.events))
+            self.assertEqual(1, sum(child.label == "one-public-update-install" for child in owner.children))
+            self.assertFalse(hasattr(owner, "update_collector"))
+            self.assertFalse(hasattr(owner, "update_cancelled_grant"))
+            self.assertNotIn(["quit"], owner.cli.commands)
+            self.assertEqual(reason, owner.parked[0])
+
+        parked(text, "update-install-handoff-not-ready-outcome-unknown")
+        for missing in ("controllerId", "requestId", "operationId", "jobId", "handoffReady"):
+            with self.subTest(missing=missing):
+                partial = {**body, "data": dict(data)}
+                (partial if missing in partial else partial["data"]).pop(missing)
+                parked(json.dumps(partial))
+        for changes in ({"controllerId": job}, {"requestId": ""}, {"operationId": None}, {"operationId": job},
+                        {"operationId": "bbbbbbbb-0000-4000-8000-000000000002"}, {"handoffReady": True},
+                        {"requestId": "aaaaaaaa-0000-4000-8000-000000000001"}, {"data": None},
+                        {"requestId": job.upper()}, {"data": {"handoffReady": False}}, {"data": dict(data, jobId="invalid")},
+                        {"data": dict(data, handoffReady=True)}, {"data": dict(data, handoffReady=0)},
+                        {"data": dict(data, originControllerId=job)}, {"schemaVersion": True}, {"ok": 0},
+                        {"final": True}, {"final": 0}, {"code": "TIMEOUT"}):
+            with self.subTest(changes=changes):
+                parked(json.dumps({**body, **changes}))
+        parked(text.replace('"final": false', '"final": true, "final": false'))
+        parked(text.replace('"handoffReady": false', '"handoffReady": true, "handoffReady": false'))
+        parked(text, code=1)
+        parked(text, stderr="unexpected")
+
     def test_anything_but_cancelled_keeps_its_old_path_and_still_parks(self):
         owner, fixture = self.harness(reply_code="RUNTIME_FAILED")
         owner.install_result = subprocess.CompletedProcess([], 1, json.loads(json.dumps(owner.install_result.stdout)), "")

@@ -7,6 +7,65 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Windows update handoff while disconnected (2026-12-18)
+
+On Arch, discovery operation `bb6d8ae3` on `f31d51c2` returned exit 2,
+`OUTCOME_UNKNOWN` and `handoffReady=false` for the original job. The
+ordinary owner parked. Preserve the source, host and case archives under
+`admission-updater-prep/success-off-unknown` and the separately closed
+`success-off-snapshot` observation. Never replay the job.
+
+The worker published its matching ready record about seven seconds after
+startup. Eight 30-second pending events preceded the client reply. Both
+later samples found the request and worker-ready record, no commit, no
+protected status or worker result, and no running install helper. The
+sampled launcher, helper, application JAR and configurations matched the
+base package. These observations do not establish the cause of helper exit,
+a complete installed-tree verdict or a terminal product outcome.
+
+A separate read race occurs after commit. In
+`DesktopWindowsInstallJobBackendTest`, the real receipt writer replaces
+AUTHORIZED with WAITING_FOR_EXIT between opening the old status and its
+first inspection. The fake native backend models the resulting zero link
+count. On the original code, two tests failed with a rejected receipt and
+a missing second open. The reader now closes that handle unread and opens
+the same status once more under the pinned job directory. Every check
+still applies to the replacement. An unlinked, hard-linked or untrusted
+replacement fails without another commit. All 15 backend tests passed
+in the isolated checkout. The original native observation did not show
+a commit, so it cannot establish this later race.
+
+An earlier race can prevent creation of the protected job. The worker
+publishes `worker-ready.json` by renaming a file while it holds DELETE
+access. Windows can expose the new name before the handle closes. A
+read that excludes delete sharing can then fail with Win32 error 32.
+The original helper aborted at the first such open. The fix lets the
+existing bootstrap loop recheck the same leaf under its original
+deadline, cancellation and child-exit checks. It leaves strict reads,
+content and ACL checks, commit and result reads unchanged.
+
+The routine `WindowsWorkerReadyPublicationTest` in
+`scripts/test_windows_install_admission_diagnostic.py` injects the
+sharing error at the native boundary and exercises the coordinator
+wait and ready parser. It failed on the archived source and passed with
+the fix, including negative controls. The Windows coordinator admission
+fixture also holds a real DELETE handle while the reader opens the
+published record. Live evidence contains no native error number.
+The sharing race fits the observation but its occurrence is unproven.
+
+The ordinary test driver previously parked on a generic failure with
+the original client reply retained. The new
+`CancelledGrantUpdateTests` regression exercises `run_update` with
+a nonterminal, owner-correlated unknown response to a synchronous
+disconnected install. The original and candidate also ran offline
+with the archived download and install replies. The original gave
+the generic reason. The fix identifies the missing handoff confirmation
+and retains the same refusal, resources and no-replay boundary.
+Malformed or unrelated responses still take the generic path.
+Keep the evidence under `receipt-probe`, `ready-probe` and
+`handoff-probe`. A fresh native operation on rebuilt packages
+is required.
+
 ## Windows participating copy and an existing installer gate (2026-12-18)
 
 Arch operation `44b98975-bcfe-41fd-b409-6277546bfc14` parked at event 203.
@@ -23,7 +82,8 @@ installation and successful recovery. The routine
 `UpdateVariantWorldTests.test_the_copy_lock_terminal_needs_its_diagnostic_and_the_copy_still_running`
 parked at the same assertion on archived `15329166fc32` and passed on the fix.
 It exercises both refusal stages through cleanup and rejects missing, malformed,
-readiness and API failure diagnostics. A fresh native operation remains required.
+readiness and API failure diagnostics. A new Arch run on `f31d51c2` observed the same early refusal at
+event 212. It verified next-owner recovery, 209 base files and cleanup.
 
 ## Windows desktop discovery on Arch (2026-12-18)
 

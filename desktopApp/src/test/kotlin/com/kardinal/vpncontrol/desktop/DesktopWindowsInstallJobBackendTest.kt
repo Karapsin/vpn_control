@@ -4,6 +4,63 @@ import java.nio.file.Path
 import kotlin.test.*
 
 class DesktopWindowsInstallJobBackendTest {
+    @Test fun commitObservesProtectedReplacementBetweenStatusOpenAndFirstInspection() =
+        commitDuringReplacement(null)
+
+    @Test fun commitNeverReadsAnUnlinkedOrUntrustedReplacement() {
+        commitDuringReplacement { it.copy(links = 0) }
+        commitDuringReplacement { it.copy(links = 2) }
+        commitDuringReplacement { it.copy(dacl = null) }
+    }
+
+    private fun commitDuringReplacement(invalidate: ((WindowsInstallInfo) -> WindowsInstallInfo)?) = kotlinx.coroutines.runBlocking {
+        val native = FakeNative()
+        val backend = DesktopWindowsInstallJobBackend(native)
+        val root = backend.defaultRoot()
+        DesktopInstallJobStore(backend, root).create(JOB, CLIENT).use { writer ->
+            writer.publish(DesktopInstallJobPhase.AUTHORIZED)
+            var commits = 0
+            val opens = mutableListOf<FakeNative.Open>()
+            val observer = object : WindowsInstallNative by native {
+                override fun open(path: String, access: Int, shareDelete: Boolean, createSddl: String?): WindowsInstallNative.Handle {
+                    val opened = native.open(path, access, shareDelete, createSddl) as FakeNative.Open
+                    if (commits == 0 || !path.endsWith("\\status.json")) return opened
+                    opens.add(opened)
+                    if (opens.size == 1) {
+                        // The reader has a handle to AUTHORIZED. POSIX replacement unlinks it before inspect.
+                        assertTrue(shareDelete)
+                        writer.publish(DesktopInstallJobPhase.WAITING_FOR_EXIT)
+                        val replacement = native.nodes.getValue(path)
+                        assertNotSame(opened.node, replacement)
+                        opened.node.info = opened.node.info.copy(links = 0)
+                        if (invalidate != null) replacement.info = invalidate(replacement.info)
+                    }
+                    return opened
+                }
+                override fun read(handle: WindowsInstallNative.Handle, limit: Int): ByteArray {
+                    if (commits != 0) {
+                        assertNull(invalidate)
+                        assertTrue(opens.first().closed)
+                        assertSame(opens.last(), handle)
+                    }
+                    return native.read(handle, limit)
+                }
+            }
+            DesktopInstallJobStore(DesktopWindowsInstallJobBackend(observer), root).open(JOB).use { reader ->
+                DesktopWindowsPreparedInstall(JOB, reader::read, { commits++ }, { error("Unexpected cancel") }, {}).use { prepared ->
+                    prepared.awaitAuthorization().getOrThrow()
+                    val result = prepared.commit()
+                    if (invalidate == null) result.getOrThrow()
+                    else assertIs<IllegalArgumentException>(result.exceptionOrNull())
+                    assertEquals(1, commits)
+                    assertEquals(2, opens.size)
+                    assertTrue(opens.all { it.closed })
+                }
+            }
+        }
+        assertTrue(native.handles.all { it.closed })
+    }
+
     @Test fun onlyPreviouslyVerifiedReadOnlyStatusHandleMayReadAnUnlinkedReceipt() {
         val native = FakeNative()
         val backend = DesktopWindowsInstallJobBackend(native)

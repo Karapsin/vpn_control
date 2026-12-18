@@ -14,7 +14,7 @@ import time
 
 
 CASE_SHA = {
-    "windows-public-update": '5a5b4f03a82b8ca30a7381ea8ba4ff734460da7454b2c665e421bbba90469079',
+    "windows-public-update": '11bec3c7f151f7613b66573c6f0b05fbabd541067d5eacdfc1b7d2cb09333486',
     "windows-proxy-lifecycle": "9a965b3db065ca98bdfa8c63cccaa059e676cf53a49c6705cf648e0989a3f987",
 }
 CASE_NAME = {"windows-public-update": "windows_public_updater/update_cases.py",
