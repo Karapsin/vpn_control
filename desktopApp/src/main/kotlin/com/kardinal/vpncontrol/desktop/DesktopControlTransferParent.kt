@@ -4,7 +4,6 @@ import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.Platform
 import com.sun.jna.platform.win32.Advapi32
-import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.platform.win32.WinNT
 import java.nio.channels.FileChannel
@@ -187,7 +186,7 @@ internal object DesktopControlTransferParent {
     private fun windows(parent: Path): DesktopControlTransferFile {
         val token = WinNT.HANDLEByReference()
         check(Advapi32.INSTANCE.OpenProcessToken(Kernel32.INSTANCE.GetCurrentProcess(), WinNT.TOKEN_QUERY, token))
-        val sid = try { Advapi32Util.getTokenAccount(token.value).sidString }
+        val sid = try { windowsTokenSid(token.value) }
         finally { Kernel32.INSTANCE.CloseHandle(token.value) }
         val native = JnaWindowsInstallNative()
         val pins = DesktopWindowsTransferPins.open(parent.toAbsolutePath().toString(), sid, native)

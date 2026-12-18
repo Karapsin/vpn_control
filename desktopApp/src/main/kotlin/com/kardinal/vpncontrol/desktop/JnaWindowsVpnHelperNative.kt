@@ -5,7 +5,6 @@ import com.sun.jna.Native
 import com.sun.jna.Platform
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Advapi32
-import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.platform.win32.WinNT
 import com.sun.jna.ptr.IntByReference
@@ -28,7 +27,7 @@ internal class JnaWindowsVpnHelperNative(
         checked(Advapi32.INSTANCE.OpenProcessToken(Kernel32.INSTANCE.GetCurrentProcess(), WinNT.TOKEN_QUERY, token))
         val retained = requireNotNull(token.value)
         tokens += retained
-        return try { Advapi32Util.getTokenAccount(retained).sidString }
+        return try { windowsTokenSid(retained) }
         finally { checked(Kernel32.INSTANCE.CloseHandle(retained)); tokens.remove(retained) }
     }
 

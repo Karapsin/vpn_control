@@ -2,7 +2,6 @@ package com.kardinal.vpncontrol.desktop
 
 import com.sun.jna.Platform
 import com.sun.jna.platform.win32.Advapi32
-import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.platform.win32.WinNT
 import com.sun.jna.ptr.IntByReference
@@ -83,7 +82,7 @@ class DesktopWindowsInstallJobNativeTest {
             val elevation = WinNT.TOKEN_ELEVATION()
             check(Advapi32.INSTANCE.GetTokenInformation(token.value, 20, elevation, elevation.size(), IntByReference()))
             check(elevation.TokenIsElevated in 0..1) { "Invalid token elevation information" }
-            Advapi32Util.getTokenAccount(token.value).sidString
+            windowsTokenSid(token.value)
         } finally { Kernel32.INSTANCE.CloseHandle(token.value) }
         val temp = Files.createTempDirectory("vpn-control-native-東京 space-")
         val native = JnaWindowsInstallNative()

@@ -5,6 +5,30 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows desktop suite discovery (2026-12-18)
+
+All five required workflows passed on `a2e5ae6d`, now on dev.
+Arch retirement of `9b6a8ecf` supersedes the earlier guest hold. Both
+samples identified the abandoned copy-lock worker and its two CLI
+descendants. The worker had a nonwaiting thread. Only the test's
+loopback listeners remained on those processes. Neither sample showed
+a tunnel, active installer or unrelated user work. After verified stop
+and RAM release, `retire-9b/archive-next` verified 1,411 files and
+51 journals before retiring the two disk names and their storage claim.
+Keep the archive and unknown `d5d625ec` outcome. Never replay it.
+
+Guest `94260194` remains excluded from further updater work. Independent
+desktop job `5145418b` stopped during archive upload before task launch.
+Job `e1f2dbcf` on `7ce8763e` returned 292 XML files with 1,476 passes,
+84 skips and one failure during token SID conversion. The work root and
+six archives were removed. Keep both original jobs and the guest profile
+inventory in the private discovery records.
+
+The shared Windows SID reader now converts the ID while retaining its
+token information buffer. Repeat the full native suite directly, then
+through MCP on the same source. The consent and copy-lock runs still
+need a fresh updater fixture.
+
 ## Windows consent review before copy lock (2026-12-18)
 
 All five workflows passed on `b055cfc3`. The authorized retirement of

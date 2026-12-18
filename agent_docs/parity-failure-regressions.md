@@ -7,6 +7,32 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Windows desktop discovery on Arch (2026-12-18)
+
+Under private `listener-successor/desktop-discovery`, keep the host and
+controller archives for `5145418b` and the source, XML and logs under
+`7ce8763e…` for `e1f2dbcf`. The first upload lost listener identity after
+159,907,840 acknowledged bytes. No guest task launched. Repeated listener
+sampling did not reproduce the loss. The existing listener and push
+failure controls and desktop host tests passed (29 tests). Preserve the
+failure alongside the earlier MSI transport case.
+
+The second run failed in `DesktopWindowsDeniedInputCleanupTest` while
+checking journal permissions. JNA 5.13.0 resolved an account name before
+converting a borrowed SID. The stack proves invalid SID conversion.
+It cannot establish when the buffer became invalid. Keep the token
+information structure reachable through conversion and omit name
+resolution in installation, helper, export and control-transfer paths.
+
+`WindowsTokenSidTest` runs the JNA utility with simulated Win32 calls.
+Invalidating the inline SID during name lookup reproduced error 1337
+through the unmodified `JnaWindowsVpnHelperNative.currentSid` on
+`a2e5ae6d`. The same test passed with direct conversion, rejected
+malformed IDs and denied token reads, and checked handle closure on
+all three paths. See `sid-admission/native-red.log`, `native-green.log`
+and the corresponding XML archives. This models the failure without
+depending on garbage collection timing. Native confirmation remains open.
+
 ## Windows consent review before the dialog appears (2026-12-18)
 
 Arch denial `3368131d-29f2-4c06-8b7b-3286679506f9` retained a lit,

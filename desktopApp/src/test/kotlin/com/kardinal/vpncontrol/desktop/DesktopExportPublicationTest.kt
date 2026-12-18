@@ -7,7 +7,6 @@ import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.ByteBuffer
 import com.sun.jna.Platform
 import com.sun.jna.platform.win32.Advapi32
-import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.platform.win32.WinNT
 import org.junit.Assume.assumeFalse
@@ -24,7 +23,7 @@ class DesktopExportPublicationTest {
         )
         val token = WinNT.HANDLEByReference()
         check(Advapi32.INSTANCE.OpenProcessToken(Kernel32.INSTANCE.GetCurrentProcess(), WinNT.TOKEN_QUERY, token))
-        val sid = try { Advapi32Util.getTokenAccount(token.value).sidString }
+        val sid = try { windowsTokenSid(token.value) }
         finally { Kernel32.INSTANCE.CloseHandle(token.value) }
         JnaWindowsInstallNative().createDirectory(
             target.toString(), "O:${sid}G:${sid}D:P(A;;FA;;;$sid)", allowExisting = false,

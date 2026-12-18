@@ -3,6 +3,10 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
+## Unreleased
+
+- Keep Windows account IDs valid during installation checks, private exports and control transfers.
+
 ## 2.3.11 - 2026-12-18
 
 - Verify unused Windows fixture capacity after a blocked start and refresh hosted test timings.

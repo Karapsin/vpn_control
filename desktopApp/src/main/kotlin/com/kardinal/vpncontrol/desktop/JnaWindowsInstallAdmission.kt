@@ -6,7 +6,6 @@ import com.sun.jna.Platform
 import com.sun.jna.Pointer
 import com.sun.jna.WString
 import com.sun.jna.platform.win32.Advapi32
-import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.platform.win32.WinBase
 import com.sun.jna.platform.win32.WinNT
@@ -23,7 +22,7 @@ internal class JnaWindowsInstallAdmission(private val pins: WindowsInstallNative
         check(Platform.isWindows())
         val token = WinNT.HANDLEByReference()
         check(Advapi32.INSTANCE.OpenProcessToken(Kernel32.INSTANCE.GetCurrentProcess(), WinNT.TOKEN_QUERY, token))
-        return try { Advapi32Util.getTokenAccount(token.value).sidString }
+        return try { windowsTokenSid(token.value) }
         finally { Kernel32.INSTANCE.CloseHandle(token.value) }
     }
     override fun programData() = files.programData()
