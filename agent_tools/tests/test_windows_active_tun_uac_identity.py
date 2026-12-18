@@ -6,6 +6,7 @@ fixtures remain the only boundary. The original review failed before that transp
 from contextlib import contextmanager
 import copy
 import hashlib
+import inspect
 import json
 from pathlib import Path
 import sys
@@ -142,7 +143,16 @@ class PhaseProgramIdentityTests(support.ActiveTunUacTests):
                 ('uac-decide', SUBJECT.decision_id(self.parent), {'profile': world.profile_value(), 'profile_sha': 'a'*64}),
             ]:
                 options = {**common, 'mode': mode, 'decision': identity, **extra}
-                self.assertEqual(original.program(**options), SUBJECT.program(**options))
+                expected = original.program(**options)
+                if mode == 'uac-review':
+                    # Only the pinned consent redraw fix may differ from the archived packet.
+                    before = inspect.getsource(original._uac_review_flow).encode()
+                    after = inspect.getsource(SUBJECT._uac_review_flow).encode()
+                    self.assertEqual('758cf4e536dc18d9775888d68677456531e7056541265b50c76c5a1781c8d568', hashlib.sha256(before).hexdigest())
+                    self.assertEqual('c981750aeb2e2c25f84bca80da32b2293c1044ebbce399a182a850b01c307182', hashlib.sha256(after).hexdigest())
+                    self.assertEqual(1, expected.count(before))
+                    expected = expected.replace(before, after, 1)
+                self.assertEqual(expected, SUBJECT.program(**options))
             for phase in active.PHASES:
                 child = active.phase_correlation(self.parent, phase)
                 options = {**common, 'mode': 'uac-decide', 'decision': SUBJECT.decision_id(child),

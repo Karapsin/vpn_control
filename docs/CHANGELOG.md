@@ -3,7 +3,7 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.11 - 2026-12-18
 
 - Verify unused Windows fixture capacity after a blocked start and refresh hosted test timings.
 - Recheck missing Windows test VM listeners without replaying guest commands.
@@ -14,6 +14,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Check only declared Windows TCP listeners when verifying updater recovery.
 - Make the lease timeout test expire after dispatch even on busy CI runners.
 - Allow a newly opened Windows consent dialog to draw before saving the review frame.
+- Verify that Windows consent review changes leave decision commands byte-for-byte unchanged.
 
 ## 2.3.10 - 2026-12-16
 
