@@ -4070,3 +4070,19 @@ The affected run exposed a nested test fixture cleanup leak after a source
 refusal. A third module covers the leaked provider path and mocked sleep.
 No original UNKNOWN operation was retried. Windows acceptance, final
 pre-push validation and exact-SHA delivery remain open.
+
+## Windows updater discovery on 012e7e0b (2026-12-18)
+
+The fresh Arch guest `cf26613a` passed denial, disconnected success and
+download wait-client loss discovery. Each verified 209 installed files.
+The successful transitions used the paired 2.3.10 and 2.3.11 packages.
+These results do not close earlier unknown jobs or the final sweep.
+
+Installer wait-client loss `b4643b6e` stalled with a suspended descendant.
+After targeted orphan retirement, status returned CANCELLED and the
+owner parked. The host job ended with exit 3. The temporary credential
+view was removed and the original retained. Keep the guest and original
+evidence isolated. The launcher regression is recorded in the failure
+index. Both loss variants need fresh native validation on the fixed
+fixture. Remaining updater, lifecycle, direct, MCP and visual coverage
+and final delivery gates remain open.

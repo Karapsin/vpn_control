@@ -694,6 +694,28 @@ def stdin_source(owner, value):
     return source, held.st_size
 
 
+def child_environment(owner, label, argv):
+    """Retain a single launcher for the two clients whose exact handles are interrupted."""
+    if label not in {"exact-installer-wait-client", "exact-download-wait-client"}:
+        return owner.environment
+    require(len(argv) == 9 and argv[:5] == (owner.request["cliPath"], "--state-dir",
+            str(owner.request["workspace"]), "--json", "--controller-id")
+            and argv[6:8] == ("operations", "wait"), "exact-wait-command")
+    # Without the app directory, jpackage can relaunch and leave a second process
+    # holding both output pipes after the retained wait handle has exited.
+    app = str(PureWindowsPath(argv[0]).parent / "app")
+    require(";" not in app and any(item["path"].casefold() == app.casefold()
+            for item in owner.request["directoryPins"]), "wait-app-directory-pin")
+    env = dict(owner.environment)
+    keys = [key for key in env if key.upper() == "PATH"]
+    require(len(keys) <= 1, "ambiguous-wait-path")
+    key = keys[0] if keys else "PATH"
+    path = env.get(key, "")
+    if app not in path.split(";"):
+        env[key] = path + ";" + app if path else app
+    return env
+
+
 class Child:
     def __init__(self, owner, label, argv, *, new_console=False, owned_desktop=None, stdin=None):
         require(type(new_console) is bool, "explicit-child-console-mode")
@@ -706,6 +728,7 @@ class Child:
         self.owned_desktop = owned_desktop
         self.new_console = new_console
         self.owner, self.label, self.argv = owner, label, tuple(argv)
+        environment = child_environment(owner, label, self.argv)
         self.process = None
         self.pid = self.birth = None
         self.streams, self.threads, self.eof = {}, {}, {"stdout": False, "stderr": False}
@@ -748,7 +771,7 @@ class Child:
                 try:
                     subprocess.Popen.__init__(self.process, self.argv, stdin=source if source is not None else subprocess.DEVNULL,
                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=owner.root,
-                        env=owner.environment, creationflags=(subprocess.CREATE_NEW_CONSOLE if new_console
+                        env=environment, creationflags=(subprocess.CREATE_NEW_CONSOLE if new_console
                             else subprocess.CREATE_NO_WINDOW), close_fds=True)
                 finally:
                     if source is not None:

@@ -6690,3 +6690,28 @@ receipt. The regression also checks the ready record and rejects a lone
 result, another job, another profile, an invalid job ID and an extra suffix.
 A fresh Windows case still needs to prove installer exit 1603, recovery of
 the original installation and complete cleanup.
+
+## Windows updater wait client kept both pipes open (2026-12-18)
+
+On `012e7e0b`, installer wait loss `b4643b6e` recorded intent 52 and 54
+consecutive pending events. Both streams stayed open with zero bytes.
+Two independent process observations found the original launcher gone
+and a matching same-image child with the exact wait arguments. The second
+observation confirmed its only thread was suspended in both samples.
+The private beforeimage archive starts with SHA-256 `61c0836ed26eed55`.
+The original evidence archive starts with `80387248a050560c`.
+
+Retiring only the verified abandoned descendant released the wait.
+Event 107 recorded exit 29 and both EOFs. The next status returned final
+`CANCELLED` where the fixture required pending handoff. No consent input
+was submitted. The owner parked with retained resources. The intervention
+excludes this run from acceptance. Preserve UNKNOWN and never replay it.
+The observations support inherited writers, without direct handle tracing.
+
+`test_windows_installer_wait_eof.py` runs the actual wait termination and
+observation logic with a launcher model and real pipes. On the preserved
+source both loss cases failed with another writer alive. Both controls
+passed. Adding the pinned app directory to the two wait clients' own PATH
+prevents the modeled jpackage restart. All four passed, as did additional
+command, environment and path guards. Fresh Windows runs of both variants
+must still prove exit, EOF, update completion and cleanup without help.
