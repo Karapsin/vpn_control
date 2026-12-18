@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "b055cfc3c5fc299627c07db42578cc4fcd71a316",
+  "sourcePath": "agent_tools/windows_uac_decision.py",
+  "sourceSha256": "75396f7fd65858bff5481a8e656e7ce2de3ce9143c07ff352d590ab2ce78a0eb",
+  "sourceBytes": 159757,
+  "function": "_uac_review_flow",
+  "firstLine": 942,
+  "lastLine": 1026,
+  "beforeBytes": 6301,
+  "beforeSha256": "758cf4e536dc18d9775888d68677456531e7056541265b50c76c5a1781c8d568"
+}

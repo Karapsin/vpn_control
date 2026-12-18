@@ -1005,6 +1005,13 @@ def _uac_review_flow(review,root,monitor,guard,script,fresh):
         woke=max(1,int((time.monotonic()-sent)*1000))
         # A display that just woke may still be drawing: the frame kept is read a second later, and it is not dark either.
         time.sleep(1);raw=shot();need(not dark(raw),'instance_uac_display_black')
+    elif not UAC_ROUTE and first['ageSeconds']<5:
+        # A new consent process can show only a dim desktop. Give the dialog time
+        # to draw before retaining the one frame the reviewer can inspect.
+        delay=5-first['ageSeconds']
+        guard();need(time.monotonic()+delay<limit,'instance_uac_prompt_age')
+        time.sleep(delay);need(time.monotonic()<limit,'instance_uac_prompt_age')
+        raw=shot();need(not dark(raw),'instance_uac_display_black')
     second=census();need((second['pid'],second['birth'])==(first['pid'],first['birth']),'instance_uac_consent_changed')
     if UAC_ROUTE:
         # The reviewed steps so far, under the decision's own gates (_uac_route), then the frame after the last key: the

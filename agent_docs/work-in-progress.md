@@ -5,6 +5,24 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows consent review before copy lock (2026-12-18)
+
+All five workflows passed on `b055cfc3`. The authorized retirement of
+`6cbce811` verified 1,190 archived files and 43 journal copies before
+releasing its disk claim. Keep `retire-6c/archive` and the original
+unknown copy-lock outcome.
+
+On Arch guest `94260194`, login, display wake, ordinary-user and Python
+setup passed. Both MSI audits matched all 209 files. Denial operation
+`3368131d` retained a dim desktop without a dialog. No input was sent.
+Windows exited successfully and removed the task, but collection remains
+`terminal_collection_unverified` without a denial acknowledgement.
+Preserve the original operation. Do not reset or replay it.
+
+Six of fourteen updater discovery cases have passed. Verify the
+[review timing fix](parity-failure-regressions.md#windows-consent-review-before-the-dialog-appears-2026-12-18)
+on a fresh guest before repeating copy lock with the listener correction.
+
 ## Windows copy lock after collector repair (2026-12-17)
 
 All five workflows passed on `ba9e7dab`. After the approved retirement
@@ -16,7 +34,7 @@ failure, unchanged baseline and new controller's status were verified.
 Listener verification then refused the native table. The owner parked
 with exit 3. The temporary credential view was removed after host exit.
 
-Preserve that guest and its resources. Do not replay the operation.
+The subsequent retirement preserved the original evidence. Do not replay the operation.
 Six of fourteen updater discovery cases have passed across fixtures.
 The [listener regression](parity-failure-regressions.md#windows-updater-listener-capacity-2026-12-17)
 still needs fresh native proof on an admitted fixture, including cleanup.

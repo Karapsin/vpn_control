@@ -7,6 +7,30 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Windows consent review before the dialog appears (2026-12-18)
+
+Arch denial `3368131d-29f2-4c06-8b7b-3286679506f9` retained a lit,
+dimmed desktop and busy cursor. The second census reported a two-second
+consent process. The first screenshot preceded that census. The dialog's
+actual appearance time remains unknown. Keep the private originals in
+`listener-successor/early-frame` and `early-terminal`. The missing input
+acknowledgement prevents a timeout from counting as a denial.
+
+The original review retained the first nonblack frame immediately.
+The direct and MCP review paths now allow a new consent process five
+seconds to draw on an already lit display before retaining a fresh frame
+for manual inspection. This wait fits inside the existing admission
+budget and applies only to reviews without navigation. The second census
+still checks the process identity and age. No additional input is sent.
+
+The routine `test_windows_uac_review_draw.py` runs the original
+`b055cfc3` review function and the fix against a simulated redraw.
+The positive check failed on the original and passed on the fix, also
+with the private frame substituted for the initial synthetic desktop.
+The suite checks black redraws, changed or expired consent, an exhausted
+budget and an older prompt. Real drawing time, focus, account identity,
+denial acknowledgement and closure still require fresh native evidence.
+
 ## Windows updater listener capacity (2026-12-17)
 
 Arch copy-lock operation `9f730cb1-1051-4875-9712-54fa3b837c43` reached

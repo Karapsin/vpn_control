@@ -1,0 +1,85 @@
+def _uac_review_flow(review,root,monitor,guard,script,fresh):
+    """The decision's own admission, its single journaled pointer move for a black display, one retained frame, and stop.
+
+    No profile, burn, input journal, fence, key or click: the prompt stays open, and a decision may follow within its gate.
+    The one exception is a second administrator's reviewed route (UAC_ROUTE, never a secret): its review burns the
+    prompt, sends the reviewed steps' keys under the decision's gates and keeps the frame after the last one.
+    """
+    import os,stat,time
+    def need(ok,code):
+        if not ok:raise ValueError(code)
+    context=UAC_CONTEXT;session=fresh['session'];limit=time.monotonic()+UAC_GATE_SECONDS;kept=[];shots=[0]
+    need(fresh['machine'].lower()==SPEC['deploymentId']and fresh['ordinary']is True and fresh['expectedSid']==context['ordinarySid']and fresh['tokenSid']==context['ordinarySid']
+         and fresh['console']==context['ordinarySessionId']and session['SessionId']==fresh['console']and session['State']==0,'instance_uac_session_changed')
+    review.begin()
+    def census():
+        """The decision's census loop: only reads are retried, and only within the bound."""
+        while True:
+            guard()
+            try:value=script('login-admission-'+os.urandom(6).hex(),UAC_CENSUS_SCRIPT)
+            except OSError:value=None
+            except ValueError as error:
+                if re.fullmatch('instance_[a-z_]{1,64}',str(error))and str(error)not in {'instance_guest_program_failed','instance_original_guest_pending','instance_guest_output','instance_guest_output_bound','instance_guest_exec_ack'}:raise
+                value=None
+            if value is not None:
+                found=_uac_census(value,fresh)
+                if found is not None:return found
+            need(time.monotonic()<limit,'instance_uac_consent_absent'if value is not None else'instance_uac_census_unavailable')
+            time.sleep(1)
+    def shot():
+        shots[0]+=1;path=review.directory/('frame-%04d-%02d.ppm'%(review.attempt,shots[0]))
+        guard();monitor('screendump',{'filename':str(path),'format':'ppm'});s=os.lstat(path)
+        need(stat.S_ISREG(s.st_mode)and s.st_uid==os.geteuid()and s.st_nlink==1 and s.st_size<=16*1024**2,'instance_uac_frame_identity')
+        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        try:
+            raw=b''
+            while len(raw)<=16*1024**2:
+                chunk=os.read(fd,65536)
+                if not chunk:break
+                raw+=chunk
+        finally:os.close(fd)
+        need(len(raw)==s.st_size,'instance_uac_frame_changed')
+        kept.append(path)
+        if len(kept)>2:os.unlink(kept.pop(0))
+        guard();return raw
+    def dark(raw):return not any(ppm(raw)[2])
+    woke=0;first=census()
+    # A prompt a decision burned, or began to answer, is never touched: a review only ever comes before an answer.
+    once=hashlib.sha256(json.dumps([SPEC['deploymentId'],context['bootFileTimeUtc'],first['pid'],first['birth']],separators=(',',':')).encode()).hexdigest()
+    need(not os.path.lexists(review.parent/('once-'+once+'.json')),'instance_uac_prompt_burned')
+    _uac_prior_open(root,first)
+    raw=shot()
+    if dark(raw):
+        need(not os.path.lexists(review.pointer),'instance_uac_display_black')
+        mice=monitor('query-mice',None);selected=[x for x in mice if type(x)is dict and x.get('current')is True]
+        need(len(selected)==1 and type(selected[0].get('absolute'))is bool,'instance_uac_mouse_unrecognized')
+        guard();_uac_create(review.pointer,{'operationId':OPERATION,'decisionId':UAC_DECISION_ID,'mode':'uac-review','replayAllowed':False});review.moved=True
+        _uac_park(monitor,selected[0]['absolute']);guard()
+        sent=time.monotonic();settle=min(limit,sent+UAC_REVIEW_SETTLE)
+        while True:
+            time.sleep(.5);raw=shot()
+            if not dark(raw):break
+            need(time.monotonic()<settle,'instance_uac_display_black')
+        # How long after the move the first lit frame was read, in half-second reads: the decision gives its own move one second.
+        woke=max(1,int((time.monotonic()-sent)*1000))
+        # A display that just woke may still be drawing: the frame kept is read a second later, and it is not dark either.
+        time.sleep(1);raw=shot();need(not dark(raw),'instance_uac_display_black')
+    second=census();need((second['pid'],second['birth'])==(first['pid'],first['birth']),'instance_uac_consent_changed')
+    if UAC_ROUTE:
+        # The reviewed steps so far, under the decision's own gates (_uac_route), then the frame after the last key: the
+        # next step's review. Keys make the prompt this review's, so it burns it first; no decision ever answers it.
+        try:_uac_create(review.parent/('once-'+once+'.json'),{'operationId':OPERATION,'decisionId':UAC_DECISION_ID,'mode':'uac-review-route',
+                                                              'consentPid':second['pid'],'consentBirth':second['birth'],'replayAllowed':False})
+        except FileExistsError:raise ValueError('instance_uac_prompt_burned')from None
+        step,sent,last=_uac_route(UAC_ROUTE,shot,monitor,guard,UAC_ROUTE_SECONDS)
+        if step!=len(UAC_ROUTE):return _uac_review_route_refused(review,step,sent,last)
+        time.sleep(1);raw=shot();need(not dark(raw),'instance_uac_display_black')
+        # A key that answered or closed the prompt shows here: the same consent process must still be up.
+        third=census();need((third['pid'],third['birth'])==(first['pid'],first['birth']),'instance_uac_consent_changed')
+        second={**second,'ageSeconds':third['ageSeconds']}
+    width,height,_=ppm(raw)
+    _uac_publish(review.directory/(review.prefix+'.frame.ppm'),raw)
+    return review.finish({'state':'review-frame-retained','operationId':OPERATION,'attempt':review.attempt,'decision':UAC_DECISION,'prompt':UAC_PROMPT,
+                          'consent':{key:second[key]for key in ('pid','birth','sessionId','ageSeconds')},'frameSha256':hashlib.sha256(raw).hexdigest(),
+                          'frameBytes':len(raw),'width':width,'height':height,'pointerMoved':review.moved,'wakeMilliseconds':woke,
+                          'route':list(UAC_ROUTE_SHAS),'promptAnswered':False,'replayAllowed':False})

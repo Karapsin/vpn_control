@@ -333,6 +333,7 @@ scripts/capture_visual_windows_qemu.py -text
 
 # Public beforeimage for review-only refusal diagnostics.
 /agent_tools/tests/fixtures/uac_review_route_diagnostics/** -text
+/agent_tools/tests/fixtures/uac_review_draw/** -text
 
 # Temporary ordinary Windows component qualification DATA.
 /agent_tools/tests/fixtures/windows_tun_terminal_audit_qualification/** -text
