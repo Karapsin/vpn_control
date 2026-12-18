@@ -11,6 +11,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Retry Windows installer readiness and status checks when receipt files are being replaced.
 - Keep Windows updater wait-client tests from stalling when the packaged launcher restarts.
 - Select the Windows update test location by name and verify its identity before connecting.
+- Check Windows update cancellation using the public location name and returned ID.
 
 ## 2.3.11 - 2026-12-18
 

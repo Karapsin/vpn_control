@@ -3130,7 +3130,7 @@ class FakeCli:
             words.remove("--async")
         self.commands.append(words)
         if words == ["status"]:
-            selected = "location-1" if ["locations", "select", "location-1"] in self.commands else None
+            selected = "location-1" if ["locations", "select", "Update fixture"] in self.commands else None
             configured = "proxy-only" if ["settings", "set", "mode", "proxy-only"] in self.commands else "vpn"
             return self.envelope(runtimeRunning=self.running, activeMode="proxy-only" if self.running else None, selectedLocationId=selected,
                                  activeLocationId=selected if self.running else None, configuredMode=configured)
@@ -3154,10 +3154,10 @@ class FakeCli:
         if words == ["off"]:
             self.running = False
             return self.envelope()
-        if words in (["settings", "set", "mode", "proxy-only"], ["source", "set", "current-locations"], ["locations", "select", "location-1"],
+        if words in (["settings", "set", "mode", "proxy-only"], ["source", "set", "current-locations"],
                      ["routing", "set", "ignore-rules", "true"]):
             return self.envelope()
-        if words[:3] == ["locations", "add", "--input"]:
+        if words[:3] == ["locations", "add", "--input"] or words == ["locations", "select", "Update fixture"]:
             return self.envelope(id="location-1")
         if words == ["on"]:
             self.running = True
