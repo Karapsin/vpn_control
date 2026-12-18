@@ -6715,3 +6715,21 @@ passed. Adding the pinned app directory to the two wait clients' own PATH
 prevents the modeled jpackage restart. All four passed, as did additional
 command, environment and path guards. Fresh Windows runs of both variants
 must still prove exit, EOF, update completion and cleanup without help.
+
+## Connected Windows updates passed a storage ID to the CLI (2026-12-19)
+
+On `9d3b6894`, reconnect `3e5b899e` added the loopback location at
+revision 3. The next command supplied its opaque ID to `locations select`
+and returned NOT_FOUND at the same revision. The CLI accepts a visible
+name or a one-based position. The owner parked before proxy startup.
+The private evidence archive starts with SHA-256 `0d7c8e826c54374f`
+and the source archive with `acacb66b03690236`.
+
+The routine `test_windows_public_update_defects.UpdateVariantWorldTests`
+now resolves the imported link's decoded name and enforces the selection
+revision. Seven assertions failed on the preserved source, including both
+connected variants. Using the fixture name alone left two wrong-ID
+controls failing. Checking the returned ID against the add receipt before
+starting the proxy passed all 14 tests. Fresh Windows discovery must
+still prove the traffic and reconnect or explicit-off behavior across
+the real package handoff.

@@ -21,6 +21,7 @@ import tempfile
 import types
 import unittest
 from unittest import mock
+from urllib.parse import unquote
 
 from agent_tools.tests import product_link_schemes
 from agent_tools.windows_public_updater import update_receipts
@@ -150,7 +151,8 @@ class Cli:
         elif words == ["on"]:
             self.running = True
         self.revision += 1
-        return self.envelope("OK", identity, {"id": "location-1"} if words[:2] == ["locations", "add"] else None)
+        location_write = words[:2] in (["locations", "add"], ["locations", "select"])
+        return self.envelope("OK", identity, {"id": "location-1"} if location_write else None)
 
 
 class Pin:
@@ -406,11 +408,25 @@ class WorldProduct:
                 return self.envelope("READ_ONLY_SOURCE")
             self.locations["location-1"], self.revision = link, self.revision + 1
             return self.envelope(data={"id": "location-1"})
-        if words in (["settings", "set", "mode", "proxy-only"], ["source", "set", "current-locations"], ["locations", "select", "location-1"],
+        if words[:2] == ["locations", "select"]:
+            if guard != str(self.revision):
+                return self.envelope("CONFLICT")
+            # ControlLocationSelection resolves a visible name first, then a one-based position.
+            selector = words[2]
+            matching = [key for key, link in self.locations.items() if unquote(link.partition("#")[2].strip()) == selector]
+            if len(matching) > 1:
+                return self.envelope("AMBIGUOUS_LOCATION")
+            if not matching and selector.isascii() and selector.isdecimal() and 0 < int(selector) <= len(self.locations):
+                matching = [list(self.locations)[int(selector) - 1]]
+            if not matching:
+                return self.envelope("NOT_FOUND")
+            self.selected = matching[0]
+            self.revision += 1
+            return self.envelope(data={"id": self.selected})
+        if words in (["settings", "set", "mode", "proxy-only"], ["source", "set", "current-locations"],
                      ["routing", "set", "ignore-rules", "true"]):
             self.mode = "proxy-only" if words[0] == "settings" else self.mode
             self.source = "current-locations" if words[0] == "source" else self.source
-            self.selected = "location-1" if words[0] == "locations" else self.selected
             self.revision += 1
             return self.envelope()
         if words == ["on"]:
@@ -826,6 +842,25 @@ class UpdateVariantWorldTests(unittest.TestCase):
                 return scene, scene.run()
             except WorldParked as parked:
                 return scene, parked
+
+    def test_connected_updates_refuse_a_different_selected_location_before_starting(self):
+        def mismatch(scene):
+            answer = scene.product.answer
+
+            def wrong_id(workspace, arguments):
+                response = answer(workspace, arguments)
+                if scene.product.calls[-1][0][:2] == ("locations", "select") and response.returncode == 0:
+                    return scene.product.envelope(data={"id": "another-location"})
+                return response
+
+            scene.product.answer = wrong_id
+
+        for variant in ("success-reconnect", "success-explicit-off"):
+            with self.subTest(variant=variant):
+                scene, result = self.run_world(variant, clock=True, prepare=mismatch)
+                self.assertIsInstance(result, WorldParked)
+                self.assertIn("selected-loopback-location-id", str(result))
+                self.assertNotIn(("on",), [words for words, _, _ in scene.product.calls])
 
     def test_a_reconnected_update_restores_the_runtime_itself_after_the_owner_first_answers(self):
         """Traffic before through the base's runtime, the handoff stops it, the returned owner of the target answers

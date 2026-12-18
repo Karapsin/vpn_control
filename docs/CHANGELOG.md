@@ -10,6 +10,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Recognize Windows updates blocked by an open copy at either installer lock check during native testing.
 - Retry Windows installer readiness and status checks when receipt files are being replaced.
 - Keep Windows updater wait-client tests from stalling when the packaged launcher restarts.
+- Select the Windows update test location by name and verify its identity before connecting.
 
 ## 2.3.11 - 2026-12-18
 

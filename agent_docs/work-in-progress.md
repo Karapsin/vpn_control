@@ -5,6 +5,21 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows updater discovery on Arch (2026-12-19)
+
+On `9d3b6894`, guest `d6052613` passed denial and both wait-client
+interruptions. Denial retained the 209-file base. Both interrupted waits
+exited with code 29 and the original operations installed the 209-file
+target. The server and tasks closed in each case.
+
+Reconnect `3e5b899e` stopped at location selection before connection
+or elevation. The original host job exited 3 with its owner parked.
+Temporary credential access was revoked. Preserve the task, guest and
+UNKNOWN outcome. Do not replay the job or use this guest for another
+test. Continue discovery with fresh authorized operations on a separate
+guest after verifying the new source and package pair. Start with
+reconnect and explicit off after the required setup and denial checks.
+
 ## Windows updater discovery on Arch (2026-12-18)
 
 Guest `b9546491` ran the same-source 2.3.10 and 2.3.11 packages on

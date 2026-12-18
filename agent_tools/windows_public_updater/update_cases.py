@@ -888,8 +888,10 @@ def _run_update(owner, harness):
             revision=source["configurationRevision"])
         location_id = added["data"].get("id")
         require(type(location_id) is str and location_id, "public-loopback-location-id")
-        selected = public(owner, workspace, identity, "locations", "select", location_id,
+        # The public selector takes the decoded name from CONNECTION_PROFILE or a one-based position.
+        selected = public(owner, workspace, identity, "locations", "select", "Update fixture",
             revision=added["configurationRevision"])
+        require(selected["data"].get("id") == location_id, "selected-loopback-location-id")
         # As the proxy rows' runtime, which carried traffic natively: every connection through the loopback location.
         public(owner, workspace, identity, "routing", "set", "ignore-rules", "true", revision=selected["configurationRevision"])
         # Runtime commands take no revision guard: the product answers UNSUPPORTED to one.
