@@ -1888,6 +1888,7 @@ class DedicatedCleanupCausalControls(unittest.TestCase):
         exec(compile(raw, str(path), "exec"), before.__dict__)
         # Later fixes moved the lifecycle pins; the RED stays the draft's own cleanup, not a pin refusal.
         before.RUNTIME_SHA = dedicated_driver.RUNTIME_SHA
+        before.FIXTURE_WORKER_SHA = dedicated_driver.FIXTURE_WORKER_SHA
         before.CASE_SHA["windows-proxy-lifecycle"] = before.UPDATE_MODULES["lifecycle"] = dedicated_driver.CASE_SHA["windows-proxy-lifecycle"]
         name = "test_gui_actors_are_observed_state_and_intentional_crash_is_preserved"
         with mock.patch.dict(globals(), {"dedicated_driver": before}):

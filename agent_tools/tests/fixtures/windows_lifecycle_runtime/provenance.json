@@ -147,17 +147,20 @@
       "sha256": "9a965b3db065ca98bdfa8c63cccaa059e676cf53a49c6705cf648e0989a3f987"
     },
     "agent_tools/windows_lifecycle_runtime_fixture_worker.py": {
-      "bytes": 8779,
+      "bytes": 10158,
+      "currentRoleAdjustment": "Find Best cancellation holds the original HTTPS response until the matching public cancellation acknowledgment.",
       "originalPath": "/Users/karapsin_de/projects/vpn_control/.runtime/windows-parity-20261019/windows-product-runner/windows-lifecycle-private-preparation-v2/runtime_fixture_worker.py",
-      "sha256": "cc30090de39143e260ad1b5e33aea4c5da0de8557118ec1c3b323ccf14b52c7a"
+      "originalSourceBytes": 8779,
+      "originalSourceSha256": "cc30090de39143e260ad1b5e33aea4c5da0de8557118ec1c3b323ccf14b52c7a",
+      "sha256": "b6247cd6fe69a3e5bb82f3b17dd755cbc993447bccfbe398d82c6d58b69365a0"
     },
     "agent_tools/windows_lifecycle_runtime_stages.py": {
-      "bytes": 27652,
-      "currentRoleAdjustment": "start_runtime sets the source to current-locations before adding its locations as socks:// links, the scheme the product's parser takes, keeps on the owner the partial state a known-failure closing needs once its serve answered, and capture_proxy_actors finds the runtime under the JVM a relaunching launcher started. originalPath/originalSourceSha256 retain the source-exact historical copy. The active-TUN case may supply only its fixed owned nonloopback endpoints; the default existing-row inputs are unchanged. Current-source qualification still requires the complete original lifecycle controls.",
+      "bytes": 28770,
+      "currentRoleAdjustment": "start_runtime sets the source to current-locations before adding its locations as socks:// links, the scheme the product's parser takes, keeps on the owner the partial state a known-failure closing needs once its serve answered, and capture_proxy_actors finds the runtime under the JVM a relaunching launcher started. originalPath/originalSourceSha256 retain the source-exact historical copy. The active-TUN case may supply only its fixed owned nonloopback endpoints; the default existing-row inputs are unchanged. Current-source qualification still requires the complete original lifecycle controls. Find Best cancellation holds the original HTTPS response until the matching public cancellation acknowledgment.",
       "originalPath": "/Users/karapsin_de/projects/vpn_control/.runtime/windows-parity-20261019/windows-product-runner/windows-lifecycle-private-preparation-v2/runtime_stages.py",
       "originalSourceBytes": 25377,
       "originalSourceSha256": "147f2114b0ce554e85669b770b836d7927f775f6009795ceb308b6e57bc5fbd9",
-      "sha256": "9dde3b9e02709ef0096d49337fd22d8eca9bc3f5e8c05c27945925a3d92ed39f"
+      "sha256": "b31eae79af63db6e02a5630e68267e657d59ac004d3291dd1f18e43647cbd9b9"
     },
     "agent_tools/windows_lifecycle_scheduled_fixture_worker.py": {
       "bytes": 5883,

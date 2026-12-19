@@ -47,13 +47,50 @@ def current_mode(directory, operation):
         try:
             value = exact_json(path, 1024)
             require(type(value) is dict and set(value) == {"operationId", "ordinal", "mode"}
-                    and value["operationId"] == operation and value["ordinal"] == ordinal
-                    and value["mode"] in {"ok", "reject", "slow"}, "runtime-fixture-mode-record")
+                    and value["operationId"] == operation and type(value["ordinal"]) is int and value["ordinal"] == ordinal
+                    and value["mode"] in {"ok", "reject", "slow", "cancel"}, "runtime-fixture-mode-record")
             selected = value
         except (OSError, UnicodeError, ValueError):
             # A partial/foreign input cannot be accepted as a successful test.
             return {"operationId": operation, "ordinal": ordinal, "mode": "unavailable"}
     return selected
+
+
+def log_request(server, row):
+    with server._owned_ledger_lock:
+        with server._owned_ledger.open("ab", buffering=0) as output:
+            data = (json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n").encode()
+            offset = 0
+            while offset < len(data):
+                count = output.write(data[offset:])
+                require(count is not None and count > 0, "runtime-fixture-ledger-write")
+                offset += count
+            os.fsync(output.fileno())
+
+
+def hold_for_cancel(handler, row, body):
+    """Keep the original GET readable until the owner acknowledges cancellation."""
+    server = handler.server
+    ordinal = row["modeOrdinal"]
+    # The desktop uses a five-second socket read timeout and a 20-second
+    # profile timeout. Stream only the actual response, reserving its last byte.
+    deadline = time.monotonic() + 15
+    offset = 0
+    while time.monotonic() < deadline:
+        mode = current_mode(server._owned_directory, server._owned_operation)
+        if mode["ordinal"] == ordinal + 1 and mode["mode"] == "ok":
+            handler.wfile.write(body[offset:])
+            handler.wfile.flush()
+            log_request(server, {**row, "releasedOrdinal": ordinal + 1,
+                                 "bodySha256": hashlib.sha256(body).hexdigest()})
+            return
+        require(mode["ordinal"] == ordinal and mode["mode"] == "cancel", "cancel-mode-changed")
+        require(offset + 1 < len(body), "cancel-response-exhausted")
+        handler.wfile.write(body[offset:offset + 1])
+        handler.wfile.flush()
+        offset += 1
+        time.sleep(0.5)
+    raise ValueError("cancel-response-release-timeout")
 
 
 def classes(source):
@@ -80,15 +117,7 @@ def classes(source):
             status = 503 if self.path == "/traffic" and mode["mode"] in {"reject", "unavailable"} else 200
             row = {"timestamp": time.time(), "path": self.path, "userAgent": agent,
                    "status": status, "mode": mode["mode"], "modeOrdinal": mode["ordinal"]}
-            with self.server._owned_ledger_lock:
-                with self.server._owned_ledger.open("ab", buffering=0) as output:
-                    data = (json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n").encode()
-                    offset = 0
-                    while offset < len(data):
-                        count = output.write(data[offset:])
-                        require(count is not None and count > 0, "runtime-fixture-ledger-write")
-                        offset += count
-                    os.fsync(output.fileno())
+            log_request(self.server, row)
             if self.path == "/traffic" and mode["mode"] == "slow":
                 time.sleep(2)  # Declared fixture delay, no subprocess timeout/kill.
             body = self.server.subscription_body.encode() if self.path == "/subscription" else self.server._owned_body
@@ -96,6 +125,8 @@ def classes(source):
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
+            if self.path == "/traffic" and mode["mode"] == "cancel" and agent == "VPNControlDesktop/1.0":
+                return hold_for_cancel(self, row, body)
             self.wfile.write(body)
 
     class Fixture(source.HttpsSubscriptionRelayFixture):

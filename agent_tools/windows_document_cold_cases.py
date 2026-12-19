@@ -67,7 +67,7 @@ CACHE_FIELDS = {"fixtureWorkerPath", "runtimeStagesPath", "socksSourcePath", "ht
 # The cache source's code roles, held by name and digest as the owner and the planner hold the responsive work's.
 CACHE_SOURCES = {
     "fixtureWorkerPath": ("windows_document_cache_fixture.py", "86731933d0db39fce1e88b98d1c5143c4aa3a1f7cc65a9973f488058094a6482"),
-    "runtimeStagesPath": ("windows_lifecycle_runtime_stages.py", "9dde3b9e02709ef0096d49337fd22d8eca9bc3f5e8c05c27945925a3d92ed39f"),
+    "runtimeStagesPath": ("windows_lifecycle_runtime_stages.py", "b31eae79af63db6e02a5630e68267e657d59ac004d3291dd1f18e43647cbd9b9"),
     "socksSourcePath": ("socks_http_fixture.py", "50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210"),
     "httpsSourcePath": ("https_subscription_relay_fixture.py", "e62f262d9703eb63c0eeca9b823eaae9d1a5780aefdedadf8aebe211492651d4"),
 }

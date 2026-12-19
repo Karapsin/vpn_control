@@ -286,7 +286,7 @@ def capture_proxy_actors(owner, serve, native, runtime_path, runtime_sha):
 
 
 def fixture_mode(owner, state, mode):
-    require(mode in {"ok", "reject", "slow"} and state["fixture"].process.poll() is None
+    require(mode in {"ok", "reject", "slow", "cancel"} and state["fixture"].process.poll() is None
             and state["modeOrdinal"] < 8, "finite-owned-fixture-mode")
     ordinal = state["modeOrdinal"] + 1
     path = Path(state["inputs"]["fixtureRoot"]) / f"mode-{ordinal:04d}.json"
@@ -333,19 +333,23 @@ def finish_operation(owner, state, accepted, expected_codes, seconds=120):
         time.sleep(0.2)
 
 
-def wait_https_work(owner, state, requested_at):
+def https_rows(owner, state):
     path = Path(state["inputs"]["fixtureRoot"]) / "ledger.jsonl"
+    data_guard(owner)
+    require(state["fixture"].process.poll() is None, "original-fixture-ended-before-https-work")
+    with path.open("rb") as stream:
+        raw = stream.read(1024 * 1024 + 1)
+    require(len(raw) <= 1024 * 1024, "owned-https-work-ledger-bound")
+    # Only complete rows are observations; a worker may still be writing.
+    return raw, [json.loads(line) for line in raw.split(b"\n")[:-1]]
+
+
+def wait_https_work(owner, state, requested_at, mode="slow"):
     deadline = time.monotonic() + 30
     while True:
-        data_guard(owner)
-        require(state["fixture"].process.poll() is None, "original-fixture-ended-before-https-work")
-        with path.open("rb") as stream:
-            raw = stream.read(1024 * 1024 + 1)
-        require(len(raw) <= 1024 * 1024, "owned-https-work-ledger-bound")
-        # Only complete rows are observations; a worker may still be writing.
-        rows = [json.loads(line) for line in raw.split(b"\n")[:-1]]
+        raw, rows = https_rows(owner, state)
         matching = [row for row in rows if row["timestamp"] >= requested_at and row["path"] == "/traffic"
-                    and row["modeOrdinal"] == state["modeOrdinal"] and row["mode"] == "slow"
+                    and row["modeOrdinal"] == state["modeOrdinal"] and row["mode"] == mode
                     and row["userAgent"] == "VPNControlDesktop/1.0"]
         if matching:
             owner.event("actual-delayed-https-work-observed", {"row": matching[0],
@@ -360,7 +364,7 @@ def find_best(owner, state, variant):
     require(variant in {"success", "verification-failure", "cancel"}, "finite-find-best-variant")
     before = result(owner, state["workspace"], state["identity"], "status")
     require(before["data"]["runtimeRunning"] is True, "find-best-active-a-required")
-    fixture_mode(owner, state, "reject" if variant == "verification-failure" else "slow" if variant == "cancel" else "ok")
+    fixture_mode(owner, state, {"verification-failure": "reject", "cancel": "cancel", "success": "ok"}[variant])
     requested_at = time.time()
     accepted = result(owner, state["workspace"], state["identity"], "--async", "find-best",
                       final=False, codes=("ACCEPTED",))
@@ -369,10 +373,23 @@ def find_best(owner, state, variant):
     if variant == "cancel":
         # Wait for this mode generation's actual delayed HTTPS GET, so this
         # tests cancellation during real owner work rather than before start.
-        wait_https_work(owner, state, requested_at)
-        result(owner, state["workspace"], state["identity"], "operations", "cancel", accepted["operationId"])
+        pending = wait_https_work(owner, state, requested_at, "cancel")
+        reply = result(owner, state["workspace"], state["identity"], "operations", "cancel", accepted["operationId"])
+        operation = reply.get("data")
+        require(type(operation) is dict and operation.get("id") == accepted["operationId"]
+                and operation.get("requestId") == accepted["requestId"]
+                and operation.get("controllerId") == state["identity"], "find-best-original-cancel-ack")
+        owner.event("find-best-cancel-acknowledged", {"operationId": accepted["operationId"],
+                    "requestId": reply["requestId"], "modeOrdinal": state["modeOrdinal"], "replayAllowed": False})
+        fixture_mode(owner, state, "ok")
     terminal = finish_operation(owner, state, accepted,
         {"RUNTIME_FAILED"} if variant == "verification-failure" else {"CANCELLED"} if variant == "cancel" else {"OK"})
+    if variant == "cancel":
+        raw, rows = https_rows(owner, state)
+        closed = {**pending, "releasedOrdinal": state["modeOrdinal"],
+                  "bodySha256": hashlib.sha256(state["inputs"]["fixtureBody"].encode()).hexdigest()}
+        require(rows.count(closed) == 1, "find-best-original-cancel-release")
+        owner.event("find-best-cancel-released", {"row": closed, "ledgerSha256": hashlib.sha256(raw).hexdigest()})
     after = result(owner, state["workspace"], state["identity"], "status")
     require(after["data"]["runtimeRunning"] is True and after["data"]["activeMode"] == before["data"]["activeMode"],
             "find-best-stranded-original-connection")
@@ -382,7 +399,8 @@ def find_best(owner, state, variant):
     else:
         require(after["data"]["activeLocationId"] == before["data"]["activeLocationId"],
                 "find-best-failure-or-cancel-lost-active-a")
-    fixture_mode(owner, state, "ok")
+    if variant != "cancel":
+        fixture_mode(owner, state, "ok")
     owner.event("find-best-observed", {"variant": variant, "before": before, "terminal": terminal,
         "after": after, "rollbackAfterPrivilegedCommitProven": False})
     return {"before": before, "accepted": accepted, "terminal": terminal, "after": after}

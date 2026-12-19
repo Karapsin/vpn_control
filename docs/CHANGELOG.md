@@ -3,7 +3,7 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.12 - 2026-12-19
 
 - Keep Windows account IDs valid during installation checks, private exports and control transfers.
 - Verify the Windows installer worker result against the same job’s protected status in failure tests.
@@ -14,6 +14,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Check Windows update cancellation using the public location name and returned ID.
 - Verify Windows update locations within each controller and enforce reconnect timing.
 - Reopen a Windows update commit once if its publisher is still closing the file.
+- Keep Windows Find Best cancellation tests active until the CLI acknowledges cancellation.
 
 ## 2.3.11 - 2026-12-18
 

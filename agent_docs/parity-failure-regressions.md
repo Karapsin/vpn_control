@@ -6790,3 +6790,24 @@ also exposed a timer starting after recovery had already run. Measuring
 from the first answer rejects a running status first seen after 180
 seconds. All 16 tests passed. Both connected cases still require fresh
 installed Windows runs with their original traffic and cleanup checks.
+
+## Windows Find Best finished its test response before cancellation could arrive (2026-12-19)
+
+On Arch guest `8df40ad8`, case `23862bb3` at `bf9e1903` accepted the
+search. The cancel launcher started 1.966 seconds into a two-second GET
+delay. It returned CONFLICT and cleanup saw a changed active location.
+The original search terminal was unavailable. This timing exposed a
+fixture race and leaves the product outcome unproven. The owner closed
+with exit 1. Preserve the original job without replay. The evidence ZIP
+has SHA-256 `18d8fae6da1de312633c03f463cf55308b265b42a714c0510839f4332cc59dd5`.
+The source archive has SHA-256
+`d4449a1917d09aea18602c55cf2c625562ac5b2443be65177be87ff370a4099a`.
+
+Both delayed delivery tests in `test_windows_find_best_cancel` saw all
+54 bytes before cancellation on the saved source. The fixture now
+streams the original body for up to 15 seconds and reserves its final
+byte for the next mode published after a matching acknowledgment.
+The stage checks the original operation, request, controller, release
+receipt, CANCELLED terminal and retained active location. All four
+tests passed, including conflict, foreign acknowledgments and missing
+or out-of-order release. A new installed Windows run is still required.

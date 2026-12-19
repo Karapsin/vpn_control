@@ -4124,3 +4124,20 @@ evidence isolated. The launcher regression is recorded in the failure
 index. Both loss variants need fresh native validation on the fixed
 fixture. Remaining updater, lifecycle, direct, MCP and visual coverage
 and final delivery gates remain open.
+
+## Arch Windows discovery on 2026-12-19
+
+Guest `8df40ad8` passed installer denial and eight further updater
+cases on the 2.3.10 to 2.3.11 package pair. Both wait-client loss cases
+passed. Reconnect passed eight traffic checks before and eight after
+the update. Explicit off stayed off for 51 reads over 186 seconds.
+The first nine ordinary cases passed, including 1,800 traffic checks
+across GUI lifecycle changes and both Find Best success and verification
+failure. These results leave earlier unknown jobs isolated.
+
+Find Best cancellation `23862bb3` closed with a CLI conflict. The failure
+index records the preserved input and regression. Requalify the changed
+driver and packages, reset the owned guest and run a fresh cancellation
+case before continuing discovery. The remaining ordinary scenarios,
+specialized Windows runs, frozen sweep, MCP checks, visual reviews and
+final delivery remain open.
