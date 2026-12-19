@@ -89,6 +89,7 @@ public static class CoordinatorNativeAdmissionFixtures {
                 RejectsBootstrapMismatch(invocation,local,input,job,(uint)worker.Id,workerCreated,sid,digest,machine);
                 RejectsBadImageBeforeLaunchPinRelease(invocation,local,input,job,(uint)worker.Id,workerCreated,sid,machine);
                 AdmitsReadyAfterRenameClose(invocation,local,input,job,(uint)worker.Id,workerCreated,sid,digest,machine);
+                AdmitsCommitAfterRenameClose(invocation,local,input,job,sid);
                 AdmitsMatchingBootstrapChild(invocation,local,input,job,(uint)worker.Id,workerCreated,sid,digest,machine);
                 ReleaseFailureReconcilesBeforeAdmission(invocation,local,input,job,(uint)worker.Id,workerCreated,sid,digest,machine);
                 // The positive admission deliberately reserves a gate. Give the
@@ -199,6 +200,25 @@ public static class CoordinatorNativeAdmissionFixtures {
         }
         if (child.BeforeAdmissionStops!=0 || child.AfterAdmissionReconciliations!=1 || child.LaunchImagePinReleases!=1)
             throw new IOException("Publication retry lost the original child");
+    }
+
+    static void AdmitsCommitAfterRenameClose(VpnInstallHelperProtocol.Invocation invocation,string local,string input,string job,string sid) {
+        string path=Path.Combine(input,"commit.json");
+        using (OwnerInputAdmission admission=OwnerInputAdmission.Open(invocation,false,delegate { return local; })) {
+            WriteCommit(input,job,sid);
+            try {
+                using (var publication=VpnInstallNative.OpenInputDelete(path)) {
+                    try {
+                        admission.ReadPrivateLeaf("commit.json",true);
+                        throw new IOException("Bootstrap commit read lost sharing conflict");
+                    } catch (Win32Exception error) when (error.NativeErrorCode==32) { }
+                    PublicationWait wait=new PublicationWait(publication);
+                    byte[] record=admission.ReadPrivateLeaf("commit.json",true,wait.Pause);
+                    if (wait.Pauses!=1 || !publication.IsClosed || !VpnInstallHelperProtocol.IsCommit(record,job))
+                        throw new IOException("Published commit was not admitted after close");
+                }
+            } finally { File.Delete(path); }
+        }
     }
 
     static void AdmitsMatchingBootstrapChild(VpnInstallHelperProtocol.Invocation invocation,string local,string input,string job,uint pid,long created,string sid,string digest,string machine) {

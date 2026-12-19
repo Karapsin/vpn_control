@@ -5,6 +5,22 @@ history. Final parity acceptance remains Windows-only; the user also authorized
 cross-platform native discovery. No release or host/gateway VPN interruption is
 authorized.
 
+## Windows connected updater handoff on Arch (2026-12-19)
+
+On `3aac60ff`, guest `2075cea6` qualified both 209-file installations.
+Denial `a662218b` returned CANCELLED and preserved 2.3.10. The fresh
+reconnect `24f0c287` passed proxy traffic before the update. One approved
+install prompt closed. The original client returned exit 2,
+OUTCOME_UNKNOWN and handoffReady=false. The host job exited 3 with
+a retained owner. Its temporary credential view was revoked and the
+original credential retained. Keep the job UNKNOWN and never replay it.
+There is no post-update traffic verdict.
+
+The independent observer found the original commit and a protected
+RUNTIME_FAILED receipt in both samples. The coordinator now handles a
+reproduced commit publication race. The native error remains unproven.
+Use a fresh guest and package pair for connected updates.
+
 ## Windows updater discovery on Arch (2026-12-19)
 
 On `29abdcd4`, guest `02c5cb23` passed the 209-file target and base

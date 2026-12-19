@@ -188,7 +188,7 @@ public final class DesktopWindowsInstallAdmission {
 
 
 class WindowsWorkerReadyPublicationTest(unittest.TestCase):
-    def test_rename_handle_sharing_conflict_is_reobserved_only_during_bootstrap(self):
+    def test_ready_and_commit_publication_reopen_only_at_their_expected_stage(self):
         """Exercise the coordinator's production wait, private reader, file open and decoder."""
         resources = Path(__file__).resolve().parents[1] / "desktopApp" / "src" / "main" / "resources"
         with tempfile.TemporaryDirectory(prefix="worker-ready-") as directory:
@@ -237,6 +237,7 @@ public static class ReadyProbe {
     const string Job="ca65d628-0123-4567-8901-deadbeef0000", Sid="S-1-5-21-12345-12345-12345-1000";
     const string Ready="worker-ready.json", Commit="commit.json", Result="worker-result.json";
     static string directory, blockedLeaf;
+    static bool releaseCommit;
     static int error, readyOpens, commitOpens, failInspection, checks;
     static CoordinatorSessionAdapter adapter;
 
@@ -257,6 +258,7 @@ public static class ReadyProbe {
         if (leaf!=blockedLeaf && File.Exists(path)) return File.OpenHandle(path);
         var invalid=new SafeFileHandle(new IntPtr(-1),false);
         Marshal.SetLastPInvokeError(leaf==blockedLeaf ? error : 2);
+        if (leaf==Commit && releaseCommit) blockedLeaf=null;
         return invalid;
     }
 
@@ -361,6 +363,43 @@ public static class ReadyProbe {
         ExpectIo(()=>Observe(new Child(),new Wait{DeadlineReached=true}),"TIMEOUT");
         ExpectIo(()=>Observe(new Child(),new Wait{CancellationRequested=true}),"CANCELLED");
         ExpectIo(()=>Observe(new Child{Exited=true},new Wait()),"RUNTIME_FAILED");
+        // The owner renames commit.json before closing its DELETE handle.
+        // Model exactly one conflicting open, then the published, admitted bytes.
+        string commitPath=Path.Combine(directory,Commit);
+        File.WriteAllText(commitPath,"{\"version\":1,\"jobId\":\""+Job+"\"}");
+        blockedLeaf=Commit;
+        releaseCommit=true;
+        error=32;
+        checks=commitOpens=0;
+        try { Require(adapter.CommitExists(),"commit not acknowledged"); }
+        catch (Win32Exception e) {
+            throw new Exception("commit open failed: Win32 "+e.NativeErrorCode+" after "+commitOpens+" attempt(s)",e);
+        }
+        Require(commitOpens==2 && checks==2,"commit needs one reopen and both inspections");
+
+        blockedLeaf=Commit;
+        releaseCommit=false;
+        checks=commitOpens=0;
+        ExpectNative(()=>adapter.CommitExists(),32);
+        Require(commitOpens==2 && checks==0,"persistent conflict must fail closed");
+        error=5;
+        commitOpens=0;
+        ExpectNative(()=>adapter.CommitExists(),5);
+        Require(commitOpens==1,"access denied is not a sharing conflict");
+        blockedLeaf=null;
+        foreach (int step in new[]{1,2}) {
+            failInspection=step;
+            checks=commitOpens=0;
+            ExpectNative(()=>adapter.CommitExists(),32);
+            Require(commitOpens==1,"inspection failures must not retry");
+        }
+        failInspection=0;
+        File.Delete(commitPath);
+        Require(!adapter.CommitExists(),"absent commit");
+        blockedLeaf=Commit;
+        releaseCommit=true;
+        error=32;
+        ExpectNative(()=>adapter.CommitExists(),2);
         Console.WriteLine("WORKER_READY_SHARING_OK");
     }
 }

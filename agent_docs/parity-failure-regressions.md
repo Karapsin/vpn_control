@@ -7,6 +7,42 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Connected Windows update handoff diagnostics (2026-12-19)
+
+Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement
+controller check. Child 26 returned a nonterminal OUTCOME_UNKNOWN with
+a job ID and handoffReady=false after the prompt closed. The driver
+recognized this response only in the disconnected success case. It
+reported a generic failure for both connected variants.
+
+The original job remains UNKNOWN. Preserve `reconnect-evidence-24f0c287`
+with its host and case copies, source archive and checksums. The isolated
+`CancelledGrantUpdateTests` failed for reconnect and explicit off before
+the diagnostic change. Both now identify the unconfirmed handoff and
+retain the original owner and upstream. Mismatched responses still take
+the generic path. Offline checks with the archived download and install
+replies reproduced both classifications. Neither classification proves
+an installation outcome. Fresh installed-package checks remain open.
+
+An independent, closed two-sample observation on the same guest found
+a valid commit and protected sequence 2 FAILED with RUNTIME_FAILED.
+The protected failure file was created 4.4591 ms after the commit's
+last write. No worker result or matching MSI event was observed.
+This is evidence of failure before WAITING_FOR_EXIT. There is no live
+Win32 error number. Preserve `2075-handoff-snapshot` and the original
+unknown client outcome.
+
+The owner renames the commit while its DELETE handle is still open.
+The coordinator can see the new name and fail to open it with sharing
+error 32. In `scripts/test_windows_install_admission_diagnostic.py`,
+`WindowsWorkerReadyPublicationTest` reproduced that failure at the first
+open using the original coordinator. The authorized poll now pauses
+once and strictly reopens the same path. A persistent conflict, loss
+of the file, denied access or failed inspection still fails closed.
+All 11 diagnostic tests passed after the change. The native admission
+fixture also holds a real DELETE handle until the pause. Its Windows
+execution and a fresh connected update remain required.
+
 ## Windows update handoff while disconnected (2026-12-18)
 
 On Arch, discovery operation `bb6d8ae3` on `f31d51c2` returned exit 2,

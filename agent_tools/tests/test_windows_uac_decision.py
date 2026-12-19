@@ -3369,8 +3369,8 @@ class CancelledGrantUpdateTests(unittest.TestCase):
         self.assertTrue(all(child.terminal is not None for child in owner.children))
         self.assertEqual({"variant": "success-explicit-off", "operationId": "cccccccc-0000-4000-8000-000000000003"}, owner.update_cancelled_grant)
 
-    def test_a_cancelled_connected_grant_closes_its_sampler_and_turns_off_before_it_quits(self):
-        owner, fixture = self.harness("success-reconnect")
+    def connected_harness(self, variant):
+        owner, fixture = self.harness(variant)
         profile, upstream = "C:\\s\\profile.txt", "C:\\s\\socks_http_fixture.py"
         traffic_inputs = {"schemaVersion": 1, "trafficWorkerPath": "C:\\s\\traffic.py", "trafficInputPath": "C:\\s\\traffic.json",
                           "fixtureAdmissionArtifactId": "update-upstream-x", "sourceArtifactId": "sha256-y"}
@@ -3381,8 +3381,12 @@ class CancelledGrantUpdateTests(unittest.TestCase):
         owner.modules["C:\\s\\lifecycle.py"] = types.SimpleNamespace(
             prepare_update_traffic=lambda *args: traffic.append(("prepare", args[-1])) or sampler,
             cleanup_update_traffic=lambda _owner, *observations: traffic.append(("cleanup", owner.cli.running, observations)))
-        owner.harness["UPDATE_INPUTS"].update(initialIntent="reconnect", trafficInputs=traffic_inputs, connectionFixturePath=profile,
+        owner.harness["UPDATE_INPUTS"].update(initialIntent="reconnect" if variant == "success-reconnect" else "off", trafficInputs=traffic_inputs, connectionFixturePath=profile,
                                               upstreamFixture={"schemaVersion": 1, "sourcePath": upstream, "port": 41082, "token": "vpn-control-update-upstream"})
+        return owner, fixture, traffic, traffic_inputs, sampler, upstream
+
+    def test_a_cancelled_connected_grant_closes_its_sampler_and_turns_off_before_it_quits(self):
+        owner, fixture, traffic, traffic_inputs, sampler, upstream = self.connected_harness("success-reconnect")
         with mock.patch.object(update_cases.time, "sleep"):
             result = update_cases.run_update(owner, owner.harness)
         self.assertEqual(1, result)
@@ -3455,8 +3459,11 @@ class CancelledGrantUpdateTests(unittest.TestCase):
         text = json.dumps(body)
         generic = "update-scenario-failed-with-retained-owned-resources"
 
-        def parked(stdout, reason=generic, *, code=2, stderr=""):
-            owner, fixture = self.harness()
+        def parked(stdout, reason=generic, *, code=2, stderr="", variant="success-off"):
+            if variant == "success-off":
+                owner, fixture = self.harness()
+            else:
+                owner, fixture, traffic, _, _, _ = self.connected_harness(variant)
             owner.cli.controller = controller
             receipts = owner.modules[owner.harness["UPDATE_INPUTS"]["modules"]["receipts"]]
             receipts.canonical_uuid = update_receipts.canonical_uuid
@@ -3475,9 +3482,17 @@ class CancelledGrantUpdateTests(unittest.TestCase):
             self.assertFalse(hasattr(owner, "update_collector"))
             self.assertFalse(hasattr(owner, "update_cancelled_grant"))
             self.assertNotIn(["quit"], owner.cli.commands)
+            if variant != "success-off":
+                self.assertIn(["on"], owner.cli.commands)
+                self.assertEqual(["prepare"], [event[0] for event in traffic])
+                self.assertEqual(variant == "success-explicit-off", ["off"] in owner.cli.commands)
+                self.assertFalse(any(child.terminated for child in owner.children if child.label == "update-upstream"))
             self.assertEqual(reason, owner.parked[0])
 
-        parked(text, "update-install-handoff-not-ready-outcome-unknown")
+        for variant in ("success-off", "success-reconnect", "success-explicit-off"):
+            with self.subTest(variant=variant):
+                parked(text, "update-install-handoff-not-ready-outcome-unknown", variant=variant)
+                parked(json.dumps({**body, "controllerId": job}), variant=variant)
         for missing in ("controllerId", "requestId", "operationId", "jobId", "handoffReady"):
             with self.subTest(missing=missing):
                 partial = {**body, "data": dict(data)}

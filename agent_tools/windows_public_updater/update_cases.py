@@ -1189,7 +1189,7 @@ def _run_update(owner, harness):
     try:
         accepted = receipts.handoff(result, identity)
     except ValueError as error:
-        if variant == "success-off" and _is_unknown_handoff(result, receipts, identity, download):
+        if (variant == "success-off" or variant in CONNECTED_VARIANTS) and _is_unknown_handoff(result, receipts, identity, download):
             raise _HandoffNotReady from error
         raise
     handoff = time.monotonic()  # The runtime stopped before the commit this reply acknowledges.

@@ -330,7 +330,7 @@ internal sealed class CoordinatorSessionAdapter : VpnInstallHelperRoles.Coordina
     public bool ExitDeadlineReached { get { return fixture==null ? DateTime.UtcNow>=exitDeadline : fixture.ExitDeadlineReached; } }
     public bool CommitExists() {
         if (fixture!=null) return fixture.CommitExists();
-        byte[] record=admission.ReadPrivateLeaf("commit.json",true);
+        byte[] record=admission.ReadPrivateLeaf("commit.json",true,Pause);
         return record!=null && VpnInstallHelperProtocol.IsCommit(record,JobId);
     }
     public bool TryExclusiveAdmission() {
@@ -1007,7 +1007,7 @@ internal sealed class OwnerInputAdmission : IDisposable {
 
     // Only known protocol leaves are read through the retained private input
     // directory. A caller cannot choose a path or replace an admitted leaf.
-    internal byte[] ReadPrivateLeaf(string leaf,bool initialMissing) {
+    internal byte[] ReadPrivateLeaf(string leaf,bool initialMissing,Action pauseBeforeCommitReopen=null) {
         if (InputDirectory==null || InputDirectory.IsInvalid) throw new IOException("CONFLICT");
         if (leaf!="worker-ready.json" && leaf!="commit.json" && leaf!="worker-result.json")
             throw new IOException("INVALID_ARGUMENT");
@@ -1021,6 +1021,15 @@ internal sealed class OwnerInputAdmission : IDisposable {
                 // The ready rename can be visible before its DELETE handle closes. Let the existing
                 // bounded bootstrap poll reopen the same leaf and perform every admission check.
                 return null;
+            }
+            catch (Win32Exception error) when (initialMissing && leaf=="commit.json" &&
+                    pauseBeforeCommitReopen!=null && error.NativeErrorCode==32) {
+                // The owner renames commit.json before closing its DELETE handle. Only the
+                // authorized commit poll may reopen once. A visible commit must not become
+                // an absent commit if the owner exits or the second open fails.
+                initialMissing=false;
+                pauseBeforeCommitReopen();
+                opened=VpnInstallNative.OpenRead(path,false);
             }
             using (SafeFileHandle file=opened) {
                 VpnInstallNative.InspectLinkedAncestor(InputDirectory,file,Owner.Principal);
