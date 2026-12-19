@@ -6733,3 +6733,24 @@ controls failing. Checking the returned ID against the add receipt before
 starting the proxy passed all 14 tests. Fresh Windows discovery must
 still prove the traffic and reconnect or explicit-off behavior across
 the real package handoff.
+
+## Windows updater compared private IDs across controllers (2026-12-19)
+
+On `29abdcd4`, reconnect `7fb4724a` stopped at
+`returned-owner-restored-same-location`. Five running samples before
+handoff and two after it agreed on selected and active IDs within each
+owner. The new controller used its own salt. The private evidence ZIP
+starts with SHA-256 `cc1be4fe586a75ee` and the saved case module with
+`ff6b41d5ce5de8f1`. The job remains UNKNOWN. No post-update traffic
+result was collected.
+
+The routine `test_windows_public_update_defects.UpdateVariantWorldTests`
+now changes the simulated ID and revision when ownership changes.
+Both reconnect and explicit off failed on the saved source. The fixed
+case joins each owner's status to its sole named fixture row at one
+revision, then checks status again. Tests reject stale or ambiguous
+rows and controller, revision or selection changes. A delayed recovery
+also exposed a timer starting after recovery had already run. Measuring
+from the first answer rejects a running status first seen after 180
+seconds. All 16 tests passed. Both connected cases still require fresh
+installed Windows runs with their original traffic and cleanup checks.

@@ -397,10 +397,35 @@ def stop_upstream(owner, child):
     owner.event("update-upstream-stopped", child.terminal)
 
 
-def await_reconnect(owner, workspace, identity, connected, handoff):
+def fixture_location(owner, workspace, identity, status, *, running):
+    """Join the sole fixture row to this owner's status. A replacement owner salts its IDs afresh."""
+    revision = status.get("configurationRevision")
+    selected = status["data"].get("selectedLocationId")
+    require(type(revision) is int and revision >= 0 and type(selected) is str and selected.strip(),
+            "update-fixture-location-identity")
+    listed = public(owner, workspace, identity, "locations", "list")
+    rows = listed["data"].get("locations")
+    require(type(rows) is list and len(rows) == 1 and type(rows[0]) is dict
+            and rows[0].get("id") == selected and rows[0].get("name") == "Update fixture",
+            "update-fixture-location-row")
+    closing = public(owner, workspace, identity, "status")
+    require(all(value.get("controllerId") == identity and type(value.get("configurationRevision")) is int
+                and value["configurationRevision"] == revision for value in (status, listed, closing)),
+            "update-fixture-location-revision")
+    for value in (status, closing):
+        data = value["data"]
+        require(value.get("restartRequired") is False and data.get("runtimeRunning") is running
+                and data.get("selectedLocationId") == selected and data.get("configuredMode") == "proxy-only"
+                and data["activeLocationId"] == (selected if running else None)
+                and data["activeMode"] == ("proxy-only" if running else None),
+                "update-fixture-location-status")
+    require(all(closing["data"][key] == status["data"][key] and (status["data"][key] is not None) == running
+                for key in ("runtimeId", "runtimeStartedAt")), "update-fixture-location-runtime")
+
+
+def await_reconnect(owner, workspace, identity, connected, handoff, answered):
     """The returned owner restores the remembered reconnect intent by itself: the same location in the same mode, a
     runtime of its own, within both bounds. Nothing here asks it to connect, so a returned owner that stays off fails."""
-    answered = time.monotonic()
     while True:
         status = public(owner, workspace, identity, "status")
         if status["data"].get("runtimeRunning") is True:
@@ -409,9 +434,9 @@ def await_reconnect(owner, workspace, identity, connected, handoff):
         time.sleep(0.5)
     restored = time.monotonic()
     data, before = status["data"], connected["data"]
-    require(data.get("activeLocationId") == before.get("activeLocationId") and data.get("selectedLocationId") == before.get("selectedLocationId")
-            and data.get("activeMode") == "proxy-only", "returned-owner-restored-same-location")
+    require(restored - answered <= RECONNECT_SECONDS, "returned-owner-reconnect-unbounded")
     require(restored - handoff <= OUTAGE_SECONDS, "update-reconnect-outage-unbounded")
+    fixture_location(owner, workspace, identity, status, running=True)
     owner.event("update-reconnect-restored", {"status": status, "secondsAfterHandoff": round(restored - handoff, 3),
         "secondsAfterReturnedOwner": round(restored - answered, 3), "boundSeconds": OUTAGE_SECONDS,
         "runtimeBefore": {key: before.get(key) for key in ("runtimeId", "runtimeStartedAt")},
@@ -419,21 +444,26 @@ def await_reconnect(owner, workspace, identity, connected, handoff):
     return status
 
 
-def await_off_kept(owner, workspace, identity, kept):
+def await_off_kept(owner, workspace, identity, status):
     """The returned owner of an explicit off keeps it: read for as long as a reconnect is given, it never runs, and the
     location it could connect to stays selected in the same mode. One read that runs fails the case."""
     answered = time.monotonic()
     reads = 0
+    selected, revision = status["data"].get("selectedLocationId"), status["configurationRevision"]
     while True:
-        status = public(owner, workspace, identity, "status")
         reads += 1
         data = status["data"]
         require(data.get("runtimeRunning") is False, "returned-owner-explicit-off-kept")
-        require(data.get("selectedLocationId") == kept["data"].get("selectedLocationId") and data.get("configuredMode") == "proxy-only",
+        require(data.get("selectedLocationId") == selected and data.get("configuredMode") == "proxy-only"
+                and type(status.get("configurationRevision")) is int and status["configurationRevision"] == revision
+                and status.get("restartRequired") is False and all(data[key] is None for key in
+                    ("activeLocationId", "activeMode", "runtimeId", "runtimeStartedAt")),
                 "returned-owner-explicit-off-same-selection")
         if time.monotonic() - answered >= RECONNECT_SECONDS:
             break
         time.sleep(0.5)
+        status = public(owner, workspace, identity, "status")
+    fixture_location(owner, workspace, identity, status, running=False)
     owner.event("update-explicit-off-kept", {"status": status, "reads": reads, "watchedSeconds": round(time.monotonic() - answered, 3),
                                              "boundSeconds": RECONNECT_SECONDS, "replayAllowed": False})
     return status
@@ -907,6 +937,7 @@ def _run_update(owner, harness):
             require(before["data"].get("runtimeRunning") is False and before["data"].get("selectedLocationId") == location_id
                     and before["data"].get("configuredMode") == "proxy-only", "explicit-off-update-fixture-selected")
             owner.event("update-explicit-off-before-update", {"status": before, "replayAllowed": False})
+        fixture_location(owner, workspace, identity, before, running=inputs["initialIntent"] == "reconnect")
     receipts.preserve(owner, "update-baseline-context.json", {"status": before,
         "registration": baseline_registration, "variant": variant, "sourceSha": inputs["sourceSha"],
         "sourceFingerprint": inputs["sourceFingerprint"]})
@@ -1225,6 +1256,7 @@ def _run_update(owner, harness):
         recovery_serve = owner.child("negative-installer-next-owner", [owner.request["cliPath"],
             "--state-dir", str(workspace), "serve"])
     returned = await_ready(owner, workspace, recovery_serve, previous=identity)
+    answered = time.monotonic()
     new_identity = returned["controllerId"]
     recovery = public(owner, workspace, new_identity, "operations", "status", accepted["operationId"],
         codes=(terminal["code"],), final=True)
@@ -1246,10 +1278,10 @@ def _run_update(owner, harness):
             modules["broker_observer"], lifecycle.GuiWindows())
     if inputs["initialIntent"] == "reconnect":
         # A returned owner that answers before its resumed runtime runs is not yet a failure: it is read, bounded.
-        returned = await_reconnect(owner, workspace, new_identity, before, handoff)
+        returned = await_reconnect(owner, workspace, new_identity, before, handoff, answered)
         traffic_after = modules["lifecycle"].verify_update_traffic(owner, workspace, new_identity, inputs["trafficInputs"])
     elif variant in CONNECTED_VARIANTS:
-        returned = await_off_kept(owner, workspace, new_identity, before)
+        returned = await_off_kept(owner, workspace, new_identity, returned)
     require(returned["data"].get("runtimeRunning") == (inputs["initialIntent"] == "reconnect"), "off-or-reconnect-intent-preserved")
     if variant == "transport-loss":
         restored = native_evidence(owner, inputs, modules, "transport-restored", job=accepted["data"]["jobId"], operation=accepted["operationId"])

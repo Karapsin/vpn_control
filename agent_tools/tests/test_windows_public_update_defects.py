@@ -366,7 +366,7 @@ class WorldProduct:
         exit_code = 0 if code in {"OK", "ACCEPTED"} else 130 if code == "CANCELLED" else 2 if code in {
             "UNAVAILABLE", "TIMEOUT", "OUTCOME_UNKNOWN"} else 1
         body = {"schemaVersion": 1, "ok": exit_code == 0, "code": code, "final": final, "controllerId": controller or self.controller,
-                "configurationRevision": self.revision, "requestId": REQUEST, "data": data or {}}
+                "configurationRevision": self.revision, "restartRequired": False, "requestId": REQUEST, "data": data or {}}
         if operation is not None:
             body["operationId"] = operation
         return subprocess.CompletedProcess([CLI], exit_code, json.dumps(body), "")
@@ -400,6 +400,10 @@ class WorldProduct:
             return self.envelope("UNSUPPORTED")
         if words == ["status"]:
             return self.envelope(data=self.status())
+        if words == ["locations", "list"]:
+            rows = [{"id": key, "index": index, "name": unquote(link.partition("#")[2].strip())}
+                    for index, (key, link) in enumerate(self.locations.items(), 1)]
+            return self.envelope(data={"locations": rows})
         if words[:3] == ["locations", "add", "--input"]:
             link = self.world.owner.by_path[words[3].casefold()].raw.decode("utf-8")
             if not product_link_schemes.dispatched(link):
@@ -694,6 +698,11 @@ class World:
             # The worker relaunches the owner after the install, which restores the remembered intent itself.
             product = self.product
             product.returned, product.controller = True, "controller-2"
+            # DesktopControlLocationIdentity generates a fresh salt for each new owner.
+            if product.selected is not None:
+                product.locations["returned-location"] = product.locations.pop(product.selected)
+                product.selected = "returned-location"
+            product.revision = 0
             product.running = product.intent
             product.runtime += 1 if product.intent else 0
 
@@ -900,7 +909,7 @@ class UpdateVariantWorldTests(unittest.TestCase):
         self.assertEqual(1, len(kept))
         self.assertGreaterEqual(kept[0]["watchedSeconds"], update_cases_module().RECONNECT_SECONDS)
         self.assertGreater(kept[0]["reads"], 1, "read over the whole bound, not once")
-        self.assertEqual(("controller-2", False, "location-1"), (kept[0]["status"]["controllerId"], kept[0]["status"]["data"]["runtimeRunning"],
+        self.assertEqual(("controller-2", False, "returned-location"), (kept[0]["status"]["controllerId"], kept[0]["status"]["data"]["runtimeRunning"],
                                                                  kept[0]["status"]["data"]["selectedLocationId"]))
         upstream = next(child for child in scene.owner.children if child.label == "update-upstream")
         self.assertTrue(upstream.terminated, "its upstream stays up to the returned cleanup, so a reconnect would have had one")
@@ -928,10 +937,69 @@ class UpdateVariantWorldTests(unittest.TestCase):
                 self.assertIsInstance(result, WorldParked)
                 self.assertIn("returned-owner-explicit-off-kept", str(result))
 
+    def test_connected_updates_join_the_unique_fixture_to_each_owners_own_status(self):
+        def corrupt(scene):
+            product = scene.product
+            answer = product.answer
+
+            def changed(workspace, arguments):
+                response = answer(workspace, arguments)
+                if product.returned != returned or product.calls[-1][0] != ("locations", "list"):
+                    return response
+                body = json.loads(response.stdout)
+                rows = body["data"]["locations"]
+                if fault == "name":
+                    rows[0]["name"] = "Other location"
+                elif fault == "duplicate":
+                    rows.append(dict(rows[0], id="second"))
+                elif fault == "id":
+                    rows[0]["id"] = "stale"
+                elif fault == "revision":
+                    body["configurationRevision"] += 1
+                elif fault == "controller":
+                    body["controllerId"] = "unrelated"
+                elif fault == "closing":
+                    product.selected = "changed-after-list"
+                response.stdout = json.dumps(body)
+                return response
+
+            product.answer = changed
+
+        for variant in ("success-reconnect", "success-explicit-off"):
+            for returned in (False, True):
+                for fault in ("name", "duplicate", "id", "revision", "controller", "closing"):
+                    with self.subTest(variant=variant, returned=returned, fault=fault):
+                        scene, result = self.run_world(variant, clock=True, prepare=corrupt)
+                        self.assertIsInstance(result, WorldParked)
+                        self.assertIn("same-authenticated-updater-owner" if fault == "controller" else
+                                      "update-fixture-location", str(result))
+                        self.assertNotIn(("after", "controller-2"), scene.traffic)
+
     def test_a_returned_owner_that_stays_off_fails_within_its_bound(self):
         scene, result = self.run_world("success-reconnect", clock=True, returned_off_polls=10 ** 6)
         self.assertIsInstance(result, WorldParked)
         self.assertIn("returned-owner-reconnect-unbounded", str(result))
+
+    def test_running_status_must_arrive_within_the_bound_from_first_answer(self):
+        cases = update_cases_module()
+        now = [0.0]
+
+        def delay(scene):
+            answer = scene.product.answer
+
+            def slow(workspace, arguments):
+                result = answer(workspace, arguments)
+                if scene.product.returned and scene.product.calls[-1][0][:2] == ("operations", "status"):
+                    now[0] += cases.RECONNECT_SECONDS + 1
+                return result
+
+            scene.product.answer = slow
+
+        with mock.patch.object(cases.time, "monotonic", lambda: now[0]):
+            scene, result = self.run_world("success-reconnect", prepare=delay, returned_off_polls=1)
+        self.assertIsInstance(result, WorldParked)
+        self.assertIn("returned-owner-reconnect-unbounded", str(result))
+        self.assertNotIn(("after", "controller-2"), scene.traffic)
 
     def test_a_location_without_its_upstream_carries_no_traffic(self):
         """The location names the upstream's fixed port: the case starts it before the runtime connects."""

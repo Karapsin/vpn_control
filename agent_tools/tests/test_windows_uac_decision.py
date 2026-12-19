@@ -3119,7 +3119,7 @@ class FakeCli:
 
     def envelope(self, code="OK", *, final=True, exit_code=0, **data):
         body = {"schemaVersion": 1, "ok": exit_code == 0, "code": code, "final": final, "controllerId": self.controller, "configurationRevision": self.revision,
-                "requestId": "aaaaaaaa-0000-4000-8000-000000000001", "data": data}
+                "requestId": "aaaaaaaa-0000-4000-8000-000000000001", "restartRequired": False, "data": data}
         return subprocess.CompletedProcess([], exit_code, json.dumps(body), "")
 
     def answer(self, arguments):
@@ -3133,7 +3133,10 @@ class FakeCli:
             selected = "location-1" if ["locations", "select", "Update fixture"] in self.commands else None
             configured = "proxy-only" if ["settings", "set", "mode", "proxy-only"] in self.commands else "vpn"
             return self.envelope(runtimeRunning=self.running, activeMode="proxy-only" if self.running else None, selectedLocationId=selected,
-                                 activeLocationId=selected if self.running else None, configuredMode=configured)
+                                 activeLocationId=selected if self.running else None, configuredMode=configured,
+                                 runtimeId="runtime-1" if self.running else None, runtimeStartedAt=1000 if self.running else None)
+        if words == ["locations", "list"]:
+            return self.envelope(locations=[{"id": "location-1", "index": 1, "name": "Update fixture"}])
         if words[:2] == ["updates", "transport-probe"]:
             return self.envelope()
         if words == ["updates", "check"]:

@@ -7,6 +7,16 @@ authorized.
 
 ## Windows updater discovery on Arch (2026-12-19)
 
+On `29abdcd4`, guest `02c5cb23` passed the 209-file target and base
+checks. Denial `39629991` returned CANCELLED and preserved the base.
+Reconnect `7fb4724a` passed selection, traffic before installation and
+installer consent. The returned owner ran in proxy-only mode. Comparing
+the previous owner's location ID with its replacement's ID parked the
+case before the second traffic check. The host job exited 3 and the
+temporary credential view was revoked. Keep the original UNKNOWN and
+its evidence. Use a fresh guest and verified package pair for reconnect
+and explicit off. Neither case has a passing native verdict here.
+
 On `9d3b6894`, guest `d6052613` passed denial and both wait-client
 interruptions. Denial retained the 209-file base. Both interrupted waits
 exited with code 29 and the original operations installed the 209-file
@@ -14,11 +24,8 @@ target. The server and tasks closed in each case.
 
 Reconnect `3e5b899e` stopped at location selection before connection
 or elevation. The original host job exited 3 with its owner parked.
-Temporary credential access was revoked. Preserve the task, guest and
-UNKNOWN outcome. Do not replay the job or use this guest for another
-test. Continue discovery with fresh authorized operations on a separate
-guest after verifying the new source and package pair. Start with
-reconnect and explicit off after the required setup and denial checks.
+Temporary credential access was revoked. The guest was retired after
+archival. Preserve the UNKNOWN outcome and never replay the job.
 
 ## Windows updater discovery on Arch (2026-12-18)
 
