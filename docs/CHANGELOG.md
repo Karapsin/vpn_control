@@ -3,6 +3,10 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
+## Unreleased
+
+- Verify the original Windows VPN broker during active-tunnel Find Best tests.
+
 ## 2.3.12 - 2026-12-19
 
 - Keep Windows account IDs valid during installation checks, private exports and control transfers.

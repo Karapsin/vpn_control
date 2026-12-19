@@ -23,7 +23,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_NATIVE_SHA = 'f7cbf95f69ecb67394468faf63bed92aea685074afe56bfb07cdfb0c66192707'
 EXPECTED_OWNER_SHA = '59316a90b2915bdc5e96ee6f55b25e2587b422004b01950de234496dfaac0635'
-EXPECTED_BOOTSTRAP_SHA = 'f79882b40f88e0ce2da70ba136b4b5e91264ebd276f9e2b57c20571ab95e67f1'
+EXPECTED_BOOTSTRAP_SHA = '72367293f55904741abe97826a22bc3b31014339c1d8b6ce96bb5f3572f909cf'
 EXPECTED_OLD_BOOTSTRAP_SHA = '779a1bb40bf9836ec4a395206d0ed6089cb3b6ab0b8e9451c56d1cfa2a0739e3'
 OP = '11111111-2222-4333-8444-555555555555'
 ORDINARY = '22222222-3333-4444-8555-666666666666'
@@ -128,6 +128,10 @@ class HostedWindowsAuditComponentTests(unittest.TestCase):
             self.assertEqual(len(count), 2 if text is fixed else 1)
             return '\n'.join(join + count).replace('@@OPERATION@@', OP).replace('@@ORDINARY_OPERATION@@', ORDINARY).replace('@@SCOPE@@', scope)
         for scope, count, data_scope, expected_old, expected_fixed in [
+                ('tun-seed', 11, 'tun-seed', 'SC_FIXED_SOURCE_ROLE_COUNT', 'CONTINUATION_DENIED'),
+                ('tun-seed', 10, 'tun-seed', 'SC_FIXED_SOURCE_ROLE_COUNT', 'SC_FIXED_SOURCE_ROLE_COUNT'),
+                ('tun-seed', 12, 'tun-seed', 'SC_FIXED_SOURCE_ROLE_COUNT', 'SC_FIXED_SOURCE_ROLE_COUNT'),
+                ('tun-seed', 11, 'tun', 'SYSTEM_REQUEST_OPERATION_JOIN', 'SYSTEM_REQUEST_OPERATION_JOIN'),
                 ('tun', 10, 'tun', 'SC_FIXED_SOURCE_ROLE_COUNT', 'CONTINUATION_DENIED'),
                 ('update', 9, 'update', 'CONTINUATION_DENIED', 'CONTINUATION_DENIED'),
                 ('tun', 9, 'tun', 'CONTINUATION_DENIED', 'SC_FIXED_SOURCE_ROLE_COUNT'),

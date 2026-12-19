@@ -374,7 +374,7 @@ class NativeArgumentAndClosureTests(unittest.TestCase):
 class BootstrapCompositionSourceTests(unittest.TestCase):
  def test_fixed_tun_role_count_is_scope_joined_and_existing_update_count_unchanged(self):
   template=(ROOT/'windows_system_collector/system_bootstrap_template.ps1').read_text()
-  guard="$requiredRoleCount=if($r.scope -ceq 'tun'){10}else{9}"
+  guard="$requiredRoleCount=if($r.scope -ceq 'tun-seed'){11}elseif($r.scope -ceq 'tun'){10}else{9}"
   self.assertIn(guard,template)
   self.assertIn("if(@($r.modules.PSObject.Properties).Count -ne $requiredRoleCount){throw 'SC_FIXED_SOURCE_ROLE_COUNT'}",template)
   self.assertIn("$r.scope -cne '@@SCOPE@@'",template)

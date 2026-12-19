@@ -22,7 +22,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_NATIVE_SHA = 'f7cbf95f69ecb67394468faf63bed92aea685074afe56bfb07cdfb0c66192707'
-EXPECTED_BOOTSTRAP_SHA = 'f79882b40f88e0ce2da70ba136b4b5e91264ebd276f9e2b57c20571ab95e67f1'
+EXPECTED_BOOTSTRAP_SHA = '72367293f55904741abe97826a22bc3b31014339c1d8b6ce96bb5f3572f909cf'
 EXPECTED_OLD_BOOTSTRAP_SHA = '779a1bb40bf9836ec4a395206d0ed6089cb3b6ab0b8e9451c56d1cfa2a0739e3'
 OP = '11111111-2222-4333-8444-555555555555'
 ORDINARY = '22222222-3333-4444-8555-666666666666'
@@ -96,7 +96,11 @@ class ActualRuntimeSourceGuardTests(unittest.TestCase):
         temporary_phase['EXPECTED_NATIVE_SHA'] = proposed_sha
         native = (FIXTURES / 'native-observer.proposed.source').read_bytes()
         native_before = (FIXTURES / 'native-observer.before.source').read_bytes()
-        template = (FIXTURES / 'bootstrap.proposed.ps1').read_bytes()
+        template = qualified_template_bytes()
+        historical = (FIXTURES / 'bootstrap.proposed.ps1').read_bytes()
+        historical_sha = 'f79882b40f88e0ce2da70ba136b4b5e91264ebd276f9e2b57c20571ab95e67f1'
+        temporary_phase['EXPECTED_BOOTSTRAP_SHA'] = historical_sha
+        self.assertEqual(hashlib.sha256(historical).hexdigest(), historical_sha)
         template_before = (FIXTURES / 'bootstrap.before.ps1').read_bytes()
         self.assertEqual(hashlib.sha256(native).hexdigest(), proposed_sha)
         self.assertEqual(hashlib.sha256(native_before).hexdigest(), BEFORE_NATIVE_SHA)
@@ -111,7 +115,7 @@ class ActualRuntimeSourceGuardTests(unittest.TestCase):
             templates.mkdir()
             production_template = templates / 'system_bootstrap_template.ps1'
             (FIXTURES / 'native-observer.proposed.source').write_bytes(native)
-            (FIXTURES / 'bootstrap.proposed.ps1').write_bytes(template)
+            (FIXTURES / 'bootstrap.proposed.ps1').write_bytes(historical)
             temporary_phase['ROOT'], temporary_phase['FIXTURES'] = ROOT, FIXTURES
             try:
                 production.write_bytes(current)
@@ -130,7 +134,7 @@ class ActualRuntimeSourceGuardTests(unittest.TestCase):
                 production.write_bytes(native_before)
                 production_template.write_bytes(template_before)
                 self.assertEqual(hashlib.sha256(temporary_phase['qualified_native_bytes']()[1]).hexdigest(), proposed_sha)
-                self.assertEqual(hashlib.sha256(temporary_phase['qualified_template_bytes']()).hexdigest(), EXPECTED_BOOTSTRAP_SHA)
+                self.assertEqual(hashlib.sha256(temporary_phase['qualified_template_bytes']()).hexdigest(), historical_sha)
                 for getter in (qualified_native_bytes, qualified_template_bytes):
                     with self.assertRaisesRegex(AssertionError, 'fixture fallback forbidden'):
                         getter()
@@ -228,6 +232,10 @@ class HostedWindowsAuditQualificationTests(unittest.TestCase):
             self.assertEqual(len(count), 2 if text is fixed else 1)
             return '\n'.join(join + count).replace('@@OPERATION@@', OP).replace('@@ORDINARY_OPERATION@@', ORDINARY).replace('@@SCOPE@@', scope)
         for scope, count, data_scope, expected_old, expected_fixed in [
+                ('tun-seed', 11, 'tun-seed', 'SC_FIXED_SOURCE_ROLE_COUNT', 'CONTINUATION_DENIED'),
+                ('tun-seed', 10, 'tun-seed', 'SC_FIXED_SOURCE_ROLE_COUNT', 'SC_FIXED_SOURCE_ROLE_COUNT'),
+                ('tun-seed', 12, 'tun-seed', 'SC_FIXED_SOURCE_ROLE_COUNT', 'SC_FIXED_SOURCE_ROLE_COUNT'),
+                ('tun-seed', 11, 'tun', 'SYSTEM_REQUEST_OPERATION_JOIN', 'SYSTEM_REQUEST_OPERATION_JOIN'),
                 ('tun', 10, 'tun', 'SC_FIXED_SOURCE_ROLE_COUNT', 'CONTINUATION_DENIED'),
                 ('update', 9, 'update', 'CONTINUATION_DENIED', 'CONTINUATION_DENIED'),
                 ('tun', 9, 'tun', 'CONTINUATION_DENIED', 'SC_FIXED_SOURCE_ROLE_COUNT'),

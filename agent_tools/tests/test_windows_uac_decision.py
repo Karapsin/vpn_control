@@ -160,6 +160,84 @@ def profile_value(prompt="vpn-broker", **changes):
             "reviewedFrameSha256": "b" * 64, **changes}
 
 
+class ActiveSeedCensusTests(unittest.TestCase):
+    def test_powershell_seed_broker_join_with_inert_windows_inputs(self):
+        shell = shutil.which("powershell.exe") if os.name == "nt" else shutil.which("pwsh")
+        if not shell:
+            self.skipTest("PowerShell unavailable")
+        row = decision._ACTIVE_TUN_PHASE_ROWS["find-best"]
+        block = decision._SEED_BROKER
+        self.assertIn(block, decision.census_source(row, CONTEXT, "recoveryadmin"))
+        self.assertNotIn(block, decision.census_source(decision._ACTIVE_TUN_PHASE_ROWS["seed"], CONTEXT, "recoveryadmin"))
+        # Only this reviewed block runs, with every system read replaced by an in-memory fixture.
+        self.assertEqual(hashlib.sha256(block.encode()).hexdigest(), "4a8e9d8bc3d7e7013c543423101e3e402b9ee72467455afaa5b5bec99a1d0f09")
+        block = block.replace("[IO.File]::GetAttributes($item)", "(Get-TestAttributes $item)")
+        actor = dict(pid=123, creationFileTime=134368653080000117, image=r"C:\fixture\vpn-control-vpn-broker.exe",
+                     sha256="a" * 64, token=dict(elevated=1, sid=ADMIN, sessionId=2))
+        event = dict(name="event-000220-active-tun-find-best-awaiting-input.json", operationId=CORRELATION,
+                     value=row["value"], variant=row["value"])
+        data = json.dumps(dict(actor=actor, event=event, root=CONTEXT["operationRoot"], product=MACHINE))
+        script = r"""
+$ErrorActionPreference='Stop'
+$fixture='__FIXTURE__'|ConvertFrom-Json
+$root=$fixture.root
+$helper='vpn-control-vpn-broker.exe'
+$ref=$fixture.actor
+$all=@([pscustomobject]@{Name=$helper;ProcessId=$ref.pid;ExecutablePath=$ref.image;SessionId=2})
+function Join-Path($base,$leaf){$base+'\'+$leaf}
+function Get-TestAttributes($name){if($case -eq 'link'){1024}else{0}}
+function Get-Acl($LiteralPath){
+ $acl=[pscustomobject]@{AreAccessRulesProtected=($case -ne 'unprotected')}
+ $acl|Add-Member ScriptMethod GetOwner { @{Value='S-1-5-32-544'} }
+ $acl|Add-Member ScriptMethod GetAccessRules {
+  foreach($sid in @('S-1-5-18','S-1-5-32-544','S-1-5-32-545')){
+   $mask=if($sid -ne 'S-1-5-32-545'){0x1f01ff}elseif($case -eq 'write'){0x1200ab}else{0x1200a9}
+   @{IdentityReference=@{Value=$sid};FileSystemRights=$mask}
+  }
+ }
+ $acl
+}
+function Read-Owned($name){
+ if($name -ceq ($root+'\'+$fixture.event.name)){
+  return @{value=@{seedProductOperationId=$fixture.product}}
+ }
+ if($name -cne ('C:\ProgramData\tun-seed-evidence-'+$fixture.event.operationId+'\seed-ready.json')){throw 'wrong path'}
+ $op=if($case -eq 'foreign'){'wrong'}else{$fixture.product}
+ @{stage='seed-ready';ordinaryTaskOperationId=$fixture.event.operationId;native=@{
+   stage='ready';ordinaryTaskOperationId=$fixture.event.operationId;productOperationId=$op;observations=@{helperActor=$ref}}}
+}
+function Get-Process($Id){
+ @{Id=$Id;Path=$ref.image;SessionId=2;StartTime=[datetime]::FromFileTimeUtc($ref.creationFileTime);HasExited=($case -eq 'exit')}
+}
+function Invoke-CimMethod($InputObject,$MethodName,$OperationTimeoutSec){
+ if($MethodName -cne 'GetOwnerSid' -or $InputObject.ProcessId -ne $ref.pid -or $OperationTimeoutSec -ne 5){throw 'wrong owner query'}
+ @{ReturnValue=0;Sid=$ref.token.sid}
+}
+function Get-FileHash($LiteralPath,$Algorithm){
+ if($LiteralPath -cne $ref.image -or $Algorithm -cne 'SHA256'){throw 'wrong image query'}
+ @{Hash=$ref.sha256.ToUpperInvariant()}
+}
+foreach($case in @('link','unprotected','write','foreign','exit','original')){
+ $e=$fixture.event
+ $events=@([ordered]@{name=$e.name;operationId=$e.operationId;value=$e.value;variant=$e.variant})
+ $r=[ordered]@{helpers=1;events=$events}
+ try{
+__BLOCK__
+  [Console]::WriteLine(($r|ConvertTo-Json -Depth 6 -Compress))
+ }catch{[Console]::WriteLine($_.Exception.Message)}
+}
+""".replace("__FIXTURE__", data).replace("__BLOCK__", block)
+        encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
+        self.assertLess(len(encoded), 30000)
+        result = subprocess.run([shell, "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
+                                stdin=subprocess.DEVNULL, capture_output=True, timeout=30, check=True)
+        *failures, success = result.stdout.decode("ascii").splitlines()
+        self.assertEqual(failures, ["UAC_SEED_REPARSE", "UAC_SEED_OWNER", "UAC_SEED_ACCESS", "UAC_SEED_JOIN", "UAC_SEED_EXIT"])
+        value = json.loads(success)
+        self.assertEqual(value["events"][0]["seed"]["birth"], str(actor["creationFileTime"]))
+        with mock.patch.dict(vars(decision), UAC_ROW=row):
+            self.assertTrue(decision._uac_exact_seed(value, FRESH, ADMIN))
+
 @unittest.skipUnless(POSIX, "the owner and its journals are POSIX; the VM host is Linux")
 class FlowBase(unittest.TestCase):
     """Runs the real flow as the packet does: gate, burn, journal, one answer, with _main's failure path."""
@@ -1126,6 +1204,7 @@ class PacketTests(unittest.TestCase):
     @unittest.skipUnless(POWERSHELL, "PowerShell parser unavailable; hosted Windows and Linux runners have one")
     def test_every_guest_program_parses(self):
         sources = {"census": decision.census_source(decision.ROWS[SCENARIO], CONTEXT, "recoveryadmin"),
+                   "replacement": decision.census_source(decision._ACTIVE_TUN_PHASE_ROWS["find-best"], CONTEXT, "recoveryadmin"),
                    "exit": decision._PRELUDE + decision._EXIT.replace("__PID__", "4242").replace("__BIRTH__", "1").replace("__WAIT__", "0")}
         for name, source in sources.items():
             with self.subTest(name=name):

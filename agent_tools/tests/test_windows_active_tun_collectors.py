@@ -3,6 +3,9 @@ import ast
 import base64
 import copy
 import hashlib
+import json
+import shutil
+import subprocess
 from pathlib import Path, PureWindowsPath
 from types import SimpleNamespace
 import unittest
@@ -49,6 +52,29 @@ class ContractTests(unittest.TestCase):
         self.assertIs(self.validate(request, guest), request)
         self.assertNotEqual(request['modules']['collector'], request['modules']['nativeCollector'])
         self.assertIsNone(request['closeHold'])
+
+    def test_powershell_seed_role_count_matches_admitted_request(self):
+        request, guest = seed_request()
+        self.validate(request, guest)
+        self.assertEqual(len(request['modules']), 11)
+        before = FACTORY.parents[1] / 'windows_tun_terminal_audit_qualification/bootstrap.proposed.ps1'
+        current = ROOT / 'agent_tools/windows_system_collector/system_bootstrap_template.ps1'
+        self.assertEqual(hashlib.sha256(before.read_bytes()).hexdigest(),
+                         'f79882b40f88e0ce2da70ba136b4b5e91264ebd276f9e2b57c20571ab95e67f1')
+        shell = shutil.which('pwsh') or shutil.which('powershell.exe')
+        if not shell:
+            self.skipTest('PowerShell is required for the executable role-count regression')
+        for path, expected in ((before, 'SC_FIXED_SOURCE_ROLE_COUNT'), (current, 'count-accepted')):
+            lines = path.read_text().splitlines()
+            guard = [line for line in lines if line.startswith(('$requiredRoleCount=', 'if(@($r.modules.PSObject.Properties).Count -ne '))]
+            self.assertEqual(len(guard), 2)
+            # Exercise only the count branch on inert input. Never execute a collector.
+            data = json.dumps(dict(scope=request['scope'], modules=request['modules']))
+            script = "\n".join(["$ErrorActionPreference='Stop'", "$r=ConvertFrom-Json '" + data + "'", "try {",
+                                *guard, "'count-accepted'", "} catch { $_.Exception.Message }"])
+            result = subprocess.run([shell, '-NoProfile', '-NonInteractive', '-Command', script],
+                                    capture_output=True, text=True, timeout=15, check=True)
+            self.assertEqual(result.stdout.strip(), expected, path.name)
 
     def test_seed_cannot_cross_native_source_context_or_final_hold(self):
         mutations = [lambda r: r['modules']['nativeCollector'].update(sha256='f' * 64),

@@ -4,7 +4,9 @@ No guest/host/native action: the existing inert transport and synthetic credenti
 fixtures remain the only boundary. The original review failed before that transport.
 """
 from contextlib import contextmanager
+import ast
 import copy
+import re
 import hashlib
 import inspect
 import json
@@ -68,6 +70,35 @@ class PhaseProgramIdentityTests(support.ActiveTunUacTests):
         self.assertEqual([], self.packets[-1]['options'].get('input') or [])
         self.assert_secret_nowhere()
         return result
+
+    def test_only_exact_live_seed_broker_may_precede_replacement_consent(self):
+        row = SUBJECT._ACTIVE_TUN_PHASE_ROWS['find-best']
+        actor = dict(pid=123, birth="134368653080000000", sessionId=2, sid=world.ADMIN,
+                     image=r"C:\fixture\vpn-control-vpn-broker.exe", sha256='b' * 64)
+        event = dict(name='event-000220-active-tun-find-best-awaiting-input.json', operationId=self.parent,
+                     value=row['value'], variant=row['value'], seed=actor, live=actor)
+        scope = dict(UAC_CONTEXT=world.CONTEXT, UAC_ROW=row, UAC_SCENARIO_OPERATION=self.parent,
+                     UAC_PROMPT_AGE=90, re=re)
+        valid = world.census(events=[event], helpers=1)
+        with before_module() as original, mock.patch.dict(vars(original), scope):
+            with self.assertRaisesRegex(ValueError, 'instance_uac_helper_present'):
+                original._uac_census(valid, world.FRESH)
+        self.review_phase('find-best')
+        packet = self.packets[-1]['source']
+        guards = [n for n in ast.parse(packet).body if isinstance(n, ast.FunctionDef)
+                  and n.name in {'_uac_census', '_uac_exact_seed'}]
+        self.assertEqual(2, len(guards))
+        exec(compile(ast.Module(body=guards, type_ignores=[]), 'replacement-census', 'exec'), scope)
+        check = scope['_uac_census']
+        self.assertEqual(check(valid, world.FRESH)['pid'], world.consent()['pid'])
+        for key, wrong in [('pid', 124), ('birth', '134368653080000001'), ('sessionId', 3),
+                           ('sid', world.SID), ('image', r'C:\other\vpn-control-vpn-broker.exe'), ('sha256', 'c' * 64)]:
+            with self.subTest(field=key), self.assertRaisesRegex(ValueError, 'instance_uac_helper_present'):
+                check(world.census(events=[dict(event, live={**actor, key: wrong})], helpers=1), world.FRESH)
+        for changes in (dict(helpers=0), dict(helpers=2), dict(helpers=True),
+                        dict(events=[dict(event, seed=None)]), dict(events=[dict(event, live=None)])):
+            with self.assertRaisesRegex(ValueError, 'instance_uac_helper_present'):
+                check({**valid, **changes}, world.FRESH)
 
     def test_actual_seed_review_builder_uses_child_ids_and_parent_context(self):
         self.review_phase('seed')
@@ -157,8 +188,17 @@ class PhaseProgramIdentityTests(support.ActiveTunUacTests):
                 child = active.phase_correlation(self.parent, phase)
                 options = {**common, 'mode': 'uac-decide', 'decision': SUBJECT.decision_id(child),
                            'row': SUBJECT._ACTIVE_TUN_PHASE_ROWS[phase], 'profile': world.profile_value(), 'profile_sha': 'a'*64}
-                # Old decide already had correct child OPERATION and parent event/context: preserve those exact bytes.
-                self.assertEqual(original.program(**options), SUBJECT.program(**options, input_correlation=child,
+                expected = original.program(**options)
+                if phase == 'find-best':
+                    # Restrict the change to the protected seed observation and the helper check.
+                    old = world.packet_binding(expected, 'UAC_CENSUS_SCRIPT')
+                    new = old.replace('[Console]::WriteLine(', SUBJECT._SEED_BROKER + '[Console]::WriteLine(')
+                    expected = (inspect.getsource(SUBJECT._uac_exact_seed) + '\n').encode() + expected.replace(
+                        repr(old).encode(), repr(new).encode()).replace(
+                        b"need(value['helpers']==0,", b"need(_uac_exact_seed(value,fresh,administrator),")
+                    with self.assertRaisesRegex(ValueError, '^windows_uac_action$'):
+                        SUBJECT.program(**options)
+                self.assertEqual(expected, SUBJECT.program(**options, input_correlation=child,
                                  phase_binding=self.aliases[phase], parent_plan=self.plan.as_dict()))
         self.assertEqual([], self.packets)
 

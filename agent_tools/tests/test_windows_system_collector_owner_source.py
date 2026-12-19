@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[2]
 BEFORE=False
 
 ROUTINE_PATH=ROOT/'agent_tools/tests/test_windows_system_collector.py'
-ROUTINE_SHA='f1c3289a0cd4a3938e36aa91f9755163ba246cb840b0241c3abd468a8c495a6a'
+ROUTINE_SHA='edf610e89dac10df42f33844223fe7430a01ab59e14d9a74e612f800a22278bb'
 _qualified=None
 
 def _guard_qualified():

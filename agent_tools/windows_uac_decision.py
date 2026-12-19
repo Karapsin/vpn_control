@@ -203,6 +203,39 @@ DIRECT_ROWS = {
 _PRELUDE = ("$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)\n"
             "if([Security.Principal.WindowsIdentity]::GetCurrent().User.Value -ne 'S-1-5-18'){throw 'SYSTEM_REQUIRED'}\n")
 
+_SEED_BROKER = r"""# Only for the second prompt. The ordinary event alone cannot vouch for an elevated process.
+if($events.Count -eq 1 -and $r.helpers -eq 1){
+ $parent=$root.Substring($root.Length-36)
+ $dir='C:\ProgramData\tun-seed-evidence-'+$parent
+ $path=Join-Path $dir 'seed-ready.json'
+ foreach($item in @($dir,$path)){
+  if(([IO.File]::GetAttributes($item) -band [IO.FileAttributes]::ReparsePoint) -ne 0){throw 'UAC_SEED_REPARSE'}
+  $acl=Get-Acl -LiteralPath $item
+  $trusted=@('S-1-5-18','S-1-5-32-544')
+  if(!$acl.AreAccessRulesProtected -or $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -notin $trusted){throw 'UAC_SEED_OWNER'}
+  $rules=$acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])
+  if($rules.Count -ne 3){throw 'UAC_SEED_ACL'}
+  foreach($rule in $rules){
+   if($rule.IdentityReference.Value -in $trusted){continue}
+   if($rule.IdentityReference.Value -ne 'S-1-5-32-545' -or ([int]$rule.FileSystemRights -band (-bnot 0x1200a9)) -ne 0){throw 'UAC_SEED_ACCESS'}
+  }
+ }
+ $proof=Read-Owned $path
+ $native=$proof.native
+ $event=Read-Owned (Join-Path $root $events[0].name)
+ $actor=$native.observations.helperActor
+ if($proof.stage -cne 'seed-ready' -or $native.stage -cne 'ready' -or $proof.ordinaryTaskOperationId -cne $parent -or $native.ordinaryTaskOperationId -cne $parent -or !$native.productOperationId -or $native.productOperationId -cne $event.value.seedProductOperationId -or $actor.token.elevated -ne 1){throw 'UAC_SEED_JOIN'}
+ $proc=@($all|Where-Object{$_.Name -ieq $helper})[0]
+ $p=Get-Process -Id ([int]$proc.ProcessId)
+ $owner=Invoke-CimMethod -InputObject $proc -MethodName GetOwnerSid -OperationTimeoutSec 5
+ if($owner.ReturnValue -ne 0 -or $p.Path -ine $proc.ExecutablePath -or $p.SessionId -ne $proc.SessionId){throw 'UAC_SEED_PROCESS'}
+ $hash=(Get-FileHash -LiteralPath $p.Path -Algorithm SHA256).Hash.ToLowerInvariant()
+ $events[0].seed=[ordered]@{pid=$actor.pid;birth=[string]$actor.creationFileTime;image=$actor.image;sha256=$actor.sha256;sid=$actor.token.sid;sessionId=$actor.token.sessionId}
+ $events[0].live=[ordered]@{pid=$p.Id;birth=$p.StartTime.ToFileTimeUtc().ToString();image=$p.Path;sha256=$hash;sid=$owner.Sid;sessionId=$p.SessionId}
+ if($p.HasExited){throw 'UAC_SEED_EXIT'}
+}
+"""
+
 _CENSUS = r"""$root=__ROOT__;$kind=__KIND__;$field=__FIELD__;$sidKind=__SID_KIND__;$sidField=__SID_FIELD__;$administrator=__ADMINISTRATOR__;$helper=__HELPER__;$unsettledKind=__UNSETTLED_KIND__
 function Read-Owned([string]$path){
  $stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
@@ -271,6 +304,8 @@ def _step_frame_name(prompt, approver, number):
 def census_source(row, context, administrator):
     """The fixed read-only SYSTEM census of one closed row; ASCII, and every value is a checked token."""
     source = _PRELUDE + _CENSUS
+    if row == _ACTIVE_TUN_PHASE_ROWS["find-best"]:
+        source = _replace_once(source, "[Console]::WriteLine(", _SEED_BROKER + "[Console]::WriteLine(")
     for marker, value in (("__ROOT__", context["operationRoot"]), ("__KIND__", row["event"]), ("__FIELD__", row["field"]),
                           ("__SID_KIND__", row["sidEvent"] or ""), ("__SID_FIELD__", row["sidField"] or ""),
                           ("__ADMINISTRATOR__", administrator), ("__HELPER__", _HELPER_IMAGE[row["prompt"]]),
@@ -440,6 +475,23 @@ class _UacOwner:
                     shown.update(frameSha256=hashlib.sha256(self.raw).hexdigest(),frameBytes=len(self.raw))
                 except (OSError,ValueError):pass
         self.finish({'state':'input-owner-unknown'if self.burned else'input-refused','operationId':self.decision,'attempt':self.attempt,'reason':reason,'inputAttempted':self.burned,'replayAllowed':False,**shown})
+
+def _uac_exact_seed(value, fresh, administrator):
+    """Only the replacement may coexist with the protected, still-live seed broker."""
+    event=value['events'][0]
+    seed=event.get('seed');live=event.get('live')
+    def valid(actor):
+        return (type(actor)is dict and set(actor)=={'pid','birth','image','sha256','sid','sessionId'}
+                and type(actor['pid'])is int and actor['pid']>0
+                and type(actor['sessionId'])is int and actor['sessionId']==fresh['console']
+                and actor['sid']==administrator
+                and type(actor['birth'])is str and re.fullmatch('[1-9][0-9]{0,19}',actor['birth'])
+                and type(actor['sha256'])is str and re.fullmatch('[0-9a-f]{64}',actor['sha256'])
+                and type(actor['image'])is str and actor['image'].casefold().endswith('\\vpn-control-vpn-broker.exe'))
+    return (UAC_ROW['event']=='active-tun-find-best-awaiting-input'
+            and type(value['helpers'])is int and value['helpers']==1 and valid(seed) and valid(live)
+            and seed['image'].casefold()==live['image'].casefold()
+            and all(seed[k]==live[k]for k in seed if k!='image'))
 
 def _uac_census(value,fresh):
     """One census against the closed row. None means the prompt has not appeared yet."""
@@ -1211,6 +1263,13 @@ def program(binding, mode, decision, *, attempt=None, answer=None, prompt=None, 
         source = _replace_once(source, "        for descriptor in reversed(held):os.close(descriptor)",
                                "        for descriptor in reversed(held):os.close(descriptor)\n"
                                "        if locals().get('uac_owner')is not None and uac_owner.child:os._exit(0)")
+    if mode in {"uac-review", "uac-decide"} and row == _ACTIVE_TUN_PHASE_ROWS["find-best"]:
+        if phase_binding is None or parent_plan is None:
+            raise ValueError("windows_uac_action")
+        # Keep ordinary packets byte-identical. Both replacement paths must prove exactly one original broker.
+        helpers = inspect.getsource(_uac_exact_seed) + "\n" + _replace_once(
+            helpers, "need(value['helpers']==0,'instance_uac_helper_present')",
+            "need(_uac_exact_seed(value,fresh,administrator),'instance_uac_helper_present')")
     raw = (helpers + source).encode()
     compile(raw, "fixed Windows UAC decision", "exec")
     return raw

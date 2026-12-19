@@ -4141,3 +4141,22 @@ driver and packages, reset the owned guest and run a fresh cancellation
 case before continuing discovery. The remaining ordinary scenarios,
 specialized Windows runs, frozen sweep, MCP checks, visual reviews and
 final delivery remain open.
+
+## Active tunnel replacement on Arch (2026-12-19)
+
+Discovery on `59c63490` closed the Windows Find Best cancellation case
+with CANCELLED, the original active location and 42 child streams at EOF.
+The second administrator approved the 2.3.11 to 2.3.12 upgrade. All 209
+installed files matched. Eight direct scoped tunnel cases passed on
+`8df40ad8`, covering preparation and commit failures, denial, generated,
+custom, large and SSH configurations and Find Best from a disconnected state.
+
+Keep `0204fb95-5e68-49d3-91bb-9926de0c9dba` UNKNOWN. The first broker
+prompt closed after approval. The host recorded exit 3 at the seed
+collector deadline with the fence still anchored. The last ordinary
+event was 212. No replacement answer was submitted. The controller
+revoked its temporary credential mount and retained the original.
+Preserve the VM, original jobs and receipts. Never replay that request.
+The two harness fixes need a fresh owned deployment, two independent
+prompt reviews and full proof of seed retirement, replacement traffic
+and final shutdown before claiming the case.

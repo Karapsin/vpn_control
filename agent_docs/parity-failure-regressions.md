@@ -6811,3 +6811,28 @@ The stage checks the original operation, request, controller, release
 receipt, CANCELLED terminal and retained active location. All four
 tests passed, including conflict, foreign acknowledgments and missing
 or out-of-order release. A new installed Windows run is still required.
+
+## Active tunnel replacement evidence and approval (2026-12-19)
+
+The private `seed-0204fb95` evidence retains the issued PowerShell,
+original `59c63490` source, host exit and scenario receipt. The case
+ended UNKNOWN at `guest_program_deadline:collector-tun-seed`. Running
+the issued count check with its embedded eleven roles reproduced
+`SC_FIXED_SOURCE_ROLE_COUNT`. The old check applied the nine-role
+update count to the seed. The repaired check accepts eleven for the
+seed, ten for ordinary tunnels and nine for updates. The exact reason
+inside the unreturned guest process remains unconfirmed.
+
+The routine `test_windows_active_tun_collectors` regression executes
+the saved and current PowerShell guards on the validated seed request.
+The original failed and the corrected guard passed locally. Windows
+component tests also cover missing and surplus roles and a wrong scope.
+
+Offline review identified a second failure before the guest reached
+the replacement prompt. The old census returned
+`instance_uac_helper_present` for the still-running original broker.
+`test_windows_active_tun_uac_identity` exercises the original
+and corrected census with one matching process. It rejects extra,
+missing and substituted processes. The replacement review and decision
+must each match the live process to the protected seed evidence.
+Neither offline result proves a successful native replacement.
