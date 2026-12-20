@@ -6836,3 +6836,28 @@ and corrected census with one matching process. It rejects extra,
 missing and substituted processes. The replacement review and decision
 must each match the live process to the protected seed evidence.
 Neither offline result proves a successful native replacement.
+
+### Windows idle check after closing Search
+
+On Arch fixture f0035ccb, the fresh Find Best denial and all six scoped
+tunnel discovery cases passed on ec81fb0e. The two-prompt replacement
+260216e2 verified its active tunnel witness and exact shutdown. These
+results cover discovery only.
+
+The subsequent idle check 4adf79cc stopped before power submission.
+The guest census showed no blocked jobs or leases. Host work reported
+two unclassified desktop probes from 2d3cb190, so the controller could
+not proceed to reservation verification. Both probes and their parent
+had finished. The host classifier omitted the numbered probes emitted
+before and after Escape.
+
+The routine suite in `test_windows_idle_receipt_classes` exercises the
+initial probe and both possible follow-ups. All three counts failed on
+the archived ec81fb0e source and passed after the fix. The same host
+classifier on the original private receipts went from one closed parent
+and two unresolved probes to three closed records. An observed exit
+alone cannot certify scheduled task cleanup. Missing or contradictory
+terminals, an unknown parent, mismatched identities, an unclean task and
+an out-of-range index remain blocking. No guest command is replayed.
+A fresh live census must still verify the current actor, idle state
+and reservation before any reboot.

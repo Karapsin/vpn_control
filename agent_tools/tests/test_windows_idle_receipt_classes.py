@@ -3,7 +3,7 @@
 Each case runs the actual nested host_work of the whole preserved packet source
 (the original refusal on clone 246a3304) and of the current one, over real files.
 """
-import ast,hashlib,json,os,re,stat,tempfile,unittest,uuid
+import ast,base64,hashlib,json,os,re,stat,tempfile,unittest,uuid
 from pathlib import Path
 from unittest import mock
 from agent_tools import readiness_windows_remote as current_remote
@@ -172,6 +172,57 @@ class IdleReceiptClassTests(unittest.TestCase):
         self.receipts.guest_program('sleep-capability')
         self.assertEqual((0,['unclassified_original_intent']),self.outcome(before_source()))
         self.assertEqual((1,[]),self.outcome())
+
+    def desktop_probe(self,operation,index,*,pid=7777,cleaned=True):
+        label=f'desktop-probe-{index}'
+        prefix=f'readiness-{operation}-{label}'
+        frame=dict(schemaVersion=1,operationId=operation,label=label,sourceSha256='a'*64)
+        intent=dict(operationId=operation,label=label,replayAllowed=False)
+        self.receipts.write(prefix+'.intent.json',dict(intent,sourceSha256=frame['sourceSha256'],controllerIdentity=frame))
+        self.receipts.write(prefix+'.ack.json',dict(intent,ack={'pid':7777}))
+        body=dict(frame,owner=dict(pid=pid,birth='123'),result=dict(state='observed',cleaned=cleaned,lastTaskResult=0))
+        data=base64.b64encode(json.dumps(body).encode()).decode()
+        self.receipts.write(prefix+'.terminal.json',{'exited':True,'exitcode':0,'out-data':data})
+        self.receipts.write(prefix+'.observed-terminal.json',{'exited':True,'exitcode':0})
+        return prefix
+
+    def settled(self):
+        operation=str(uuid.uuid4())
+        parent='direct-guest-'+operation
+        self.receipts.write(parent+'.intent.json',dict(operationId=operation,label='desktop-settle',replayAllowed=False))
+        self.receipts.write(parent+'.ack.json',dict(operationId=operation,ack={'pid':99},replayAllowed=False))
+        self.receipts.write(parent+'.terminal.json',dict(exited=True,exitcode=0))
+        return operation
+
+    def test_completed_desktop_probes_after_search_and_escape(self):
+        from agent_tools.windows_desktop_settle import ESC_LIMIT
+        operation=self.settled()
+        for index in range(1,ESC_LIMIT+2):
+            self.desktop_probe(operation,index)
+            with self.subTest(probes=index):
+                self.assertEqual((1,['unclassified_original_intent']*index),self.outcome(before_source()))
+                self.assertEqual((index+1,[]),self.outcome())
+        self.receipts.rpc.assert_not_called()
+
+    def test_desktop_probe_needs_original_ack_cleaned_terminal_and_settle(self):
+        for gap in ('ack','terminal','observed-terminal','contradiction','intent-label','ack-operation','wrong-pid','unclean','foreign','index'):
+            with self.subTest(gap=gap):
+                for path in self.root.iterdir():path.unlink()
+                operation=self.settled()
+                prefix=self.desktop_probe(str(uuid.uuid4()) if gap=='foreign' else operation,
+                    4 if gap=='index' else 1,pid=33 if gap=='wrong-pid' else 7777,cleaned=gap!='unclean')
+                if gap in ('ack','terminal','observed-terminal'):(self.root/(prefix+'.'+gap+'.json')).unlink()
+                if gap=='contradiction':
+                    self.receipts.write(prefix+'.observed-terminal.json',dict(exited=True,exitcode=1))
+                if gap in ('intent-label','ack-operation'):
+                    leaf=prefix+'.'+gap.split('-')[0]+'.json'
+                    row=json.loads((self.root/leaf).read_text())
+                    row['label' if gap=='intent-label' else 'operationId']='other'
+                    self.receipts.write(leaf,row)
+                count,reasons=self.outcome()
+                self.assertEqual(1,count)
+                self.assertEqual(1,len(reasons))
+                self.receipts.rpc.assert_not_called()
 
     def test_finished_sign_in_owner_closes(self):
         operation=self.receipts.owner({'state':'owner-terminal','loginState':'ready'})

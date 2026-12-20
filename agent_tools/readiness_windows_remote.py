@@ -256,6 +256,32 @@ def _main():
             for suffix in ('.terminal.json','.observed-terminal.json'):
                 if os.path.lexists(root/(prefix+suffix)):return read_guest_terminal(prefix+suffix)
             return None
+        def desktop_probe_closed(prefix,operation,label):
+            # A foreground probe starts an interactive scheduled task. The
+            # observed exit alone cannot prove that the task was removed.
+            import base64,json
+            parent=read('direct-guest-'+operation+'.intent.json')
+            if parent!={'operationId':operation,'label':'desktop-settle','replayAllowed':False} or parent['replayAllowed']is not False:return False
+            intent=read(prefix+'.intent.json');ack=read(prefix+'.ack.json')
+            if type(intent)is not dict or type(ack)is not dict:return False
+            if any(row.get('operationId')!=operation or row.get('label')!=label or row.get('replayAllowed')is not False
+                   for row in (intent,ack)):return False
+            pid=ack['ack']['pid'];source=intent['sourceSha256']
+            if type(pid)is not int or pid<=0 or not re.fullmatch('[0-9a-f]{64}',source):return False
+            frame=dict(schemaVersion=1,operationId=operation,label=label,sourceSha256=source)
+            if intent['controllerIdentity']!=frame or type(intent['controllerIdentity']['schemaVersion'])is not int:return False
+            terminal=read_guest_terminal(prefix+'.terminal.json')
+            if not guest_ended(terminal) or terminal.get('exitcode')!=0 or 'signal'in terminal:return False
+            if terminal.get('out-truncated',False)is not False or terminal.get('err-truncated',False)is not False or terminal.get('err-data'):return False
+            observed=read_guest_terminal(prefix+'.observed-terminal.json')
+            if not guest_ended(observed) or observed!={'exited':True,'exitcode':0}:return False
+            value=json.loads(base64.b64decode(terminal['out-data'],validate=True).decode('utf-8-sig'))
+            if type(value)is not dict or set(value)!=set(frame)|{'owner','result'}:return False
+            if type(value['schemaVersion'])is not int or any(value[k]!=v for k,v in frame.items()):return False
+            owner=value['owner'];probe=value['result']
+            return (type(owner)is dict and type(owner['pid'])is int and owner['pid']==pid
+                    and re.fullmatch('[1-9][0-9]{0,19}',owner['birth']) and int(owner['birth'])<2**64
+                    and type(probe)is dict and probe.get('cleaned')is True)
         def read_only_closed(prefix,ack):
             """Collect once through the original pid; absence alone proves nothing."""
             if not only_reads(prefix):return False
@@ -345,7 +371,15 @@ def _main():
                 except (OSError,ValueError,KeyError,TypeError):
                     unresolved.append({'receipt':name,'reason':'original_lifecycle_unresolved'})
                 continue
-            if re.fullmatch(guest_prefix,prefix):
+            # Initial probe and one per Escape (windows_desktop_settle.ESC_LIMIT).
+            probe=re.fullmatch(r'readiness-('+identifier+r')-(desktop-probe-[123])',prefix)
+            if probe:
+                try:
+                    require(desktop_probe_closed(prefix,*probe.groups()),'instance_original_work_pending')
+                    terminal_count+=1
+                except (OSError,ValueError,KeyError,TypeError):
+                    unresolved.append({'receipt':name,'reason':'original_guest_work_unresolved'})
+            elif re.fullmatch(guest_prefix,prefix):
                 try:
                     intent=read(name);operation=intent.get('operationId')
                     if os.path.lexists(root/(prefix+'.ack.json')):

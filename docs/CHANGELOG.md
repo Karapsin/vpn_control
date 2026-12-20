@@ -6,6 +6,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 ## Unreleased
 
 - Verify the original Windows VPN broker during active-tunnel Find Best tests.
+- Recognize completed Windows desktop probes during reboot readiness checks.
 
 ## 2.3.12 - 2026-12-19
 
