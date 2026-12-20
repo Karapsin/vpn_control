@@ -4176,3 +4176,24 @@ before disk retirement. The original failure and prior unknowns stand.
 Use a fresh qualified build and guest for migration, explicit off and
 reconnect, including each post-reboot check. The infrastructure reboots
 give no product acceptance credit. Preserve the earlier unknowns.
+
+## Windows discovery on Arch (2026-12-20)
+
+The 7fbe3515 review matched 53 distinct non-reboot discovery procedures
+to earlier passing direct receipts. They include all 14 update scenarios
+and the eight procedures that map to 16 Windows document clauses.
+Keep them as discovery only. The three product reboot pairs still need
+their own paired receipts. No historical unknown was resubmitted.
+
+The first guest booted but its initial resource inventory was inconclusive.
+Original status, fresh measurements, host boot identity and the original
+writer confirmed the running instance before the next deployment.
+The transient observation has no proven cause. Keep the original record.
+
+Hosted Windows run 50667499968 returned 57 scenes. Eleven passed comparison.
+Seven native surfaces changed from desktop frames to window crops. The
+remaining 39 changes cover the rendered status details, palette, validation
+and text. No baseline was replaced. Direct consent capture 77d51e39 closed
+without a trusted crop. See the [regression index](parity-failure-regressions.md)
+for the system executable check. Recapture all scenes on the corrected SHA
+before recording reviewed baselines.

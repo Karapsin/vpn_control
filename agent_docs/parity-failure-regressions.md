@@ -6883,3 +6883,25 @@ rejection of missing, foreign or duplicate trigger users and empty,
 unknown or duplicate levels. The routine desktop suite runs them.
 The failed operation is terminal. A fresh native migration and reboot
 on the fixed build are still required.
+
+## Windows consent capture on a serviced system executable
+
+On 7fbe3515 the direct Windows 11 prompt 77d51e39 closed without approval.
+The first window bounds read returned `helper_unknown` and no crop.
+The preserved launcher had compiled. Its file constructor refused the
+signed system PowerShell image with `file_identity`. The executable had
+two links and no reparse attribute. The four private files each had
+one link and passed the same constructor.
+
+`HeldFileTests` in `test_windows_uac_visual_bounds` compiles the file
+constructor with controlled handle metadata. The preserved constructor
+rejects the two-link image. The repair accepts it only at the fixed
+read-only executable path with read-only sharing. Zero links, reparse
+points, linked private files, mutable sharing and changed file identities
+remain unacceptable. The affected agent suite runs the test with
+PowerShell and the standard Windows checks exercise Windows PowerShell.
+
+The same guest reproduced the refusal with the original compiled helper
+and verified all five files with the repaired one. The constructor probe
+cannot establish secure desktop bounds, consecutive matching captures or
+prompt closure. Those require a fresh direct operation and its MCP twin.

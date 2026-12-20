@@ -107,15 +107,21 @@ namespace VpnVisualBounds {
  }
  public sealed class HeldFile : IDisposable {
   public readonly FileStream Stream; public readonly string Path, Identity;
+  readonly bool systemExecutable;
   public HeldFile(string path, FileAccess access, FileShare share) {
    Path=path;
+   // Windows servicing also links the signed PowerShell image in WinSxS.
+   // Only the fixed, read-locked executable can have additional links.
+   systemExecutable=path==LaunchSettings.FixedApplication && access==FileAccess.Read && share==FileShare.Read;
    if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0) throw new InvalidOperationException("file_reparse");
    Stream=new FileStream(path,FileMode.Open,access,share);
-   Identity=Identify();
+   try { Identity=Identify(); }
+   catch { Stream.Dispose(); throw; }
   }
   public string Identify() {
    FileIdentity value;
-   if(!Native.GetFileInformationByHandle(Stream.SafeFileHandle.DangerousGetHandle(),out value) || value.Links!=1 || (value.Attributes&0x400)!=0)
+   if(!Native.GetFileInformationByHandle(Stream.SafeFileHandle.DangerousGetHandle(),out value)
+      || value.Links==0 || (!systemExecutable && value.Links!=1) || (value.Attributes&0x400)!=0)
     throw new InvalidOperationException("file_identity");
    return value.Key;
   }

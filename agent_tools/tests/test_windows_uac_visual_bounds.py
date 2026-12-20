@@ -210,6 +210,78 @@ namespace VpnVisualBounds {
  }
 }
 '''
+class HeldFileTests(unittest.TestCase):
+    def test_serviced_powershell_can_have_two_links_but_private_files_cannot(self):
+        before = Path(__file__).parent / 'fixtures/windows_uac_visual_bounds/v1/windows_uac_visual_bounds.cs.before.source'
+        old = before.read_text(encoding='ascii')
+        block = old[old.index(' public sealed class HeldFile'):old.index(' public sealed class Identity')]
+        self.assertEqual('80d891a487deaef291f2601961443aa839931da1af81c5281cc5240bb9915b81',
+                         hashlib.sha256(block.encode('ascii')).hexdigest())
+        self.assertEqual([False, False, False, True, False, False, False], self.check_files(old))
+        self.assertEqual([True, False, False, True, False, False, False], self.check_files(bounds.LAUNCHER))
+
+    def check_files(self, launcher):
+        shell = shutil.which('powershell.exe' if os.name == 'nt' else 'pwsh')
+        if not shell:
+            self.skipTest('PowerShell compiler unavailable')
+        # Run the actual constructor and rechecks with ordinary temporary files.
+        # Substitute just the fixed path and the Windows handle metadata boundary.
+        prefix, marker, _ = launcher.partition(' public sealed class Identity {')
+        self.assertTrue(marker)
+        prefix = prefix[:prefix.index(' public sealed class Receipt')] + prefix[prefix.index(' [StructLayout'):]
+        self.assertEqual(1, prefix.count(bounds.EXE))
+        source = prefix.replace(bounds.EXE, 'system.exe') + r'''
+ public static class Native {
+  public static uint Links, Attributes, Index;
+  public static bool GetFileInformationByHandle(IntPtr handle, out FileIdentity info) {
+   info = new FileIdentity { Links=Links, Attributes=Attributes, IndexLow=Index };
+   return true;
+  }
+ }
+}
+'''
+        script = r'''
+$ErrorActionPreference='Stop'
+Add-Type -TypeDefinition ([IO.File]::ReadAllText('test.cs'))
+function CheckFile($path, $links, $attributes, $access, $share) {
+ [VpnVisualBounds.Native]::Links=$links
+ [VpnVisualBounds.Native]::Attributes=$attributes
+ try {
+  $file=[VpnVisualBounds.HeldFile]::new($path,$access,$share)
+  try {
+   if (-not $file.Same()) {throw 'unstable identity'}
+   [VpnVisualBounds.Native]::Index++
+   if ($file.Same()) {throw 'accepted replacement'}
+   return $true
+  } finally { $file.Dispose() }
+ } catch {
+  if ($_.Exception.GetBaseException().Message -ne 'file_identity') {throw}
+  return $false
+ }
+}
+$rows=@(
+ CheckFile 'system.exe' 2 32 Read Read
+ CheckFile 'system.exe' 0 32 Read Read
+ CheckFile 'system.exe' 2 1024 Read Read
+ CheckFile 'reader.ps1' 1 32 Read Read
+ CheckFile 'reader.ps1' 2 32 Read Read
+ CheckFile 'result.json' 2 32 Write ReadWrite
+ CheckFile 'system.exe' 2 32 Read ReadWrite
+)
+[Console]::WriteLine(($rows|ConvertTo-Json -Compress))
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ('system.exe', 'reader.ps1', 'result.json'):
+                (root / name).touch()
+            (root / 'test.cs').write_text(source, encoding='ascii')
+            (root / 'test.ps1').write_text(script, encoding='ascii')
+            run = subprocess.run([shell, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+                                  '-File', 'test.ps1'], cwd=root, capture_output=True, timeout=30)
+        self.assertEqual(0, run.returncode, run.stderr[-2000:])
+        return json.loads(run.stdout)
+
+
 @unittest.skipUnless(os.name=='nt'and shutil.which('powershell.exe'),'requires authorized Windows CI PowerShell/C# compiler; no compiler here')
 class CompiledControllerTests(unittest.TestCase):
     def test_exact_published_before_compiler_warning_red_current_full_source_green(self):
