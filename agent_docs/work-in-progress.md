@@ -4197,3 +4197,12 @@ and text. No baseline was replaced. Direct consent capture 77d51e39 closed
 without a trusted crop. See the [regression index](parity-failure-regressions.md)
 for the system executable check. Recapture all scenes on the corrected SHA
 before recording reviewed baselines.
+
+Windows desktop discovery bc8ac767 on 7fbe3515 finished with 1,483
+passes, 84 skips and no failures across 293 XML reports. The direct
+run and cleanup are retained. The frozen suite and MCP run remain due.
+
+Hosted run 50673017304 matched the 57 earlier images. Visual operations
+a82c5b66 and 671e7d47 closed without approval. The latter identified
+multiple windows before any region could be retained. Preserve both
+operations and use a new prompt for the updated bounds reader.

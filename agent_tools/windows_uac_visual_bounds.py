@@ -135,7 +135,7 @@ __NATIVE_WINDOW__
   $windows=@([VisualConsentWindow]::Read([uint32]$wanted.consentPid,[uint32]$wanted.qualifiedSessionId))
  } catch {exit ([Math]::Max(70,[VisualConsentWindow]::Stage))}
  if($windows.Count -eq 0){exit ([Math]::Max(70,[VisualConsentWindow]::Stage))}
- if($windows.Count -ne 1){exit 84}
+ if($windows.Count -gt 8){exit 84}
  Need ((Birth (Get-Process -Id $wanted.consentPid)) -ceq $wanted.consentBirth -and (Birth (Get-Process -Id $wanted.explorerPid)) -ceq $wanted.explorerBirth) 'generation_changed'
  foreach($file in $held){Need ($file.Same()) 'file_changed'}
  $body=([ordered]@{schemaVersion=1;nonce=$request.nonce;expected=$wanted;parent=$identity.parent;child=$identity.child;sourceSha256=$request.sourceSha256;controllerSha256=$request.controllerSha256;executableSha256=$request.executableSha256;windows=$windows}|ConvertTo-Json -Depth 12 -Compress)
@@ -312,5 +312,5 @@ def bounds_read(expected, nonce, value, child_sha, controller_sha):
          and source['sha256']==child_sha and source['controllerSha256']==controller_sha
          and type(source['executableSha256']) is str and re.fullmatch('[0-9a-f]{64}',source['executableSha256']) is not None
          and type(source['resultFileId']) is str and re.fullmatch('[0-9]+:[0-9]+:[0-9]+',source['resultFileId']) is not None)
-    need(type(value['windows']) is list and len(value['windows'])==1)
+    need(type(value['windows']) is list and 1<=len(value['windows'])<=8)
     return value['windows'],value

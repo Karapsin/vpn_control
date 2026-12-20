@@ -10,6 +10,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Recognize Windows autostart when Task Scheduler omits the default privilege level.
 - Support Windows consent capture when the signed PowerShell executable has multiple hard links.
 - Identify the failed Windows consent window check when visual capture cannot verify bounds.
+- Capture a Windows consent dialog above its verified full-screen backdrop.
 
 ## 2.3.12 - 2026-12-19
 

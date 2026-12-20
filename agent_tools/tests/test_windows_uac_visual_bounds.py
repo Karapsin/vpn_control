@@ -91,6 +91,38 @@ class BoundsAdmissionTests(unittest.TestCase):
             for key in keys[:-1]:at=at[key]
             at[keys[-1]]=value
             with self.subTest(path=path),self.assertRaises(ValueError):self.read(item)
+    def test_unique_dialog_above_verified_consent_backdrop(self):
+        backdrop = dict(WINDOW, hwnd='123457', windowClass='Background', rect=[0,0,1280,800], occluded=True)
+        consent = dict(CONSENT, windows=[WINDOW, backdrop])
+        region = visual._uac_visual_region(dict(CONSENT, windows=[WINDOW]),1280,800)
+        capture = dict(consent=CONSENT, attempts=2, framesSha256=['f'*64]*2, region=region,
+                       collectorReceipts=model_pair(MACHINE,BINDING,consent))
+        self.assertEqual(4,len(visual._uac_visual_receipts(capture,deployment=MACHINE,qualified=BINDING)))
+        self.assertEqual(region,visual._uac_visual_region(dict(CONSENT, windows=[backdrop, WINDOW]),1280,800))
+        for invalid in (dict(pid=1),dict(collectorSessionId=8),dict(desktop='Default'),dict(hwnd=WINDOW['hwnd']),
+                        dict(rect=[1,1,1280,800]),dict(rect=[False,0,1280,800]),dict(occluded=False),
+                        dict(occluded=1),dict(bounds='unknown')):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                visual._uac_visual_region(dict(CONSENT, windows=[WINDOW,dict(backdrop,**invalid)]),1280,800)
+        for windows in ([backdrop],[WINDOW,backdrop,WINDOW],[dict(WINDOW,occluded=True),backdrop],
+                        [dict(WINDOW,rect=[0,0,1280,800]),backdrop]):
+            with self.assertRaises(ValueError):
+                visual._uac_visual_region(dict(CONSENT,windows=windows),1280,800)
+        capture['collectorReceipts'][2]['collector']['windows'][1]['hwnd']='98765'
+        with self.assertRaisesRegex(ValueError,'collector_geometry'):
+            visual._uac_visual_receipts(capture,deployment=MACHINE,qualified=BINDING)
+
+    def test_reader_preserves_bounded_window_inventory_for_geometry_validation(self):
+        shell = shutil.which('powershell.exe' if os.name == 'nt' else 'pwsh')
+        if not shell:
+            self.skipTest('PowerShell unavailable')
+        start = bounds.CHILD.index(' if($windows.Count -eq 0)')
+        guard = bounds.CHILD[start:bounds.CHILD.index(' Need ((Birth', start)]
+        for size, expected in ((2,0),(9,84)):
+            run = subprocess.run([shell,'-NoProfile','-NonInteractive','-Command',
+                                  '$windows=@(1..%d)\n'%size + guard],capture_output=True,timeout=30)
+            self.assertEqual(expected,run.returncode,run.stderr[-1000:])
+
     def test_reader_reports_wrong_session_without_opening_a_desktop(self):
         shell = shutil.which('powershell.exe' if os.name == 'nt' else 'pwsh')
         if not shell:

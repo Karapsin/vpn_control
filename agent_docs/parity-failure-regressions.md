@@ -6921,3 +6921,21 @@ session failure code and the host refuses the observation with a named
 stage. This tests loss of diagnostics. It does not establish which stage
 failed on the guest. The original census and cancellation programs remain
 byte-identical. Only a fresh prompt can demonstrate native capture.
+
+### Multiple native windows during consent capture
+
+Prompt 671e7d47 on 122e4b8d closed without approval. Reader exit 84
+confirmed more than one visible consent window. The count check
+discarded all rectangles before the controller could distinguish
+a dialog from its background. The exact layout remains unknown for
+that operation.
+
+Two routine BoundsAdmissionTests cover the refusal. The original
+PowerShell guard exited 84 on two windows and the original receipt
+reader refused a dialog above a full-screen background. The reader
+now retains up to eight observations. The crop still requires one
+unobstructed dialog. The only other permitted window is an occluded
+full-frame backdrop of that same process and session. All four reads
+must agree on both handles and geometry. Changed or ambiguous windows,
+a second dialog and unverified backgrounds fail closed. These controls
+do not establish the actual layout or a native verdict.

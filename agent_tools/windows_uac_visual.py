@@ -323,26 +323,36 @@ def _uac_visual_park(visual,monitor,guard):
     guard()
 
 def _uac_visual_region(consent,width,height):
-    """No guessed crop: exactly one native secure-desktop window of the observed consent process."""
+    """One unobstructed dialog, optionally above its own full-frame backdrop."""
     windows=consent.get('windows')
-    if type(windows)is not list or len(windows)!=1:raise ValueError('instance_uac_visual_bounds_unavailable')
-    window=windows[0]
-    if (type(window)is not dict or set(window)!={'hwnd','pid','desktop','windowClass','rect','bounds','dpi','collectorSessionId','occluded'}
-        or type(consent.get('pid'))is not int or consent['pid']<=0
-        or type(consent.get('sessionId'))is not int or consent['sessionId']<=0
-        or type(consent.get('birth'))is not str or re.fullmatch('[1-9][0-9]{0,19}',consent['birth'])is None
-        or type(window['collectorSessionId'])is not int or window['collectorSessionId']!=consent['sessionId']
-        or window['occluded']is not False or type(window['pid'])is not int or window['pid']!=consent['pid'] or type(window['hwnd'])is not str
-        or re.fullmatch('[1-9][0-9]{0,19}',window['hwnd'])is None or window['desktop']!=r'WinSta0\Winlogon'
-        or type(window['windowClass'])is not str or not 0<len(window['windowClass'])<=255
-        or window['bounds']!='dwm-extended-frame'or window['dpi']!='per-monitor-v2'):
+    if type(windows)is not list or len(windows)not in (1,2):raise ValueError('instance_uac_visual_bounds_unavailable')
+    dialog=None
+    for window in windows:
+        if (type(window)is not dict or set(window)!={'hwnd','pid','desktop','windowClass','rect','bounds','dpi','collectorSessionId','occluded'}
+            or type(consent.get('pid'))is not int or consent['pid']<=0
+            or type(consent.get('sessionId'))is not int or consent['sessionId']<=0
+            or type(consent.get('birth'))is not str or re.fullmatch('[1-9][0-9]{0,19}',consent['birth'])is None
+            or type(window['collectorSessionId'])is not int or window['collectorSessionId']!=consent['sessionId']
+            or type(window['occluded'])is not bool or type(window['pid'])is not int or window['pid']!=consent['pid'] or type(window['hwnd'])is not str
+            or re.fullmatch('[1-9][0-9]{0,19}',window['hwnd'])is None or window['desktop']!=r'WinSta0\Winlogon'
+            or type(window['windowClass'])is not str or not 0<len(window['windowClass'])<=255
+            or window['bounds']!='dwm-extended-frame'or window['dpi']!='per-monitor-v2'):
+            raise ValueError('instance_uac_visual_bounds_unavailable')
+        rect=window['rect']
+        if (type(rect)is not list or len(rect)!=4 or any(type(v)is not int for v in rect)
+            or not(0<=rect[0]<rect[2]<=width and 0<=rect[1]<rect[3]<=height)):
+            raise ValueError('instance_uac_visual_bounds_unavailable')
+        if rect==[0,0,width,height] and window['occluded']:
+            continue
+        if window['occluded'] or dialog is not None or rect==[0,0,width,height]:
+            raise ValueError('instance_uac_visual_bounds_unavailable')
+        dialog=window
+    if dialog is None or len({w['hwnd'] for w in windows})!=len(windows):
         raise ValueError('instance_uac_visual_bounds_unavailable')
+    window=dialog
     rect=window['rect']
-    if (type(rect)is not list or len(rect)!=4 or any(type(v)is not int for v in rect)
-        or not(0<=rect[0]<rect[2]<=width and 0<=rect[1]<rect[3]<=height)):
+    if len(windows)==2 and not (0<rect[0] and 0<rect[1] and rect[2]<width and rect[3]<height):
         raise ValueError('instance_uac_visual_bounds_unavailable')
-    # A fullscreen host/window is not the consent surface. No taskbar/desktop crop is admitted.
-    if rect==[0,0,width,height]:raise ValueError('instance_uac_visual_bounds_unavailable')
     target={'kind':'consent-window','locator':'WinSta0/Winlogon:consent.exe',**window,
             'processBirth':consent['birth'],'sessionId':consent['sessionId']}
     return {'schema_version':1,'platform':'windows','scene':'windows-uac','frame_size':[width,height],
@@ -397,12 +407,12 @@ def _uac_visual_capture(visual,consent,binding,script,guard,shot):
         if after is None or shells!=1 or (after['pid'],after['birth'])!=(consent['pid'],consent['birth']):
             raise ValueError('instance_uac_consent_changed')
         after,after_receipt=_uac_visual_bounds(visual,after,binding,script,guard,attempt,'after')
-        if _uac_visual_region(after,width,height)!=region:raise ValueError('instance_uac_visual_bounds_changed')
+        if _uac_visual_region(after,width,height)!=region or before['windows']!=after['windows']:raise ValueError('instance_uac_visual_bounds_changed')
         if after['ageSeconds']>=UAC_PROMPT_AGE:raise ValueError('instance_uac_prompt_age')
         crop=_uac_visual_crop(raw,region)
         if crop==crop[:3]*(len(crop)//3):raise ValueError('instance_uac_visual_target_unpainted')
         receipts=[{'attempt':attempt,'edge':'before','collector':before_receipt},{'attempt':attempt,'edge':'after','collector':after_receipt}]
-        if previous is not None and previous[1]==region and previous[2]==crop:
+        if previous is not None and previous[1]==region and previous[2]==crop and previous[3][0]['collector']['windows']==before['windows']:
             frames=[previous[0],raw]
             for index,body in enumerate(frames,1):_uac_publish(visual.directory/('capture-%d.ppm'%index),body)
             return {'region':region,'consent':{key:consent[key]for key in ('pid','birth','sessionId')},'attempts':attempt,
@@ -799,7 +809,9 @@ def _uac_visual_receipts(capture,*,deployment=None,qualified=None,child_sha=None
         if re.fullmatch('[0-9a-f]{64}',str(nonce))is None or nonce in nonces or child in children:raise ValueError('uac_visual_collector_reused')
         nonces.add(nonce);children.add(child)
         consent={**capture['consent'],'windows':windows}
-        if _uac_visual_region(consent,*capture['region']['frame_size'])!=capture['region']:raise ValueError('uac_visual_collector_geometry')
+        if (_uac_visual_region(consent,*capture['region']['frame_size'])!=capture['region']
+                or windows!=receipts[0]['collector']['windows']):
+            raise ValueError('uac_visual_collector_geometry')
     return receipts
 
 
