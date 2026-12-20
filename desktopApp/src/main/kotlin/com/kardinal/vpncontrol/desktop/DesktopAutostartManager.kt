@@ -428,9 +428,9 @@ internal class DesktopAutostartManager(
         val result = commandRunner(listOf("schtasks", "/Query", "/TN", WINDOWS_TASK_NAME, "/XML"))
         if (result.exitCode != 0) return (if (WindowsAutostartReadOnlyProbe.taskAbsent(commandRunner)) WindowsTaskOwnership.Absent
         else WindowsTaskOwnership.Unknown("UNAVAILABLE")) to null
-        val sid = currentWindowsUser()?.sid
+        val user = currentWindowsUser()
             ?: return WindowsTaskOwnership.Unknown("UNAVAILABLE") to null
-        return WindowsTaskXml.inspect(result.output, command, windowsTaskArguments(workspaceDirectory), sid) to result.output
+        return WindowsTaskXml.inspect(result.output, command, windowsTaskArguments(workspaceDirectory), user.sid, user.name) to result.output
     }
 
     private fun inspectWindowsRunOwnership(command: String): WindowsRunOwnership {
@@ -813,6 +813,10 @@ internal object WindowsTaskXml {
         val document = parse(xml) ?: return false
         val triggers = elements(document, "Triggers").singleOrNull() ?: return false
         val trigger = directChildren(triggers).singleOrNull()?.takeIf { it.name() == "LogonTrigger" } ?: return false
+        return triggerNamesUser(trigger, user)
+    }
+
+    private fun triggerNamesUser(trigger: org.w3c.dom.Element, user: WindowsUser): Boolean {
         val users = directChildren(trigger).filter { it.name() == "UserId" }
         return users.size == 1 && namesUser(users.single().textContent, user)
     }
@@ -833,7 +837,13 @@ internal object WindowsTaskXml {
         }
     }
 
-    fun inspect(xml: String, expectedCommand: String, expectedArguments: String, expectedUserSid: String): WindowsTaskOwnership {
+    fun inspect(
+        xml: String,
+        expectedCommand: String,
+        expectedArguments: String,
+        expectedUserSid: String,
+        expectedUserName: String = "",
+    ): WindowsTaskOwnership {
         val document = parse(xml) ?: return WindowsTaskOwnership.Unknown("CONFLICT")
         val root = document.documentElement ?: return WindowsTaskOwnership.Unknown("CONFLICT")
         if (root.name() != "Task") return WindowsTaskOwnership.Unknown("CONFLICT")
@@ -867,7 +877,12 @@ internal object WindowsTaskXml {
             ?: return WindowsTaskOwnership.Unknown("CONFLICT")
         if (directText(principal, "UserId") != expectedUserSid || directText(principal, "LogonType") != "InteractiveToken")
             return WindowsTaskOwnership.Unknown("CONFLICT")
-        return when (directText(principal, "RunLevel")) {
+        // Task Scheduler can omit the default LeastPrivilege on export. Only accept that
+        // shorthand for our per-user trigger. Duplicate or empty levels are not defaults.
+        val levels = directChildren(principal).filter { it.name() == "RunLevel" }
+        if (levels.isEmpty() && triggerNamesUser(trigger, WindowsUser(expectedUserName, expectedUserSid)))
+            return WindowsTaskOwnership.OwnedOrdinary
+        return when (levels.singleOrNull()?.textContent) {
             "HighestAvailable" -> WindowsTaskOwnership.OwnedHighest(xml)
             "LeastPrivilege" -> WindowsTaskOwnership.OwnedOrdinary
             else -> WindowsTaskOwnership.Unknown("CONFLICT")

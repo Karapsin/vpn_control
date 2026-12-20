@@ -7,6 +7,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 
 - Verify the original Windows VPN broker during active-tunnel Find Best tests.
 - Recognize completed Windows desktop probes during reboot readiness checks.
+- Recognize Windows autostart when Task Scheduler omits the default privilege level.
 
 ## 2.3.12 - 2026-12-19
 

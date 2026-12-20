@@ -4160,3 +4160,19 @@ Preserve the VM, original jobs and receipts. Never replay that request.
 The two harness fixes need a fresh owned deployment, two independent
 prompt reviews and full proof of seed retirement, replacement traffic
 and final shutdown before claiming the case.
+
+## Windows reboot and autostart discovery on Arch (2026-12-20)
+
+The fresh denial and all six scoped tunnel cases passed on ec81fb0e.
+On f7f36bbd, fixture `14da92d1` passed direct and MCP reboot qualification,
+signed-out login, desktop readiness and the 209-file installation check.
+Migration `5ee4267f` failed before the product reboot. The
+[failure index](parity-failure-regressions.md) records the omitted
+RunLevel regression. Observation `2bd32426` found the migrated task.
+The separate idle check `45339e12` found no blockers. The guest was
+stopped, its RAM released and the stopped image verified and archived
+before disk retirement. The original failure and prior unknowns stand.
+
+Use a fresh qualified build and guest for migration, explicit off and
+reconnect, including each post-reboot check. The infrastructure reboots
+give no product acceptance credit. Preserve the earlier unknowns.

@@ -27,6 +27,45 @@ import kotlin.test.fail
  */
 class DesktopAutostartPerUserTaskTest {
     @Test
+    fun migrationSurvivesSchedulerOmittingDefaultRunLevel() = checkDefaultRunLevel(LEGACY)
+
+    @Test
+    fun freshEnableSurvivesSchedulerOmittingDefaultRunLevel() = checkDefaultRunLevel(null)
+
+    private fun checkDefaultRunLevel(initial: String?) = withWorld(initial) { world, service ->
+        world.omitDefaultLevel = true
+        repeat(2) {
+            val result = service.applyControlSettings(mapOf("autostart" to ControlValue.BooleanValue(true)))
+            assertTrue(result.isSuccess, "enable: ${result.exceptionOrNull()?.message}, ${world.calls()}")
+            assertTrue(service.state.startOnBootEnabled)
+        }
+        assertEquals(1, world.calls().count { it == "schtasks /Create" })
+        assertTrue("schtasks /Change" !in world.calls())
+        val registered = assertNotNull(world.task)
+        assertEquals(listOf("LeastPrivilege"), taskElementTexts(registered, "RunLevel"))
+        assertEquals(listOf(ACCOUNT), taskElementTexts(logonTriggerText(registered), "UserId"))
+        assertTrue(service.applyControlSettings(mapOf("autostart" to ControlValue.BooleanValue(false))).isSuccess)
+        assertEquals(null, world.task)
+    }
+
+    @Test
+    fun omittedLevelRequiresOwnTriggerAndMalformedLevelsRemainConflicts() {
+        val ordinary = LEGACY.replace("<RunLevel>HighestAvailable</RunLevel>", "")
+        fun trigger(users: String) = ordinary.replace("<LogonTrigger />", "<LogonTrigger>$users</LogonTrigger>")
+        val user = "<UserId>$SID</UserId>"
+        val owned = trigger(user)
+        val level = "<RunLevel>LeastPrivilege</RunLevel>"
+        val conflicts = listOf(ordinary, trigger("<UserId>other</UserId>"), trigger(user + user)) +
+            listOf("<RunLevel/>", "<RunLevel>Other</RunLevel>", level + level).map {
+                owned.replace("</Principal>", "$it</Principal>")
+            }
+        for (xml in conflicts) {
+            assertEquals(WindowsTaskOwnership.Unknown("CONFLICT"), WindowsTaskXml.inspect(xml, COMMAND, "--autostart", SID))
+        }
+        assertEquals(WindowsTaskOwnership.OwnedOrdinary, WindowsTaskXml.inspect(owned, COMMAND, "--autostart", SID))
+    }
+
+    @Test
     fun aLegacyAnyUserHighestTaskBecomesThisUsersOrdinaryTaskWithoutElevationOrPassword() = withWorld(LEGACY) { world, service ->
         val result = within(15_000) {
             service.applyControlSettings(mapOf("autostart" to ControlValue.BooleanValue(true)))
@@ -85,6 +124,7 @@ class DesktopAutostartPerUserTaskTest {
     }
 
     private class World(@Volatile var task: String?) {
+        @Volatile var omitDefaultLevel = false
         @Volatile var refuseEveryRegistration = false
         val argv = CopyOnWriteArrayList<List<String>>()
         val started = CopyOnWriteArrayList<WorldProcess>()
@@ -100,7 +140,9 @@ class DesktopAutostartPerUserTaskTest {
                     done(if ("GetTask" in command.last() && task != null) "PRESENT" else "ABSENT")
                 command.take(2) == listOf("reg", "query") -> done("ERROR: The system cannot find the file specified.", 1)
                 command.take(2) == listOf("schtasks", "/Query") ->
-                    task?.let { done(it) } ?: done("ERROR: The system cannot find the file specified.", 1)
+                    task?.let {
+                        done(if (omitDefaultLevel) it.replace("<RunLevel>LeastPrivilege</RunLevel>", "") else it)
+                    } ?: done("ERROR: The system cannot find the file specified.", 1)
                 command.take(2) == listOf("schtasks", "/Delete") -> { task = null; done("SUCCESS") }
                 // /Change without /RP: Task Scheduler needs the run-as password, and schtasks asks for it.
                 command.take(2) == listOf("schtasks", "/Change") && "/RP" !in command ->

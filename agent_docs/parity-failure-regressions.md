@@ -6861,3 +6861,25 @@ terminals, an unknown parent, mismatched identities, an unclean task and
 an out-of-range index remain blocking. No guest command is replayed.
 A fresh live census must still verify the current actor, idle state
 and reservation before any reboot.
+
+### Windows autostart migration with an omitted default run level
+
+On f7f36bbd, Windows migration 5ee4267f returned `PERSISTENCE_FAILED`
+at revision 5 before the product reboot. The original task used
+HighestAvailable and an any-user trigger. Two independent reads in
+observation 2bd32426 found the updated, enabled task with a per-user
+trigger, unchanged principal, command, arguments and security descriptor,
+and no RunLevel element. Windows had registered the change. The desktop
+reader rejected the exported default and reported a failed write.
+The observation could not determine the current Run value or the
+ordinary user's effective access after registration.
+
+`DesktopAutostartPerUserTaskTest` reproduces the scheduler export on
+query while retaining the explicit LeastPrivilege registration. The
+migration, fresh enable and ownership tests failed on the preserved
+source and passed with the reader fix. They cover repeated enable
+without replacement, disable, SID and account-name matching, and
+rejection of missing, foreign or duplicate trigger users and empty,
+unknown or duplicate levels. The routine desktop suite runs them.
+The failed operation is terminal. A fresh native migration and reboot
+on the fixed build are still required.
