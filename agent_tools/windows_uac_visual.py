@@ -80,32 +80,43 @@ public static class VisualConsentWindow {
  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
  [DllImport("dwmapi.dll", EntryPoint="DwmGetWindowAttribute")] static extern int DwmCloaked(IntPtr window, uint attribute, out int cloaked, int length);
  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, uint attribute, out Rect bounds, int length);
+ /* edge */ public static int Stage;
  public static object[] Read(uint wanted, uint session) {
   var result = new List<object>();
+  /* edge */ Stage = 71;
   if(Process.GetCurrentProcess().SessionId != session) return result.ToArray();
   var original = GetProcessWindowStation();
+  /* edge */ Stage = 72;
   var station = OpenWindowStation("WinSta0", false, 0x101);
   if(station == IntPtr.Zero) return result.ToArray();
   IntPtr desktop = IntPtr.Zero, input = IntPtr.Zero, dpi = IntPtr.Zero;
   try {
+   /* edge */ Stage = 73;
    if(!SetProcessWindowStation(station)) return result.ToArray();
+   /* edge */ Stage = 74;
    input = OpenInputDesktop(0, false, 1);
    if(input == IntPtr.Zero) return result.ToArray();
    var inputName = new StringBuilder(256); uint needed;
+   /* edge */ Stage = 75;
    if(!GetUserObjectInformation(input, 2, inputName, 512, out needed) || inputName.ToString() != "Winlogon") return result.ToArray();
+   /* edge */ Stage = 76;
    desktop = OpenDesktop("Winlogon", 0, false, 0x41);
    if(desktop == IntPtr.Zero) return result.ToArray();
+   /* edge */ Stage = 77;
    dpi = SetThreadDpiAwarenessContext(new IntPtr(-4));
    if(dpi == IntPtr.Zero) return result.ToArray();
    bool proven = true;
    EnumProc callback = delegate(IntPtr window, IntPtr parameter) {
     uint pid; GetWindowThreadProcessId(window, out pid);
     if(pid != wanted || !IsWindowVisible(window) || IsIconic(window)) return true;
+    /* edge */ Stage = 79;
     int cloaked; if(DwmCloaked(window, 14, out cloaked, 4) != 0) { proven = false; return false; }
     if(cloaked != 0) return true;
     Rect bounds; var name = new StringBuilder(256); GetClassName(window, name, name.Capacity);
+    /* edge */ Stage = 80;
     if(DwmGetWindowAttribute(window, 9, out bounds, Marshal.SizeOf(typeof(Rect))) != 0) { proven = false; return false; }
     if(bounds.right <= bounds.left || bounds.bottom <= bounds.top) return true;
+    /* edge */ Stage = 81;
     bool occluded = false; int count = 0;
     for(var other = GetWindow(window, 3); other != IntPtr.Zero; other = GetWindow(other, 3)) {
      if(++count > 256) { proven = false; return false; }
@@ -116,10 +127,12 @@ public static class VisualConsentWindow {
      if(DwmGetWindowAttribute(other, 9, out r, Marshal.SizeOf(typeof(Rect))) != 0) { proven = false; return false; }
      if(r.left < bounds.right && bounds.left < r.right && r.top < bounds.bottom && bounds.top < r.bottom) occluded = true;
     }
+    /* edge */ Stage = 82;
     result.Add(new { collectorSessionId=session, occluded=occluded, hwnd=window.ToInt64().ToString(), pid=pid, desktop="WinSta0\\Winlogon", windowClass=name.ToString(),
       rect=new int[] {bounds.left,bounds.top,bounds.right,bounds.bottom}, bounds="dwm-extended-frame", dpi="per-monitor-v2" });
     return true;
    };
+   /* edge */ Stage = 78;
    if(!EnumDesktopWindows(desktop, callback, IntPtr.Zero) || !proven) throw new InvalidOperationException("WINDOW_ENUM_UNKNOWN");
    GC.KeepAlive(callback);
   } finally {
@@ -128,6 +141,7 @@ public static class VisualConsentWindow {
    if(input != IntPtr.Zero) restored = CloseDesktop(input) && restored;
    restored = SetProcessWindowStation(original) && restored;
    restored = CloseWindowStation(station) && restored;
+   /* edge */ if(!restored) Stage = 83;
    if(!restored) throw new InvalidOperationException("WINDOW_RESTORE_UNKNOWN");
   }
   return result.ToArray();
@@ -158,7 +172,10 @@ $r=[ordered]@{policy=[ordered]@{enableLua=[int]$policy.EnableLUA;promptOnSecureD
 
 def census_source(administrator):
     """The fixed read-only SYSTEM census of the visual session; ASCII, and its one value is a checked token."""
-    source = uac._PRELUDE + _NATIVE_WINDOW + _CENSUS
+    # Keep the original census and cancellation packets byte-identical.
+    # Only the isolated capture reader reports a failed observation stage.
+    window = "".join(line for line in _NATIVE_WINDOW.splitlines(True) if "/* edge */" not in line)
+    source = uac._PRELUDE + window + _CENSUS
     if source.count("__ADMINISTRATOR__") != 1:
         raise ValueError("windows_uac_visual_census_marker")
     source = source.replace("__ADMINISTRATOR__", uac._ps_literal(administrator))

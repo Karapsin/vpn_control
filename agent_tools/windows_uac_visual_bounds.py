@@ -128,8 +128,14 @@ try {
  Microsoft $consent.ExecutablePath
  Need ($consent.ParentProcessId -eq (Get-CimInstance Win32_Service -Filter "Name='Appinfo'" -OperationTimeoutSec 3).ProcessId) 'consent_appinfo'
 __NATIVE_WINDOW__
- $windows=@([VisualConsentWindow]::Read([uint32]$wanted.consentPid,[uint32]$wanted.qualifiedSessionId))
- Need ($windows.Count -eq 1) 'bounds_unavailable'
+ # Communicate only a finite failure stage through the owned child's exit.
+ # No exception text, window names or partial geometry crosses this boundary.
+ if(-not ('VisualConsentWindow' -as [type])){exit 70}
+ try {
+  $windows=@([VisualConsentWindow]::Read([uint32]$wanted.consentPid,[uint32]$wanted.qualifiedSessionId))
+ } catch {exit ([Math]::Max(70,[VisualConsentWindow]::Stage))}
+ if($windows.Count -eq 0){exit ([Math]::Max(70,[VisualConsentWindow]::Stage))}
+ if($windows.Count -ne 1){exit 84}
  Need ((Birth (Get-Process -Id $wanted.consentPid)) -ceq $wanted.consentBirth -and (Birth (Get-Process -Id $wanted.explorerPid)) -ceq $wanted.explorerBirth) 'generation_changed'
  foreach($file in $held){Need ($file.Same()) 'file_changed'}
  $body=([ordered]@{schemaVersion=1;nonce=$request.nonce;expected=$wanted;parent=$identity.parent;child=$identity.child;sourceSha256=$request.sourceSha256;controllerSha256=$request.controllerSha256;executableSha256=$request.executableSha256;windows=$windows}|ConvertTo-Json -Depth 12 -Compress)
@@ -199,6 +205,9 @@ try {
  $controller=New-Object VpnVisualBounds.Live ([int]$expected.qualifiedSessionId,$source,$sourceHash,$executableHash,$result,$request,$controllerSource,$identity,($identityRecord|ConvertTo-Json -Depth 10 -Compress))
  $target=New-Object VpnVisualBounds.Target ([int]$expected.qualifiedSessionId,$source,$sourceHash,$executableHash)
  $receipt=[VpnVisualBounds.Controller]::Run($controller,$target)
+ if($receipt.Reason -ceq 'child_failed' -and $receipt.ExitCode -ge 70 -and $receipt.ExitCode -le 84){
+  $r.readerExit=$receipt.ExitCode
+ }
  Need ($receipt.State -ceq 'collected' -and $receipt.Active -eq 0 -and $receipt.Cleanup -and $receipt.PrivilegesRestored -and $receipt.ExitCode -eq 0) ('helper_'+$receipt.Reason)
  Need ($resultHeld.Same() -and $resultHeld.Stream.Length -gt 0 -and $resultHeld.Stream.Length -le 65536) 'result_generation'
  $resultHeld.Stream.Position=0;$bytes=New-Object byte[] ([int]$resultHeld.Stream.Length);$count=$resultHeld.Stream.Read($bytes,0,$bytes.Length);Need ($count -eq $bytes.Length) 'partial_result'
@@ -278,6 +287,13 @@ def bounds_source(expected, nonce, native_window, *, status=False):
 
 def bounds_read(expected, nonce, value, child_sha, controller_sha):
     """Admit no bounds until exact identity, source, exit/job0 and cleanup receipts agree."""
+    stages = ('compiler', 'session', 'station', 'station_switch', 'input_desktop',
+              'desktop_name', 'winlogon', 'dpi', 'enumeration', 'cloaking', 'frame',
+              'occlusion', 'window', 'restore', 'multiple_windows')
+    if (type(value) is dict and value.get('state') == 'unknown' and value.get('reason') == 'helper_unknown'
+            and value.get('replayAllowed') is False and value.get('nonce') == nonce and value.get('expected') == expected
+            and type(value.get('readerExit')) is int and 70 <= value['readerExit'] < 70 + len(stages)):
+        raise ValueError('instance_uac_bounds_' + stages[value['readerExit'] - 70])
     def need(ok):
         if not ok:raise ValueError('instance_uac_visual_bounds_unavailable')
     need(type(value) is dict and set(value)=={'schemaVersion','state','nonce','expected','parent','child','source','cleanup','windows','replayAllowed'})

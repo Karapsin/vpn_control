@@ -91,6 +91,31 @@ class BoundsAdmissionTests(unittest.TestCase):
             for key in keys[:-1]:at=at[key]
             at[keys[-1]]=value
             with self.subTest(path=path),self.assertRaises(ValueError):self.read(item)
+    def test_reader_reports_wrong_session_without_opening_a_desktop(self):
+        shell = shutil.which('powershell.exe' if os.name == 'nt' else 'pwsh')
+        if not shell:
+            self.skipTest('PowerShell compiler unavailable')
+        # An impossible session returns before any desktop API.
+        head, _, tail = bounds.CHILD.partition('__NATIVE_WINDOW__')
+        script = head.split('try {\n $directory=')[0] + '''
+$wanted=@{consentPid=1;qualifiedSessionId=[uint32]::MaxValue}
+try {
+''' + visual._NATIVE_WINDOW + tail
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'reader.ps1'
+            path.write_text(script, encoding='ascii')
+            run = subprocess.run([shell, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+                                  '-File', str(path)], capture_output=True, timeout=30)
+        self.assertEqual(71, run.returncode, run.stderr[-1000:])
+        failure = dict(schemaVersion=1, state='unknown', expected=self.expected, nonce='1'*64,
+                       reason='helper_unknown', replayAllowed=False, readerExit=run.returncode)
+        with self.assertRaisesRegex(ValueError, 'instance_uac_bounds_session$'):
+            self.read(failure)
+        for invalid in (dict(readerExit=True), dict(readerExit=999), dict(nonce='2'*64),
+                        dict(expected={}), dict(state='collected'), dict(replayAllowed=True)):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, 'bounds_unavailable$'):
+                self.read(dict(failure, **invalid))
+
     def test_status_is_read_only_and_has_no_launch_path(self):
         source=bounds.bounds_source(self.expected,'1'*64,visual._NATIVE_WINDOW,status=True)
         self.assertEqual({'schemaVersion':1,'expected':self.expected,'nonce':'1'*64},payload(source))

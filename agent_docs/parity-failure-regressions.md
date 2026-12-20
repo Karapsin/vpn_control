@@ -6905,3 +6905,19 @@ The same guest reproduced the refusal with the original compiled helper
 and verified all five files with the repaired one. The constructor probe
 cannot establish secure desktop bounds, consecutive matching captures or
 prompt closure. Those require a fresh direct operation and its MCP twin.
+
+### Secure desktop reader failure stages
+
+The next prompt a82c5b66 on 8dc439d2 closed without approval. This time
+the file checks passed and the parent wrote the reader identity. The
+child reached compilation of the native window reader. It produced no
+geometry. The original parent retained only a generic RuntimeException.
+The failing Windows API is unknown from those records.
+
+`BoundsAdmissionTests.test_reader_reports_wrong_session_without_opening_a_desktop`
+runs the compiled reader with an impossible session. The old reader
+returned an empty array and generic exit 1. The new reader returns the
+session failure code and the host refuses the observation with a named
+stage. This tests loss of diagnostics. It does not establish which stage
+failed on the guest. The original census and cancellation programs remain
+byte-identical. Only a fresh prompt can demonstrate native capture.
