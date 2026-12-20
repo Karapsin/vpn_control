@@ -6939,3 +6939,14 @@ full-frame backdrop of that same process and session. All four reads
 must agree on both handles and geometry. Changed or ambiguous windows,
 a second dialog and unverified backgrounds fail closed. These controls
 do not establish the actual layout or a native verdict.
+
+### Native consent capture after the reader fixes
+
+Operation 495e99e9 on e82ef9a9 verified the original scenario on Windows
+11. Four independent observations bound the same signed consent process
+to an unobstructed 456 by 376 Credential Dialog Xaml Host over a 1280
+by 800 Secure UAP background. The rectangle ran from (412, 212) to
+(868, 588) on both sides of each capture. Both crops matched. One Escape
+closed the prompt without approval. This demonstrates the complete
+capture path after the executable, diagnostic and window fixes. It
+cannot identify the windows of an earlier failed operation.

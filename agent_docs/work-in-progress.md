@@ -4206,3 +4206,69 @@ Hosted run 50673017304 matched the 57 earlier images. Visual operations
 a82c5b66 and 671e7d47 closed without approval. The latter identified
 multiple windows before any region could be retained. Preserve both
 operations and use a new prompt for the updated bounds reader.
+
+## Windows visual discovery on Arch (2026-12-21)
+
+Hosted run 50678787038 and native consent operation 495e99e9 on e82ef9a9
+covered all 58 Windows scenes. The 57 hosted images, differences and
+contact sheets matched the reviewed set. The consent image isolates
+the verified PowerShell prompt, including the focused No button. The
+full desktop is retained for diagnosis. The capture and closure proof
+are in the [regression index](parity-failure-regressions.md).
+
+The lifecycle guest closed the initial SearchHost foreground refusal
+before any prompt. After the stock desktop settle and a new verified
+installation, review 6735ef4f confirmed the account and broker. The
+unanswered prompt expired with no task, broker or runtime changes.
+Its unverified collection counts only as setup. Direct updater denial
+dfd266bc passed on the dual-administrator guest.
+
+The b5fd832d checkpoint committed 47 reviewed Windows Git LFS changes.
+Hosted run 50682929578 and local operation e9d27da3 reproduced all 58
+screenshots byte for byte. All comparisons and all individual reviews
+passed. The Windows-only receipt starts with c68747bc. Repeat the
+capture, review and registry checks on the final frozen source.
+
+## Windows reboot discovery on Arch (2026-12-21)
+
+On 7fbe3515 the first-boot CloudExperienceHostBroker cleared naturally.
+Reboot d3b89a38 and protected login 69edd006 established the direct
+route. Real MCP checks 5959027b and cb62f4c9 verified the later boot and
+ordinary desktop. No qualification run replaces a product reboot.
+
+Reset 31e89812 installed all 209 target files. Migration 1c687eae
+preserved the ordinary principal, permissions, executable and arguments.
+Idle observation 8ac8234b timed out after PID acknowledgement. Original
+status through 9115ffb9 confirmed exit zero and matching actors. The
+exact cause of the delay is unknown. Read-only recovery remains covered
+by the original PID test in test_windows_idle_receipt_classes.
+Power operation c616a124 had no shutdown acknowledgement. Its completed
+journal and changed boot established the outcome. Post 8109ef8d
+verified the migrated controller, default run level and cleanup. No
+power action or guest program was resubmitted.
+
+Explicit OFF used reset 4440bd38, preparation ae711e0b, reboot f5d7971e
+and post 28946ec4. The new controller remained disconnected. Both
+original archives and startup cleanup were verified.
+
+The dual-administrator fixture retained four navigation steps and
+separate verified installer profiles for each account. Review ed2dd8e5
+reached the second account with an empty focused field. The ten sealed
+files and all six review records matched. The transfer controls rejected
+changed account images and route keys. The unanswered reviews qualify
+the fixture only.
+
+Reconnect used reset 40feb611, preparation 5cb9acc7, reboot 6eab50d1
+and post fe4217df. The intended proxy location returned with eight
+traffic samples on each side of the reboot. All three pairs had
+distinct verified installations and later boot times. In each case
+the shutdown acknowledgement was absent. The original power journal,
+signed-in recovery and matching post-reboot archive confirmed the
+outcome without retry. Final idle check 12e10fbe found no blockers.
+
+The 53 prior procedures and these six reboot procedures cover discovery
+only. Use a fresh eligible package pair for all 59 direct runs, measured
+MCP twins, remaining admissions and the separate desktop and visual
+checks. Keep the final verdicts in the acceptance registry. Windows
+covers 16 document clauses. The Android heap case remains outside this
+sweep.
