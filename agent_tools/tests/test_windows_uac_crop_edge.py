@@ -104,6 +104,14 @@ def _current_without_crop_rule(directory):
 
     for name in builders:
         node, before = definitions[name], old_definitions[name]
+        # Retain the exact later caret option on both sides of the crop-only comparison.
+        # Require the same pass-through to the original maker in each builder.
+        before = copy.deepcopy(before)
+        before.args.kwonlyargs.append(ast.arg(arg="reviewed_caret"))
+        before.args.kw_defaults.append(ast.Constant(value=None))
+        maker, = [item for item in ast.walk(before) if isinstance(item, ast.Call)
+                  and isinstance(item.func, ast.Name) and item.func.id == "_make_profile"]
+        maker.keywords.append(ast.keyword(arg="reviewed_caret", value=ast.Name(id="reviewed_caret", ctx=ast.Load())))
         projected = copy.deepcopy(node)
         calls = [index for index, item in enumerate(projected.body) if isinstance(item, ast.Expr)
                  and isinstance(item.value, ast.Call) and isinstance(item.value.func, ast.Name)
@@ -127,7 +135,7 @@ def _current_without_crop_rule(directory):
             assignments[0].targets = copy.deepcopy(old_assignments[0].targets)
         if ast.dump(projected) != ast.dump(before):
             raise ValueError("crop_projection_builder_delta_changed")
-        edits.append((*span(node), ast.get_source_segment(original.decode(), before).encode()))
+        edits.append((*span(node), ast.unparse(before).encode()))
     found = set()
     for node in tree.body:
         name = (node.name if isinstance(node, (ast.FunctionDef, ast.ClassDef)) else

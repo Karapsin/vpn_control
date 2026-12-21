@@ -7016,3 +7016,21 @@ two handshakes and exactly one write. The negative cases check the
 boundary and shared deadline. ProductionBindingTests checks opt-in
 only for writes. Repeat both installation and elevated TUN collection
 on the next frozen build.
+
+## Windows installer prompt enrollment (2026-12-21)
+
+On 8876c216 the reviewed empty field on 644fe134 had no visible caret.
+The create-only profile therefore allowed zero dark pixels. In the retained
+refusals for 640ec778 and 6e865ab7 the account and prompt matched, but the
+field differed by a single 19-pixel column at relative x=9, y=7 through 25.
+No input was attempted. The cancellation watch saw neither actor before its
+900-second deadline. Keep its result unknown even though the field refusal
+is explained.
+
+The preserved maker accepted and persisted the blank zero-budget frame.
+The routine Windows UAC decision ProfileTests now reject it under
+`reviewed_caret`, reject misplaced ink and excess allowance, and accept
+the exact visible column. Require that review for both installer accounts
+before admitting a fresh dual-admin fixture. A hidden caret needs a fresh
+independent review. Never raise a budget from a refused decision frame.
+The live decision gate, create-only storage and cancellation watch are unchanged.

@@ -3,6 +3,10 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
+## Unreleased
+
+- Verify the visible caret when enrolling Windows installer test accounts.
+
 ## 2.3.13 - 2026-12-21
 
 - Verify the original Windows VPN broker during active-tunnel Find Best tests.

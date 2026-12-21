@@ -4315,3 +4315,15 @@ unknown observations 977a1d18 and 1d58dd3e and the original deployment
 The host job exited 3. Do not replay the operation or reuse its VM.
 The handshake repair needs a new eligible package pair and all 59
 direct procedures, followed by measured MCP coverage.
+
+## Windows cancellation sweep interruption (2026-12-21)
+
+8876c216 reached 49 direct passes. Installer cancellation
+6e865ab7-c3a8-486c-8595-6e9acb01148a remains unknown and must never be
+replayed. The Windows CLI and installer records preserve that outcome.
+The refusal and beforeimages are under the private accept-544658 archive
+in d4/final3 and caret. The assessment of the blinking caret and the
+enrollment regression are in the [failure index](parity-failure-regressions.md).
+Require a new qualified package pair and complete frozen sweep, including
+independent cancellation after both account reviews. Existing passes remain
+historical. This change affects Windows test setup only.

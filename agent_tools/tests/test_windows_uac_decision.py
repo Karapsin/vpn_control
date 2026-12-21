@@ -1229,6 +1229,27 @@ class ProfileTests(unittest.TestCase):
         options.update(changes)
         return decision.reviewed_uac_profile(self.root, MACHINE, "vpn-broker", frame() if raw is None else raw, **options)
 
+    def test_reviewed_caret_must_be_visible_before_create_only_enrollment(self):
+        caret = [19, 301, 20, 320]
+        for raw, limit in ((frame(), 0), (frame(), 19), (frame(dots=19), 19)):
+            with self.subTest(limit=limit), self.assertRaisesRegex(ValueError, "profile_caret"):
+                self.review(raw, max_dark_pixels=limit, reviewed_caret=caret)
+        self.assertFalse((self.root / ".runtime/windows-uac-profiles" / MACHINE / "vpn-broker.json").exists())
+
+    def test_reviewed_caret_pins_geometry_and_exact_budget(self):
+        raw = bytearray(frame())
+        start = len(raw) - WIDTH * HEIGHT * 3
+        for y in range(301, 320):
+            at = start + (y * WIDTH + 19) * 3
+            raw[at:at + 3] = bytes(3)
+        caret = [19, 301, 20, 320]
+        for rect, limit in ((caret, 20), ([18, 301, 19, 320], 19), ([19, 301, 21, 320], 19),
+                            ([19, 302, 20, 321], 19)):
+            with self.subTest(rect=rect), self.assertRaisesRegex(ValueError, "profile_caret"):
+                self.review(bytes(raw), max_dark_pixels=limit, reviewed_caret=rect)
+        profile = self.review(bytes(raw), max_dark_pixels=19, reviewed_caret=caret)
+        self.assertEqual({"rect": FIELD, "maxDarkPixels": 19}, profile["field"])
+
     def test_a_reviewed_profile_is_private_create_only_and_matches_the_real_gate(self):
         profile = self.review()
         path = self.root / ".runtime/windows-uac-profiles" / MACHINE / "vpn-broker.json"

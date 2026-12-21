@@ -1583,8 +1583,12 @@ def _shown_somewhere(pixels, width, height, rows):
     return False
 
 
-def _make_profile(deployment, prompt, frame, crops, field, max_dark_pixels, approver, account, focus=None, route=()):
-    """A validated profile of one frame, with its regions at one offset only and an empty field, and that frame's pixels."""
+def _make_profile(deployment, prompt, frame, crops, field, max_dark_pixels, approver, account, focus=None, route=(), *, reviewed_caret=None):
+    """A validated profile of one frame, with its regions at one offset only and an empty field, and that frame's pixels.
+
+    Pass reviewed_caret as the absolute one-pixel-wide rectangle of a visible blinking caret
+    to require an exact match to its position and max_dark_pixels during either review.
+    """
     width, height, pixels = _frame_pixels(frame)
     rows = [{"rect": list(rect), "sha256": hashlib.sha256(_region(pixels, width, rect)).hexdigest()} for rect in crops]
     profile = {"schemaVersion": 1, "deploymentId": deployment, "prompt": prompt, "width": width, "height": height, "crops": rows,
@@ -1597,12 +1601,22 @@ def _make_profile(deployment, prompt, frame, crops, field, max_dark_pixels, appr
     _only_offset(pixels, width, height, [row["rect"] for row in rows] + [profile[name]["rect"] for name in ("account", "focus") if name in profile],
                  [list(field)])
     inside = _region(pixels, width, field)
-    if sum(max(inside[at:at + 3]) < DARK_LEVEL for at in range(0, len(inside), 3)) > max_dark_pixels:
+    dark = sum(max(inside[at:at + 3]) < DARK_LEVEL for at in range(0, len(inside), 3))
+    if reviewed_caret is not None:
+        # A blink-off frame cannot establish the budget for the visible caret. Require all
+        # dark pixels to occupy exactly the reviewed column before creating the profile.
+        left, top, right, bottom = _rect(reviewed_caret, width, height)
+        column = _region(pixels, width, reviewed_caret)
+        if (right != left + 1 or not field[0] <= left < field[2] or not field[1] <= top < bottom <= field[3]
+                or dark != max_dark_pixels or dark != bottom - top
+                or any(max(column[at:at + 3]) >= DARK_LEVEL for at in range(0, len(column), 3))):
+            raise ValueError("windows_uac_profile_caret")
+    if dark > max_dark_pixels:
         raise ValueError("windows_uac_profile_field_not_empty")
     return profile, (width, height, pixels)
 
 
-def reviewed_uac_profile(root, deployment, prompt, frame, crops, field, max_dark_pixels, *, direct=False, approver="administrator", account=None):
+def reviewed_uac_profile(root, deployment, prompt, frame, crops, field, max_dark_pixels, *, direct=False, approver="administrator", account=None, reviewed_caret=None):
     """Hash the reviewed regions of a frame the reviewer opened, with the prompt up and unanswered.
 
     Direct setup only, with no MCP route. The frame shows public pixels and an empty field, and
@@ -1616,7 +1630,8 @@ def reviewed_uac_profile(root, deployment, prompt, frame, crops, field, max_dark
     if (type(deployment) is not str or not _canonical(deployment) or prompt not in (*PROMPTS, *(("qualification",) if direct else ()))
             or approver not in APPROVER_ROLES or approver != "administrator" and (account is None or prompt != "install-helper")):
         raise ValueError("windows_uac_profile")
-    profile, (width, height, pixels) = _make_profile(deployment, prompt, frame, crops, field, max_dark_pixels, approver, account)
+    profile, (width, height, pixels) = _make_profile(deployment, prompt, frame, crops, field, max_dark_pixels, approver, account,
+                                                     reviewed_caret=reviewed_caret)
     _review_identity_edges(profile, pixels, width, height)
     login._retain_local(_profiles(root, deployment), _profile_name(prompt, approver), profile)
     return profile
@@ -1653,7 +1668,7 @@ def _keep_once(directory, name, raw):
             raise ValueError("windows_uac_profile_route") from None
 
 
-def reviewed_uac_route_profile(root, correlation_id, crops, field, max_dark_pixels, account, focus):
+def reviewed_uac_route_profile(root, correlation_id, crops, field, max_dark_pixels, account, focus, *, reviewed_caret=None):
     """The second administrator's routed profile, from the frame the review of correlation_id kept after the whole route.
 
     Direct setup only, with no MCP route, and create-only. The frame must show the second administrator selected with its
@@ -1667,7 +1682,8 @@ def reviewed_uac_route_profile(root, correlation_id, crops, field, max_dark_pixe
     steps, digests = _load_route(root, deployment, prompt, approver)
     if not route or digests != route:
         raise ValueError("windows_uac_profile_route")
-    profile, (width, height, pixels) = _make_profile(deployment, prompt, frame, crops, field, max_dark_pixels, approver, account, focus, route)
+    profile, (width, height, pixels) = _make_profile(deployment, prompt, frame, crops, field, max_dark_pixels, approver, account,
+                                                     focus, route, reviewed_caret=reviewed_caret)
     if _shown_somewhere(pixels, width, height, steps[-1]["crops"]):
         raise ValueError("windows_uac_profile_step_unchanged")
     regions = profile["crops"] + [profile["account"], profile["focus"]]
