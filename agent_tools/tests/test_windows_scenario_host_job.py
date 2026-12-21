@@ -1640,6 +1640,48 @@ class CanonicalCallBytesTests(unittest.TestCase):
         self.addCleanup(thread.join, 5)
         return seen, thread
 
+    def test_only_silence_before_the_write_allows_a_fresh_sync(self):
+        """02b09a14, a4805b35 and a2f4bd75: zero received bytes and no write acknowledgement."""
+        from agent_tools.windows_vm_deploy_remote import guest_rpc_definitions
+        import struct
+        for fault in ("silent", "twice", "partial", "eof", "id", "send", "reply", "guard", "log", "other", "expired"):
+            with self.subTest(fault=fault):
+                ns = dict(self.namespace)
+                exec(guest_rpc_definitions(), ns)
+                peers = [mock.Mock(), mock.Mock()]
+                for peer in peers:
+                    peer.getsockopt.return_value = struct.pack("3i", 11, os.geteuid(), os.getegid())
+                guard = mock.Mock(side_effect=[None, ValueError() if fault == "guard" else None])
+                ns.update(socket=mock.Mock(socket=mock.Mock(side_effect=peers)), QGA_PEER_PID=11, QGA_GUARD=guard,
+                          secrets=mock.Mock(randbits=mock.Mock(side_effect=[17, 23])))
+                def inputs(data):
+                    return [bytes([b]) for b in data] + [TimeoutError()]
+                first = b'\xff{"return":17}\n'
+                peers[0].recv.side_effect = {"partial": inputs(b"\xff"), "eof": [b""], "id": inputs(b'\xff{"return":0}\n'),
+                                             "send": inputs(first), "reply": inputs(first)}.get(fault, inputs(b""))
+                if fault == "send":
+                    peers[0].sendall.side_effect = [None, TimeoutError()]
+                peers[1].recv.side_effect = inputs(b"" if fault == "twice" else b'\xff{"return":23}\n{"return":{"count":32768}}\n')
+                lost = mock.Mock(side_effect=OSError() if fault == "log" else None)
+                if fault == "expired":
+                    ns["time"] = mock.Mock(monotonic=mock.Mock(return_value=0))
+                    lost.side_effect = lambda sid: setattr(ns["time"].monotonic, "return_value", 21)
+                call = ns["call"]
+                opts = {"_sync_lost": lost} if "_sync_lost" in call.__code__.co_varnames else {}
+                command = "guest-ping" if fault == "other" else "guest-file-write"
+                args = {"handle": 7, "buf-b64": base64.b64encode(b"x" * 32768).decode()}
+                if fault == "silent":
+                    self.assertEqual({"count": 32768}, call(self.sock, command, args, **opts))
+                    self.assertLessEqual(peers[0].settimeout.call_args.args[0], 5)
+                else:
+                    with self.assertRaises((OSError, ValueError)):
+                        call(self.sock, command, args, **opts)
+                self.assertEqual(2 if fault in ("silent", "twice", "guard") else 1, guard.call_count)
+                self.assertEqual(ns["socket"].socket.call_count, sum(p.close.call_count for p in peers))
+                self.assertEqual(int(fault in ("silent", "twice", "guard", "log", "expired")), lost.call_count)
+                writes = [json.loads(c.args[0]) for p in peers for c in p.sendall.call_args_list if not c.args[0].startswith(b"\xff")]
+                self.assertEqual([{"execute": command, "arguments": args}] if fault in ("silent", "send", "reply") else [], writes)
+
     def test_every_request_byte_is_ascii_after_its_one_sentinel(self):
         chunks = [bytes(range(256)) * 128, "é€😀".encode()[:-1], "😀".encode()[1:] + b"\xff\xfe\x00", b"\xef\xbf\xbd" * 3]
         for chunk in chunks:
@@ -5971,7 +6013,8 @@ class ProductionBindingTests(Base):
         events = []
         lock_states = []
 
-        def call(path, command, arguments, _deadline=None):
+        def call(path, command, arguments, _deadline=None, _sync_lost=None):
+            self.assertEqual(command == "guest-file-write", callable(_sync_lost))
             namespace["QGA_GUARD"]()
             probe = os.open(self.vm / "intent.json", os.O_RDONLY)
             try:

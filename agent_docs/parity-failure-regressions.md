@@ -6988,3 +6988,31 @@ The oracle checks all callbacks in order and the actual icon count.
 All 11 DesktopTrayNotificationAreaTest cases passed locally, including
 controls for absent, duplicate, lost and unavailable reports. The
 Windows native test still uses the real session and private desktops.
+
+### Silent guest-agent synchronization before a Windows file write (2026-12-21)
+
+On 452634e5, deployments 16a5ca7b and e728e9f1 lost synchronization
+before task creation in 02b09a14 and a4805b35. On 8196572f, a2f4bd75
+lost it during the TUN collector after the elevation decision. The
+three acknowledged offsets were 49,905,664, 117,014,528 and 1,605,632.
+Each exchange received zero bytes. Only the separate close exchange
+saw a stray-byte parse error before its own sentinel. The first two
+files measured exactly their acknowledged lengths. The underlying
+guest-agent or channel fault remains unproven.
+
+The canonical caller sends the command only after receiving the
+matching sync ID. The host job can now recover once from a timeout
+on the very first byte of a file-write handshake. It closes the
+socket and records the unsent boundary before reconnecting under
+the same lock and deadline. The replacement peer must pass the VM
+identity guards and a fresh sync. No write, task or decision is
+retried. Partial replies, EOF, wrong IDs, guard and evidence failures,
+and timeouts during or after command submission still fail closed.
+
+In test_windows_scenario_host_job, CanonicalCallBytesTests exercises
+the rendered peer guard and command bytes. The silent exchange on
+452634e5 raised TimeoutError before writing. The repair produced
+two handshakes and exactly one write. The negative cases check the
+boundary and shared deadline. ProductionBindingTests checks opt-in
+only for writes. Repeat both installation and elevated TUN collection
+on the next frozen build.

@@ -3,7 +3,7 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.13 - 2026-12-21
 
 - Verify the original Windows VPN broker during active-tunnel Find Best tests.
 - Recognize completed Windows desktop probes during reboot readiness checks.
@@ -14,6 +14,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Refresh reviewed Windows visual baselines for updated statuses, dialogs and native window crops.
 - Retry desktop endpoint cleanup after temporary file contention and preserve replacement credentials.
 - Check Windows tray availability after the asynchronous test backend finishes starting.
+- Recover a silent Windows test VM handshake before sending a file write.
 
 ## 2.3.12 - 2026-12-19
 

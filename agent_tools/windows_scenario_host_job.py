@@ -4684,6 +4684,16 @@ def _host_main():
             owns(tpm["pid"], root / "swtpm.sock", True)
         vm_guard()
 
+        def sync_lost(sid):
+            # Persist the pre-command boundary even if subsequent wire reads truncate the captures.
+            record = {"operationId": plan["operationId"], "syncId": sid, "receivedBytes": 0,
+                      "command": "guest-file-write", "commandSent": False, "monotonic": time.monotonic()}
+            path = Path(plan["dataDirectory"]) / ("sync-timeout-" + str(sid) + ".json")
+            with path.open("x", encoding="ascii") as stream:
+                json.dump(record, stream, sort_keys=True)
+                stream.flush()
+                os.fsync(stream.fileno())
+
         def exchange(command, arguments, budget=8):
             def perform():
                 global QGA_PEER_PID, QGA_GUARD
@@ -4696,7 +4706,8 @@ def _host_main():
                     vm_guard()
                     require(os.lstat(root / "qga.sock").st_ino == named.st_ino, "instance_qga_changed")
                 QGA_GUARD = guarded
-                value = call(str(root / "qga.sock"), command, arguments, _deadline=time.monotonic() + budget)
+                options = {"_sync_lost": sync_lost} if command == "guest-file-write" else {}
+                value = call(str(root / "qga.sock"), command, arguments, _deadline=time.monotonic() + budget, **options)
                 vm_guard()
                 return value
             return locked_exchange(root / "intent.json", perform)

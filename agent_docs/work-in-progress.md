@@ -4305,3 +4305,13 @@ The documentation candidate 8713d029 stopped at Windows native
 tray observation in run 50748759082. Preserve the failed workflow
 and its source. The correction covers the timing of the tray test
 only. Repeat the native job and the full Windows desktop suite.
+
+The 452634e5 Windows sweep passed all three reboot pairs, both
+desktop suites (1,486 executed and 84 expected skips each), all 58
+visuals and the secure desktop checks. It stopped after a2f4bd75
+lost the TUN collector handshake following elevation. Preserve both
+unknown observations 977a1d18 and 1d58dd3e and the original deployment
+8196572f evidence, including the verified cold disk and firmware.
+The host job exited 3. Do not replay the operation or reuse its VM.
+The handshake repair needs a new eligible package pair and all 59
+direct procedures, followed by measured MCP coverage.

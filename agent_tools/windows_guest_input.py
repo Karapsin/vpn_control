@@ -1053,23 +1053,38 @@ def verify_peer(client,sock):
  if peer[:2]!=(int(QEMU_PID),PROFILE['qemu_uid']):raise ValueError('QEMU_CONNECTED_PEER')
  identity()
 
-def call(sock,command,args,_deadline=None):
+def call(sock,command,args,_deadline=None,_sync_lost=None):
  received=bytearray();primary=None
  deadline=min(time.monotonic()+20,_deadline) if _deadline is not None else time.monotonic()+20
  c=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
- def budget():
+ def budget(cap=20):
   remaining=deadline-time.monotonic()
   if remaining<=0:raise TimeoutError('collection-deadline')
-  c.settimeout(min(20,remaining))
+  c.settimeout(min(cap,remaining))
  def receive():
   budget();return c.recv(1)
  def send(data):
   budget();c.sendall(data)
  try:
-  budget();c.connect(sock);verify_peer(c,sock);sid=secrets.randbits(63)
-  send(b'\xff'+json.dumps({'execute':'guest-sync-delimited','arguments':{'id':sid}},separators=(',',':')).encode()+b'\n')
+  # One fresh handshake only before a file write, under the original deadline.
+  # Never recover a partial reply, a send error, or anything after command dispatch.
+  for attempt in range(2):
+   budget();c.connect(sock);verify_peer(c,sock);sid=secrets.randbits(63)
+   send(b'\xff'+json.dumps({'execute':'guest-sync-delimited','arguments':{'id':sid}},separators=(',',':')).encode()+b'\n')
+   if attempt==0 and command=='guest-file-write' and _sync_lost is not None:
+    budget(5)
+    try:x=c.recv(1)
+    except TimeoutError:
+     c.close();c=None
+     _sync_lost(sid)
+     c=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
+     continue
+   else:x=receive()
+   break
   for i in range(8192):
-   x=receive();received.extend(x)
+   if i:x=receive()
+   if not x:raise ValueError()
+   received.extend(x)
    if x==b'\xff':break
   else:raise ValueError()
   def line():
@@ -1094,7 +1109,8 @@ def call(sock,command,args,_deadline=None):
   except OSError as error:
    if primary is None:raise
    primary.readonlyQgaCaptureFailure={'stage':'raw_capture','errorClass':type(error).__name__,'errno':error.errno}
-  finally:c.close()
+  finally:
+   if c is not None:c.close()
 
 def read(sock,path,maxsize=8192,deadline=None):
  handle=call(sock,'guest-file-open',{'path':path,'mode':'rb'},_deadline=deadline)
