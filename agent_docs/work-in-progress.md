@@ -4272,3 +4272,14 @@ MCP twins, remaining admissions and the separate desktop and visual
 checks. Keep the final verdicts in the acceptance registry. Windows
 covers 16 document clauses. The Android heap case remains outside this
 sweep.
+
+## Windows picker failure on Arch (2026-12-21)
+
+The c0d4602e sweep stopped at GUI picker job 54d06938 on 8196572f.
+Import and export matched. Quit and GUI exited successfully. The
+original endpoint remained after 30 seconds and still existed five
+minutes later with no matching process. Preserve failed document
+receipt 978effae3c457866dc70761c71bce046 and all earlier results.
+The endpoint cleanup repair requires a new package, picker discovery
+and a complete new sweep. The previous three reboot pairs, desktop
+suite, 58 visual verdicts and other direct passes remain historical.

@@ -12,6 +12,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Identify the failed Windows consent window check when visual capture cannot verify bounds.
 - Capture a Windows consent dialog above its verified full-screen backdrop.
 - Refresh reviewed Windows visual baselines for updated statuses, dialogs and native window crops.
+- Retry desktop endpoint cleanup after temporary file contention and preserve replacement credentials.
 
 ## 2.3.12 - 2026-12-19
 

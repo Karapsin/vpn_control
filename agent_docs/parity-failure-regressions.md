@@ -6950,3 +6950,19 @@ by 800 Secure UAP background. The rectangle ran from (412, 212) to
 closed the prompt without approval. This demonstrates the complete
 capture path after the executable, diagnostic and window fixes. It
 cannot identify the windows of an earlier failed operation.
+
+### Windows GUI picker shutdown (2026-12-21)
+
+On c0d4602e, job 54d06938 left activation.port after both successful
+exits. The server suppressed the first read or deletion failure. Windows
+ACL readers can hold a handle without delete sharing. The native log
+does not identify the error. The beforeimage and original observations
+remain under b/final/picker-failure in the private acceptance archive.
+
+Two DesktopActivationServerTest cases failed on the original code.
+Temporary denial left a stale endpoint and a replacement with the same
+ID and port lost its new credential. The tests use directory permissions
+on POSIX and a non-delete-sharing inspection handle on Windows. All six
+class tests passed locally after bounding retries to one second of
+backoff and checking the controller ID, port and token on every attempt.
+Keep the packaged picker rerun separate from this fault injection.

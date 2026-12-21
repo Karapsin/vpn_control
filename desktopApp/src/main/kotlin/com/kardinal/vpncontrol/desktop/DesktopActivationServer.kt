@@ -37,8 +37,33 @@ internal class DesktopActivationServer private constructor(
         workers.shutdown()
         runCatching { documents.close() }
         runCatching { acceptor.join(250) }
-        runCatching {
-            if (DesktopControlEndpoint.read(portFile).controllerId == endpoint.controllerId) Files.deleteIfExists(portFile)
+        removeOwnedEndpoint()
+    }
+
+    private fun removeOwnedEndpoint() {
+        // Windows ACL inspection briefly holds a handle without delete sharing.
+        // Keep the owner lock and revalidate the publication on every attempt.
+        for (attempt in 0..20) {
+            try {
+                val current = DesktopControlEndpoint.read(portFile)
+                if (current.controllerId == endpoint.controllerId && current.port == endpoint.port &&
+                    current.token == endpoint.token) {
+                    Files.deleteIfExists(portFile)
+                }
+                return
+            } catch (_: NoSuchFileException) {
+                return
+            } catch (_: java.io.IOException) {
+                if (attempt == 20) return
+            } catch (_: SecurityException) {
+                return
+            }
+            try {
+                Thread.sleep(50)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return
+            }
         }
     }
 

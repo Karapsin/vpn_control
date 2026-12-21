@@ -1,6 +1,9 @@
 package com.kardinal.vpncontrol.desktop
 
+import com.sun.jna.Platform
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -8,6 +11,54 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class DesktopActivationServerTest {
+    @Test
+    fun closeRetriesWhenEndpointDeletionIsTemporarilyDenied() {
+        val directory = Files.createTempDirectory("vpn-control-activation-busy")
+        val path = directory.resolve("activation.port")
+        try {
+            val server = assertNotNull(DesktopActivationServer.start({ DesktopActivationShowResult.HEADLESS }, portFile = path))
+            val blocker = if (Platform.isWindows()) {
+                val native = JnaWindowsInstallNative()
+                val handle = native.open(path.toString(), WindowsInstallNative.INSPECT, shareDelete = false)
+                AutoCloseable { native.close(handle) }
+            } else {
+                val permissions = Files.getPosixFilePermissions(directory)
+                Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("r-x------"))
+                AutoCloseable { Files.setPosixFilePermissions(directory, permissions) }
+            }
+            val closer = blocker.use {
+                val worker = thread { server.close() }
+                // Release only after a failed delete, never during the acceptor join.
+                val deadline = System.nanoTime() + 5_000_000_000L
+                while (worker.isAlive && System.nanoTime() < deadline) {
+                    if (worker.stackTrace.any { it.className == "java.lang.Thread" && it.methodName.startsWith("sleep") }) break
+                    worker.join(5)
+                }
+                worker
+            }
+            closer.join(5000)
+            assertFalse(closer.isAlive)
+            assertFalse(Files.exists(path), "A transient sharing violation left the controller endpoint behind")
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun closePreservesRepublishedEndpointWithNewCredential() {
+        val directory = Files.createTempDirectory("vpn-control-activation-replaced")
+        val path = directory.resolve("activation.port")
+        try {
+            val server = assertNotNull(DesktopActivationServer.start({ DesktopActivationShowResult.HEADLESS }, portFile = path))
+            val original = DesktopControlEndpoint.read(path)
+            val successor = DesktopControlEndpoint.create(original.port, original.controllerId)
+            server.use { successor.publish(path) }
+            assertTrue(DesktopControlEndpoint.read(path).token == successor.token)
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
     @Test
     fun requestShowInvokesHandler() {
         val tempDir = Files.createTempDirectory("vpn-control-activation-show")
