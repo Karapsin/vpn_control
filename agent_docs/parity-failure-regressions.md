@@ -6973,3 +6973,18 @@ and the export apart from its timestamp. Both the GUI and owner exited
 with code zero. A separate guest observation confirmed the endpoint
 was absent from the retained workspace and no related process, service
 or task remained active. The original sharing error remains unproven.
+
+### Windows notification area observation (2026-12-21)
+
+Windows package run 50748759082 on 8713d029 recorded a taskbar and
+one AWT icon. An empty ten-second poll preceded a single available
+callback in the follow-up window. The session test incorrectly treated
+the empty poll as a tray decision. The reason for the delay is unknown.
+
+Replaying the recorded properties through the extracted original
+assertions failed with the same comparison. The child now waits for
+the asynchronous installer to complete before timing observations.
+The oracle checks all callbacks in order and the actual icon count.
+All 11 DesktopTrayNotificationAreaTest cases passed locally, including
+controls for absent, duplicate, lost and unavailable reports. The
+Windows native test still uses the real session and private desktops.

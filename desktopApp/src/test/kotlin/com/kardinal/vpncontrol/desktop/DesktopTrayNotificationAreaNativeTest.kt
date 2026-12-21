@@ -16,6 +16,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -28,6 +29,19 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import java.awt.SystemTray as AwtSystemTray
+
+internal fun assertSessionTray(taskbar: Boolean, result: Properties) {
+    assertEquals(taskbar.toString(), result.getProperty("area"))
+    // "none" marks an empty poll. Only callbacks count as availability transitions.
+    val first = result.getProperty("first")
+    val later = result.getProperty("later")
+    val events = buildList {
+        if (first != "none") add(first)
+        if (later.isNotEmpty()) addAll(later.split(','))
+    }
+    assertEquals(if (taskbar) listOf("available") else emptyList(), events, "result: $result")
+    assertEquals(if (taskbar) "1" else "0", result.getProperty("awtIcons"), "result: $result")
+}
 
 @Suppress("FunctionName")
 private interface TrayAreaDesktopLibrary : StdCallLibrary {
@@ -78,9 +92,7 @@ class DesktopTrayNotificationAreaNativeTest {
         try {
             val taskbar = hasTaskbarOnCurrentDesktop()
             val result = runChild(root, desktop = null)
-            assertEquals(taskbar.toString(), result.getProperty("area"))
-            assertEquals(if (taskbar) "available" else "none", result.getProperty("first"), "result: $result")
-            assertEquals("", result.getProperty("later"))
+            assertSessionTray(taskbar, result)
         } finally {
             root.toFile().deleteRecursively()
         }
@@ -213,6 +225,7 @@ internal object DesktopTrayNotificationAreaNativeChild {
         System.setErr(log)
         val reports = LinkedBlockingQueue<String>()
         val handle = AtomicReference<DesktopTrayHandle?>()
+        val installed = CountDownLatch(1)
         val awtSupported = runCatching { AwtSystemTray.isSupported() }.getOrDefault(false)
         val area = WindowsNotificationArea.present()
         val menu = TrayMenuState(
@@ -238,8 +251,14 @@ internal object DesktopTrayNotificationAreaNativeChild {
             onAvailable = { reports.offer("available") },
             onUnavailable = { reports.offer("unavailable") },
             onLost = { reports.offer("lost") },
-            onComplete = handle::set,
+            onComplete = {
+                handle.set(it)
+                installed.countDown()
+            },
         )
+        // Keep asynchronous backend startup outside the notification-area observation window.
+        check(installed.await(60, TimeUnit.SECONDS)) { "The tray installer did not complete" }
+        checkNotNull(handle.get()) { "The AWT tray backend did not install" }
         // Without a notification area the product waits for one and reports nothing: a bounded wait answers "none".
         val first = reports.poll(FIRST_REPORT_SECONDS, TimeUnit.SECONDS) ?: "none"
         Thread.sleep(2_500) // Two reads of the notification area after the first answer: nothing changes.

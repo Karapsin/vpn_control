@@ -4300,3 +4300,8 @@ f32addd7 passed both 209-file checks. Picker 67959edf passed on the
 repaired target and released its endpoint. Keep the earlier failed
 receipt and this discovery result separate from the new acceptance
 registry. Use a fresh pair and repeat all 59 procedures.
+
+The documentation candidate 8713d029 stopped at Windows native
+tray observation in run 50748759082. Preserve the failed workflow
+and its source. The correction covers the timing of the tray test
+only. Repeat the native job and the full Windows desktop suite.

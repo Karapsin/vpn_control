@@ -13,6 +13,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Capture a Windows consent dialog above its verified full-screen backdrop.
 - Refresh reviewed Windows visual baselines for updated statuses, dialogs and native window crops.
 - Retry desktop endpoint cleanup after temporary file contention and preserve replacement credentials.
+- Check Windows tray availability after the asynchronous test backend finishes starting.
 
 ## 2.3.12 - 2026-12-19
 

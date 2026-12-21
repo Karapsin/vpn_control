@@ -1,7 +1,9 @@
 package com.kardinal.vpncontrol.desktop
 
+import java.util.Properties
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -17,6 +19,30 @@ import kotlin.test.assertTrue
  * Main.kt's [DesktopTrayWindow], whose close and gui show/hide decisions DesktopApplication's handlers call.
  */
 class DesktopTrayNotificationAreaTest {
+    @Test
+    fun sessionTrayCountsTheFirstRealReportEvenAfterAnEmptyPoll() {
+        // Windows CI 50748759082. The first poll expired before the only report arrived.
+        val result = Properties().apply {
+            setProperty("area", "true")
+            setProperty("awtSupported", "true")
+            setProperty("first", "none")
+            setProperty("later", "available")
+            setProperty("awtIcons", "1")
+        }
+        assertSessionTray(true, result)
+        for (events in listOf("", "lost", "unavailable", "available,lost", "available,available")) {
+            result.setProperty("later", events)
+            assertFailsWith<AssertionError> { assertSessionTray(true, result) }
+        }
+        result.setProperty("later", "available")
+        result.setProperty("awtIcons", "0")
+        assertFailsWith<AssertionError> { assertSessionTray(true, result) }
+        result.setProperty("area", "false")
+        assertFailsWith<AssertionError> { assertSessionTray(false, result) }
+        result.setProperty("later", "")
+        assertSessionTray(false, result)
+    }
+
     @Test
     fun aGuiOnADesktopWithoutANotificationAreaNeverHidesItsWindowAndItsCloseDetaches() {
         val world = WindowsTrayWorld(areaPresent = false)
