@@ -4283,3 +4283,20 @@ receipt 978effae3c457866dc70761c71bce046 and all earlier results.
 The endpoint cleanup repair requires a new package, picker discovery
 and a complete new sweep. The previous three reboot pairs, desktop
 suite, 58 visual verdicts and other direct passes remain historical.
+
+## Windows picker recovery on Arch (2026-12-21)
+
+The interrupted c0d4602e sweep closed with 42 distinct direct passes,
+one failed picker and 16 unrun rows. Keep the protected-storage
+precondition refusal 54a767fc separate from the successful pristine
+guest case 85d72c37. Run this case before any installer grant on its
+own qualified guest. Both disposable visual and pristine guests were
+retired after archiving their evidence and releasing their reservations.
+
+All five workflows passed on 7215e527. The first hosted Fast Checks
+attempt timed out during Ubuntu package download before shard six
+ran. Attempt two supplied all eight receipts. Windows discovery pair
+f32addd7 passed both 209-file checks. Picker 67959edf passed on the
+repaired target and released its endpoint. Keep the earlier failed
+receipt and this discovery result separate from the new acceptance
+registry. Use a fresh pair and repeat all 59 procedures.

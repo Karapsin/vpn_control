@@ -6966,3 +6966,10 @@ on POSIX and a non-delete-sharing inspection handle on Windows. All six
 class tests passed locally after bounding retries to one second of
 backoff and checking the controller ID, port and token on every attempt.
 Keep the packaged picker rerun separate from this fault injection.
+
+Packaged Windows discovery on 7215e527 verified all 209 target files
+after reset faee0d39. Picker 67959edf matched all 512 routing suffixes
+and the export apart from its timestamp. Both the GUI and owner exited
+with code zero. A separate guest observation confirmed the endpoint
+was absent from the retained workspace and no related process, service
+or task remained active. The original sharing error remains unproven.
