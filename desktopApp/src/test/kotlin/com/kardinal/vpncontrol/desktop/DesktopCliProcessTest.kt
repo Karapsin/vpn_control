@@ -1,11 +1,13 @@
 package com.kardinal.vpncontrol.desktop
 
 import com.kardinal.vpncontrol.control.ControlProtocolCodec
+import com.kardinal.vpncontrol.model.ControlCode
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,6 +56,82 @@ class DesktopCliProcessTest {
                 if (!process.waitFor(5, TimeUnit.SECONDS)) { process.destroyForcibly(); process.waitFor(5, TimeUnit.SECONDS) }
             }
             directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test fun missingFrontendOwnerReportsUnavailableInsteadOfExitingSuccessfully() = withWorkspace { workspace ->
+        checkLaunch(workspace, UUID.randomUUID().toString(), ControlCode.UNAVAILABLE, "could not attach graphical frontend.")
+        assertFalse(Files.exists(workspace.resolve("frontend.port")))
+    }
+
+    @Test fun duplicateLaunchDoesNotReportSuccessWhenTheEndpointIsMissing() = withWorkspace { workspace ->
+        requireNotNull(DesktopSingleInstanceLock.acquire(workspace.resolve("frontend.lock"))).use {
+            checkLaunch(workspace, null, ControlCode.UNAVAILABLE)
+            assertFalse(Files.exists(workspace.resolve("frontend.port")))
+        }
+    }
+
+    @Test fun duplicateLaunchReportsOwnerConflictWithoutShowingAnotherWindow() = withFrontend { workspace, _, _, requests ->
+        checkLaunch(workspace, UUID.randomUUID().toString(), ControlCode.CONFLICT)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun duplicateLaunchRequiresOneActualShowAcknowledgement() = withFrontend { workspace, owner, visibility, requests ->
+        checkLaunch(workspace, null, ControlCode.OK)
+        checkLaunch(workspace, owner, ControlCode.OK)
+        assertEquals(listOf(true, true), requests.toList())
+        visibility.available = { false }
+        checkLaunch(workspace, null, ControlCode.UNAVAILABLE)
+        checkLaunch(workspace, owner, ControlCode.UNAVAILABLE)
+        assertEquals(listOf(true, true), requests.toList())
+    }
+
+    private fun withFrontend(test: (Path, String, DesktopFrontendVisibility, List<Boolean>) -> Unit) = withWorkspace { workspace ->
+        val owner = UUID.randomUUID().toString()
+        val requests = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
+        val visibility = DesktopFrontendVisibility(dispatch = { it() })
+        visibility.ownerId = owner
+        visibility.available = { true }
+        visibility.install { visible ->
+            requests.add(visible)
+            ControlCode.OK
+        }
+        requireNotNull(DesktopFrontendInstance.start(workspace, visibility)).use {
+            test(workspace, owner, visibility, requests)
+        }
+    }
+
+    private fun withWorkspace(test: (Path) -> Unit) {
+        val directory = Files.createTempDirectory("vpn-frontend-launch")
+        try { test(directory.resolve("workspace")) }
+        finally { directory.toFile().deleteRecursively() }
+    }
+
+    private fun checkLaunch(workspace: Path, owner: String?, expected: ControlCode, detail: String? = null) {
+        val javaName = if (System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java"
+        val java = Path.of(System.getProperty("java.home"), "bin", javaName).toString()
+        val classpath = DesktopJvmCliTestBootstrap.classpath(requireNotNull(System.getProperty("vpnControl.test.mainClasspath")))
+        val stdout = workspace.parent.resolve("stdout")
+        val stderr = workspace.parent.resolve("stderr")
+        val arguments = (if (owner == null) emptyList() else listOf(DESKTOP_FRONTEND_OWNER_ARGUMENT, owner)) +
+            listOf("--state-dir", workspace.toString())
+        val builder = ProcessBuilder(listOf(java, "-Djava.awt.headless=false", "-cp", classpath,
+            DesktopJvmCliTestBootstrap::class.java.name) + DesktopJvmCliTestBootstrap.encode(arguments))
+        // These branches must return before opening a new window, including on headless CI.
+        builder.environment()["DISPLAY"] = ":65534"
+        val process = builder.redirectOutput(stdout.toFile()).redirectError(stderr.toFile()).start()
+        try {
+            assertTrue(process.waitFor(25, TimeUnit.SECONDS), "Launcher never returned")
+            val error = Files.readString(stderr)
+            assertEquals(expected.exitCode, process.exitValue(), Files.readString(stdout) + error)
+            assertTrue(Files.readString(stdout).isEmpty())
+            if (expected == ControlCode.OK) assertTrue(error.isBlank(), error)
+            else assertTrue(error.contains(expected.wireName + ": "), error)
+            if (detail != null) assertTrue(error.contains(expected.wireName + ": " + detail), error)
+            if (owner != null) assertFalse(error.contains(owner))
+            assertFalse(Files.exists(workspace.resolve("activation.port")))
+        } finally {
+            if (process.isAlive) { process.destroy(); process.waitFor(5, TimeUnit.SECONDS) }
         }
     }
 

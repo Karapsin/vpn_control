@@ -35,6 +35,32 @@ _FIXTURE_UID = 1000
 
 
 class LinuxPublicInstallHarnessTest(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux installer process identity")
+    def test_worker_distinguishes_live_owner_from_unreaped_exit(self):
+        worker = (Path(__file__).resolve().parents[1] /
+                  "desktopApp/src/main/resources/linux-install-worker.sh").read_text()
+        functions = worker[worker.index("process_start() {"):worker.index("publish_receipt() {")]
+        # An external supervisor may wait for the installation receipt before
+        # reaping its child. Hold the exact same PID and start time across exit.
+        with subprocess.Popen(["/bin/cat"], stdin=subprocess.PIPE) as owner:
+            stat_path = Path("/proc") / str(owner.pid) / "stat"
+            ticks = stat_path.read_text().rsplit(")", 1)[1].split()[19]
+
+            def same_process(start):
+                return subprocess.run(
+                    ["/bin/sh", "-c", functions + 'same_process "$1" "$2"',
+                     "worker", str(owner.pid), start], timeout=5,
+                ).returncode
+
+            try:
+                self.assertEqual(0, same_process(ticks))
+                self.assertEqual(1, same_process(str(int(ticks) + 1)))
+            finally:
+                owner.stdin.close()
+            os.waitid(os.P_PID, owner.pid, os.WEXITED | os.WNOWAIT)
+            self.assertEqual("Z", stat_path.read_text().rsplit(")", 1)[1].split()[0])
+            self.assertEqual(1, same_process(ticks))
+
     @unittest.skipIf(not hasattr(os, 'geteuid') or os.geteuid() == 0,
                      'requires an unprivileged local test process')
     def test_privileged_cleanup_script_rejects_nonroot_execution(self):

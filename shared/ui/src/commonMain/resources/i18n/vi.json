@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Đã hủy thao tác",
+  "OPERATION_FAILED": "Thao tác thất bại ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Việc cài đặt yêu cầu một phiên tương tác.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Quyền cài đặt đã bị từ chối.",
   "UPDATE_INSTALL_CANCELLED": "Đã hủy cài đặt.",

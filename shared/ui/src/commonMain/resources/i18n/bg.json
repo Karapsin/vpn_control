@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Операцията е отменена",
+  "OPERATION_FAILED": "Операцията е неуспешна ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Инсталирането изисква интерактивна сесия.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Разрешението за инсталиране е отказано.",
   "UPDATE_INSTALL_CANCELLED": "Инсталирането е отменено.",

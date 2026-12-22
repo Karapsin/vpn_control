@@ -721,6 +721,9 @@ internal fun interface NativeLinuxTrayGateway {
 internal interface NativeLinuxTrayPeer {
     fun setImage(imageUrl: URL)
 
+    /** Reports actual GTK embedding or watcher registration, including later withdrawal. */
+    fun observeHost(onChange: (Boolean) -> Unit): AutoCloseable
+
     fun setTooltip(text: String)
 
     fun addMenuItem(
@@ -781,7 +784,7 @@ internal class NativeLinuxTrayBackend(
                 dispatcher = dispatcher,
             )
             tray.setImage(imageUrl)
-            onAvailable()
+            handle.observeHost(onAvailable, onLost)
             handle
         }.getOrElse {
             runCatching { tray.shutdown() }
@@ -796,7 +799,8 @@ private class NativeLinuxTrayHandle(
     initialMenuState: TrayMenuState,
     private val dispatcher: TrayActionDispatcher,
 ) : DesktopTrayHandle {
-    private var disposed = false
+    @Volatile private var disposed = false
+    private var observation: AutoCloseable? = null
     private var currentState = initialMenuState
     private val showWindowItem: NativeLinuxTrayMenuItem
     private val hideWindowItem: NativeLinuxTrayMenuItem
@@ -837,6 +841,15 @@ private class NativeLinuxTrayHandle(
         }
     }
 
+    fun observeHost(onAvailable: () -> Unit, onLost: () -> Unit) {
+        val available = AtomicBoolean(false)
+        observation = tray.observeHost { hosted ->
+            if (!disposed && available.getAndSet(hosted) != hosted) {
+                if (hosted) onAvailable() else onLost()
+            }
+        }
+    }
+
     override fun update(appTitle: String, menuState: TrayMenuState) {
         if (disposed) return
         currentState = menuState
@@ -856,6 +869,7 @@ private class NativeLinuxTrayHandle(
     override fun dispose() {
         if (disposed) return
         disposed = true
+        observation?.close()
         runCatching { tray.shutdown() }
     }
 
@@ -896,6 +910,9 @@ private class DorkboxNativeLinuxTrayPeer(
     override fun setImage(imageUrl: URL) {
         tray.setImage(imageUrl)
     }
+
+    override fun observeHost(onChange: (Boolean) -> Unit): AutoCloseable =
+        observeLinuxTrayHost(tray, onChange)
 
     override fun setTooltip(text: String) {
         runCatching { tray.setTooltip(text.take(64)) }

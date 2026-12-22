@@ -23,6 +23,10 @@ internal data class DesktopPresentationSnapshot(
 internal fun captureDesktopPresentation(service: DesktopAppService, owner: String): DesktopPresentationSnapshot {
     val state = service.state
     val runtime = service.controlSnapshot(owner)
+    // Runtime replacement retires the old process before committing the next session.
+    // Use the same liveness observation for the status card and its elapsed time.
+    val statisticsState = if (state.isVpnRunning == runtime.runtimeRunning) state
+        else state.copy(isVpnRunning = runtime.runtimeRunning)
     fun text(value: String): ControlValue = ControlValue.Text(DiagnosticsSanitizer.redactText(value))
     fun number(value: Int): ControlValue = ControlValue.IntegerValue(value.toLong())
     fun flag(value: Boolean): ControlValue = ControlValue.BooleanValue(value)
@@ -36,8 +40,11 @@ internal fun captureDesktopPresentation(service: DesktopAppService, owner: Strin
             }),
         ))
     }
-    val settings = service.inspectControlSettings().filterKeys { it in presentationSettings } +
-        ("autostart" to flag(state.startOnBootEnabled))
+    // The menu needs only the site. Keep the full URL in the explicit settings editor.
+    val settings = service.inspectControlSettings().filterKeys { it in presentationSettings } + mapOf(
+        "autostart" to flag(state.startOnBootEnabled),
+        "validation.test-host" to ControlValue.Text(validationPresentationHost(state.validationSettings.testUrl)),
+    )
     val locations = service.visibleDesktopLocations().mapIndexed { index, row ->
         val id = service.controlLocationId(row)
         ControlValue.ObjectValue(mapOf(
@@ -78,10 +85,13 @@ internal fun captureDesktopPresentation(service: DesktopAppService, owner: Strin
             "starting" to flag(state.isStartingVpn), "status" to status(state.statusMessage),
             "benchmarkSummary" to status(state.lastBenchmarkSummary),
             "benchmarkSummaryUnavailable" to flag(state.lastBenchmarkSummary.isNotBlank() && StatusMessages.decode(state.lastBenchmarkSummary) == null),
+            "hasVpnPermission" to flag(state.hasVpnPermission),
             "selectedName" to text(state.selectedProfileName),
+            "selectedServer" to text(state.selectedProfileServer.takeIf { state.selectedProfileName.isNotBlank() }.orEmpty()),
             "runtimeDetails" to service.runtimePresentation().values(),
         )),
-        "statistics" to ControlValue.ObjectValue(ControlReadLogic.read(state, ControlCommand(ControlOperationId.STATS), System.currentTimeMillis()).getOrThrow()),
+        "statistics" to ControlValue.ObjectValue(ControlReadLogic.read(
+            statisticsState, ControlCommand(ControlOperationId.STATS), System.currentTimeMillis()).getOrThrow()),
         "update" to ControlValue.ObjectValue(mapOf(
             "phase" to ControlValue.Text(update.phase.name.lowercase()),
             "currentVersion" to text(update.currentVersion), "availableVersion" to text(update.availableVersion),
@@ -116,3 +126,12 @@ private fun safeBenchmarkLabel(value: String): Boolean = value.isEmpty() || valu
     "Imported • not checked yet", "Refreshed • not checked yet") ||
     Regex("(?:(?:test|primary|secondary) (?:ok|failed|fail|error|timeout|manual|skipped)|tcp (?:[0-9]+(?:\\.[0-9]+)?ms|unreachable))(?: • (?:(?:test|primary|secondary) (?:ok|failed|fail|error|timeout|manual|skipped)|tcp (?:[0-9]+(?:\\.[0-9]+)?ms|unreachable)))*")
         .matches(value)
+
+internal fun validationPresentationHost(url: String): String {
+    val authority = url.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
+    return try {
+        java.net.URI("https://$authority").host ?: "-"
+    } catch (_: java.net.URISyntaxException) {
+        "-"
+    }
+}

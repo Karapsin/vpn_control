@@ -73,6 +73,17 @@ run_check python3 scripts/test_linux_package_postinst.py
 run_check python3 scripts/test_package_linux_deb.py
 run_check python3 scripts/test_package_linux_rpm.py
 run_check python3 scripts/test_linux_public_install_harness.py
+run_check python3 scripts/test_linux_acceptance_common.py
+run_check python3 scripts/test_linux_acceptance_arch.py
+run_check python3 scripts/test_linux_acceptance_desktop.py
+run_check python3 scripts/test_linux_acceptance_environment.py
+run_check python3 scripts/test_linux_acceptance_owner.py
+run_check python3 scripts/test_linux_acceptance_runtime.py
+run_check python3 scripts/test_linux_acceptance_service.py
+run_check python3 scripts/test_linux_acceptance_ssh.py
+run_check python3 scripts/test_linux_acceptance_suite.py
+run_check python3 scripts/test_linux_acceptance_transfer.py
+run_check python3 scripts/test_linux_acceptance_tray.py
 run_check python3 scripts/test_linux_fixture_owner_readiness.py
 run_check python3 scripts/test_linux_fixture_runtime_config.py
 run_check python3 scripts/test_linux_public_install_fixture.py

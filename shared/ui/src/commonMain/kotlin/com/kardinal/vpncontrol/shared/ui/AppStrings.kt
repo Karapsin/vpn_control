@@ -304,6 +304,8 @@ enum class UiText {
     HIDE_WINDOW,
     EXIT,
     REFRESH_STATUS_UNAVAILABLE,
+    OPERATION_CANCELLED,
+    OPERATION_FAILED,
 }
 
 class AppStrings(

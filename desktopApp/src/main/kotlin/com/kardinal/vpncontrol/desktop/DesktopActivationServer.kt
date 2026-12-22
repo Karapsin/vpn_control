@@ -235,8 +235,8 @@ internal class DesktopActivationServer private constructor(
             }
         }
 
-        fun requestShow(portFile: Path = defaultPortFile): DesktopActivationShowResult = runCatching {
-            when (request("show", portFile, 3000)) {
+        fun requestShow(portFile: Path = defaultPortFile, responseTimeoutMillis: Long = 3_000): DesktopActivationShowResult = runCatching {
+            when (request("show", portFile, responseTimeoutMillis)) {
                 "ok" -> DesktopActivationShowResult.SHOWN
                 "headless" -> DesktopActivationShowResult.HEADLESS
                 else -> DesktopActivationShowResult.UNAVAILABLE

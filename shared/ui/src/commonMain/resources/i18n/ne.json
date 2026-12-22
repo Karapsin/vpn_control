@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "कार्य रद्द गरियो",
+  "OPERATION_FAILED": "कार्य असफल भयो ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "स्थापनाका लागि अन्तरक्रियात्मक सत्र आवश्यक छ।",
   "UPDATE_INSTALL_PERMISSION_DENIED": "स्थापना गर्ने अनुमति अस्वीकार गरियो।",
   "UPDATE_INSTALL_CANCELLED": "स्थापना रद्द गरियो।",

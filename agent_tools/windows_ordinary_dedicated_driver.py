@@ -24,7 +24,7 @@ UPDATE_MODULES = {
     "server": "507b8fe1e0c3ca8d8e327f0e49312f6040cfc6577154341dbcc3a21badc86c0e",
     "fixture_environment": "0a36302028c3dc2605887a73abcd2850afcbaec302e28f2087a303926681b323",
     "macos_packaging_jdk_preflight": "3e4aa0524cb916c343ce377cb6ca5ab00674d0f6e6981f82ae514f80136cbca5",
-    "prepare_desktop_update_fixture": "8612730c46fff65aad2ee101edf86f7f4afc93550e9eb1340c88fffb5acc175b",
+    "prepare_desktop_update_fixture": "2c728b123fb35696a11b03fd7195bdcf46f73833261423c479d395fea66bf96d",
     "broker_observer": "6d08edf9e57b09e98ce80d414b2ac12da4f39eb82e27cd2a3f06d9f900e04dcb",
     "lifecycle": CASE_SHA["windows-proxy-lifecycle"],
     "collector": "900b0b571e5445f5679dad4dd6152373833949a99fe7fc2a746d975fd4419a74",

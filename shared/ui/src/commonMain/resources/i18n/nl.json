@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Bewerking geannuleerd",
+  "OPERATION_FAILED": "Bewerking mislukt ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Installatie vereist een interactieve sessie.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Toestemming voor installatie is geweigerd.",
   "UPDATE_INSTALL_CANCELLED": "Installatie geannuleerd.",

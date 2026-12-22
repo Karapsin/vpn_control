@@ -9,6 +9,7 @@ import com.kardinal.vpncontrol.AppScreen
 import com.kardinal.vpncontrol.MainCommandLogic
 import com.kardinal.vpncontrol.MainUiState
 import com.kardinal.vpncontrol.MainUiStateProjector
+import com.kardinal.vpncontrol.control.ControlRuntimeConfiguration
 import com.kardinal.vpncontrol.control.ControlSettingsLogic
 import com.kardinal.vpncontrol.control.ControlSettingsPlan
 import com.kardinal.vpncontrol.model.ControlValue
@@ -27,7 +28,7 @@ class DesktopAppService internal constructor(
     private val connectionLifecycle: DesktopConnectionLifecycleService,
     private val subscriptionService: DesktopSubscriptionService,
     private val autostartManager: DesktopAutostartManager,
-    private val autoRefreshBestSelectionAction: suspend (DesktopAppService) -> Result<Unit>,
+    autoRefreshBestSelectionAction: (suspend (DesktopAppService) -> Result<Unit>)? = null,
     initialWorkspace: DesktopWorkspace,
     private val controlPlatform: ControlPlatform? = currentDesktopControlPlatform(),
     locationBenchmarker: DesktopLocationBenchmarker = { profile, dns, urls, settings ->
@@ -183,7 +184,9 @@ class DesktopAppService internal constructor(
         subscriptionService = subscriptionService,
         isRuntimeRunning = { connectionLifecycle.isRuntimeRunning() },
         stopConnection = { message -> connectionActions.stop(message) },
-        findBestAfterRefresh = { autoRefreshBestSelectionAction(this) },
+        findBestAfterRefresh = { beforeRefresh ->
+            autoRefreshBestSelectionAction?.invoke(this) ?: findBestAfterScheduledRefresh(beforeRefresh)
+        },
         commitState = { nextState, nextLocations ->
             commitState(nextState = nextState, nextLocations = nextLocations)
         },
@@ -959,6 +962,37 @@ class DesktopAppService internal constructor(
         refreshSubscriptionsFirst: Boolean = true,
     ): Result<Unit> {
         return findBestService.findBestLocation(refreshSubscriptionsFirst)
+    }
+
+    private suspend fun findBestAfterScheduledRefresh(beforeRefresh: ControlRuntimeConfiguration): Result<Unit> =
+        findBestService.findBestLocation(refreshSubscriptionsFirst = false) { candidate, summary ->
+            commitWithoutRestart(beforeRefresh, candidate, summary)
+        }
+
+    /** A timer may record its verified winner without taking over a pending user edit. */
+    @Synchronized private fun commitWithoutRestart(
+        beforeRefresh: ControlRuntimeConfiguration,
+        candidate: DesktopLocationRecord,
+        summary: String,
+    ): Result<Unit>? {
+        val active = connectionLifecycle.activeConfiguration ?: return null
+        if (!connectionLifecycle.isRuntimeRunning()) return null
+        val measured = state.copy(isBusy = false, isRefreshing = false, lastBenchmarkSummary = summary)
+            .withStatus(summary)
+        if (active.locationReference != beforeRefresh.locationReference ||
+            active.sourceReference != beforeRefresh.sourceReference) return commitState(measured)
+
+        // A renamed endpoint can remain selected even with settings awaiting restart.
+        // A genuine switch would apply those settings, so leave it to an explicit action.
+        val reused = connectionLifecycle.reuseEquivalentLocation(candidate) {
+            commitState(measured.copy(
+                selectedProfileName = candidate.name,
+                selectedProfileServer = candidate.server,
+                selectedProfileRawLink = candidate.rawLink,
+                selectedProfileSourceUrl = candidate.sourceUrl,
+            ))
+        }
+        return reused ?: if (active != beforeRefresh) commitState(measured) else null
     }
 
     /** Replaces only in-memory presentation data for isolated Compose visual tests. */

@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "أُلغيت العملية",
+  "OPERATION_FAILED": "فشلت العملية ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "يتطلب التثبيت جلسة تفاعلية.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "تم رفض إذن التثبيت.",
   "UPDATE_INSTALL_CANCELLED": "أُلغي التثبيت.",

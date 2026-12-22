@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "செயல் ரத்து செய்யப்பட்டது",
+  "OPERATION_FAILED": "செயல் தோல்வியடைந்தது ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "நிறுவலுக்கு ஊடாடும் அமர்வு தேவை.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "நிறுவுவதற்கான அனுமதி மறுக்கப்பட்டது.",
   "UPDATE_INSTALL_CANCELLED": "நிறுவல் ரத்துசெய்யப்பட்டது.",

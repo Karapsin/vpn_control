@@ -27,10 +27,24 @@ internal class DesktopLocalRuntimeProcess(
     private val process: Process,
     private val cleanup: DesktopBootstrapCleanup = DesktopBootstrapCleanup(label = CONNECTION_RUNTIME_LABEL),
 ) : DesktopRuntimeProcess {
+    private var pendingResolvers = emptyList<ProcessHandle>()
+
     override val isAlive get() = process.isAlive
     override fun pid() = process.pid()
     override fun destroy() { process.destroy() }
-    override fun destroyForcibly() { process.destroyForcibly() }
+    override fun destroyForcibly() {
+        // During shutdown on Linux, sing-box can spawn resolvectl to restore DNS.
+        // Its copy of the open TUN survives SIGKILL of the parent. Capture the
+        // exact children while they still have their original parent. Never
+        // signal a resolver or look it up by name after it has been reparented.
+        if (System.getProperty("os.name").startsWith("Linux") && process.isAlive) {
+            val helpers = process.children().use { children ->
+                children.filter { it.info().command().orElse("").endsWith("/resolvectl") }.toList()
+            }
+            pendingResolvers = (pendingResolvers + helpers).distinct()
+        }
+        process.destroyForcibly()
+    }
     override fun waitFor(timeout: Long, unit: TimeUnit) = process.waitFor(timeout, unit)
 
     /**
@@ -41,6 +55,13 @@ internal class DesktopLocalRuntimeProcess(
      * the retirement retries and reports what it cannot remove.
      */
     override fun close() {
+        // Allow a pending DNS policy prompt to settle before reporting a stop.
+        // The usual two-second process grace is shorter than an interactive
+        // decision. A later timeout is retained by DesktopRuntimeTransition.
+        for (helper in pendingResolvers) {
+            if (helper.isAlive) helper.onExit().get(30, TimeUnit.SECONDS)
+        }
+        pendingResolvers = emptyList()
         if (!cleanup.awaitEnded(process)) cleanup.note("sing-box was not seen to end within the bound after it was stopped")
     }
 }

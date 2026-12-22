@@ -23,6 +23,47 @@ if [[ ! -s "$generated_launcher" ]]; then
 fi
 bash -n "$generated_launcher"
 
+# Exercise the actual installer heredoc while a legacy launcher holds the
+# workspace lock. Both GUI activation and CLI forwarding belong to the app.
+python3 - "$generated_launcher_raw" <<'PY'
+import fcntl
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+with tempfile.TemporaryDirectory() as temp:
+    root = Path(temp)
+    app = root / "installed image" / "bin" / "vpn-control"
+    app.parent.mkdir(parents=True)
+    app.write_text("#!/usr/bin/env bash\n" + '''
+printf '%s\\0' "$VPN_CONTROL_SING_BOX" "$@"
+exit 37
+''')
+    app.chmod(0o700)
+    launcher = root / "launcher"
+    env = dict(os.environ, install_dir=str(app.parent.parent), HOME=str(root))
+    with launcher.open("w") as out:
+        subprocess.run(["bash"], input="cat <<EOF\n" + Path(sys.argv[1]).read_text() + "EOF\n",
+                       stdout=out, env=env, text=True, check=True)
+    launcher.chmod(0o700)
+    for state, options in ((root / ".vpn-control-desktop", []),
+                           (root / "custom 東京", ["--state-dir", str(root / "custom 東京")])):
+        state.mkdir()
+        env["VPN_CONTROL_STATE_DIR"] = str(state)
+        (state / "activation.port").write_text(json.dumps({
+            "schemaVersion": 1, "port": 12345, "controllerId": "0" * 32, "token": "9" * 32}))
+        with (state / "launcher.lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            for args in (options, [*options, "--json", "status"], [*options, "gui", "show"]):
+                result = subprocess.run([launcher, *args], env=env, capture_output=True, timeout=10)
+                expected = b"".join(os.fsencode(value) + b"\0" for value in [app.with_name("sing-box"), *args])
+                if result.returncode != 37 or result.stdout != expected or result.stderr:
+                    raise SystemExit(f"Arch launcher swallowed or changed the app invocation: {args!r}")
+PY
+
 python3 - <<'PY'
 import pathlib
 import re
@@ -61,8 +102,6 @@ required_snippets = [
     'sudo rm -f %q %q',
     'sudo loginctl disable-linger %q',
     'state_dir="\\${VPN_CONTROL_STATE_DIR:-\\$HOME/.vpn-control-desktop}"',
-    'lock_file="\\$state_dir/launcher.lock"',
-    'port_file="\\$state_dir/activation.port"',
     'autostart_log="\\$state_dir/autostart.log"',
     'i3_config_file="$user_config_home/i3/config"',
     'i3_autostart_begin="# VPN Control autostart: begin"',
@@ -80,21 +119,12 @@ required_snippets = [
     'AUTOSTART_STARTUP_WINDOW_SECONDS=20',
     'AUTOSTART_DESKTOP_WAIT_SECONDS=20',
     'is_autostart_launch()',
-    'is_cli_launch()',
     'log_autostart()',
-    'request_existing_instance()',
     'desktop_session_ready()',
     'wait_for_desktop_session()',
     'run_autostart_app_once()',
     'run_autostart_app_with_retries()',
-    "port=\"\\$(tr -dc '0-9' <\"\\$port_file\")\"",
-    'python3 - "\\$port"',
-    'socket.create_connection(("127.0.0.1", port), timeout=0.5)',
-    'exec 8<>"/dev/tcp/127.0.0.1/\\$port"',
-    'flock -n 9',
-    'log_autostart "existing instance lock held; requesting activation"',
     'run_autostart_app_with_retries "\\$@"',
-    'if is_cli_launch "\\$@"; then',
 ]
 missing = [snippet for snippet in required_snippets if snippet not in text]
 if missing:
@@ -119,37 +149,21 @@ if old_refusal in text:
     print("arch_install.sh must restart the running instance instead of refusing replacement.", file=sys.stderr)
     sys.exit(1)
 
-old_pipefail_port_parse = 'tr -dc \'0-9\' <"\\$port_file" | head -c 10'
-if old_pipefail_port_parse in text:
-    print("arch_install.sh launcher wrapper must not parse activation.port with a pipe under pipefail.", file=sys.stderr)
-    sys.exit(1)
+for legacy in ("launcher.lock", "activation.port", "request_existing_instance()"):
+    if legacy in text:
+        print("The installed binary must handle workspace activation.", file=sys.stderr)
+        sys.exit(1)
 
-launcher_guard = text.find('lock_file="\\$state_dir/launcher.lock"')
 launcher_exec = text.rfind('exec "$install_dir/bin/vpn-control" "\\$@"')
-if launcher_guard < 0 or launcher_exec < 0 or launcher_guard > launcher_exec:
-    print("arch_install.sh launcher wrapper must guard duplicate launches before execing app binary.", file=sys.stderr)
-    sys.exit(1)
-
-duplicate_launch_exit = text.find('request_existing_instance >/dev/null 2>&1 || true')
-if duplicate_launch_exit < 0 or duplicate_launch_exit > launcher_exec:
-    print("arch_install.sh launcher wrapper must activate the existing instance on duplicate launch.", file=sys.stderr)
-    sys.exit(1)
-
 autostart_retry = text.find('run_autostart_app_with_retries "\\$@"')
 if autostart_retry < 0 or autostart_retry > launcher_exec:
     print("arch_install.sh launcher wrapper must run retrying autostart before the normal exec path.", file=sys.stderr)
     sys.exit(1)
 
-cli_bypass = text.find('if is_cli_launch "\\$@"; then')
-flock_guard = text.find('if command -v flock >/dev/null 2>&1; then')
-if cli_bypass < 0 or flock_guard < 0 or cli_bypass > flock_guard:
-    print("arch_install.sh launcher wrapper must bypass duplicate-launch activation for CLI commands.", file=sys.stderr)
-    sys.exit(1)
-
 autostart_log = text.find('autostart_log="\\$state_dir/autostart.log"')
 autostart_wait = text.find('wait_for_desktop_session')
 autostart_run = text.find('run_autostart_app_once')
-if not (launcher_guard < autostart_log < autostart_wait < autostart_run < launcher_exec):
+if not (0 < autostart_log < autostart_wait < autostart_run < launcher_exec):
     print("arch_install.sh launcher wrapper must log, wait for desktop readiness, and retry autostart in order.", file=sys.stderr)
     sys.exit(1)
 

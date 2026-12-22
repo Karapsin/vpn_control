@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Toiminto peruttiin",
+  "OPERATION_FAILED": "Toiminto epäonnistui ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Asennus edellyttää vuorovaikutteista istuntoa.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Asennuslupa evättiin.",
   "UPDATE_INSTALL_CANCELLED": "Asennus peruutettiin.",

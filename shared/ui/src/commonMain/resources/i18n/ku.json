@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Kar hat betalkirin",
+  "OPERATION_FAILED": "Kar bi ser neket ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Sazkirin danişîneke înteraktîf dixwaze.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Destûra sazkirinê hat redkirin.",
   "UPDATE_INSTALL_CANCELLED": "Sazkirin hat betalkirin.",

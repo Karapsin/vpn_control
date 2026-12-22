@@ -22,11 +22,13 @@ import uuid
 
 MOVED_FROM = 0x40
 MOVED_TO = 0x80
+CREATE = 0x100
 DELETE = 0x200
+QUEUE_OVERFLOW = 0x4000
 
 
 class MoveTrace:
-    """Record only bounded `/opt` kernel move/delete events in the guest."""
+    """Pin staged inodes during preparation and follow their kernel move cookies."""
 
     def __init__(self, directory: Path = Path("/opt")):
         if directory != Path("/opt"):
@@ -35,7 +37,7 @@ class MoveTrace:
         self.fd = self.library.inotify_init1(0x800 | 0x80000)  # NONBLOCK | CLOEXEC
         if self.fd < 0:
             raise OSError(ctypes.get_errno(), "inotify_init1")
-        watch = self.library.inotify_add_watch(self.fd, b"/opt", MOVED_FROM | MOVED_TO | DELETE)
+        watch = self.library.inotify_add_watch(self.fd, b"/opt", CREATE | MOVED_FROM | MOVED_TO | DELETE)
         if watch < 0:
             os.close(self.fd)
             raise OSError(ctypes.get_errno(), "inotify_add_watch")
@@ -75,13 +77,18 @@ class MoveTrace:
                 offset += length
                 event: dict[str, Any] = {"timeNs": time.time_ns(), "mask": mask,
                                          "cookie": cookie, "name": name}
-                if mask & MOVED_FROM:
+                if mask & CREATE:
+                    # Copying the image takes much longer than the subsequent
+                    # replacement and rollback, which can share one read.
+                    event["objectId"] = self._identity(Path("/opt") / name)
+                    self.names[name] = event["objectId"]
+                elif mask & MOVED_FROM:
                     event["objectId"] = self.names.pop(name, None)
                     self.pending[cookie] = event["objectId"]
                 elif mask & MOVED_TO:
                     event["objectId"] = self.pending.pop(cookie, None)
-                    if event["objectId"] is None:
-                        event["objectId"] = self._identity(Path("/opt") / name)
+                    # A late stat here could identify the restored original.
+                    # A missing source identity must remain unknown.
                     self.names[name] = event["objectId"]
                 elif mask & DELETE:
                     event["objectId"] = self.names.pop(name, None)
@@ -112,9 +119,18 @@ def classify_move_trace(trace: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(old, str) or not old or final.get("vpn-control") != old:
         return {"inodeTraceMatched": False}
     selected = []
+    created = set()
     for index, event in enumerate(events):
-        if isinstance(event, Mapping) and event.get("name") == "vpn-control":
-            if (type(event.get("mask")) is not int or type(event.get("cookie")) is not int
+        if (not isinstance(event, Mapping) or type(event.get("mask")) is not int
+                or event["mask"] & QUEUE_OVERFLOW or not isinstance(event.get("name"), str)):
+            return {"inodeTraceMatched": False}
+        name = event["name"]
+        if event["mask"] & CREATE and name.startswith(".vpn-control-arch-stage-"):
+            if name in created or name in initial or not event.get("objectId"):
+                return {"inodeTraceMatched": False}
+            created.add(name)
+        if name == "vpn-control":
+            if (type(event.get("cookie")) is not int
                     or not isinstance(event.get("objectId"), str)):
                 return {"inodeTraceMatched": False}
             selected.append((index, event))
@@ -127,7 +143,7 @@ def classify_move_trace(trace: Mapping[str, Any]) -> dict[str, Any]:
              and replacement["cookie"] > 0 and replacement["cookie"] != left["cookie"]
              and removed["mask"] & DELETE and removed["objectId"] == new and removed["cookie"] == 0
              and restored["mask"] & MOVED_TO and restored["objectId"] == old
-             and restored["cookie"] > 0 and restored["cookie"] != replacement["cookie"])
+             and restored["cookie"] > 0 and restored["cookie"] not in (left["cookie"], replacement["cookie"]))
     return {"inodeTraceMatched": bool(valid), "originalObjectId": old if valid else None,
             "replacementObjectId": new if valid else None}
 
@@ -151,11 +167,30 @@ def _evidence_path(stdout: str) -> Path:
 
 def _accepted(evidence: Path) -> dict[str, Any]:
     matches = []
-    for path in evidence.glob("cli-*.json"):
+    terminal = evidence / "retained-terminal-observation.json"
+    for path in [*evidence.glob("cli-*.json"), terminal]:
         info = path.lstat()
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_size > 65536:
             raise ValueError("Arch rollback public envelope is unsafe")
         value = json.loads(path.read_bytes())
+        if not isinstance(value, dict):
+            raise ValueError("Arch rollback public envelope is invalid")
+        if path == terminal:
+            # The retained PTY writes its own receipt instead of a cli-N file.
+            # PTY EOF may precede child exit. Require the actual exit and
+            # complete public handoff, as in terminal_install_handoff().
+            if type(value.get("exit")) is not int or value["exit"] != 0:
+                raise ValueError("Arch rollback terminal exit is unproven")
+            value = value.get("envelope")
+            if (not isinstance(value, dict) or value.get("schemaVersion") != 1
+                    or value.get("ok") is not True or value.get("final") is not False
+                    or value.get("code") != "ACCEPTED" or not isinstance(value.get("data"), dict)
+                    or value["data"].get("handoffReady") is not True):
+                raise ValueError("Arch rollback terminal handoff is invalid")
+            for identity in (value.get("operationId"), value.get("controllerId"),
+                             value.get("requestId"), value["data"].get("jobId")):
+                if not isinstance(identity, str) or str(uuid.UUID(identity)) != identity:
+                    raise ValueError("Arch rollback terminal identity is invalid")
         if value.get("code") == "ACCEPTED" and value.get("data", {}).get("handoffReady") is True:
             matches.append(value)
     if len(matches) != 1:

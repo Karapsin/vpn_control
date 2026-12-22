@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "कार्रवाई रद्द की गई",
+  "OPERATION_FAILED": "कार्रवाई विफल रही ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "इंस्टॉलेशन के लिए एक इंटरैक्टिव सत्र आवश्यक है।",
   "UPDATE_INSTALL_PERMISSION_DENIED": "इंस्टॉल करने की अनुमति अस्वीकार कर दी गई।",
   "UPDATE_INSTALL_CANCELLED": "इंस्टॉलेशन रद्द कर दिया गया।",

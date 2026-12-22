@@ -48,7 +48,10 @@ internal class DesktopFindBestService(
     private val evaluateProfiles: DesktopProfileEvaluator,
     private val captureRuntimeRestore: () -> (suspend () -> Result<Unit>),
 ) {
-    suspend fun findBestLocation(refreshSubscriptionsFirst: Boolean = true): Result<Unit> {
+    suspend fun findBestLocation(
+        refreshSubscriptionsFirst: Boolean = true,
+        commitWithoutRestart: (DesktopLocationRecord, String) -> Result<Unit>? = { _, _ -> null },
+    ): Result<Unit> {
         val preconditionError = MainCommandLogic.refreshPreconditionError(stateProvider())
         if (preconditionError != null) {
             updateState { it.withStatus(preconditionError) }
@@ -93,6 +96,9 @@ internal class DesktopFindBestService(
             retainDesktopRuntimeInputs(capturedRestore as? AutoCloseable)
             val result = findBestAdmitted(
                 refreshSubscriptionsFirst,
+                commitWithoutRestart = { location, summary ->
+                    if (runtimeMayHaveChanged) null else commitWithoutRestart(location, summary)
+                },
                 restoreRuntime = { restoreOnce() },
                 onRuntimeMutation = { runtimeMayHaveChanged = true },
                 onRuntimeCommitted = { runtimeCommitted = true },
@@ -112,6 +118,7 @@ internal class DesktopFindBestService(
 
     private suspend fun findBestAdmitted(
         refreshSubscriptionsFirst: Boolean,
+        commitWithoutRestart: (DesktopLocationRecord, String) -> Result<Unit>?,
         restoreRuntime: suspend () -> Result<Unit>,
         onRuntimeMutation: () -> Unit,
         onRuntimeCommitted: () -> Unit,
@@ -276,6 +283,7 @@ internal class DesktopFindBestService(
                     selectedBenchmark.profile.remarks,
                     selectedBenchmark.detail.toCompactBenchmarkLabel(),
                 )
+                commitWithoutRestart(candidateLocation, summary)?.let { return it }
                 onRuntimeMutation()
                 val startResult = startConnection(candidateLocation, summary, null)
                 if (startResult.isFailure) {

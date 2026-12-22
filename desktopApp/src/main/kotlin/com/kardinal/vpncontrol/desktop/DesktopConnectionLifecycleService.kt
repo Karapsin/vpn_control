@@ -6,9 +6,11 @@ import com.kardinal.vpncontrol.MainCommandLogic
 import com.kardinal.vpncontrol.control.ControlRuntimeConfiguration
 import com.kardinal.vpncontrol.MainUiState
 import com.kardinal.vpncontrol.data.LocationConfigs
+import com.kardinal.vpncontrol.data.SingBoxOutboundBuilder
 import com.kardinal.vpncontrol.model.AppMode
 import com.kardinal.vpncontrol.model.DnsSettings
 import com.kardinal.vpncontrol.model.ProxyProfile
+import com.kardinal.vpncontrol.model.ProxyProtocol
 import com.kardinal.vpncontrol.model.RoutingRules
 import com.kardinal.vpncontrol.model.HomeSshRouteSettings
 
@@ -56,6 +58,31 @@ internal class DesktopConnectionLifecycleService(
         ActiveConnection(configuration, location, java.util.UUID.randomUUID().toString(), clockMillis()).also {
             activeConnection = it
         }
+
+    /**
+     * A subscription rename changes the stored link but leaves the generated runtime intact.
+     * Publish the matching catalog identity only after the new selection is durable.
+     */
+    fun reuseEquivalentLocation(candidate: DesktopLocationRecord, commit: () -> Result<Unit>): Result<Unit>? {
+        val active = activeConnection ?: return null
+        val configuration = active.configuration
+        if (configuration.locationReference == candidate.rawLink && configuration.sourceReference == candidate.sourceUrl) {
+            return commit()
+        }
+        val current = LocationConfigs.decodeStoredLocation(configuration.locationReference)
+        if (current.protocol == ProxyProtocol.CUSTOM) return null
+        val winner = LocationConfigs.decodeStoredLocation(candidate.rawLink)
+        if (SingBoxOutboundBuilder.buildOutbound(current) != SingBoxOutboundBuilder.buildOutbound(winner)) return null
+        return commit().onSuccess {
+            activeConnection = active.copy(
+                configuration = configuration.copy(
+                    locationReference = candidate.rawLink,
+                    sourceReference = candidate.sourceUrl,
+                ),
+                location = candidate,
+            )
+        }
+    }
 
     /** Captures the running configuration, never the next selection or open drafts. */
     fun captureRuntimeRestore(): suspend () -> Result<Unit> {

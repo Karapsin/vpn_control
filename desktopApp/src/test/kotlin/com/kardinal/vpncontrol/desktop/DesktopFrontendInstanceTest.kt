@@ -1,6 +1,7 @@
 package com.kardinal.vpncontrol.desktop
 
 import java.nio.file.Files
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import com.kardinal.vpncontrol.control.ControlProtocolCodec
 import com.kardinal.vpncontrol.model.*
@@ -8,6 +9,34 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.*
 
 class DesktopFrontendInstanceTest {
+    @Test fun secondLaunchWaitsForTheWindowAcknowledgement() {
+        val directory = Files.createTempDirectory("frontend-slow-show")
+        val visibility = DesktopFrontendVisibility({ it() })
+        visibility.ownerId = java.util.UUID.randomUUID().toString()
+        visibility.available = { true }
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        visibility.install { show ->
+            entered.countDown()
+            if (show && release.await(10, TimeUnit.SECONDS)) ControlCode.OK else ControlCode.UNAVAILABLE
+        }
+        try {
+            assertNotNull(DesktopFrontendInstance.start(directory, visibility)).use {
+                val pending = executor.submit<DesktopActivationShowResult> { DesktopFrontendInstance.show(directory) }
+                assertTrue(entered.await(5, TimeUnit.SECONDS))
+                // The socket must outlive the old three-second wait while the window is still responding.
+                assertFailsWith<java.util.concurrent.TimeoutException> { pending.get(3_300, TimeUnit.MILLISECONDS) }
+                release.countDown()
+                assertEquals(DesktopActivationShowResult.SHOWN, pending.get(5, TimeUnit.SECONDS))
+            }
+        } finally {
+            release.countDown()
+            executor.shutdownNow()
+            directory.toFile().deleteRecursively()
+        }
+    }
+
     @Test fun publicQuitCanCloseOnlyItsCapturedFrontendGeneration() = runBlocking {
         val directory = Files.createTempDirectory("frontend-public-quit")
         val owner = DesktopControllerOwner(DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory)))

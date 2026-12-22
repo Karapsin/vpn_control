@@ -257,7 +257,17 @@ def _requirement(value: Any) -> dict[str, Any]:
 def _observation(root: Path | str, value: Mapping[str, Any], requirements: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
     normalized = _stored_observation(value, requirements)
     _verify_evidence(root, normalized["evidencePath"], normalized["evidenceHash"])
-    _verify_artifacts(root, normalized["immutableArtifactIDs"], normalized["platform"], normalized["originalSourceSHA"], normalized["evidenceScope"])
+    platforms = _verify_artifacts(root, normalized["immutableArtifactIDs"], normalized["platform"],
+                                  normalized["originalSourceSHA"], normalized["evidenceScope"])
+    linux_shared = (normalized["requirementId"] == "document-persistence-transfer"
+                    and normalized["evidenceScope"] == "limited" and "linux" in platforms)
+    if normalized["result"] == "passed" and (linux_shared or normalized["requirementId"] in {
+            "linux-native-cli", "linux-owner-lifecycle", "linux-installer-lifecycle"}):
+        try:
+            from agent_tools import linux_acceptance_matrix as linux
+            linux.validate_observation(Path(root).resolve(strict=True), normalized)
+        except (ImportError, OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError) as error:
+            raise NativeAcceptanceMatrixError("Linux acceptance needs verified direct and MCP evidence") from error
     _windows_route_rule(root, normalized)
     return normalized
 
@@ -427,7 +437,7 @@ def _artifacts_cover(platforms: set[str], platform: str, scope: str) -> bool:
     return platforms == every or (scope == "limited" and bool(platforms) and platforms < every)
 
 
-def _verify_artifacts(root: Path | str, artifact_ids: list[str], platform: str, source_sha: str, scope: str) -> None:
+def _verify_artifacts(root: Path | str, artifact_ids: list[str], platform: str, source_sha: str, scope: str) -> set[str]:
     try:
         from agent_tools import native_artifact_registry as registry
     except ImportError:
@@ -443,6 +453,7 @@ def _verify_artifacts(root: Path | str, artifact_ids: list[str], platform: str, 
             raise NativeAcceptanceMatrixError("native acceptance artifact bytes are not currently verified")
     if not _artifacts_cover(platforms, platform, scope):
         raise NativeAcceptanceMatrixError("native acceptance registered artifacts do not cover the requirement platform")
+    return platforms
 
 
 def _verification_error(root: Path | str, record: Mapping[str, Any]) -> str | None:

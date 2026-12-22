@@ -6,7 +6,9 @@ Linux is active. Start with [current custody](work-in-progress.md) and
 [Linux procedures](linux-acceptance.md). Recheck MCP startup, dispatch policy,
 matrix, exact source and the five required workflows. Use fresh isolated guests
 on the Arch build host. Preserve closed sessions and unresolved operations.
-Run discovery before changing MCP orchestration. Freeze only after repairs,
+The discovery inventory has 64 passing procedures across engineering builds.
+Use the [Linux sweep](tools/parity-worker-recipes.md#linux-frozen-acceptance)
+for the exact candidate. Freeze only after repairs,
 routine regressions and reviewed visual changes. Repeat every procedure directly
 and through real MCP on eligible inputs. Windows sampling does not apply.
 Record the Linux subset of shared documents separately and retain all 59 visual

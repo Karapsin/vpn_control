@@ -90,6 +90,16 @@ class FixedFixturePacing(unittest.TestCase):
   from unittest.mock import patch
   with patch.object(self.fixture.time,'sleep')as sleep:self.assertEqual(self.response(paced=True),len(self.data))
   self.assertEqual(sleep.call_count,3);self.assertTrue(all(c.args==(0.012,)for c in sleep.call_args_list));self.assertEqual(b''.join(self.chunks[1:]),self.data)
+ def test_linux_rpm_wait_loss_paces_the_verified_download(self):
+  from unittest.mock import patch
+  asset=self.manifest['assets'][0]
+  asset.update(fileName='target.rpm',packageType='rpm')
+  path=self.path.rename(self.path.with_suffix('.rpm'))
+  with patch.object(self.fixture.time,'sleep') as sleep:
+   length=self.fixture.write_resource_response(self.wire,path.name,self.manifest,{path.name:path},b'',linux_update_wait_loss=True)
+  self.assertEqual(length,len(self.data))
+  self.assertEqual(b''.join(self.chunks[1:]),self.data)
+  self.assertEqual([call.args for call in sleep.call_args_list],[(0.012,)]*3)
  def test_manifest_remains_unpaced(self):
   from unittest.mock import patch
   with patch.object(self.fixture.time,'sleep')as sleep:self.response('manifest',True)

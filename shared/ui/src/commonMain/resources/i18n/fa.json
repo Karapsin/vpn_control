@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "عملیات لغو شد",
+  "OPERATION_FAILED": "عملیات ناموفق بود ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "نصب به یک نشست تعاملی نیاز دارد.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "مجوز نصب رد شد.",
   "UPDATE_INSTALL_CANCELLED": "نصب لغو شد.",

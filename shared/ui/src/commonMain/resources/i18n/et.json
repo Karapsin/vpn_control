@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Toiming tühistati",
+  "OPERATION_FAILED": "Toiming nurjus ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Paigaldamine nõuab interaktiivset seanssi.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Paigaldusluba ei antud.",
   "UPDATE_INSTALL_CANCELLED": "Paigaldamine tühistati.",

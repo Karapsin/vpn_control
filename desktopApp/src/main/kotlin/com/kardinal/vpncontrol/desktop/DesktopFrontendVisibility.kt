@@ -24,16 +24,24 @@ internal class DesktopFrontendVisibility(
         if (handler != null) ready.countDown()
     }
 
-    fun request(visible: Boolean, expectedOwner: String? = ownerId): ControlCode {
+    // A second launch can reach the new frontend endpoint before its first owner is bound.
+    // A typed request always needs its explicit owner, even during that startup window.
+    fun request(visible: Boolean): ControlCode = request(visible, ownerId, allowInitialBinding = true)
+
+    fun request(visible: Boolean, expectedOwner: String?): ControlCode =
+        request(visible, expectedOwner, allowInitialBinding = false)
+
+    private fun request(visible: Boolean, expectedOwner: String?, allowInitialBinding: Boolean): ControlCode {
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
         if (!ready.await(timeoutMillis, TimeUnit.MILLISECONDS)) return ControlCode.TIMEOUT
-        if (expectedOwner == null || ownerId != expectedOwner) return ControlCode.CONFLICT
+        val pinned = expectedOwner ?: if (allowInitialBinding) ownerId else null
+        if (pinned == null || ownerId != pinned) return ControlCode.CONFLICT
         val result = CompletableFuture<ControlCode>()
         dispatch {
             if (!result.isDone) {
                 result.complete(when {
                     System.nanoTime() >= deadline -> ControlCode.TIMEOUT
-                    ownerId != expectedOwner -> ControlCode.CONFLICT
+                    ownerId != pinned -> ControlCode.CONFLICT
                     !available() -> ControlCode.UNAVAILABLE
                     else -> runCatching { handler?.invoke(visible) ?: ControlCode.UNAVAILABLE }
                         .getOrDefault(ControlCode.UNAVAILABLE)

@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "क्रिया रद्द केली",
+  "OPERATION_FAILED": "क्रिया अयशस्वी झाली ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "स्थापनेसाठी परस्परसंवादी सत्र आवश्यक आहे.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "स्थापनेची परवानगी नाकारली गेली.",
   "UPDATE_INSTALL_CANCELLED": "स्थापना रद्द केली.",

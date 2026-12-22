@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Művelet megszakítva",
+  "OPERATION_FAILED": "A művelet sikertelen ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "A telepítéshez interaktív munkamenet szükséges.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "A telepítési engedély megtagadva.",
   "UPDATE_INSTALL_CANCELLED": "A telepítés megszakítva.",

@@ -3490,6 +3490,7 @@ def _native_fixed_dispatch(surface: str, action: str, inputs: dict[str, Any]) ->
 
 
 _VM_NATIVE_ADAPTERS = (
+    "linux_acceptance_sweep",
     "windows_vm_epoch_recovery",
     "visual_review_evidence",
     "windows_scenario_parked_snapshot",
@@ -4356,8 +4357,33 @@ _WINDOWS_EPOCH_RECOVERY_ACTIONS = frozenset({
 })
 
 
+def _linux_acceptance_invalid(action, inputs):
+    """Reject unknown fields and identifiers before source admission or a worker."""
+    if action == "linux-acceptance-start":
+        fields = {"schemaVersion", "buildId", "correlationId", "deploymentId", "role", "caseId"}
+        if (set(inputs) != fields or type(inputs["schemaVersion"]) is not int or inputs["schemaVersion"] != 1
+                or type(inputs["caseId"]) is not str or type(inputs["role"]) is not str
+                or not re.fullmatch(r"[a-z][a-z0-9]{0,31}", inputs["role"])
+                or not re.fullmatch(r"C(?:0[1-9]|1[0-9]|20)|O(?:0[1-9]|1[0-7])|I(?:0[1-9]|1[0-5])|D(?:0[1-9]|1[0-2])|S0[12]", inputs["caseId"])
+                or (inputs["role"] == "host") != (inputs["caseId"] == "S01")
+                or (inputs["buildId"] == inputs["deploymentId"]) != (inputs["caseId"] == "S01")
+                or inputs["correlationId"] in (inputs["buildId"], inputs["deploymentId"])):
+            return True
+        keys = ("buildId", "correlationId", "deploymentId")
+    elif action == "linux-acceptance-sweep-eligibility":
+        keys = ("buildId",)
+    else:
+        keys = ("correlationId",)
+    return ((action != "linux-acceptance-start" and set(inputs) != set(keys))
+            or any(type(inputs[key]) is not str or not _valid_uuid(inputs[key])
+                   or inputs[key][14] != "4" or inputs[key][19] not in "89ab" for key in keys))
+
+
 def _vm_invalid_before_recovery(action, inputs):
     """Keep finite native request-shape refusals ahead of target recovery."""
+    if action in {"linux-acceptance-start", "linux-acceptance-status", "linux-acceptance-collect",
+                  "linux-acceptance-sweep-eligibility"}:
+        return _linux_acceptance_invalid(action, inputs)
     if action in _WINDOWS_EPOCH_RECOVERY_ACTIONS:
         owner = _agent_module("windows_vm_epoch_recovery")
         try:
@@ -4670,6 +4696,23 @@ def _vm_workflow_dispatch(action: str, inputs: dict[str, Any]) -> dict[str, Any]
     try:
         if not isinstance(inputs, dict):
             return _error("vm_workflow", "VM workflow inputs must be an object.")
+        if action in {"linux-acceptance-start", "linux-acceptance-status", "linux-acceptance-collect",
+                      "linux-acceptance-sweep-eligibility"}:
+            if _linux_acceptance_invalid(action, inputs):
+                return _error("vm_workflow", "Invalid Linux acceptance request.")
+            adapter = _agent_module("linux_acceptance_sweep")
+            try:
+                result = adapter.mcp_workflow(REPO_ROOT, action.removeprefix("linux-acceptance-"), inputs)
+                return {"tool": "vm_workflow", "ok": result["state"] in
+                        ("eligible", "submitted", "running", "passed"), "replayAllowed": False, **result}
+            except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError):
+                # A submitted worker may have outlived its transport. Report
+                # the original correlation only, without exposing raw paths.
+                if action == "linux-acceptance-start":
+                    return {"tool": "vm_workflow", "ok": False, "state": "unknown", "replayAllowed": False,
+                            "correlationId": inputs["correlationId"], "nextAction": "linux-acceptance-status"}
+                return {"tool": "vm_workflow", "ok": False, "state": "blocked", "replayAllowed": False,
+                        "reason": "linux_acceptance_unavailable"}
         if action in {"guest-program-start", "guest-program-status", "guest-program-reconcile", "guest-program-collect",
                       "android-program-start", "android-program-status", "android-program-reconcile", "android-program-collect"}:
             android = action.startswith("android-program-")
@@ -10354,6 +10397,9 @@ def vm_workflow(action: str, inputs: dict[str, Any]) -> dict[str, Any]:
     retired = native_workflow_policy.refusal(action)
     if retired is not None:
         return retired
+    if action in {"linux-acceptance-start", "linux-acceptance-status", "linux-acceptance-collect",
+                  "linux-acceptance-sweep-eligibility"}:
+        return _vm_workflow_impl(action, inputs)
     if action.startswith("windows-"):
         retired = windows_vm_setup_policy.refusal(action,inputs)
         if retired is not None:
@@ -10492,6 +10538,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     vm_parser = subparsers.add_parser("vm-workflow")
     vm_parser.add_argument("action", choices=("guest-program-start", "guest-program-status", "guest-program-reconcile", "guest-program-collect", "android-program-start", "android-program-status", "android-program-reconcile", "android-program-collect", "readiness-lease-acquire", "readiness-lease-status", "readiness-lease-cancel", "readiness-lease-reconcile", "readiness-status", "readiness-ensure", "readiness-reboot", "readiness-sleep-capability", "readiness-providers", "windows-vm-deploy-secure", "windows-vm-deploy-secure-status", "windows-vm-deploy-frame", "windows-vm-deploy-frame-collect", "windows-vm-deploy-qualify", "windows-vm-deploy-qualify-status", "windows-vm-deploy-media", "windows-vm-deploy-preflight", "windows-vm-deploy-start", "windows-vm-deploy-status", "windows-vm-deploy-stop", "windows-vm-deploy-release", "windows-vm-deploy-resources", "fixture-preflight", "batch-plan", "batch-start", "batch-status", "batch-resume", "batch-collect", "baseline-capture", "baseline-verify", "baseline-restore", "baseline-preflight", "baseline-source-inventory", "matrix-record", "matrix-retract", "matrix-status", "matrix-equivalence-record", "acceptance-status", "vm-preflight-batch", "build-timing-report", "artifact-set-freeze", "artifact-set-verify", "artifact-reuse-check", "artifact-cache-check", "inspect-input", "admit-plan", "artifact-register", "artifact-find", "artifact-verify", "bundle-prepare", "bundle-verify", "environment-status", "environment-reserve", "environment-release", "linux-guest-park-preflight", "linux-guest-park-start", "linux-guest-park-status", "linux-package-fixture-build-preflight", "linux-package-fixture-build-start", "linux-package-fixture-build-status", "linux-package-fixture-build-collect", "linux-package-fixture-build-pre-effect-status", "linux-package-fixture-build-pre-effect-close", "linux-package-fixture-build-terminal-ready-status", "linux-package-fixture-build-terminal-ready-close", "android-api35-large-routing-observe", "android-coldboot-product-api29-observe", "linux-package-tmux-resource-prepare", "linux-package-tmux-availability", "linux-package-tmux-preflight", "linux-package-tmux-start", "linux-package-tmux-status", "linux-package-tmux-collect", "arch-tmux-install-preflight", "arch-tmux-install-start", "arch-tmux-install-status", "linux-deb-arch-guest-prepare-preflight", "linux-deb-arch-guest-prepare-start", "linux-deb-arch-guest-prepare-status", "linux-deb-arch-acceptance-preflight", "linux-deb-arch-acceptance-start", "linux-deb-arch-acceptance-status", "linux-vm-readonly-inventory", "arch-qemu-holder-census", "windows-vm-baseline-inventory", "windows-parallel-vm-source-inventory", "windows-parallel-vm-copy-start", "windows-parallel-vm-copy-status", "windows-vm-secureboot-inventory", "windows-vm-virt-firmware-admission", "windows-vm-secureboot-clone-preflight", "windows-vm-secureboot-fresh-preflight", "windows-vm-secureboot-fresh-start", "windows-vm-secureboot-fresh-status", "windows-vm-media-fingerprint", "windows-vm-driver-fetch-start", "windows-vm-driver-fetch-status", "windows-vm-disk-probe-start", "windows-vm-disk-probe-status", "windows-vm-fresh-preflight", "windows-vm-fresh-start", "windows-vm-fresh-status", "windows-vm-fresh-screen-start", "windows-vm-fresh-screen-status", "windows-vm-optical-boot-preflight", "windows-vm-optical-boot-start", "windows-vm-optical-boot-status", "windows-vm-optical-close-preflight", "windows-vm-optical-close-start", "windows-vm-optical-close-status", "windows-vm-optical-attempt2-preflight", "windows-vm-optical-attempt2-start", "windows-vm-optical-attempt2-status", "windows-vm-optical-attempt2-phase-probe", "windows-vm-optical-attempt2-close-preflight", "windows-vm-optical-attempt2-close-start", "windows-vm-optical-attempt2-close-status", "windows-vm-optical-attempt3-preflight", "windows-vm-optical-attempt3-start", "windows-vm-optical-attempt3-status", "windows-vm-optical-attempt3-frame-collect", "windows-vm-optical-current-screen-preflight", "windows-vm-optical-current-screen-start", "windows-vm-optical-current-screen-status", "windows-vm-optical-current-screen-collect", "windows-vm-setup-language-next-preflight", "windows-vm-setup-language-next-start", "windows-vm-setup-language-next-status", "windows-vm-setup-language-next-collect", "windows-vm-setup-keyboard-next-preflight", "windows-vm-setup-keyboard-next-start", "windows-vm-setup-keyboard-next-status", "windows-vm-setup-keyboard-next-collect", "windows-vm-setup-install-disk-proof", "windows-vm-setup-install-focus-preflight", "windows-vm-setup-install-focus-start", "windows-vm-setup-install-focus-status", "windows-vm-setup-install-focus-collect", "windows-vm-setup-install-ack-preflight", "windows-vm-setup-install-ack-start", "windows-vm-setup-install-ack-status", "windows-vm-setup-install-ack-collect", "windows-vm-setup-install-next-preflight", "windows-vm-setup-install-next-start", "windows-vm-setup-install-next-status", "windows-vm-setup-install-next-collect", "scenario-start", "scenario-status", "scenario-resume", "scenario-collect", "scenario-parked-snapshot", "rpm-public-install-start", "rpm-public-install-status", "rpm-public-install-collect", "linux-rpm-fixture-dispatch", "linux-rpm-fixture-status", "linux-rpm-fixture-server-start", "linux-rpm-fixture-server-status", "linux-rpm-fixture-server-collect", "linux-rpm-fixture-server-stop", "linux-rpm-workspace-recovery-status", "linux-rpm-workspace-cleanup-start", "linux-rpm-workspace-cleanup-status", "linux-owner-public-quit-start", "linux-owner-public-quit-status", "linux-owner-public-quit-collect", "linux-rpm-protected-job-observe", "windows-msi-fixture-dispatch", "windows-msi-fixture-status", "windows-msi-fixture-collect", "windows-msi-fixture-failed-log", "windows-fixture-python-preflight", "windows-fixture-stage-start", "windows-fixture-stage-status", "windows-fixture-stage-collect", "windows-fixture-credentials-start", "windows-fixture-credentials-status", "windows-fixture-credentials-collect", "windows-fixture-server-start", "windows-fixture-server-acl-preflight", "windows-fixture-server-status", "windows-fixture-server-collect", "windows-fixture-server-stop-start", "windows-fixture-server-stop-status", "windows-fixture-server-stop-collect", "windows-fixture-credentials-cleanup-start", "windows-fixture-credentials-cleanup-status", "windows-fixture-credentials-cleanup-collect", "windows-fixture-server-abort-start", "windows-fixture-server-abort-status", "windows-fixture-server-abort-collect", "windows-fixture-server-abort-successor-start", "windows-fixture-server-abort-successor-status", "windows-fixture-server-abort-successor-diagnostic", "windows-fixture-server-resume-no-dispatch-start", "windows-fixture-server-post-resource-diagnostic", "windows-fixture-server-probe-events-acl-diagnostic", "windows-fixture-acl-preflight", "windows-fixture-acl-preflight-status", "windows-fixture-credentials-abort-start", "windows-fixture-credentials-abort-status", "windows-fixture-credentials-abort-collect", "windows-fixture-owner-network-start", "windows-fixture-owner-network-status", "windows-fixture-owner-network-collect", "windows-fixture-network-probe-start", "windows-fixture-network-probe-status", "windows-fixture-network-probe-collect", "linux-rpm-base-prepare-preflight", "linux-rpm-base-prepare-start", "linux-rpm-base-prepare-status", "linux-rpm-owner-observe", "rpm-proc-observe", "rpm-proc-observe-privileged", "android-admission-readback", "android-admission-status", "android-admission-preflight", "android-readback-start", "android-readback-status", "android-readback-collect", "android-package-install-start", "android-package-install-status", "android-package-install-collect", "android-package-install-reconcile", "android-package-install-unknown-proof", "android-package-install-unknown-release", "android-cli-stage-start", "android-cli-stage-status", "android-cli-stage-collect", "android-document-acceptance-start", "android-document-acceptance-status", "android-document-acceptance-collect", "android-document-retry-start", "android-document-retry-status", "android-document-retry-collect", "android-document-retry-recovery-start", "android-document-retry-recovery-status", "android-document-retry-recovery-collect", "android-document-retry-recovery-finalize", "android-document-retry-unknown-diagnose", "android-document-retry-unknown-close", "android-obsolete-consent-denial-collect", "android-consent-grant-prompt-collect", "android-consent-grant-acceptance-start", "android-consent-grant-acceptance-diagnose", "android-consent-grant-acceptance-reconcile", "android-consent-grant-acceptance-reconcile-status", "android-consent-grant-acceptance-reconcile-diagnose", "android-consent-grant-acceptance-status", "android-consent-grant-acceptance-collect", "android-vpn-permission-reset-start", "android-vpn-permission-reset-status", "android-vpn-permission-reset-collect", "android-runtime-acceptance-start", "android-runtime-acceptance-status", "android-runtime-acceptance-collect", "android-action-acceptance-start", "android-action-acceptance-status", "android-action-acceptance-collect", "android-api35-remaining-proxy-status", "android-fixture-tls-mint", "android-native-fixture-start", "android-native-fixture-status", "android-native-fixture-stop", "android-native-fixture-collect", "android-endpoint-admission-start", "android-endpoint-admission-status", "android-endpoint-admission-cleanup", "android-endpoint-mount-diagnostic-collect", "android-endpoint-cleanup-readmission", "android-endpoint-cleanup-readmission-status", "android-endpoint-cleanup-readmitted-status", "android-recovered-endpoint-stage-collect", "android-endpoint-cleanup-mount-diagnostic", "android-endpoint-cleanup-readmitted", "android-installer-dispatch-start", "android-installer-dispatch-status", "android-installer-dispatch-collect", "android-installer-callback-handoff-ready", "android-installer-callback-continue", "android-installer-callback-status-handoff-ready", "android-installer-callback-status-continue", "android-installer-abort-prelaunch", "android-installer-reconcile", "android-consent-acceptance-preflight", "android-consent-acceptance-start", "android-consent-acceptance-status", "android-consent-acceptance-collect", "android-document-recovery-start", "android-document-recovery-status", "android-document-recovery-collect", "android-document-recovery-finalize", "android-public-inspect", "windows-msi-preinstall-status", "windows-msi-powershell-preflight", "windows-msi-base-preflight", "windows-msi-base-readiness", "windows-msi-base-start", "windows-msi-base-status", "windows-msi-base-pre-effect-status", "windows-msi-base-pre-effect-close", "windows-msi-owner-observe-preflight", "windows-msi-owner-observe-start", "windows-msi-owner-observe-status", "windows-msi-owner-observe-collect", "windows-msi-owner-quit-preflight", "windows-msi-owner-quit-start", "windows-msi-owner-quit-status", "windows-msi-owner-quit-collect", "windows-msi-target-preflight", "windows-msi-target-readiness", "windows-msi-target-start", "windows-msi-target-status", "windows-msi-public-start", "windows-msi-public-status", "windows-msi-public-collect", "windows-credential-probe-start", "windows-credential-probe-status", "windows-credential-recover-start", "windows-credential-recover-status", "credential-status", "android-proxy-recover", "android-proxy-recovery-status", "macos-installer-recovery-status", "macos-machine-server-stop-start", "macos-machine-server-stop-status", "macos-machine-server-stop-collect", "macos-fixture-guest-stage-start", "macos-fixture-guest-stage-status", "macos-fixture-guest-stage-collect"))
     vm_parser._actions[-1].choices = (*vm_parser._actions[-1].choices,
+                                      "linux-acceptance-start", "linux-acceptance-status",
+                                      "linux-acceptance-collect", "linux-acceptance-sweep-eligibility",
                                       *sorted(_WINDOWS_EPOCH_RECOVERY_ACTIONS),
                                       "source-review-close",
                                       "macos-fixture-stage-start",

@@ -9,7 +9,10 @@ NoCloud: https://docs.cloud-init.io/en/latest/reference/datasources/nocloud.html
 QEMU: https://www.qemu.org/docs/master/system/invocation.html
 """
 import argparse
-from fixture_environment import validate_qemu_argv
+if __package__:
+    from .fixture_environment import validate_qemu_argv
+else:
+    from fixture_environment import validate_qemu_argv
 import hashlib
 import json
 import os

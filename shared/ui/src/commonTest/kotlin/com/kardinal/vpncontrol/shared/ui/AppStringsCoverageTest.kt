@@ -26,6 +26,17 @@ class AppStringsCoverageTest {
         .filter { it != AppLanguage.SYSTEM && it != AppLanguage.ENGLISH }
 
     @Test
+    fun operationFeedbackKeepsTheCodeAndLocalizesTheMessage() {
+        val english = AppStrings(AppLanguage.ENGLISH)
+        for (language in nonEnglishLanguages) {
+            val strings = AppStrings(language)
+            assertTrue(strings.get(UiText.OPERATION_CANCELLED) != english.get(UiText.OPERATION_CANCELLED), language.name)
+            val error = strings.format(UiText.OPERATION_FAILED, "CONFLICT")
+            assertTrue("CONFLICT" in error && error != english.format(UiText.OPERATION_FAILED, "CONFLICT"), language.name)
+        }
+    }
+
+    @Test
     fun rtlCatalogsDriveRtlLayout() {
         listOf(
             AppLanguage.ARABIC,

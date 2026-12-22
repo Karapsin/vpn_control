@@ -378,10 +378,11 @@ private fun CompactSummaryCard(
                 )
             }
             Text(
-                strings.format(
-                    UiText.DOMAIN_RULE_COUNTS,
-                    summary.directDomainCount,
-                ),
+                if (summary.directDomainCount == 1) {
+                    "${strings.get(UiText.BYPASS_DOMAINS)} (${summary.directDomainCount})"
+                } else {
+                    strings.format(UiText.DOMAIN_RULE_COUNTS, summary.directDomainCount)
+                },
                 color = Color(0xFFD3E3EE),
                 fontSize = 13.sp,
             )

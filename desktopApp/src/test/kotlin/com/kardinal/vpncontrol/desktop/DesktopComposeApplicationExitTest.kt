@@ -142,6 +142,17 @@ class DesktopComposeApplicationExitTest {
 }
 
 object DesktopComposeApplicationExitChild {
+    private fun checkLinuxPickerLibraries() {
+        if (!System.getProperty("os.name").startsWith("Linux")) return
+        // Capture the state before asking Swing about GTK. That question itself
+        // can load GTK and would otherwise conceal a missing startup probe.
+        val loaded = Files.readAllLines(Path.of("/proc/self/maps")).any { "/libgtk-" in it }
+        val supported = runCatching {
+            javax.swing.UIManager.createLookAndFeel("GTK+").isSupportedLookAndFeel
+        }.getOrDefault(false)
+        check(!supported || loaded) { "Linux GTK picker libraries were missing at first composition" }
+    }
+
     @JvmStatic
     fun main(arguments: Array<String>) {
         require(arguments.size == 2)
@@ -152,6 +163,7 @@ object DesktopComposeApplicationExitChild {
         runDesktopFrontendProcess(
             content = {
                 mark("composed")
+                checkLinuxPickerLibraries()
                 mark("exit-requested")
                 exitApplication()
             },

@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Veiksmas atšauktas",
+  "OPERATION_FAILED": "Veiksmo atlikti nepavyko ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Diegimui reikalingas interaktyvus seansas.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Leidimas diegti nesuteiktas.",
   "UPDATE_INSTALL_CANCELLED": "Diegimas atšauktas.",

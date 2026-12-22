@@ -3,6 +3,7 @@ package com.kardinal.vpncontrol.desktop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.awt.ComposeWindow
+import com.kardinal.vpncontrol.control.ControlReadLogic
 import com.kardinal.vpncontrol.control.ControlSession
 import com.kardinal.vpncontrol.control.toControlValues
 import com.kardinal.vpncontrol.model.*
@@ -29,6 +30,8 @@ internal fun visualPreviewFrame(service: DesktopAppService, owner: String): Pair
     }
     val previewFrame = frame.copy(values = frame.values + mapOf(
         "runtime" to ControlValue.ObjectValue(previewRuntime.toControlValues()),
+        "statistics" to ControlValue.ObjectValue(ControlReadLogic.read(
+            visualState, ControlCommand(ControlOperationId.STATS), System.currentTimeMillis()).getOrThrow()),
         "locations" to ControlValue.ArrayValue(previewLocations),
     ))
     return previewRuntime to previewFrame

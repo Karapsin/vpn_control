@@ -1114,7 +1114,7 @@ def write_resource_response(request, resource, manifest, resources, manifest_bod
     asset = next(value for value in manifest["assets"] if value["fileName"] == resource)
     path = resources[resource]
     require(not linux_update_wait_loss or (asset.get("platform") == "linux"
-            and asset.get("packageType") in {"deb", "arch-bundle"}),
+            and asset.get("packageType") in {"deb", "rpm", "arch-bundle"}),
             "Wait loss pacing requires a Linux update package asset")
     require(file_hash(path) == asset["sha256"], "Frozen package changed")
     with path.open("rb") as source:

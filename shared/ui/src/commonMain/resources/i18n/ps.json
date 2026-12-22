@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "عملیات لغوه شول",
+  "OPERATION_FAILED": "عملیات ناکام شول ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "نصب یوې متقابلې ناستې ته اړتیا لري.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "د نصب اجازه رد شوه.",
   "UPDATE_INSTALL_CANCELLED": "لګول لغوه شول.",

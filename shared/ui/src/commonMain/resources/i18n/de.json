@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Vorgang abgebrochen",
+  "OPERATION_FAILED": "Vorgang fehlgeschlagen ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Die Installation erfordert eine interaktive Sitzung.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Die Berechtigung zur Installation wurde verweigert.",
   "UPDATE_INSTALL_CANCELLED": "Installation abgebrochen.",

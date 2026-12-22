@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Әрекет тоқтатылды",
+  "OPERATION_FAILED": "Әрекет орындалмады ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Орнату үшін интерактивті сеанс қажет.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Орнатуға рұқсат берілмеді.",
   "UPDATE_INSTALL_CANCELLED": "Орнату тоқтатылды.",

@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "చర్య రద్దయింది",
+  "OPERATION_FAILED": "చర్య విఫలమైంది ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "ఇన్‌స్టాలేషన్‌కు ఇంటరాక్టివ్ సెషన్ అవసరం.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "ఇన్‌స్టాల్ చేయడానికి అనుమతి నిరాకరించబడింది.",
   "UPDATE_INSTALL_CANCELLED": "ఇన్‌స్టాలేషన్ రద్దయింది.",

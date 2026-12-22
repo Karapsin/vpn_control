@@ -3,6 +3,7 @@ package com.kardinal.vpncontrol.desktop
 import com.kardinal.vpncontrol.model.*
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeout
@@ -13,9 +14,68 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DesktopPendingConnectionCliTest {
+    @Test
+    fun presentationRemainsReadableBetweenRetiringAndPublishingAProxy() = runBlocking {
+        val directory = Files.createTempDirectory("vpn-control-replacing-proxy")
+        val records = listOf("socks://127.0.0.1:1080#A", "socks://127.0.0.2:1080#B").toDesktopLocationRecords(1)
+        val retired = CompletableDeferred<Unit>()
+        val publish = CompletableDeferred<Unit>()
+        lateinit var runtime: RecordingRuntime
+        runtime = RecordingRuntime {
+            if (runtime.starts == 2) {
+                // DesktopRuntimeTransition publishes no process while the new child becomes ready.
+                runtime.stop().getOrThrow()
+                retired.complete(Unit)
+                publish.await()
+            }
+        }
+        val service = DesktopAppServiceFactory.createForTesting(
+            store = DesktopStateStore(directory), runtimeController = runtime,
+            initialWorkspace = DesktopWorkspace(PersistedState(
+                appMode = AppMode.PROXY_ONLY, profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS,
+                subscriptionRefreshCustomHours = 1.0,
+                currentLocations = records.map { it.rawLink }, selectedProfileRawLink = records.first().rawLink,
+                selectedProfileName = records.first().name, selectedProfileServer = records.first().server,
+            ), records),
+        )
+        val owner = DesktopControllerOwner(service)
+        val client = DesktopRemoteControlSession.connect(this, { owner.session.execute(it) }, 60_000).getOrThrow()
+        try {
+            service.startSelectedLocationProxy().getOrThrow()
+            val before = client.presentation().getOrThrow().frontend
+            assertTrue(before.statistics.running)
+            assertEquals(1.0, before.settings.refreshCustomHours)
+            assertNotNull(before.runtime.activeLocationId)
+            val restart = async { service.restartConnection().getOrThrow() }
+            val during = try {
+                withTimeout(5_000) { retired.await() }
+                assertTrue(service.state.isVpnRunning)
+                assertFalse(client.refresh().getOrThrow().runtimeRunning)
+                client.presentation().getOrThrow().frontend
+            } finally {
+                publish.complete(Unit)
+                restart.await()
+            }
+            assertFalse(during.statistics.running)
+            assertNull(during.statistics.elapsedMillis)
+            assertEquals(before.statistics.successfulStarts, during.statistics.successfulStarts)
+            assertEquals(before.runtime.selectedLocationId, during.runtime.selectedLocationId)
+            assertTrue(during.locations.none { it.active })
+            val after = client.presentation().getOrThrow().frontend
+            assertTrue(after.statistics.running)
+            assertEquals(before.statistics.successfulStarts + 1, after.statistics.successfulStarts)
+            assertEquals(before.runtime.activeLocationId, after.runtime.activeLocationId)
+        } finally {
+            client.close()
+            owner.close()
+            directory.toFile().deleteRecursively()
+        }
+    }
+
     @Test
     fun asyncConnectRetrySharesOneRuntimeStartAndRemainsQueryable() = runBlocking {
         val directory = Files.createTempDirectory("vpn-control-async-connect")

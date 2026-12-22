@@ -60,22 +60,28 @@ DESKTOP = ROOT / "desktopApp/src/main/kotlin/com/kardinal/vpncontrol/desktop"
 LEASE_SOURCE = DESKTOP / "DesktopOwnerFrontendLifecycle.kt"
 CONNECTION_SOURCE = DESKTOP / "DesktopGuiOwnerConnection.kt"
 MAIN_SOURCE = DESKTOP / "Main.kt"
+CONTROL_SOURCE = ROOT / "shared/model/src/commonMain/kotlin/com/kardinal/vpncontrol/model/ControlModels.kt"
+# Native 90dd6d45 on 2.2.16 returned normally with the refusal on stdout.
+LEGACY_ATTACH_REFUSAL = (0, b"UNAVAILABLE: could not attach graphical frontend.\n", b"")
 
 
 def product_frontend():
     """The owner's frontend lease and heartbeat in seconds, and what a GUI whose attach failed prints.
 
     Read from the product source at every call, never copied: LEASE_MILLIS, the default
-    heartbeatMillis of DesktopGuiOwnerConnection.connect, and the line main prints with
-    desktopCliPrintLine (stdout, one LF) before it returns when that connect fails.
+    heartbeatMillis of DesktopGuiOwnerConnection.connect, and the terminal tuple on
+    failed connect (ControlCode exit, empty stdout, UTF-8 stderr with one LF).
     """
     lease = re.findall(r"\bconst val LEASE_MILLIS = ([0-9_]+)L\b", LEASE_SOURCE.read_text(encoding="utf-8"))
     heartbeat = re.findall(r"\n {12}heartbeatMillis: Long = ([0-9_]+)L,\n", CONNECTION_SOURCE.read_text(encoding="utf-8"))
     refusal = re.findall(r"DesktopGuiOwnerConnection\.connect\([^\n]*\n {4}\}\.getOrElse \{\n(?: {8}[^\n]*\n)*?"
-                         r" {8}desktopCliPrintLine\(\"([^\"\\]+)\"\)\n {8}return\n {4}\}\n", MAIN_SOURCE.read_text(encoding="utf-8"))
-    if len(lease) != 1 or len(heartbeat) != 1 or len(refusal) != 1:
+                         r' {8}writeDesktopCliLine\(System\.err, "([^"\\]+)"\)\n'
+                         r" {8}exitProcess\(ControlCode\.UNAVAILABLE\.exitCode\)\n {4}\}\n", MAIN_SOURCE.read_text(encoding="utf-8"))
+    unavailable = re.findall(r'\n    UNAVAILABLE\("UNAVAILABLE", ([1-9][0-9]*)\),\n', CONTROL_SOURCE.read_text(encoding="utf-8"))
+    if any(len(matches) != 1 for matches in (lease, heartbeat, refusal, unavailable)):
         raise AssertionError("the frontend lease, heartbeat or attach refusal is not where the fake product reads it")
-    return int(lease[0].replace("_", "")) / 1000, int(heartbeat[0].replace("_", "")) / 1000, (refusal[0] + "\n").encode()
+    terminal = (int(unavailable[0]), b"", (refusal[0] + "\n").encode("utf-8"))
+    return int(lease[0].replace("_", "")) / 1000, int(heartbeat[0].replace("_", "")) / 1000, terminal
 
 
 def source_bytes():
@@ -333,9 +339,7 @@ class Product:
         self.adoption = (0, "", "VPN Control is already running.\n")
         # The owner's one frontend lease, (JVM, attached at, identity captured), and the JVM holding frontend.lock.
         self.frontend, self.frontend_lock = None, None
-        self.lease_seconds, self.heartbeat_seconds, refusal = product_frontend()
-        # Main.kt when its attach fails: that line on stdout and a normal return, so exit 0 for JVM and launcher.
-        self.attach_refusal = (0, refusal, b"")
+        self.lease_seconds, self.heartbeat_seconds, self.attach_refusal = product_frontend()
         # The fixed owner (DesktopControllerOwner.execute): an ATTACH that finds another frontend's lease first lets
         # revokeIfCapturedProcessDead release it when the generation captured at that frontend's attach is gone.
         # False is the owner of 2.2.16 (native 90dd6d45), which answered BUSY until the dead lease expired.
@@ -782,8 +786,7 @@ class FrontendReattachTests(WorldBase):
         return [(self.root / f"child-{child.ordinal:04d}.{name}.raw").read_bytes() for name in ("stdout", "stderr")]
 
     def test_the_fake_owner_releases_a_captured_dead_frontends_lease_on_the_next_attach(self):
-        lease, heartbeat, line = product_frontend()
-        self.assertEqual((15, 5, b"UNAVAILABLE: could not attach graphical frontend.\n"), (lease, heartbeat, line))
+        self.assertEqual((15, 5, (2, b"", LEGACY_ATTACH_REFUSAL[1])), product_frontend())
         self.serve()
         product = self.owner.product
         first = self.gui()
@@ -802,20 +805,22 @@ class FrontendReattachTests(WorldBase):
         for name in ("uncaptured", "owner-of-2.2.16"):
             with self.subTest(name=name):
                 self.setUp()
-                _, _, line = product_frontend()
                 self.serve()
                 product, clock = self.owner.product, self.owner.clock
                 if name == "uncaptured":
                     product.capture_identity = False
                 else:
                     product.revoke_dead_on_attach = False
+                    product.attach_refusal = LEGACY_ATTACH_REFUSAL
                 first = self.gui()
                 jvm = self.world.live(first.pid + 4)
                 clock.now += 7
                 jvm.end(lifecycle_cases.CRASH_EXIT)
                 clock.now += 12.5
                 early = self.gui()
-                self.assertEqual((0, [line, b""]), (early.process.poll(), self.streams(early)), "refused before any window")
+                expected = product_frontend()[2] if name == "uncaptured" else LEGACY_ATTACH_REFUSAL
+                self.assertEqual(expected, (early.process.poll(), *self.streams(early)), "refused before any window")
+                self.assertEqual(expected[0], product.launches[-1]["jvm"].exit_code)
                 self.assertIs(jvm, product.registration(), "the dead frontend still holds its lease")
                 clock.now += 1
                 self.assertIsNone(self.gui().process.poll())
@@ -832,6 +837,7 @@ class FrontendReattachTests(WorldBase):
 
     def test_an_owner_that_still_refuses_is_named_and_never_started_again(self):
         self.owner.product.revoke_dead_on_attach = False  # The owner of 2.2.16, which native 90dd6d45 met.
+        self.owner.product.attach_refusal = LEGACY_ATTACH_REFUSAL
         with self.assertRaisesRegex(AssertionError, "^gui-attach-refused-by-owner$"):
             self.continuity()
         self.assertEqual(["attached", "attach-refused"], [launch["outcome"] for launch in self.case_launches()])
@@ -839,10 +845,22 @@ class FrontendReattachTests(WorldBase):
         self.assertEqual(0, reopened.terminal["exitCode"], "its terminal was taken where it ended")
         ended = [value for kind, value in self.owner.events if kind == "lifecycle-gui-ended"]
         self.assertEqual([(reopened.ordinal, True)], [(value["child"], value["ownerRefusedAttach"]) for value in ended])
-        self.assertEqual(product_frontend()[2], lifecycle_cases.GUI_ATTACH_REFUSED, "the case names the product's own line")
+        self.assertEqual(LEGACY_ATTACH_REFUSAL[1], lifecycle_cases.GUI_ATTACH_REFUSED, "the case names the historical line")
+
+    def test_current_attach_failure_preserves_the_nonzero_exit_stderr_and_no_replay(self):
+        self.owner.product.capture_identity = False
+        # The historical observer recognises only the exit-zero stdout signature.
+        with self.assertRaisesRegex(AssertionError, "^original-gui-child-handle-required$"):
+            self.continuity()
+        self.assertEqual(["attached", "attach-refused"], [launch["outcome"] for launch in self.case_launches()])
+        _, reopened = [child for child in self.owner.children if child.label == "lifecycle-gui"]
+        self.assertEqual(product_frontend()[2], (reopened.terminal["exitCode"], *self.streams(reopened)))
+        ended, = [value for kind, value in self.owner.events if kind == "lifecycle-gui-ended"]
+        self.assertFalse(ended["ownerRefusedAttach"])
+        self.assertFalse(ended["replayAllowed"])
 
     def test_a_launcher_that_ended_any_other_way_keeps_the_original_refusal(self):
-        _, _, line = product_frontend()
+        _, line, _ = LEGACY_ATTACH_REFUSAL
         for name, reply in (("nonzero-exit", (1, line, b"")), ("stderr-beside-the-line", (0, line, b"Picked up JAVA_TOOL_OPTIONS: -Dx=y\n")),
                             ("a-second-line", (0, line + line, b"")), ("no-output", (0, b"", b"")), ("line-on-stderr", (0, b"", line))):
             with self.subTest(name=name):
@@ -1528,6 +1546,7 @@ class GuiPendingRowTests(WorldBase):
 
     def test_a_reopen_the_owner_refused_ends_the_row_one_with_everything_closed(self):
         self.owner.product.revoke_dead_on_attach = False  # The owner of 2.2.16.
+        self.owner.product.attach_refusal = LEGACY_ATTACH_REFUSAL
         self.assertEqual(1, self.run_row())
         known = [value for kind, value in self.owner.events if kind == "dedicated-proxy-lifecycle-known-failure"]
         self.assertEqual(["gui-attach-refused-by-owner"], [value["reason"] for value in known])

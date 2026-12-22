@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Амал бекор шуд",
+  "OPERATION_FAILED": "Иҷрои амал ноком шуд ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Барои насб сеанси интерактивӣ лозим аст.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Иҷозати насб рад карда шуд.",
   "UPDATE_INSTALL_CANCELLED": "Насб бекор карда шуд.",

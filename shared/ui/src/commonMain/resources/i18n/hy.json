@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Գործողությունը չեղարկվել է",
+  "OPERATION_FAILED": "Գործողությունը ձախողվել է ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Տեղադրումը պահանջում է ինտերակտիվ նիստ։",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Տեղադրման թույլտվությունը մերժվել է։",
   "UPDATE_INSTALL_CANCELLED": "Տեղադրումը չեղարկված է։",

@@ -3,10 +3,18 @@ package com.kardinal.vpncontrol.desktop
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.application
+import java.awt.GraphicsEnvironment
+import javax.swing.UIManager
 import kotlin.system.exitProcess
 
 /** Product frontend application boundary; its exit policy is part of frontend teardown semantics. */
 internal fun runDesktopFrontendApplication(content: @Composable ApplicationScope.() -> Unit) {
+    if (desktopTrayPlatform() == DesktopTrayPlatform.Linux && !GraphicsEnvironment.isHeadless()) {
+        // Load the system GTK font stack before Skiko. Loading it later can crash
+        // FileDialog while drawing a color emoji. Probe only, without changing
+        // Swing's look and feel or requiring GTK on systems that lack it.
+        runCatching { UIManager.createLookAndFeel("GTK+").isSupportedLookAndFeel }
+    }
     // Main must detach the frontend and release its endpoint before the JVM exits.
     application(exitProcessOnExit = false, content = content)
 }

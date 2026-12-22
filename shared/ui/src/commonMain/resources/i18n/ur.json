@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "کارروائی منسوخ کر دی گئی",
+  "OPERATION_FAILED": "کارروائی ناکام ہو گئی ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "تنصیب کے لیے ایک تعاملی نشست درکار ہے۔",
   "UPDATE_INSTALL_PERMISSION_DENIED": "تنصیب کی اجازت مسترد کر دی گئی۔",
   "UPDATE_INSTALL_CANCELLED": "تنصیب منسوخ کر دی گئی۔",

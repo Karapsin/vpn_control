@@ -42,7 +42,7 @@ ACTION_FIELDS = {"pythonRuntime", "action", "msiPath", "installerLogPath", "unin
                  "uninstallLogPath", "uninstallRoot", "qualificationArgv",
                  "expectedExitCode", "cliPath", "workspace", "productVersion", "casesPath",
                  "harnessPath", "documentAcceptance", "postbootAcceptance", "responsiveWork", "bootstrap"}
-DEDICATED_DRIVER_SHA = 'aeca2d8579c5841aaffbda9f2f261f57d3d77f6514bd025710cc70a0fc68ad7b'
+DEDICATED_DRIVER_SHA = '2b6ef6b9e35f76852b7a54f4881ce9456d8a2a0fd0eb59042299b266977d6cf0'
 DEDICATED_CASES = {
     "windows-public-update": ("windows_public_updater/update_cases.py", '5dd56cf48685495e68b560db3a6abca63eaad3a273bdd5cf28ec9b3a8d13bbd1'),
     "windows-proxy-lifecycle": ("windows_lifecycle_cases.py", "9a965b3db065ca98bdfa8c63cccaa059e676cf53a49c6705cf648e0989a3f987"),

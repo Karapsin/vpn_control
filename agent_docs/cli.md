@@ -447,6 +447,22 @@ URL-derived frontend logic. Shared location rows can render explicit selected an
 active flags; Desktop uses the actual owner IDs so a pending selection is not
 mistaken for the running location. Android legacy fallback remains until migrated.
 
+Desktop presentation includes the selected server, the host portion of
+the validation URL and the owner's VPN permission indication. The full
+URL remains an explicit settings read. An upgraded desktop GUI can also
+attach to a running owner that omits all three fields. That view leaves
+the server blank and shows `-` for the unavailable host. Native connection
+privilege checks still run. A partial combination, extra key or wrong type
+is incompatible. No change grants an older frontend new protocol support.
+
+A second desktop launch reports success when the existing frontend
+acknowledges showing its window. A lock alone cannot confirm activation.
+During tray startup, an ordinary launch can wait for the first owner
+binding. A request tied to a different owner returns `CONFLICT`.
+An explicit show cancels any remaining startup hide. An unavailable
+frontend reports `UNAVAILABLE` on stderr with exit 2. Neither refusal
+creates a second controller or repeats the window action.
+
 Mutations await durable persistence. Make every desktop failure observable while
 preserving a successfully written recovery file as
 durable success. If effects changed runtime before persistence fails, restore
@@ -486,6 +502,17 @@ not new CLI-only import limits. Authenticate each connection, validate opaque
 transfer IDs, clean partial transfers, and never permit arbitrary server paths.
 Protocol incompatibility is not a missing controller and does not authorize
 killing it or launching a competing owner.
+
+The GUI reads the complete routing document before accepting changes.
+A clean editor follows newer controller revisions. Import uses the revision
+shown in the editor. Pending domain edits block import and export. Closing
+the window without a tray or choosing Quit waits for an accepted edit to
+settle. If the result is uncertain, reopen the editor to read the owner
+state before editing again. The frontend never retries that write silently.
+
+The first GUI snapshot can include a large retained operation result.
+Decode the reassembled document with the same rules as later snapshots.
+A failed attachment reports unavailability on stderr and exits with code 2.
 
 Concurrent startup connects to the winning owner. Do not blindly use
 `ProcessHandle.command()` as a packaged launcher (it is Java in development).

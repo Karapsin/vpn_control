@@ -74,7 +74,24 @@ internal class DesktopFrontendInstance private constructor(
             return DesktopFrontendInstance(identity, lock, server)
         }
 
-        fun show(directory: Path): DesktopActivationShowResult = DesktopActivationServer.requestShow(endpoint(directory))
+        private const val SHOW_TIMEOUT_MILLIS = DESKTOP_FRONTEND_VISIBILITY_TIMEOUT_MILLIS + 3_000
+
+        fun show(directory: Path): DesktopActivationShowResult =
+            DesktopActivationServer.requestShow(endpoint(directory), SHOW_TIMEOUT_MILLIS)
+
+        fun activateExisting(directory: Path, ownerId: String?): ControlCode {
+            if (ownerId == null) {
+                return if (show(directory) == DesktopActivationShowResult.SHOWN) ControlCode.OK else ControlCode.UNAVAILABLE
+            }
+            val target = runCatching { DesktopControlEndpoint.read(endpoint(directory)) }
+                .getOrElse { return ControlCode.UNAVAILABLE }
+            val request = ControlRequest(UUID.randomUUID().toString(),
+                ControlCommand(ControlOperationId.GUI_SHOW, mapOf("owner" to ControlValue.Text(ownerId))),
+                controllerId = target.controllerId)
+            val answer = DesktopActivationServer.requestCliCommandAtEndpoint(
+                DesktopCliCommand.ControlSubmit(request, SHOW_TIMEOUT_MILLIS / 1_000), target, SHOW_TIMEOUT_MILLIS)
+            return desktopFrontendVisibilityCode(answer, target.controllerId, request.requestId)
+        }
 
         fun hide(directory: Path, ownerId: String): DesktopCliResponse = DesktopActivationServer.requestCliCommand(
             DesktopCliCommand.ControlSubmit(ControlRequest(UUID.randomUUID().toString(),

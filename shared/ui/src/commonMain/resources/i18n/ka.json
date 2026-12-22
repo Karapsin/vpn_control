@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "მოქმედება გაუქმდა",
+  "OPERATION_FAILED": "მოქმედება ვერ შესრულდა ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "ინსტალაცია მოითხოვს ინტერაქტიულ სესიას.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "ინსტალაციის ნებართვა უარყოფილია.",
   "UPDATE_INSTALL_CANCELLED": "ინსტალაცია გაუქმდა.",

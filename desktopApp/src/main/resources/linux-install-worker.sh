@@ -40,6 +40,9 @@ process_start() {
     # Remove pid/comm through the last closing parenthesis; comm may contain spaces/parentheses.
     process_stat=$(cat "/proc/$1/stat") || return 1
     process_fields=${process_stat##*) }
+    # An exited owner can retain its PID and start ticks until its supervisor
+    # reaps it. That supervisor may itself be waiting for our final receipt.
+    case "$process_fields" in 'Z '*|'X '*) return 1 ;; esac
     printf '%s\n' "$process_fields" | awk '{print $20}'
 }
 

@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "İşlem iptal edildi",
+  "OPERATION_FAILED": "İşlem başarısız oldu ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Kurulum için etkileşimli bir oturum gerekir.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Kurulum izni reddedildi.",
   "UPDATE_INSTALL_CANCELLED": "Yükleme iptal edildi.",

@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "הפעולה בוטלה",
+  "OPERATION_FAILED": "הפעולה נכשלה ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "ההתקנה דורשת הפעלה אינטראקטיבית.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "הרשאת ההתקנה נדחתה.",
   "UPDATE_INSTALL_CANCELLED": "ההתקנה בוטלה.",

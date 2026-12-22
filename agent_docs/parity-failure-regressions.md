@@ -7,6 +7,442 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Linux desktop, documents and tray (2026-12-22)
+
+Ubuntu discovery started on `adbeaea4b291`. Private evidence below is relative to
+`.runtime/linux-kvm-KCglaO2s/ubuntu-work/`. Keep the failures with the private handback.
+The rehearsal package and local suite still require frozen direct and MCP runs.
+
+| Failure or check | Regression and evidence |
+| --- | --- |
+| C02 and C10 displayed raw subscription and cancellation codes. C06 hid the configured validation host. | `DesktopControlFeedbackTest` failed all three assertions in `red1/` and passed in `green1/`. The GUI now localizes the codes and shows only the host. `suite/guest1/` retains rebuilt readbacks. |
+| Home demanded VPN permission after successful preflight and omitted the selected server. | Two projection assertions failed in `red2/` and passed in `green2/`, including raw link exclusion. See `before-permission.diff` and the rebuilt SSH captures in `../arch-work/ssh-work/import3.evidence.tar`. |
+| Discovery assumed insertion order and identical export timestamps. O02 counted lifetime starts as new starts. O03 expected empty stderr on adoption and accepted a stale descriptor. | `archive-replay-order.log` and `suite/causal-owner.log` replay the rejected observations and corrected comparisons. Routine coverage lives in `scripts/test_linux_acceptance_desktop.py` and `scripts/test_linux_acceptance_service.py`. |
+| C04 and D05 timed out under concurrent OCR. C05 attached before display setup. D12 typed before the save picker opened. | `batch/original-*.tgz` preserves the failures. Paired `batch/red-*.log` and `batch/green-*.log` cover one OCR thread, separate CLI and GUI phases, and waiting for a focused dialog with the correct PID. Fresh native checks passed. |
+| S02 accepted a missing or changed DEB pair. Desktop and S02 rejected MCP requests. | `agent_tools/tests/test_linux_acceptance_suite.py` reproduced six provenance failures and 29 route rejections. Under `contract-check/`, compare `red-independent.log` with `green.log` and `red-mcp.log` with `green-mcp.log`. Cross-route receipts remain invalid. |
+
+The host suite recorded 1,582 tests, zero failures and 136 skips under
+`suite/rehearsal1/full/`. All three alternate PATH tests passed in `missing/`.
+Both native guest terminal prompts passed in `suite/guest1/S02-*/run/`.
+
+**O05 remains unexplained.** The active Ayatana item had no observed watcher
+registration in `batch/original-O05.tgz`. No stale panel was found. Two fresh
+samples, one monitored and one unmonitored, each recorded seven callbacks
+for one item and maintained traffic through watcher loss. Preserve the original
+failure and recheck on the frozen build. `batch/summary.json` records 27 passing
+engineering samples across 25 cases, including O04 and O06.
+
+## Linux installation, runtime and evidence collection (2026-12-22)
+
+These are discovery results. Both frozen routes remain due. Paths below the
+package notes are relative to the private `.runtime/linux-kvm-KCglaO2s/`
+directory. Keep the failed runs alongside their beforeimages, RED and GREEN
+logs and independent rechecks. Never replay an unresolved operation.
+
+### Package preparation
+
+- The pinned Arch image returned HTTP 404. Under `.runtime/linux-arch-pin/`,
+  `old.headers`, `official.SHA256`, `red`, `green` and `base-verified` cover the
+  move to `v20261215.640028`. `test_prepare_linux_install_vm.py` checks the
+  independent distribution pins.
+- Under `.runtime/linux-stage-packages/`, `run1/launcher-preflight.log` records
+  abnormal termination despite exit zero. The exact cause remains unknown.
+  Private Temurin 17 passed the unchanged probe. Run 2's 1,419,317-byte source
+  inventory exceeded the receipt limit. `red.log` and `green.log` cover the
+  builder and RPM reader using 4 MiB for inventories and 1 MiB for receipts.
+  Run 3's target extraction exited 141 when cpio left 9,216 bytes of padding.
+  `run3/rpm-recovery/` preserves the failing pipeline observations, both
+  regression outcomes and matching extraction of 161 paths per RPM.
+  `test_package_linux_rpm.py` checks drainage and both pipeline failures.
+- A nested patch application silently skipped modified files. Discard
+  rehearsal1 as proof. Rehearsal2 compared source inputs and the installed
+  JAR. `test_linux_acceptance_stage.py` rejects the skipped change even if
+  two staged copies agree. See `fedora-work/packaging-notes.md`.
+
+### Installed updates and activation
+
+| Failure | Causal check and native evidence |
+| --- | --- |
+| Fedora 44 RPM 6 omitted SHA1HEADER. The RPM wait-client test also lacked a paced download. | `test_rpm_public_update.py` requires at least one header digest and validates every supplied digest. `test_linux_download_wait_loss.py` checks pacing of the verified RPM. See `fedora-work/header/`, `fedora-work/pacing/` and fresh I09. |
+| I05 stalled at WAITING_FOR_EXIT with an exited, unreaped owner. | Job `22abf77a-498b-46f0-a4df-3aa051e15467` and PID 6281 appear in `fedora-work/zombie/observation.txt`. `zombie/{red,green}.log` covers the live versus zombie distinction in `test_linux_public_install_harness.py`. I05 retains the zombie until terminal evidence. |
+| I03 hit TUNSETIFF EBUSY. A resolver child retained the inherited TUN descriptor after runtime exit. | `tun-exit/initial.tar`, `red`, `green`, `red-pending` and `green-pending` cover `DesktopLinuxTunShutdownTest`. A delayed helper keeps a shared descriptor locked until its last close. See `u/tun-resolved.tgz` and fresh I03. |
+| Early I03 and I05 fixtures missed the delayed resolver and unreaped owner conditions. I05 also queried the active window before one existed. | `pair-before/{red-verified,green}` covers authorization timing and owner retention in `test_linux_acceptance_deb_update.py` and `test_linux_acceptance_rpm.py`. The latter waits for the exact frontend PID. See `paired-check/original/rpm-window.tgz` and `window.{red,green}`. |
+| Arch I15 missed the replacement inode during fast rollback and the handoff reader missed the retained PTY acceptance. | `test_linux_deb_arch_rollback.py` binds creation and move cookies and requires one proven handoff. See `arch-work/red/`, `I15-original.tar`, `I15-repaired.tar` and `I14-final.tar`. The expected failed replacement restored the original inode. I14 subsequently succeeded. |
+| O07's wrapper swallowed repeated launches. O13 lost SSH after reboot. | `test_arch_install_hygiene.sh` exercises the generated wrapper with the obsolete lock held. `arch-work/O07-{original,fixed}.tar` covers authenticated activation and 99 successful probes under UTF-8. `O13-{pre,verified}.tar` covers console recovery of guest sshd. Provisioning now enables sshd before reboot. |
+
+In `paired-check/`, `rpm2.log` (I05), `lost1.log` (I10) and the individual
+`reproof-*.log` files for C15, I02–I04, I06–I09 and I11–I12 identify the
+verified, retired engineering runs and their per-correlation `completed.json`.
+
+### Runtime, tray and SSH
+
+- O09 and O11 changed live traffic during scheduled refresh.
+  `refresh/original.tar`, three failing `DesktopScheduledRefreshContinuityTest`
+  cases in `refresh/red2/xml` and five passing classes in `refresh/green/xml`
+  cover retaining A while B is pending and revalidating the same winner.
+  `u/schedule-fixed.tgz` records unchanged runtimes and 414/414 and 411/411
+  successful probes respectively.
+- During O17 one authenticated Find Best exposed
+  22 inconsistent snapshots while retiring one proxy and publishing another.
+  See `paired-check/scheduled/{original.tgz,observed.tgz,find-best.ndjson}`.
+  `DesktopPendingConnectionCliTest` holds that transition open and checks
+  readable statistics, selection and active location. Compare
+  `ubuntu-work/o17-red-final` with 21 passing tests in `ubuntu-work/o17-green`.
+  The repaired Fedora run recorded 1,910 consistent presentation replies,
+  including 12 between the two live runtimes. See
+  `paired-check/a58ead40-c5b1-45c6-90dc-7620269ee175/live.ndjson`.
+- An image alone allowed invisible close without a host. Losing the native
+  watcher could strand a hidden window. `tray/{original.tar,red,green}`
+  covers both `NativeLinuxTrayBackendTest` failures. The original callback
+  trace is missing. Under
+  `ubuntu-work/observer-causal/`, `replay-red` and `replay-green` cover the
+  retained absence and a successful seven-call burst. `test_linux_acceptance_tray.py`
+  distinguishes no callback, rejected sender, PID lookup or write failure,
+  and successful append. The diagnostic trace cannot authorize activation.
+  The new O05 run recorded all seven callbacks and maintained traffic
+  through activation and watcher loss. See
+  `paired-check/c66dbd7f-83a7-42e5-84fa-73cd26310340/run/`.
+- C19/C20 left the malformed-key dialog open and checked veth removal too
+  early. `test_linux_acceptance_ssh.py` covers dismissal and kernel retirement.
+  See `arch-work/ssh-work/{causal,veth}.{red,green}`, `import3.evidence.tar`
+  and `route1.evidence.tar`. O12–O16 observer repairs cover persistent
+  workspace, launcher fork, stale endpoint, controller epoch and selection
+  in `test_linux_acceptance_owner.py` and `arch-work/owner-work/*.{red,green}`.
+
+### Harness and matrix
+
+| Failure | Regression and evidence |
+| --- | --- |
+| A capability-bearing process had root-owned cmdline metadata. Active traffic could not fetch the controlled subscription. A manual seed duplicated scheduled entries. | `test_linux_acceptance_common.py` checks real UID and the dedicated subscription path. See `traffic-regressions/{uid.red,sub.red,green}`. `test_linux_acceptance_runtime.py` covers seeding in `runtime-proof/{duplicate-before.tgz,seed.red,seed.green,settlement1}`. Fresh results are in `ten-passed.tgz` and `2/passed.tgz`. |
+| Fedora Btrfs returned a stale directory cursor. I10's observer missed a complete handoff without a trailing newline. | `test_linux_acceptance_transfer.py` checks a fresh enumeration after child creation. `test_linux_acceptance_transport.py` binds the complete record to a live handoff. See `host-transfer/{before,dir-at-open.log,red,green,observer.red,observer.green}`. |
+| The runner accepted mismatched disk and reboot identities. SSH and tray handlers rejected MCP. | `test_linux_acceptance_runner.py` checks the original volume and every observed boot in `runner-regression-5hlxAOOC/`. `wire-routes/{ssh,tray}.{red2,green}` covers both route admissions. |
+| A direct-only driver could freeze. Unrelated JSON could support a Linux matrix pass. | `test_linux_acceptance_freeze.py` probes both request shapes before registration. `test_linux_acceptance_matrix.py` rejects all four unrelated proofs and checks all 66 cases on both routes. `fedora-work/matrix/` preserves the beforeimages and paired results. The shared document record covers only 16 Linux clauses. |
+| The direct CLI refused the private build path and the held source loader used temporary package names as validator paths. | `test_linux_acceptance_freeze.py` exercises the real CLI parser and compares all 66 definitions through the held loader. See `adapter/validators.red` and `adapter/validators.green`. The job uses its own directory grammar. Guest payload paths still reject private directories. |
+| Recomputed checksums could hide changed staging, helper, installed JAR or collected bytes. | `runner-recheck/{red-final,green-final,replay-red,replay-green-final}` covers seven failures on the preserved runner. The new verifier reproduced O12, O05, I03 and O17 from their original journals. It rejected a substituted I03 installed digest. |
+| A supplied origin could label a local call as MCP. An interrupted claim could appear eligible. A source probe timeout could strand a job. | See `adapter/risks.red` and `adapter/risks.green`. `test_linux_acceptance_sweep.py` now requires a live request and verifies claim publication. `test_linux_acceptance_mcp.py` checks the published dispatch and duplicate requests. `test_linux_acceptance_freeze.py` repeats only a timed-out source read. |
+
+The newer GUI refused the complete previous presentation when attaching to
+an already running controller. `DesktopRemoteControlSessionTest` reproduces
+the failed attachment and rejects mixed and malformed responses. See
+`ubuntu-work/prior-attachment-before.tgz`, the paired
+`prior-attachment-{red,green}-final/` reports and 21 passing focused tests.
+Under `compat/`, the same launcher failed to display the original frontend
+in `same-red-7b49476a-8e92-4bd1-92e5-7b04ed58b5cb` and displayed the
+repaired one in `same-green-b74395ec-5ca5-4187-ba16-1411ce89bbaf`.
+Both disconnected owners confirmed quit. The earlier diagnostic with
+separate Java and package launchers produced a final `CONFLICT` on quit.
+Process identity checks intentionally require a matching executable.
+That operation was never replayed.
+
+### Linux setup and reboot ordering
+
+The Ubuntu update adapter declared JDK 21. The successful DEB update and
+terminal seat use JDK 17. The adapter and guide now match that provisioned
+toolset. Earlier Arch evidence had a delayed SSH login. Once sshd starts at
+boot, login can succeed before i3bar exists or owns the tray. On Ubuntu the
+seat check could precede the passive login watcher. Wait for these readiness
+signals before checking the session. Keep the original single-boot, user,
+display, process generation and traffic assertions.
+
+See `integration/guest-review/` for the preserved source and the four
+failing assertions followed by 28 passing checks across
+`scripts/test_linux_acceptance_{environment,arch,owner}.py`. The initial
+release hygiene check also identified unclassified Gradle references.
+`integration/release-hygiene-failure/` preserves the original receipt.
+`test_workflow_jdk_order.py` distinguishes the host suite that starts
+Gradle from guest helpers that only consume prepared input.
+
+### Additional Linux controls and refresh continuity
+
+Use the private `integration/expanded/` directory below the Linux campaign
+for these beforeimages and paired runs.
+
+- Automatic Find Best could replace A with a pending selection, apply an
+  unrelated pending mode or restart on a display name change. Five cases
+  in `DesktopScheduledRefreshContinuityTest` started a second runtime on
+  the old source. See `scheduler/{before,red-final,green-final,summary.txt}`.
+  All 64 tests across seven classes passed on the repair. The controller
+  compares the committed inputs from before the refresh with the live
+  configuration. An equivalent generated outbound can acquire its updated
+  catalog identity only after a successful commit. Explicit Find Best
+  keeps its selection and connection behavior.
+- `scheduled-native/{before,red.log,green-final.log}` records 14 failed
+  subtests and 18 passing tests covering the original and additional
+  O08/O09 intervals. The runtime driver checks separate benchmark and
+  client traffic and binds each operation to its controller and source.
+- C11 and C16 lacked a second entry point and C14 could miss an early
+  switch. The green Stop Proxy card also obscured its title during OCR.
+  `runtime/{before,red-final.log,red-contrast.log,green-contrast.log}`
+  includes the original frame and replay references in `runtime/handoff.md`.
+  Keep the title crop and exact button match. The isolated C11 and C16
+  exercises retained separate Home and CLI actions.
+- C03 merged individually refreshed rows in fetch order. C04 looked at
+  a clipped selection and compared IDs from different controller epochs.
+  C06 and C19 need stale draft checks. C09 and C10 need matching
+  diagnostic and progress observations. See `gui/handoff.md` and
+  `gui/{red2.log,red3.log,red-before2.log,red-before3.py.log,red4.log,red-progress2.log}`.
+  The 32 desktop and SSH checks passed in `gui/green6.log`. The
+  `archive1.log` checks use the original Ubuntu observations.
+- The SSH automatic-program fixture tried to copy `scripts/integration.py`
+  for imports from the `scripts.integration` namespace. Three public-route
+  tests failed in `ssh-audit/red` and passed in `ssh-audit/green`. The
+  fixture now copies each referenced module. See `merged/ssh-green.log`
+  and `merged/hygiene-green.log` for all 40 SSH and eight JDK checks.
+
+### Linux native picker and preview frames
+
+Opening the SSH import directory with a color globe in a file name crashed
+the native dialog on Arch. The GTK event loop failed in FreeType's
+`FT_Get_Color_Glyph_Layer`. The same chooser worked in GTK alone and in
+plain AWT. Loading the packaged Skiko library first reproduced the crash.
+The exact interaction inside the libraries remains undetermined. See
+`integration/expanded/gui-audit/audit.md` for the crash logs and controls.
+
+On Linux the graphical frontend now probes GTK support before Compose.
+The probe leaves the selected Swing look and feel unchanged. GTK is
+optional. CLI and headless owners do not initialize a display.
+`DesktopComposeApplicationExitTest` checks first composition in a fresh
+child. See `integration/expanded/gtk-fix/` for the original source and
+`red/test/` and `fixed/test/`. Replacing only the startup classes in the
+isolated packaged JVM reproduced the failure on the old code. On the fix,
+the picker displayed the same directory including the globe. Four Compose
+screenshots matched pixel for pixel. This test used an isolated Arch
+display. Keep the actual Ubuntu package and visual checks separate.
+
+The O17 runtime fix made the connected and selected-location previews
+combine simulated running state with real stopped statistics. Both
+`DesktopVisualPreviewFrameTest` cases failed the strict decoder in
+`gtk-fix/green/test/`. The preview now computes statistics from the same
+simulated state. The 34 tests in `gtk-fix/fixed/test/` passed without
+changing the production decoder or starting a preview runtime.
+
+### Direct checks with the packaged Linux launcher
+
+The evidence below lives in `integration/expanded/` under the original
+Linux campaign. These are development checks in isolated namespaces on
+Arch. The process ran as UID 1000 without capabilities, with a private
+display and only a loopback interface. No system seat or TUN was present.
+
+- The two full timers reproduced both failures on discovery4. O08 sent
+  nine client requests through B. O09 failed the second scheduled operation.
+  With discovery5 all 3,289 client requests stayed on A. O08 benchmarked
+  B. O09 benchmarked the renamed A. Both left the requested changes
+  pending with the same process and configuration. See `timer-summary.json`
+  and the original journals under `timer-before/` and `timer-after/`.
+- The unchanged discovery5 launcher crashed in
+  `launcher/local-picker-48087f01-e653-4fc7-a34f-bcea63b70c28/proof/run/hs_err_pid135.log`.
+  The discovery6 launcher loaded its bundled JVM, drew the globe, reported
+  a failed import and kept the key absent. See
+  `launcher/local-picker-ed1c5893-7898-4c70-a7a1-af6e924c696d/proof/run/006-emoji-folder.png`.
+  `gtk-fix/discovery6-launcher-visual-note.md` records the image review.
+- A visible SSH key picker can still lack focus. Two focus sequences in
+  `scripts/test_linux_acceptance_ssh.py` reached keyboard input on the
+  original driver. The driver now waits for a focused dialog owned by
+  the frontend, checks the exact named window and verifies focus again
+  before typing. See `picker-focus/{red.log,green.log}` for the two
+  failures and all nine passing tests. The live guest still owns key
+  authentication, host verification, relay failures and real VPN traffic.
+- `prepush-original/` retains the failed JDK classification, SSH fixture
+  and two preview assertions. The combined tree in `merged/try1/` passed
+  the desktop suite with 1,592 tests including 136 skips. The missing
+  runtime checks ran separately. Keep the PTY cases for the guest.
+
+### Linux routing documents and fast edits
+
+The D12 session displayed an editable empty document before loading all
+50,000 direct domains. Enter cleared a new domain entered during the read
+without saving it. A normal entry on a loaded empty list succeeded.
+The discovery7 launcher reproduced both outcomes without injected delay.
+After removing the last domain, the GUI showed `INVALID_ARGUMENT`. Both
+immediate and cold reads kept the original row. A blank value failed
+positional validation. The frontend now sends the existing empty array
+representation for that edit.
+
+In the private campaign, `integration/expanded/routing-live/` holds the
+original launcher results and `before/` sources. Its `README.md` identifies
+the exact runs, including the negative control. See also
+`local-single-2d8233b6-ebbf-405b-b605-7f90c0ee1929/proof/run/003-after-remove.png`.
+Only the isolated test state was involved.
+
+The real Compose tests exposed a further overwrite. A callback retained
+from the first view could apply obsolete rows at the next view's revision.
+A pair of additions from the same rendered list could drop the first edit.
+The editor now waits for a complete owner response, rejects callbacks from
+another opening and combines quick edits from one opening. Reopening waits
+for a pending write. Save and import cannot race. A failed or unresolved
+save leaves the editor unavailable until a deliberate reopen.
+
+`DesktopRoutingOpeningTest` runs within `:desktopApp:test`. The original
+desktop code failed ten tests. The preview control passed throughout.
+`integration/expanded/routing-fix/{red7,green3}/test/` and `routing-fix/evidence.md`
+record those results and the 19 passing focused tests. The first green
+attempt hung waiting for the last domain to disappear. The bounded check
+now reports a rejected write directly. Driver regressions in
+`scripts/test_linux_acceptance_desktop.py` reject the false zero during
+loading and check the exact cold documents after removing the first and
+last domains. See `routing-live/{red-gui-final.log,green-gui-final.log,red-single2.log,green-single.log}`.
+The strengthened D12 driver rejected the incorrect zero count on the
+unchanged discovery7 launcher.
+
+The discovery8 package waited for a complete result and persisted the
+49,999-domain and empty documents. The next frontend failed to open.
+The first snapshot decoder applied the 1 MiB frame limit a second time
+to a complete, authenticated document. The initial read now uses the
+same document decoder as later reads. Transport framing, identity checks
+and the rules for starting a missing owner stay in force.
+
+- See `routing-live/local-D12-c04b88c0-fb18-46fd-ad82-0733b415d642`,
+  operation 84. The 183-byte control opened normally. The isolated
+  1,500,153-byte import in `local-attachlarge-6fa2838b-214c-4b5e-b029-bddf4a7c33f3`
+  failed with `INVALID_ARGUMENT` in `ControlSnapshotCodec.decode`.
+  Keep the private JVM trace and the sources under `attach-failure/`.
+- `DesktopGuiOwnerConnectionTest` retains a 50,000-domain result on a real
+  owner. See `routing-fix/large-attach/evidence.md`, `large-red2/` and
+  `large-green2/`. The same test failed on the frame decoder and passed
+  with 12 other checks on the document decoder.
+- A frontend pinned to a missing owner also reproduced an incorrect success
+  exit and an error on stdout. `DesktopCliProcessTest` verifies the real
+  process exit, streams and absence of a replacement endpoint. See
+  `merged/exit-red1/`, `merged/exit-green1/` and the two
+  `routing-live/local-attachmissing-*` runs. The corrected launcher exits
+  with code 2, writes only to stderr and leaves the owner absent.
+- Discovery9 opened both document sizes. The original D12 sequence
+  completed in `local-D12-633f9712-d8e2-41d0-a7c4-bce1815dd38b`.
+  The added check for a visible change during a CLI import then failed on
+  that same launcher in `local-D12stale-02385c3b-a385-4f5e-bc4a-5899dc5a82a2`.
+  Its receipt identifies the exact driver overlay. Both stale frame
+  sequences reached a picker too early on the previous driver. They now
+  fail at the stale view. See `routing-live/interchange/red-frames.log`
+  and `green-frames.log` for all 28 offline driver checks.
+
+### Closing and exporting routing rules
+
+The discovery8 runs in `integration/expanded/routing-live/initial-27.json`
+have separate CLI results, window images and shutdown records.
+The display used a private user session and a private loopback network.
+
+| Original | Failure and control |
+| --- | --- |
+| `dismiss`, `safedismiss` | Closing 156 ms after removing the only chip lost the deletion. The screen already showed zero. Closing after 1.72 seconds saved it. |
+| `fastsave` | Export at 268 ms included the old domain. The owner had an empty document at the final and cold reads. |
+| `external` | A CLI replacement persisted both new domains. The open view still showed the old domain across seven observations. |
+| `brackets` | The editor showed a literal `[]` while the owner interpreted that argument as an empty array. |
+
+The accepted edit now marks the view dirty immediately. Window close
+without a tray and tray Quit wait for pending edits and imports. The
+25-second bound allows for two consecutive controller requests. A timeout,
+failure or unconfirmed write blocks that exit and never resubmits it.
+Externally authorized installer and controller exits stay independent.
+The GUI submits chip values as an array of strings, disables transfers
+during writes and binds imports to the document the user saw. A newer
+presentation refreshes a clean editor in place without clearing the active
+input. A refresh response cannot replace an intervening edit.
+
+See `routing-fix/d8/before/`, `seam/` and `routing-fix/d8/handoff.md`. The Compose
+tests use an isolated clipboard input and an exit callback. The unchanged
+behavior with those test adapters failed 17 of 29 tests in `red4/`.
+The same 29 and eight neighboring tests passed in `green3/`. The earlier
+timeout test used the animation clock. It now advances the exit caller's
+clock. These tests run in `DesktopRoutingOpeningTest` with the desktop suite.
+
+The one-domain summary showed a plural next to one. The editor uses the
+localized section label with the count for that case. See
+`routing-live/single-count/frames.sha256` and `merged/count-red1/` for the
+original display and failed Compose assertion. All 12 initial editor tests
+and 56 shared UI tests passed in `merged/count-green1/` and
+`merged/count-shared/`. The catalog check retained the existing warnings
+about untranslated strings.
+
+The new package passed all 18 launcher checks in
+`routing-live/latest-18.json`. The deletion persisted after a 158 ms close.
+Export was unavailable at 268 ms. The file exported after the write
+contained zero domains. The CLI replacement displayed both new domains,
+and the literal chip survived a cold reopen. The 50,000-domain test
+observed the replacement and restoration before opening the next picker.
+See `routing-live/combine/readbacks.json`, the per-session `proof/run/`
+files and the 102 original frame hashes in `routing-live/visual10/`.
+The desktop suite in `merged/try3/` includes all the new regressions.
+The private launcher used no system tray. The installed guest is still
+required for actual tray, connection and reboot behavior.
+
+### Tray exit, mixed versions and repeated Linux launches
+
+The following private paths start at
+`.runtime/linux-kvm-KCglaO2s/integration/expanded/`. They cover real Linux
+launchers on an isolated X server with private storage and loopback only.
+The tray sessions used a private bus, a StatusNotifier watcher and the
+application's own menu. They do not replace the installed traffic runs.
+
+In `tray-exit/verified.json`, Exit 156 ms after deleting the final domain
+lost the edit in discovery9. Waiting 1,716 ms retained it. The discovery10
+readback was empty after a 158 ms exit. See the routing exit regression
+above. The first fixture lacked the Python D-Bus binding. The corrected
+fixture uses a private copy verified against the Arch package database.
+
+The two matched configurations in `upgrade-pair/verified.json` both
+attached. The current GUI also displayed the earlier controller's state.
+The legacy GUI rejected a current response and retained its previous
+exit-zero stdout diagnostic. Neither direction replaced the controller.
+The measurements used one executable and both verified classpaths.
+Preserve the first observer errors and corrected geometry check alongside
+the four terminal results.
+
+The previous duplicate-launch path ignored both an unsuccessful show
+and a typed owner conflict. In `activation/verified.json`, the lock with
+no endpoint returned zero. The wrong owner also returned zero without
+raising a minimized window. Both matched launches raised it. The three
+`DesktopCliProcessTest` regressions failed in `activation/red1/test/`.
+`DesktopGuiVisibilityControlTest` also exposed a raw OK treated as
+confirmation and a bare ACCEPTED reaching invalid result construction.
+The first ACCEPTED fixture built a prohibited terminal result. The final
+fixture sends the actual unstructured reply. See `activation/red3/test/`
+for all five failures and `activation/green1/test/` for 85 passing checks.
+An owner-specific launch now uses the one captured endpoint. It validates
+the frontend and request identities and accepts only a completed window
+action. The launcher reports a refused activation on stderr.
+
+Discovery11 passed the two negative and two positive launch cases.
+It also showed the tray-only window on a deliberate later launch. An
+immediate second launch before the owner endpoint existed still left
+the window hidden. Discovery10 returned zero there. Discovery11 returned
+UNAVAILABLE. The originals in `activation11/verified.json` include both
+control cases, watcher identities, window observations and exit results.
+
+The ordinary show had captured a null owner before the frontend was bound.
+The response wait was shorter than the window deadline and the initial
+tray hide could supersede a requested show. The unpinned path can now
+wait for the first binding. Explicit or previously captured owners remain
+fixed. The frontend socket allows the window to acknowledge the action
+and an explicit show clears the pending startup hide. See
+`readiness/red1/test/` for the three failures and
+`readiness/green1/test/` for 102 passing desktop tests including the
+negative owner controls. The routine regressions are in
+`DesktopGuiVisibilityControlTest`, `DesktopFrontendInstanceTest` and
+`DesktopTrayWindowStateTest`.
+
+The source-based Windows test fixtures read the old attachment stream,
+exit and direct detach call. The shared launcher now writes a refusal to
+stderr with exit 2 and waits for routing edits before a no-tray detach.
+The isolated reproduction failed 70 of 100 tests in
+`activation-reader/red.log`. The two corrected test modules preserve the
+legacy launcher observation and distinguish a current refusal without
+replaying it. All 101 proxy lifecycle, scheduled refresh and no-tray
+tests passed in `readiness/agent-green.log`. No Windows session ran.
+
+The first affected managed check recorded 16 scheduled refresh failures.
+See the original receipt and streams under
+`managed-recheck/prepush3-before/277d6f91-069c-48f9-a309-680d76610ef7/`.
+
+Discovery12 passed all seven launch checks in `activation12/verified.json`.
+The second launcher started before the owner published its endpoint. It
+returned zero in 1.17 seconds with the window visible. Tray startup alone
+stayed hidden. A later launch showed the window. Both matching launches
+raised the minimized window. A mismatched owner left it minimized with
+CONFLICT on stderr and exit 1. A lock without a live endpoint produced
+UNAVAILABLE on stderr and exit 2. The private suite at `readiness/try5/`
+passed 1,497 tests with 136 classified skips. All three separate tests
+with no runtime on PATH passed.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

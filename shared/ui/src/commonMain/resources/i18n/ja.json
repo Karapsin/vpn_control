@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "操作がキャンセルされました",
+  "OPERATION_FAILED": "操作に失敗しました ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "インストールには対話型セッションが必要です。",
   "UPDATE_INSTALL_PERMISSION_DENIED": "インストールの許可が拒否されました。",
   "UPDATE_INSTALL_CANCELLED": "インストールがキャンセルされました。",

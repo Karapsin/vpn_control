@@ -29,16 +29,20 @@ class RpmPublicUpdateAdmissionTest(unittest.TestCase):
         return root, package
 
     def runner(self, package, *, installed=None, expected_header="e" * 40, installed_header=None,
-               verify="", owner="vpn-control\n"):
+               expected_sha256="(none)", installed_sha256=None, verify="", owner="vpn-control\n"):
         expected = ("vpn-control", "0", "2.1.16", "1", "x86_64", expected_header)
         installed = installed or expected
         installed_header = installed_header or expected_header
+        if installed_sha256 is None:
+            installed_sha256 = expected_sha256
         def run(arguments, **kwargs):
             if arguments[:3] == ["rpm", "--query", "--file"]: return subprocess.CompletedProcess(arguments, 0, owner, "")
             if arguments[:3] in (["rpm", "-qp", "--qf"], ["rpm", "-q", "--qf"]):
                 value = expected if arguments[-1] == str(package) else (*installed[:5], installed_header)
                 if "SHA1HEADER" in arguments[3]:
                     output = "\t".join(value)
+                    if "SHA256HEADER" in arguments[3]:
+                        output += "\t" + (expected_sha256 if arguments[-1] == str(package) else installed_sha256)
                 else:
                     output = "-".join(value[:1] + value[2:4]) + "." + value[4]
                 return subprocess.CompletedProcess(arguments, 0, output + "\n", "")
@@ -63,6 +67,26 @@ class RpmPublicUpdateAdmissionTest(unittest.TestCase):
             verify_rpm_bundle_base("/opt/vpn-control/bin/vpn-control", root,
                                    runner=lambda *args, **kwargs: self.fail("RPM query must not run"),
                                    identity=lambda *args: self.fail("identity must not run"), platform_name="linux")
+
+    def test_fedora_44_rpm_6_records_only_sha256_for_the_same_base_header(self):
+        root, package = self.fixture()
+        # RPM 6.0.1 returned (none) for SHA1HEADER on both -qp and -q.
+        digest = "c17808f9ea00cd82b6b81125997477547ee1ad3b6a5ea0d84a437bf22bc1ffac"
+        result = self.verify(root, package, expected_header="(none)", expected_sha256=digest)
+        self.assertEqual("rpm", result["packageType"])
+        with self.assertRaisesRegex(RuntimeError, "header differs"):
+            self.verify(root, package, expected_header="(none)", expected_sha256=digest, installed_sha256="a" * 64)
+
+    def test_all_available_header_digests_must_be_valid_and_match(self):
+        root, package = self.fixture()
+        self.verify(root, package, expected_sha256="b" * 64)
+        for changed in ("(none)", "c" * 64, "b" * 63, "B" * 64, "", "x" * 64):
+            with self.subTest(changed=changed), self.assertRaisesRegex(RuntimeError, "header differs|identity query"):
+                self.verify(root, package, expected_sha256="b" * 64, installed_sha256=changed)
+        with self.assertRaisesRegex(RuntimeError, "identity query"):
+            self.verify(root, package, expected_header="(none)")
+        with self.assertRaisesRegex(RuntimeError, "identity query"):
+            self.verify(root, package, expected_header="x" * 40, expected_sha256="b" * 64)
 
     def test_source_sha_and_fingerprint_are_compared_as_distinct_fields(self):
         root, package = self.fixture(); receipt = json.loads((root / "fixture-receipt.json").read_text())

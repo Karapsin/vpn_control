@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Radnja je otkazana",
+  "OPERATION_FAILED": "Radnja nije uspjela ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Instalacija zahtijeva interaktivnu sesiju.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Dozvola za instalaciju je odbijena.",
   "UPDATE_INSTALL_CANCELLED": "Instalacija je otkazana.",

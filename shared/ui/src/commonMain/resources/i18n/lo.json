@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "ຍົກເລີກການດຳເນີນການແລ້ວ",
+  "OPERATION_FAILED": "ການດຳເນີນການລົ້ມເຫຼວ ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "ການຕິດຕັ້ງຕ້ອງການເຊດຊັນແບບໂຕ້ຕອບ.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "ການອະນຸຍາດໃຫ້ຕິດຕັ້ງຖືກປະຕິເສດ.",
   "UPDATE_INSTALL_CANCELLED": "ຍົກເລີກການຕິດຕັ້ງແລ້ວ.",

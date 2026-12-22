@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "បានបោះបង់ប្រតិបត្តិការ",
+  "OPERATION_FAILED": "ប្រតិបត្តិការបរាជ័យ ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "ការដំឡើងតម្រូវឱ្យមានវគ្គអន្តរកម្ម។",
   "UPDATE_INSTALL_PERMISSION_DENIED": "ការអនុញ្ញាតឱ្យដំឡើងត្រូវបានបដិសេធ។",
   "UPDATE_INSTALL_CANCELLED": "បានបោះបង់ការដំឡើង។",

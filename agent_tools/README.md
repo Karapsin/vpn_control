@@ -429,6 +429,12 @@ Historical counts and fixed campaign actions remain source-bounded references.
 
 [Full procedure](../agent_docs/tools/visual-and-platform-evidence.md#native-acceptance-execution).
 
+The [Linux frozen sweep](../agent_docs/tools/parity-worker-recipes.md#linux-frozen-acceptance)
+runs 64 procedures and two suite checks directly before repeating the
+entire set through `vm_workflow`. The local `linux_acceptance_sweep.py`
+entry point handles freeze, eligibility and direct work. The four
+`linux-acceptance-*` actions in `vm_workflow` require a live MCP session.
+
 ### Fixed Linux engineering source context
 
 [Full procedure](../agent_docs/tools/visual-and-platform-evidence.md#fixed-linux-engineering-source-context).

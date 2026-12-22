@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Veprimi u anulua",
+  "OPERATION_FAILED": "Veprimi dështoi ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Instalimi kërkon një seancë ndërvepruese.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Leja për instalim u refuzua.",
   "UPDATE_INSTALL_CANCELLED": "Instalimi u anulua.",

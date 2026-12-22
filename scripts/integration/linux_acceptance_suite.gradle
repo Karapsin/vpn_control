@@ -1,0 +1,25 @@
+// Run the ordinary desktop test task with fresh private reports and an isolated user home.
+allprojects {
+    afterEvaluate { project ->
+        if (project.path == ':desktopApp') {
+            project.tasks.named('test', Test).configure { task ->
+                def evidence = new File(System.getenv('VPN_LINUX_SUITE_RESULTS'))
+                task.binaryResultsDirectory.set(new File(evidence, 'binary'))
+                task.reports.junitXml.outputLocation.set(new File(evidence, 'xml'))
+                task.reports.html.outputLocation.set(new File(evidence, 'html'))
+                task.systemProperty 'user.home', System.getenv('HOME')
+                task.systemProperty 'java.io.tmpdir', System.getenv('TMPDIR')
+                task.maxParallelForks = 1
+                task.failFast = false
+                if (System.getenv('VPN_LINUX_SUITE_MISSING') == '1') {
+                    task.environment 'PATH', System.getenv('TMPDIR')
+                }
+                task.doFirst {
+                    new File(evidence, 'classpath.txt').write(task.classpath.files.collect {
+                        it.absolutePath
+                    }.join('\n'))
+                }
+            }
+        }
+    }
+}

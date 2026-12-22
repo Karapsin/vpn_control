@@ -731,6 +731,56 @@ also requires `expectedClosingOwner` and `expectedClosingRevision`. These
 closure routes release only the exact lease after their respective fresh
 prelaunch or terminal proofs. No route accepts an arbitrary guest command.
 
+#### Linux frozen acceptance
+
+Start with the [64 procedures](../linux-acceptance.md), S01 and S02. Use a
+clean, published `origin/dev` checkout on the Linux host. Keep the private
+campaign under `.runtime/linux-kvm-XXXXXXXX/` with eight alphanumeric
+characters. Keep the source record, build, deployment receipts and case
+evidence on that host. Never copy a live disk or reuse an old correlation.
+
+1. Build both variants from that commit. Require one successful worker
+   exit, identical source and executable fingerprints and immutable base
+   and target packages. Use `python3 -IB agent_tools/linux_acceptance_sweep.py
+   freeze FILE` with a private JSON object containing only `job` (the
+   repository-relative campaign path ending in `build` or `build2`, etc.)
+   and `sourceSha`. Freeze verifies the Git objects and build inputs,
+   then registers six packages, the tooling list, definitions and manifest.
+   Save the returned `buildId`, SHA and manifest digest.
+2. Run the same entry point with `sweep-eligibility FILE` and only
+   `buildId`. Check previous attempts and the native matrix before starting
+   either pass. Use the official boot admission and a fresh qualified role
+   in this campaign for each independent guest. I01, I05 and I13 require
+   pristine installations on Ubuntu, Fedora and Arch respectively. Keep
+   operations on the same deployment serial. For the Arch rollback order,
+   follow [installer prerequisites](../linux-install-cases.md).
+3. Use `start FILE` with exactly `schemaVersion` (integer 1), `buildId`,
+   `correlationId` (new canonical UUID4), `caseId`, `role` and
+   `deploymentId`. Guest roles are short lowercase identifiers with
+   optional digits. S01 uses role `host` and the build ID as deployment.
+   Give S01 exclusive use of the desktop Gradle outputs. Run S02 on the
+   prepared Ubuntu seat after S01, using the same host boot. Each guest
+   case receives a verified selection of files and a fixed command.
+   A reboot case binds both phases to the same disk and different boot IDs.
+4. Observe the original via `status FILE` and `collect FILE`, with just
+   `correlationId`. Keep private originals before interpreting summaries.
+   An unknown outcome holds its resource. Never resubmit it. Complete
+   independent cases after failures and retain every failure for TEST-001.
+5. After the 66 direct results pass, use a live MCP session and the same
+   input schemas. Call `vm_workflow` with `linux-acceptance-sweep-eligibility`,
+   then `linux-acceptance-start`, `linux-acceptance-status` and
+   `linux-acceptance-collect` for each fresh correlation. The server
+   derives the request ID and process generation. Start verifies the
+   published dispatch record and the complete direct evidence. Observers
+   read local records without waking a guest. A CLI call cannot substitute
+   for the MCP transport. Keep each original client request and response.
+6. Collect both full sets with `linux_acceptance_sweep.collect_all`.
+   Use `linux_acceptance_matrix.observation` and the matrix registry for
+   Linux native CLI, installer and owner results plus the limited shared
+   document result. Preserve the separate Android heap exclusion. Register
+   the reviewed Linux visuals separately. Retain the build and proof inputs
+   until independent verification and safe retirement are complete.
+
 `linux-package-fixture-build-preflight/start` take exactly `{sourceSha,
 baseVersion, targetVersion, correlationId}`, with optional absolute `sourceRoot`
 for a clean worktree of the same Git repository. It applies only to source

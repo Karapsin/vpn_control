@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Darbība atcelta",
+  "OPERATION_FAILED": "Darbība neizdevās ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Instalēšanai nepieciešama interaktīva sesija.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Instalēšanas atļauja tika liegta.",
   "UPDATE_INSTALL_CANCELLED": "Instalēšana atcelta.",

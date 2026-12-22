@@ -230,6 +230,40 @@ class DesktopTrayBackendTest {
 
 class NativeLinuxTrayBackendTest {
     @Test
+    fun settingAnImageWithoutATrayHostNeverAuthorizesHiding() {
+        val peer = FakeNativeLinuxTrayPeer().apply { hosted = false }
+        val window = DesktopTrayWindow(initialDesktopTrayWindowState(true, true), DesktopTrayHost { true })
+        val handle = installNativeTray(peer, sampleTrayMenuState(), onAvailable = window::onTrayAvailable)
+        try {
+            assertTrue(window.state.windowVisible)
+            assertFalse(window.guiVisibility(false))
+            assertFalse(window.closeToTray())
+        } finally {
+            handle.dispose()
+        }
+    }
+
+    @Test
+    fun losingTheNativeWatcherRestoresTheWindowAndPreventsInvisibleClose() {
+        val peer = FakeNativeLinuxTrayPeer()
+        val window = DesktopTrayWindow(initialDesktopTrayWindowState(false, true), DesktopTrayHost { true })
+        val handle = installNativeTray(peer, sampleTrayMenuState(), onAvailable = window::onTrayAvailable,
+            onLost = window::onTrayLost)
+        try {
+            assertTrue(window.closeToTray())
+            peer.hosted = false
+            assertTrue(window.state.windowVisible)
+            assertFalse(window.guiVisibility(false))
+            assertFalse(window.closeToTray())
+            peer.hosted = true
+            assertTrue(window.state.windowVisible)
+            assertTrue(window.guiVisibility(false))
+        } finally {
+            handle.dispose()
+        }
+    }
+
+    @Test
     fun showAndHideCallbacksAreMappedToNativeMenuItems() {
         val peer = FakeNativeLinuxTrayPeer()
         var showCalls = 0
@@ -355,6 +389,7 @@ private fun installNativeTray(
     menuState: TrayMenuState,
     onAvailable: () -> Unit = {},
     onUnavailable: () -> Unit = {},
+    onLost: () -> Unit = {},
 ): DesktopTrayHandle {
     val backend = NativeLinuxTrayBackend(
         gateway = NativeLinuxTrayGateway { peer },
@@ -368,7 +403,7 @@ private fun installNativeTray(
             menuState = { menuState },
             onAvailable = onAvailable,
             onUnavailable = onUnavailable,
-            onLost = {},
+            onLost = onLost,
         ),
     )
 }
@@ -402,6 +437,19 @@ private class FakeDesktopTrayHandle : DesktopTrayHandle {
 private class FakeNativeLinuxTrayPeer(
     private val events: MutableList<String> = mutableListOf(),
 ) : NativeLinuxTrayPeer {
+    private var onHostChanged: ((Boolean) -> Unit)? = null
+    override fun observeHost(onChange: (Boolean) -> Unit): AutoCloseable {
+        onHostChanged = onChange
+        onChange(hosted)
+        return AutoCloseable { onHostChanged = null }
+    }
+
+    var hosted = true
+        set(value) {
+            field = value
+            onHostChanged?.invoke(value)
+        }
+
     val items = mutableListOf<FakeNativeLinuxTrayMenuItem>()
     val separators = mutableListOf<Int>()
     var imageUrl: URL? = null

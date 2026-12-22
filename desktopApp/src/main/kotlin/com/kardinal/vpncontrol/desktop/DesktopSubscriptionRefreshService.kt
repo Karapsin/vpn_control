@@ -5,6 +5,7 @@ import com.kardinal.vpncontrol.model.ConnectionStatusMessages
 import com.kardinal.vpncontrol.AutoRefreshLogic
 import com.kardinal.vpncontrol.MainCommandLogic
 import com.kardinal.vpncontrol.MainUiState
+import com.kardinal.vpncontrol.control.ControlRuntimeConfiguration
 import com.kardinal.vpncontrol.SubscriptionRefreshResultLogic
 import com.kardinal.vpncontrol.model.SubscriptionSource
 import com.kardinal.vpncontrol.model.SubscriptionRefreshFailureException
@@ -21,7 +22,7 @@ internal class DesktopSubscriptionRefreshService(
     private val subscriptionService: DesktopSubscriptionService,
     private val isRuntimeRunning: () -> Boolean,
     private val stopConnection: suspend (String?) -> Result<Unit>,
-    private val findBestAfterRefresh: suspend () -> Result<Unit>,
+    private val findBestAfterRefresh: suspend (ControlRuntimeConfiguration) -> Result<Unit>,
     private val commitState: (nextState: MainUiState, nextLocations: List<DesktopLocationRecord>) -> Result<Unit>,
     private val updateState: ((MainUiState) -> MainUiState) -> Unit,
     private val isActiveLocation: (DesktopLocationRecord) -> Boolean = { it.matchesSelectedLocation(stateProvider()) },
@@ -70,13 +71,17 @@ internal class DesktopSubscriptionRefreshService(
             isRuntimeRunning = isRuntimeRunning(),
         ) ?: return null
         return suspend {
+            // Evaluate pending inputs against the original selection. Rebuilding the
+            // catalog can itself change or clear the selection's stored reference.
+            val beforeRefresh = ControlRuntimeConfiguration.committed(stateProvider())
             refreshDetailed(
                 subscriptionsToRefresh = plan.subscriptionsToRefresh,
                 statusPrefix = plan.statusPrefix,
                 stopVpnIfSelectedRemoved = plan.stopVpnIfSelectedRemoved,
+                scheduled = true,
             ).fold(
                 onSuccess = { refreshed ->
-                    if (plan.shouldFindBestAfterRefresh) runCatching { findBestAfterRefresh() }.getOrElse {
+                    if (plan.shouldFindBestAfterRefresh) runCatching { findBestAfterRefresh(beforeRefresh) }.getOrElse {
                         Result.failure(it)
                     }.fold(
                         onSuccess = { Result.success(DesktopAutoRefreshResult(refreshed)) },
@@ -106,6 +111,7 @@ internal class DesktopSubscriptionRefreshService(
         subscriptionsToRefresh: List<SubscriptionSource>,
         statusPrefix: String,
         stopVpnIfSelectedRemoved: Boolean = true,
+        scheduled: Boolean = false,
     ): Result<DesktopSubscriptionRefreshPayload> {
         if (subscriptionsToRefresh.isEmpty()) {
             updateState { it.withStatus(SubscriptionRefreshResultLogic.NO_REMOTE_SOURCE_MESSAGE) }
@@ -140,13 +146,14 @@ internal class DesktopSubscriptionRefreshService(
 
         // Once runtime effects begin, finish persistence or rollback even if the client cancels.
         return kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-            finishRefresh(refreshed, stopVpnIfSelectedRemoved)
+            finishRefresh(refreshed, stopVpnIfSelectedRemoved, scheduled)
         }
     }
 
     private suspend fun finishRefresh(
         refreshed: DesktopSubscriptionRefreshPayload,
         stopVpnIfSelectedRemoved: Boolean,
+        scheduled: Boolean,
     ): Result<DesktopSubscriptionRefreshPayload> {
         val state = stateProvider()
         val removedSelected = state.selectedProfileRawLink.isNotBlank() &&
@@ -154,7 +161,9 @@ internal class DesktopSubscriptionRefreshService(
         val removedActive = locationsProvider().any(isActiveLocation) && refreshed.locations.none(isActiveLocation)
         var restore: (suspend () -> Result<Unit>)? = null
         try {
-            if (removedActive && state.isVpnRunning && stopVpnIfSelectedRemoved) {
+            // A timer replaces cached entries. The running configuration is independently
+            // owned and may still be carrying traffic for A while B is selected for later.
+            if (!scheduled && removedActive && state.isVpnRunning && stopVpnIfSelectedRemoved) {
                 restore = captureRestore()
                 retainDesktopRuntimeInputs(restore as? AutoCloseable)
                 val stopResult = runCatching {

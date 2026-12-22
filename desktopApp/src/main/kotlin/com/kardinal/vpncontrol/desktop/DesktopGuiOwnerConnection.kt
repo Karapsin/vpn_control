@@ -90,7 +90,7 @@ internal class DesktopGuiOwnerConnection private constructor(
                 catch (_: TimeoutCancellationException) { throw ControlProtocolException(ControlCode.TIMEOUT) }
             } else first
             if (!response.success) throw response.failureException()
-            val initial = ControlSnapshotCodec.decode(response.message)
+            val initial = ControlSnapshotCodec.decodeDocument(response.message)
             if (expectedOwnerId != null && initial.controllerId != expectedOwnerId) throw ControlProtocolException(ControlCode.CONFLICT)
             lease(boundedRequest, initial.controllerId, frontendId, DesktopFrontendLeaseAction.ATTACH)
             var session: DesktopRemoteControlSession? = null

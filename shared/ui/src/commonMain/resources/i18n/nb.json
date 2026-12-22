@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Handlingen ble avbrutt",
+  "OPERATION_FAILED": "Handlingen mislyktes ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Installasjon krever en interaktiv økt.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Tillatelse til installasjon ble avslått.",
   "UPDATE_INSTALL_CANCELLED": "Installasjonen ble avbrutt.",

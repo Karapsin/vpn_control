@@ -1,5 +1,6 @@
 package com.kardinal.vpncontrol.desktop
 
+import com.kardinal.vpncontrol.control.ControlProtocolCodec
 import com.kardinal.vpncontrol.control.ControlProtocolException
 import com.kardinal.vpncontrol.model.*
 import java.nio.file.Files
@@ -10,6 +11,39 @@ import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DesktopGuiOwnerConnectionTest {
+    @Test fun attachReadsLargeRetainedRoutingResultAsADocument() = runTest {
+        val directory = Files.createTempDirectory("gui-owner-large-snapshot")
+        val owner = DesktopControllerOwner(DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory),
+            DesktopWorkspace(PersistedState(), emptyList())), scope = backgroundScope)
+        try {
+            val rules = RoutingRules(directDomainSuffixes = List(50_000) { "attached-$it.example.test" })
+            val document = com.kardinal.vpncontrol.data.RoutingRulesTransfer.export(rules).content
+            val imported = owner.submit(ControlRequest(UUID.randomUUID().toString(),
+                ControlCommand(ControlOperationId.ROUTING_IMPORT, mapOf("input" to ControlValue.Text(document))),
+                controllerId = owner.controllerId))
+            assertEquals(ControlCode.OK, imported.code)
+            assertNotNull(imported.operationId)
+            val client = DesktopGuiOwnerConnection.connect(backgroundScope, UUID.randomUUID().toString(),
+                request = { command ->
+                    val response = owner.execute(command)
+                    if (command is DesktopCliCommand.ControlSnapshotRead) {
+                        assertTrue(response.success)
+                        assertTrue(response.message.length > ControlProtocolCodec.MAX_FRAME_BYTES)
+                    }
+                    response
+                }, startOwner = { error("existing owner must be reused") }).getOrThrow()
+            try {
+                val snapshot = client.session.snapshots.value
+                assertEquals(owner.controllerId, snapshot.controllerId)
+                assertEquals(imported, snapshot.operations.single { it.id == imported.operationId }.result)
+                assertEquals(imported.configurationRevision, client.session.presentations.value?.configurationRevision)
+            } finally { client.closeAndDetach() }
+            assertNull(owner.frontends.registration())
+            runCurrent() // Drain the separate owner initialization job on the test dispatcher.
+            assertFalse(owner.frontends.hasOwnedWork())
+        } finally { owner.close(); directory.toFile().deleteRecursively() }
+    }
+
     @Test fun pinnedGuiStartupNeverStartsAReplacementOwner() = runTest {
         val epoch = UUID.randomUUID().toString()
         val result = DesktopGuiOwnerConnection.connect(backgroundScope, UUID.randomUUID().toString(),

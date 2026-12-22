@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "কাজটি বাতিল করা হয়েছে",
+  "OPERATION_FAILED": "কাজটি ব্যর্থ হয়েছে ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "ইনস্টলেশনের জন্য একটি ইন্টার‌্যাক্টিভ সেশন প্রয়োজন।",
   "UPDATE_INSTALL_PERMISSION_DENIED": "ইনস্টল করার অনুমতি প্রত্যাখ্যান করা হয়েছে।",
   "UPDATE_INSTALL_CANCELLED": "ইনস্টলেশন বাতিল হয়েছে।",

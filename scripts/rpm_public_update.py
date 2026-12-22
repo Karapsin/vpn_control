@@ -10,8 +10,7 @@ from prepare_desktop_update_fixture import image_identity
 
 
 _SHA256 = re.compile(r"[a-f0-9]{64}\Z")
-_SOURCE_SHA = re.compile(r"[0-9a-f]{40}\Z")
-_HEADER_SHA = re.compile(r"[a-f0-9]{40}\Z")
+_SHA1 = re.compile(r"[0-9a-f]{40}\Z")
 
 
 def require(value, message):
@@ -33,10 +32,17 @@ def command(runner, arguments):
 
 def rpm_identity(runner, package_or_name):
     result = command(runner, ["rpm", "-q" if package_or_name == "vpn-control" else "-qp",
-                              "--qf", "%{NAME}\t%{EPOCHNUM}\t%{VERSION}\t%{RELEASE}\t%{ARCH}\t%{SHA1HEADER}\\n",
+                              "--qf", "%{NAME}\t%{EPOCHNUM}\t%{VERSION}\t%{RELEASE}\t%{ARCH}\t%{SHA1HEADER}\t%{SHA256HEADER}\\n",
                               package_or_name])
     require(result.returncode == 0 and len(lines := result.stdout.splitlines()) == 1 and
-            len(fields := lines[0].split("\t")) == 6 and all(fields[:5]) and _HEADER_SHA.fullmatch(fields[5]),
+            len(fields := lines[0].split("\t")) == 7 and all(fields[:5]),
+            "RPM identity query failed")
+    # RPM 6 can omit SHA1HEADER. Keep all available header identities and
+    # reject a missing digest on only one side of the comparison.
+    sha1, sha256 = fields[5:]
+    require((sha1 == "(none)" or _SHA1.fullmatch(sha1)) and
+            (sha256 == "(none)" or _SHA256.fullmatch(sha256)) and
+            (sha1, sha256) != ("(none)", "(none)"),
             "RPM identity query failed")
     return tuple(fields)
 
@@ -48,7 +54,7 @@ def _source_identity(receipt, base, target):
             "RPM source fingerprint differs across fixture receipt")
     source_sha_values = [item.get("sourceSha") for item in (receipt, base, target) if item.get("sourceSha") is not None]
     if source_sha_values:
-        require(len(source_sha_values) == 3 and all(isinstance(value, str) and _SOURCE_SHA.fullmatch(value)
+        require(len(source_sha_values) == 3 and all(isinstance(value, str) and _SHA1.fullmatch(value)
                                                      for value in source_sha_values) and len(set(source_sha_values)) == 1,
                 "RPM source SHA differs across fixture receipt")
     # A source SHA identifies the Git source revision. The source fingerprint is
@@ -93,7 +99,7 @@ def verify_rpm_bundle_base(launcher, fixture, *, runner=subprocess.run, identity
     expected_rpm = rpm_identity(runner, str(package))
     installed_rpm = rpm_identity(runner, "vpn-control")
     require(installed_rpm[:5] == expected_rpm[:5], "Installed RPM NEVRA differs from frozen base")
-    require(installed_rpm[5] == expected_rpm[5], "Installed RPM header differs from frozen base")
+    require(installed_rpm[5:] == expected_rpm[5:], "Installed RPM header differs from frozen base")
     verified = command(runner, ["rpm", "-V", "vpn-control"])
     require(verified.returncode == 0 and not verified.stdout.strip() and not verified.stderr.strip(),
             "Installed RPM verification is not clean")

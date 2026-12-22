@@ -276,8 +276,13 @@ class AutomaticProgramTests(unittest.TestCase):
                 for module in modules:
                     child=module+'.py'
                     if (TOOLS/child).is_file()and child not in needed:needed.add(child);pending.append(child)
-                if node.level==0 and node.module and node.module.startswith('scripts.'):
-                    scripts.add(node.module.removeprefix('scripts.').replace('.','/')+'.py')
+                if node.level == 0 and node.module and node.module.startswith("scripts."):
+                    module = node.module.removeprefix("scripts.").replace(".", "/")
+                    if (TOOLS.parent / "scripts" / module).is_dir():
+                        # A namespace import names the modules after "import".
+                        scripts.update(f"{module}/{alias.name}.py" for alias in node.names)
+                    else:
+                        scripts.add(module + ".py")
         scripts.update(path.removeprefix('scripts/') for path in closure if path.startswith('scripts/'))
         for name in sorted(needed):
             (directory / name).parent.mkdir(parents=True, exist_ok=True)

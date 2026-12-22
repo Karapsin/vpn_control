@@ -71,6 +71,45 @@ class DesktopGuiVisibilityControlTest {
         assertEquals(ControlCode.UNAVAILABLE, visibility.request(true))
     }
 
+    @Test fun unpinnedLaunchCanWaitForTheFirstBoundWindow() {
+        val visibility = DesktopFrontendVisibility({ it() })
+        val executor = Executors.newSingleThreadExecutor()
+        val entered = CountDownLatch(1)
+        try {
+            val pending = executor.submit<ControlCode> {
+                entered.countDown()
+                visibility.request(true)
+            }
+            assertTrue(entered.await(3, TimeUnit.SECONDS))
+            assertFailsWith<java.util.concurrent.TimeoutException> { pending.get(100, TimeUnit.MILLISECONDS) }
+            visibility.ownerId = owner
+            visibility.available = { true }
+            visibility.install { ControlCode.OK }
+            assertEquals(ControlCode.OK, pending.get(3, TimeUnit.SECONDS))
+            // An explicitly missing owner in the typed protocol must never become a wildcard.
+            assertEquals(ControlCode.CONFLICT, visibility.request(true, null))
+        } finally { executor.shutdownNow() }
+    }
+
+    @Test fun unpinnedLaunchCannotSwitchAnAlreadyBoundOwner() {
+        val visibility = DesktopFrontendVisibility({ it() })
+        visibility.ownerId = owner
+        visibility.available = { true }
+        val executor = Executors.newSingleThreadExecutor()
+        val entered = CountDownLatch(1)
+        try {
+            val pending = executor.submit<ControlCode> {
+                entered.countDown()
+                visibility.request(true)
+            }
+            assertTrue(entered.await(3, TimeUnit.SECONDS))
+            assertFailsWith<java.util.concurrent.TimeoutException> { pending.get(100, TimeUnit.MILLISECONDS) }
+            visibility.ownerId = UUID.randomUUID().toString()
+            visibility.install { ControlCode.OK }
+            assertEquals(ControlCode.CONFLICT, pending.get(3, TimeUnit.SECONDS))
+        } finally { executor.shutdownNow() }
+    }
+
     @Test fun newlyRegisteredFrontendWaitsForOwnerBindingAndWindowReadiness() {
         val visibility = DesktopFrontendVisibility({ it() })
         val executor = Executors.newSingleThreadExecutor()
@@ -167,6 +206,27 @@ class DesktopGuiVisibilityControlTest {
                 else -> DesktopCliResponse.success("queued")
             } })
         assertEquals(ControlCode.INCOMPATIBLE_PROTOCOL, decoded(malformed.execute(input())).code)
+    }
+
+    @Test fun rawSuccessCannotAcknowledgeVisibility() = runTest {
+        val frontend = UUID.randomUUID().toString()
+        val control = DesktopGuiVisibilityControl(owner, { DesktopControlMetadata(0, false) }, { frontend },
+            request = { command, _ -> when (command) {
+                is DesktopCliCommand.ControlFrontendIdentityRead -> identityResponse(command)
+                else -> DesktopCliResponse.success("OK")
+            } })
+        assertEquals(ControlCode.INCOMPATIBLE_PROTOCOL, decoded(control.execute(input())).code)
+    }
+
+    @Test fun acceptanceIsNotACompletedWindowAction() = runTest {
+        val frontend = UUID.randomUUID().toString()
+        val control = DesktopGuiVisibilityControl(owner, { DesktopControlMetadata(0, false) }, { frontend },
+            request = { command, _ -> when (command) {
+                is DesktopCliCommand.ControlFrontendIdentityRead -> identityResponse(command)
+                is DesktopCliCommand.ControlSubmit -> DesktopCliResponse.success("ACCEPTED")
+                else -> error("Unexpected request")
+            } })
+        assertEquals(ControlCode.INCOMPATIBLE_PROTOCOL, decoded(control.execute(input())).code)
     }
 
     @Test fun deadRegisteredFrontendIsReplacedAndShownInTheSameRequest() = runTest {

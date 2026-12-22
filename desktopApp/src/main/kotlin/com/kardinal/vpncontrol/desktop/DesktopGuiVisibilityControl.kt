@@ -94,18 +94,8 @@ internal class DesktopGuiVisibilityControl(
                     command = ControlCommand(input.command.operation, mapOf("owner" to ControlValue.Text(ownerId)))),
                     DESKTOP_FRONTEND_VISIBILITY_TIMEOUT_MILLIS / 1000 + 3)
                 val answer = withContext(Dispatchers.IO) { request(command, DesktopFrontendInstance.endpoint(directory)) }
-                val decoded = runCatching { ControlProtocolCodec.decodeResult(answer.message) }.getOrNull()
-                code = when {
-                    registration() != pinned -> ControlCode.CONFLICT
-                    answer.isDesktopAppNotRunning -> ControlCode.UNAVAILABLE
-                    decoded == null -> ControlCode.entries.firstOrNull { it.wireName == answer.message && it.exitCode == answer.exitCode }
-                        ?: ControlCode.INCOMPATIBLE_PROTOCOL
-                    decoded.controllerId != pinned -> ControlCode.CONFLICT
-                    decoded.requestId != input.requestId || decoded.final != (decoded.code !in uncertainVisibilityCodes) || decoded.operationId != null ||
-                        decoded.configurationRevision != 0L || decoded.restartRequired || decoded.data.isNotEmpty() || decoded.warnings.isNotEmpty() ||
-                        decoded.ok != answer.success || decoded.code.exitCode != answer.exitCode -> ControlCode.INCOMPATIBLE_PROTOCOL
-                    else -> decoded.code
-                }
+                code = if (registration() != pinned) ControlCode.CONFLICT
+                    else desktopFrontendVisibilityCode(answer, pinned, input.requestId)
                 break
             }
             val terminal = result(code)
@@ -119,14 +109,32 @@ internal class DesktopGuiVisibilityControl(
     companion object { val operations = setOf(ControlOperationId.GUI_SHOW, ControlOperationId.GUI_HIDE) }
 }
 
+private fun DesktopCliResponse.visibilityTransportFailure(): ControlCode {
+    if (success || exitCode == 0) return ControlCode.INCOMPATIBLE_PROTOCOL
+    return ControlCode.entries.firstOrNull { it.wireName == message && it.exitCode == exitCode }
+        ?: ControlCode.INCOMPATIBLE_PROTOCOL
+}
+
+/** A show or hide succeeds only with a completed, identity-bound window acknowledgement. */
+internal fun desktopFrontendVisibilityCode(answer: DesktopCliResponse, pinned: String, requestId: String): ControlCode {
+    if (answer.isDesktopAppNotRunning) return ControlCode.UNAVAILABLE
+    val decoded = runCatching { ControlProtocolCodec.decodeResult(answer.message) }.getOrNull()
+        ?: return answer.visibilityTransportFailure()
+    return when {
+        decoded.controllerId != pinned -> ControlCode.CONFLICT
+        decoded.requestId != requestId || decoded.final != (decoded.code !in uncertainVisibilityCodes) || decoded.operationId != null ||
+            decoded.configurationRevision != 0L || decoded.restartRequired || decoded.data.isNotEmpty() || decoded.warnings.isNotEmpty() ||
+            decoded.ok != answer.success || decoded.code.exitCode != answer.exitCode -> ControlCode.INCOMPATIBLE_PROTOCOL
+        else -> decoded.code
+    }
+}
+
 /** A successful identity reply binds the fixed frontend endpoint without any visibility effect. */
 private fun desktopFrontendIdentityProbeCode(command: DesktopCliCommand.ControlFrontendIdentityRead,
     answer: DesktopCliResponse, pinned: String): ControlCode {
     if (answer.isDesktopAppNotRunning) return ControlCode.UNAVAILABLE
     val decoded = runCatching { ControlProtocolCodec.decodeResult(answer.message) }.getOrNull()
-        ?: return if (!answer.success && answer.exitCode != 0) ControlCode.entries.firstOrNull {
-            it.wireName == answer.message && it.exitCode == answer.exitCode
-        } ?: ControlCode.INCOMPATIBLE_PROTOCOL else ControlCode.INCOMPATIBLE_PROTOCOL
+        ?: return answer.visibilityTransportFailure()
     if (decoded.controllerId != pinned || decoded.requestId != command.requestId || decoded.code != ControlCode.OK ||
         !decoded.final || decoded.operationId != null || decoded.configurationRevision != 0L || decoded.restartRequired ||
         decoded.warnings.isNotEmpty() || !decoded.ok || !answer.success || answer.exitCode != 0 ||

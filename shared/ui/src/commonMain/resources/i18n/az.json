@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Əməliyyat ləğv edildi",
+  "OPERATION_FAILED": "Əməliyyat uğursuz oldu ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Quraşdırma üçün interaktiv sessiya tələb olunur.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Quraşdırma icazəsi rədd edildi.",
   "UPDATE_INSTALL_CANCELLED": "Quraşdırma ləğv edildi.",

@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "လုပ်ဆောင်မှုကို ပယ်ဖျက်လိုက်သည်",
+  "OPERATION_FAILED": "လုပ်ဆောင်မှု မအောင်မြင်ပါ ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "ထည့်သွင်းရန် အပြန်အလှန်တုံ့ပြန်နိုင်သော စက်ရှင် လိုအပ်သည်။",
   "UPDATE_INSTALL_PERMISSION_DENIED": "ထည့်သွင်းခွင့်ကို ငြင်းပယ်ထားသည်။",
   "UPDATE_INSTALL_CANCELLED": "ထည့်သွင်းမှုကို ပယ်ဖျက်လိုက်ပါပြီ။",

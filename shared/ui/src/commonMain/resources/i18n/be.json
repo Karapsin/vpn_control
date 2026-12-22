@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Аперацыя скасавана",
+  "OPERATION_FAILED": "Не ўдалося выканаць аперацыю ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Для ўсталявання патрэбны інтэрактыўны сеанс.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "У дазволе на ўсталяванне адмоўлена.",
   "UPDATE_INSTALL_CANCELLED": "Усталяванне скасавана.",

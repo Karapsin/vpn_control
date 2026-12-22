@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Operasi dibatalkan",
+  "OPERATION_FAILED": "Operasi gagal ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Instalasi memerlukan sesi interaktif.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Izin untuk menginstal ditolak.",
   "UPDATE_INSTALL_CANCELLED": "Pemasangan dibatalkan.",

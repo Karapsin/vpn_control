@@ -1,0 +1,181 @@
+"""Offline tests for the paired reboot witness. No display or power operations."""
+
+from pathlib import Path
+import json
+import os
+import sys
+import unittest
+import tempfile
+from unittest.mock import patch
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(REPO / "scripts/integration"), str(REPO / "agent_tools")]
+from linux_acceptance_runtime_owner import OwnerReboot, desktop_entry, launches, stable_login
+
+
+def sample(t, app=None, vpn=None):
+    actors = {}
+    if app:
+        actors["100"] = ["vpn-control", app]
+    if vpn:
+        actors["200"] = ["sing-box", vpn]
+    return dict(mono=t, actors=actors, endpoint=bool(app))
+
+
+def observed_login():
+    frames = [sample(0)] + [sample(i * 10**9, 7, 8) for i in range(1, 22)]
+    for row in frames[1:]:
+        row["actors"]["101"] = ["controller", 8]
+        row["details"] = {"101": {"parent": 100}}
+    return frames
+
+
+class OwnerChecks(unittest.TestCase):
+    def test_postboot_waits_for_the_login_watcher_before_validating_the_seat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            session = OwnerReboot()
+            session.root = Path(tmp) / "after-reboot"
+            session.request = dict(caseId="O12", targetSha256="deb", correlationId="owned")
+            session.launcher = "launcher"
+            session.exe = Path("/opt/vpn-control/bin/vpn-control")
+            session.event = lambda *_: None
+            session.util = lambda *args: b"kvm"
+            root = Path(tmp) / ".login-state"
+            root.mkdir(mode=0o700)
+            marker = root / "watching"
+
+            def validate_seat(_):
+                self.assertTrue(marker.exists(), "SSH was available before the login session")
+                return {}
+
+            with patch("linux_acceptance_runtime_owner.seat_environment", side_effect=validate_seat) as seat, \
+                    patch("linux_acceptance_tray.time.sleep", side_effect=lambda _: marker.touch(exist_ok=False)):
+                session.login_setup(False)
+            seat.assert_called_once_with(session)
+
+    def test_requires_stable_login_and_controller_parentage(self):
+        frames = observed_login()
+        stable_login(frames, False, True)
+        frames[-5]["details"]["101"]["parent"] = 1
+        with self.assertRaises(AssertionError):
+            stable_login(frames, False, True)
+        frames[-5] = sample(frames[-5]["mono"])
+        with self.assertRaises(AssertionError):
+            stable_login(frames, False, True)
+
+    def test_persistent_state_used_by_both_desktop_session_and_registration(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("linux_acceptance_runtime_owner.seat_environment", return_value={}):
+            session = OwnerReboot()
+            session.request = dict(caseId="O12", targetSha256="deb", correlationId="owned")
+            session.root = Path(tmp) / "before-reboot"
+            session.launcher = "launcher"
+            session.exe = Path("/opt/vpn-control/bin/vpn-control")
+            session.command = [session.exe, "--state-dir", Path(tmp) / "scratch"]
+            session.event = lambda *_: None
+            session.util = lambda *args: b"kvm"
+            session.login_setup(True)
+            self.assertEqual(session.command, [session.exe, "--state-dir", session.work])
+            self.assertEqual(session.endpoint, session.work / "activation.port")
+
+    def test_autostart_uses_only_the_persistent_workspace(self):
+        exe = "/opt/vpn-control/bin/vpn-control"
+        root = "/tmp/owned state"
+        data = (f'[Desktop Entry]\nType=Application\nExec="{exe}" --autostart --state-dir "{root}"\n'
+                "X-GNOME-Autostart-enabled=true\n").encode()
+        self.assertEqual(desktop_entry(data, exe, root), [exe, "--autostart", "--state-dir", root])
+        for damaged in (data.replace(b"owned", b"other"), data + data, data + b"Hidden=true\n",
+                        data.replace(b"--autostart", b"--tray")):
+            with self.assertRaises(AssertionError):
+                desktop_entry(damaged, exe, root)
+
+    def test_exact_reconnection_and_census_integrity(self):
+        frames = [sample(1), sample(2, 100), sample(3, 100, 200)]
+        self.assertEqual(launches(frames, False, True), ({(100, 100)}, {(200, 200)}))
+        for damaged in [frames[1:], frames + [sample(4, 101, 200)], frames + [sample(4, 100, 201)],
+                        frames + [sample(4_000_000_000, 100, 200)]]:
+            with self.assertRaises(AssertionError):
+                launches(damaged, False, True)
+
+    def test_disabled_login_rejects_a_transient_owner_or_endpoint(self):
+        quiet = [sample(1), sample(2), sample(3)]
+        self.assertEqual(launches(quiet, True, False), (set(), set()))
+        for noisy in (sample(2, 100), sample(2, vpn=100), dict(sample(2), endpoint=True)):
+            with self.assertRaises(AssertionError):
+                launches([quiet[0], noisy, quiet[2]], True, False)
+
+    def test_ubuntu_launcher_and_controller_fork_before_endpoint(self):
+        frames = [sample(1)]
+        for name, parent, child, birth in (("vpn-control", "1021", "1025", 592),
+                                           ("controller", "1168", "1169", 642)):
+            row = dict(mono=len(frames) + 1, endpoint=False, actors={parent: [name, birth], child: [name, birth]},
+                       details={parent: dict(parent=1, argvSha256=name),
+                                child: dict(parent=int(parent), argvSha256=name)})
+            frames.append(row)
+        frames.append(dict(mono=4, endpoint=True,
+                           actors={"1021": ["vpn-control", 592], "1168": ["controller", 642]}))
+        self.assertEqual(launches(frames, False, False)[0], {(1021, 592)})
+        frames[2]["details"]["1169"]["argvSha256"] = "unrelated"
+        with self.assertRaises(AssertionError):
+            launches(frames, False, False)
+
+    def test_ungraceful_vpn_boot_may_leave_previous_endpoint_until_start(self):
+        initial = dict(sample(1), endpoint=True)
+        frames = [initial, sample(2, 100), sample(3, 100, 200)]
+        self.assertEqual(launches(frames, False, True), ({(100, 100)}, {(200, 200)}))
+        with self.assertRaises(AssertionError):
+            launches(frames[1:], False, True)
+        with self.assertRaises(AssertionError):
+            launches(frames[:2], False, False)
+
+    def test_postboot_reads_new_epoch_before_continuing_traffic(self):
+        class ProbeReached(Exception):
+            pass
+
+        def probe(*_):
+            raise ProbeReached()
+
+        with tempfile.TemporaryDirectory() as tmp, patch("linux_acceptance_runtime_owner.boot_id", return_value="post"), \
+                patch("linux_acceptance_runtime_owner.generation", return_value=8), \
+                patch("linux_acceptance_runtime_owner.ExistingOwner"):
+            parent = Path(tmp)
+            s = OwnerReboot()
+            s.request = {"bootId": "prior"}
+            s.login_setup = s.guard = s.put = s.login_window = s.login_registration = lambda *_: None
+            s.login_probe = probe
+            s.root, s.login_root = parent / "after-reboot", parent
+            s.login_case, s.login_identity, s.epochs = "O15", {"boot": "post"}, set()
+            s.endpoint, s.entry, s.hook = parent / "endpoint", parent / "entry", parent / "hook"
+            s.endpoint.write_text(json.dumps(dict(controllerId="new")))
+            prior = parent / "before-reboot"
+            prior.mkdir()
+            for path in [s.entry, s.hook, prior / "enabled.desktop", prior / "login-hook", parent / "watching"]:
+                path.touch()
+            status = dict(selectedLocationId="after", activeLocationId="after",
+                          runtimeId="new-runtime", runtimeRunning=True, activeMode="vpn")
+            s.data = lambda *args: status if args == ("status",) else {"locations": [dict(id="after", name="A")]}
+            (prior / "intent.json").write_text(json.dumps(dict(identity=dict(boot="prior"), controller="old",
+                status=dict(selectedLocationId="before", runtimeId="old-runtime"))))
+            (parent / "watcher.json").write_text(json.dumps(dict(boot="post", uid=os.getuid(),
+                display=":0", pid=20, ticks=8)))
+            frames = observed_login()
+            (parent / "frames").write_text("".join(json.dumps(row) + "\n" for row in frames))
+            with self.assertRaises(ProbeReached):
+                s.reboot_after()
+
+    def test_restored_selection_is_bound_within_each_controller_epoch(self):
+        from linux_acceptance_runtime_owner import verify_selection
+        state = dict(selectedLocationId="post", activeLocationId="post", runtimeRunning=True)
+        verify_selection(state, [{"name": "A", "id": "post"}], True)
+        for row in ({"name": "B", "id": "post"}, {"name": "A", "id": "before"}):
+            with self.assertRaises(AssertionError):
+                verify_selection(state, [row], True)
+
+    def test_off_intent_rejects_even_a_brief_connection(self):
+        frames = [sample(1), sample(2, 100), sample(3, 100)]
+        launches(frames, False, False)
+        with self.assertRaises(AssertionError):
+            launches(frames + [sample(4, 100, 200), sample(5, 100)], False, False)
+
+
+if __name__ == "__main__":
+    unittest.main()

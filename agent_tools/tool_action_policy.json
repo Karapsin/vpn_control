@@ -345,6 +345,8 @@
         "acceptance-status": "vm_workflow:acceptance-status",
         "batch-start": "vm_workflow:batch-status",
         "fixture-preflight": "vm_workflow:fixture-preflight",
+        "linux-acceptance-start": "vm_workflow:linux-acceptance-status",
+        "linux-acceptance-sweep-eligibility": "vm_workflow:linux-acceptance-sweep-eligibility",
         "scenario-start": "vm_workflow:scenario-status",
         "vm-preflight-batch": "vm_workflow:vm-preflight-batch",
         "windows-msi-http-transfer": "vm_workflow:windows-msi-http-transfer",
@@ -439,6 +441,8 @@
       "permittedRecoveries": [],
       "expectedTestState": "default",
       "actions": {
+        "linux-acceptance-collect": "vm_workflow:linux-acceptance-collect",
+        "linux-acceptance-status": "vm_workflow:linux-acceptance-status",
         "linux-package-fixture-build-pre-effect-close": "vm_workflow:linux-package-fixture-build-pre-effect-close",
         "linux-package-fixture-build-pre-effect-status": "vm_workflow:linux-package-fixture-build-pre-effect-status",
         "linux-package-fixture-build-terminal-ready-close": "vm_workflow:linux-package-fixture-build-terminal-ready-close",

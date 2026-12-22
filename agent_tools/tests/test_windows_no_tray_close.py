@@ -58,7 +58,9 @@ FOLLOWED = (r"val present = areaPresent\(\)\n\s+if \(present != available\) \{\n
 TAKEN = (r"tray\.add\(trayIcon\)\n\s+if \(tray\.trayIcons\.any \{ it === trayIcon \}\) \{\n\s+TrayInstallResult\.Installed\(trayIcon\)")
 RETRIED = (r"TrayInstallResult\.RetryableFailure -> handleRetryableFailure\(\)[\s\S]*?"
            r"if \(attempts >= retryPolicy\.maxAttempts\) \{\n\s+reportUnavailable\(\)")
-CLOSE = (r"onCloseRequest = \{\n\s+if \(!trayWindow\.closeToTray\(\)\) detachFrontend\(\)\n[\s\S]*?"
+CLOSE = (r"fun requestGuiExit\(quitOwner: Boolean\) \{\n\s+if \(exitRequested\) return\n"
+         r"\s+routingExit\.request\(coroutineScope, frontend, quitOwner, ::detachFrontend\)[\s\S]*?"
+         r"onCloseRequest = \{\n\s+if \(!trayWindow\.closeToTray\(\)\) requestGuiExit\(quitOwner = false\)\n[\s\S]*?"
          r"fun closeToTray\(\): Boolean \{\n\s+if \(!state\.canHideToTrayNow\(trayHost\.present\(\)\)\) return false\n"
          r"\s+state = state\.withCloseRequestHiddenToTray\(\)\n")
 HIDE = (r"if \(!trayWindow\.guiVisibility\(shown\)\) com\.kardinal\.vpncontrol\.model\.ControlCode\.UNSUPPORTED\n[\s\S]*?"
@@ -775,6 +777,10 @@ class NoTrayDecisionTests(unittest.TestCase):
     def test_a_close_detaches_only_without_a_usable_tray_and_hide_refuses_there(self):
         main = kotlin("desktopApp/src/main/kotlin/com/kardinal/vpncontrol/desktop/Main.kt")
         self.assertRegex(main, CLOSE)
+        guard = kotlin("desktopApp/src/main/kotlin/com/kardinal/vpncontrol/desktop/DesktopFrontendRoutingDraft.kt")
+        self.assertRegex(guard, r"if \(quitOwner\) \{\n\s+val result = try \{ frontend\.read\(ControlOperationId\.QUIT\)"
+                                r"[\s\S]*?\n {12}\}\n {12}detach\(\)\n",
+                         "with no pending edit, window close reaches detach without quitting the owner")
         self.assertRegex(main, HIDE)
         self.assertRegex(main, HOST)
         self.assertRegex(main, CAN_HIDE)

@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Действие отменено",
+  "OPERATION_FAILED": "Не удалось выполнить действие ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Для установки нужен интерактивный сеанс.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "В разрешении на установку отказано.",
   "UPDATE_INSTALL_CANCELLED": "Установка отменена.",

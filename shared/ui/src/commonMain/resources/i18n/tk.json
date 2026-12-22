@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Amal ýatyryldy",
+  "OPERATION_FAILED": "Amal şowsuz boldy ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Gurnamak üçin interaktiw sessiýa gerek.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Gurnamaga rugsat berilmedi.",
   "UPDATE_INSTALL_CANCELLED": "Gurnama ýatyryldy.",

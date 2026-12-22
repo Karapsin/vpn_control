@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "ยกเลิกการดำเนินการแล้ว",
+  "OPERATION_FAILED": "การดำเนินการล้มเหลว ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "การติดตั้งต้องใช้เซสชันแบบโต้ตอบ",
   "UPDATE_INSTALL_PERMISSION_DENIED": "สิทธิ์ในการติดตั้งถูกปฏิเสธ",
   "UPDATE_INSTALL_CANCELLED": "ยกเลิกการติดตั้งแล้ว",

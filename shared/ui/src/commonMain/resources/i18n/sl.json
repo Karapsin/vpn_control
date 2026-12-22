@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Dejanje je preklicano",
+  "OPERATION_FAILED": "Dejanje ni uspelo ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Namestitev zahteva interaktivno sejo.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Dovoljenje za namestitev je bilo zavrnjeno.",
   "UPDATE_INSTALL_CANCELLED": "Namestitev je preklicana.",

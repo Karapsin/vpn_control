@@ -109,6 +109,209 @@ and consumer errors. The preserved source, RED and GREEN logs and both
 real RPM comparisons are in `rpm-recovery/`. All 161 payload paths matched
 per RPM. Release hygiene runs `scripts/test_package_linux_rpm.py`.
 
+### Four-guest Linux discovery
+
+The development gate passed all five workflows for
+`adbeaea4b2919e8d7f0eeca06bff735ea994b449`. The fresh Linux capture passed
+59/59 and the managed local pre-push tier passed 27 checks on this source.
+The new installation pair uses 2.3.12 and 2.3.13 from that same source,
+correlation `f90126a8-f967-402e-8ac9-d6731c7f77d8`. All 26 archive checks
+passed. Private evidence lives under `.runtime/linux-kvm-KCglaO2s/`.
+
+| Guest | Deployment | Evidence and custody |
+| --- | --- | --- |
+| Ubuntu desktop | `164ae63a-d2df-489d-85e1-2c09f1030abf` | `ubuntu-work/` for commands, documents, GUI, suite and I01. `a/evidence.tgz` and `arch-work/ssh-work` for C19–C20. O02–O03 precede reboots on this seat. |
+| Ubuntu update | `8f2a45ab-f873-44a3-82b7-6a5bb5fe9734` | `u/schedule-original.tgz` for the runtime and four scheduled refresh cases. C15 and I02–I04 are in `fedora-work/`. Returned to coordinator for refresh and TUN rechecks. |
+| Fedora | `9d04cb8e-7faa-42a3-8788-1b6da05fe006` | `fedora-work/` for I05–I12 and O17. Original flows settled. |
+| Arch | `577653f0-86c2-4a75-86ea-5788e26a267d` | `arch-work/discovery.json` for I13–I15, O07 and O13. Guest exited cleanly, reservation released and disposable media removed. |
+
+The coordinator owns integration, source qualification, evidence, deployment
+and retirement. Desktop presentation, installer, native tray and refresh
+repairs, their tests, and the corresponding direct guest drivers are one
+intentional Linux parity change. Preserve the available originals in
+`refresh/`, `tray/`, `zombie/`, `tun-exit/` and each worker archive.
+Reject `rehearsal1/` entirely. Its nested patch application omitted tracked
+changes. The new comparison rejected those bytes and matched all 365 intended
+inputs in `rehearsal2/` (`compare/`). The latter DEB and RPM are for defect
+rechecks only. Never use them as updater pairs.
+
+The corrected builds passed C02, C06, C10, both SSH flows and O04–O06.
+The three tray cases kept 507/507 probes. C19 used a different final key,
+the GUI confirmation and a server authorizing only that key. Fedora O17
+completed on the same runtime and ports. The desktop suite ran 1,582
+tests with 136 skips and no failures. All three absent-runtime follow-ups
+and the two Ubuntu terminal authorization cases passed. I03 installed the
+target, but a pending DNS helper held the old TUN across the handoff.
+Two isolated stop checks in `u/tun-delayed.tgz` and `u/tun-resolved.tgz`
+record the short-grace timeout and corrected shutdown. The fourth rehearsal
+waited 25.8 seconds for the inherited TUN descriptor and reconnected.
+
+### Paired update and driver rechecks
+
+Keep the same private campaign directory. The desktop handback is
+`ubuntu-work/handback.md`. All 25 desktop batch IDs have direct engineering
+samples in `ubuntu-work/batch/`. The original missing O05 registration
+remains unexplained. The ten runtime and service cases passed. All four
+scheduled cases passed again in 315–320 seconds each. See
+`runtime-proof/ten-passed.tgz` and `runtime-proof/2/passed.tgz`. Reboot
+observations for O12, O14, O16 and O15 are in `arch-work/owner-work/`.
+Include the first-run failures when interpreting the new observations.
+
+The `pair-rehearsal/full/` source snapshot contains the 19 update inputs
+and the tested product repairs. The DEB and RPM versions share executable
+fingerprint `fb448f6ef2292c3a0157641c20dfbf4019b296697d4e6341e80d9f2879ae6818`.
+They are discovery builds with local changes based on `adbeaea4b291`.
+I03 job `7650d447-26ad-42f6-8def-d8a96fab48df` passed with delayed
+authorization. The same DNS helper held the original TUN after reparenting,
+then the installed update restored the VPN on a new interface. See
+`paired-check/6e70238d-3c7e-4ca9-92d3-35b165d9d91e/` and `deb1-rechecked`.
+I05 job `143a012c-1001-487e-b5ed-42bdf5e81a0e` completed while the
+original owner was a zombie. The later readiness check failed before
+Openbox set its active window. The job is final. Preserve
+`paired-check/fd616994-89e9-4191-aa44-d3cd3cee8baa/` and `paired-check/original/`.
+The updated window observer passed I05 on `pair-rehearsal/check3/`.
+See `paired-check/rpm2.log` and `paired-check/lost1.log` for the installed
+RPM and I10 recovery from a real observer disconnect.
+
+### Discovery closure and source qualification
+
+All 64 procedures have passing direct discovery observations across the
+engineering builds. S01 and S02 also ran. The
+[regression ledger](parity-failure-regressions.md) retains the failures.
+The final DEB and RPM rechecks use `discovery4/verified.json`, base and
+target executable fingerprint
+`53afeb4d55efaeb5c289225f05b5c431f4704c9e4520eae8c4379ba2a52bacc4`.
+These unpublished builds cannot enter the matrix. Keep `paired-check/`
+with the original transport streams, request, phase results and retirement
+receipts for each observation.
+
+| Case | Correlation | Observation |
+| --- | --- | --- |
+| O05 | `c66dbd7f-83a7-42e5-84fa-73cd26310340` | Seven accepted callbacks, real activation and watcher loss, 80 successful probes. The original miss remains unexplained. |
+| I03 | `f5dca6c8-f4a2-4e11-8afe-9f8512d3b9dc` | Connected update with a delayed resolver and restored TUN traffic. |
+| O12 | `c7023f3a-34e2-4673-9d60-2feaae53eb9f` | Legacy migration and visible startup across a real Ubuntu reboot. Both boots and the same volume verified. |
+| O17 | `a58ead40-c5b1-45c6-90dc-7620269ee175` | All 1,910 presentation responses agreed during Find Best. After closing the GUI, the scheduled refresh kept the same runtime and all 69 probes passed. |
+
+All four discovery guests are retired. The remaining three powered down
+after verifying 25 final installer outcomes and absence of VPN processes
+and tunnels. Each role retains `retired.json` and the original observations.
+Do not restart those deployments. Use fresh reservations and capacities.
+Keep `runner-recheck/` and `adapter/` for payload, publication, admission
+and request-origin controls. The coordinator owns source delivery, the
+frozen sweep and registration. Source-gated Linux dispatch, the four
+native matrix verifiers and their regressions belong to this same change.
+
+The [inventory](linux-acceptance.md) tracks current discovery. Both frozen
+passes remain open. A later source needs new build and visual evidence.
+Keep the pre-freeze JDK and boot-order checks under `integration/`.
+The first readiness checks must wait for the graphical seat after reboot,
+even when sshd is already reachable. Preserve the full source trees,
+installation pairs, timing records and suite classpaths for both routes.
+The coordinator verified five completed discovery builds and retired
+their temporary SDK and Gradle copies in `integration/closed-build-cleanup/`.
+
+### Expanded Linux discovery
+
+The first 64 discovery observations cover the engineering builds above.
+Keep the checkout and package hashes for every later scenario change
+separate. The private `integration/expanded/` directory contains the
+initial source manifest, beforeimages, paired tests and isolated GUI runs.
+See `gui/handoff.md` and `runtime/handoff.md` there for individual driver
+changes. The new scheduled assertions and the controller fix are under
+`scheduled-native/` and `scheduler/`. The verified `discovery5/` pair
+includes the revised scheduler and 51 native inputs. Isolated displays use
+a private loopback network and give no installed acceptance credit.
+
+The discovery6 pair adds the GTK startup and preview fixes. Its target
+DEB hash is `7abd1df45c884c5a1e8679e3c1e0f2cb11871b563c80541249598974aeeb3a5e`.
+The isolated launcher ran C02–C11, C16, C17, D09, D12, O01 and the GUI
+portions of C19 and C20. Keep the failed local DNS runs. Arch lacked
+the Python DNS and HTTP/2 libraries installed by the Ubuntu seat script.
+The retry with verified private copies passed. No host packages changed.
+The subsequent SSH picker focus check and regression are the only
+changes in the discovery7 build snapshot. Keep each source manifest
+and package receipt with the corresponding raw recordings.
+
+Installed rechecks of the expanded controls, timer and login order remain
+due. The coordinator owns exact source verification, new reservations,
+live transport, installer sequencing, shutdown and evidence registration.
+Require both sources of proof for each controller transition and use the
+original operation to reconcile any interrupted observation. The new
+preparation and retirement helpers live in `future/`. Neither the public
+installer nor the reservation service may reuse a retired deployment.
+
+### Follow-up routing verification
+
+Use the engineering packages in `discovery7/` through `discovery10/`
+under the same private campaign. All are based on `adbeaea4b291` with
+separate source manifests. The routing tests in `integration/expanded/`
+cover load and save ordering, literal values, close, transfer, refresh and
+large result attachment. The [failure ledger](parity-failure-regressions.md#linux-routing-documents-and-fast-edits)
+links the original application failures and paired tests.
+
+The discovery8 target DEB is
+`3ad6dcc2ffb1c527d37c5b596e176e16856ced2a6866c7a55e2488ae7a052f05`.
+The first routing changes ran 1,603 desktop tests with 136 classified skips
+and no failures in `merged/try2/`. The separate missing-runtime group passed all three
+tests. Keep the failed attach, early close and stale editor runs with their
+images. The first discovery9 preparation rejected an unlisted revision of
+the preview regression. The source matched the approved test digest.
+The original preparation records remain in `discovery9/first-prepare/`.
+
+The discovery9 target DEB is
+`02f34d0d9b40a78f6f2423cdc46bf43131dd1a922595b0df862ef6d1761ddc7f`.
+Its original D12 sequence passed. The check for a CLI edit arriving while the
+editor was open exposed a further stale view. `routing-live/initial-27.json`
+indexes the early routing work, including the expected negative controls.
+The coordinator verified all 27 sessions after removing their disposable
+scratch data. The two verified SDK and Gradle copies are also retired.
+
+The discovery10 target DEB is
+`abbb7f5ece9691273637247a69d909ea2351ce7ced5e9ed3df31a19030697cc8`.
+The operator verified the six package archives, both snapshots and all
+51 guest files. All 18 isolated launcher checks in
+`routing-live/latest-18.json` passed. The GUI and CLI exports each matched
+their 50,000 expected entries. The desktop suite in `merged/try3/` counted
+1,488 passed and 136 classified skips. The additional missing-runtime group
+passed all three tests. `routing-live/closed-ten/` records removal of the
+verified launcher scratch data. The package inputs and evidence remain
+available for independent review.
+
+Keep the Ubuntu installation, active traffic and reboot checks separate.
+A new managed candidate still requires fresh frozen direct and MCP passes,
+all 59 Linux visual verdicts and matrix review.
+
+### Second-launch discovery
+
+The tray Exit readback, both mixed-version controls and the original
+observer errors are retained under `integration/expanded/tray-exit/`
+and `upgrade-pair/`. The current GUI attached to the earlier owner.
+The reverse direction remains unsupported. See the
+[launcher regressions](parity-failure-regressions.md#tray-exit-mixed-versions-and-repeated-linux-launches).
+
+The discovery11 target DEB is
+`767c864d20e70b6b404a8c2176c003652b8ac2c2235065421e4da3522a66fb44`.
+The duplicate launcher reported the missing endpoint and conflicting
+owner accurately, but still missed a show during tray startup.
+`activation/try4/` recorded 1,493 passes and 136 classified skips plus
+three separate missing-runtime passes. The engineering packages did
+not enter the frozen matrix.
+
+Discovery12 passed seven launcher checks in `activation12/verified.json`,
+including a show before owner publication, hidden tray startup, a later
+show and both refusals. The verified target DEB is
+`3d8e332ed9a7a1c82db2d4726f23ca5f136b100e3ab4e4ab7517cecf728a8f50`.
+Both source copies, 51 guest inputs and six packages matched. The
+`readiness/try5/` suite recorded 1,497 passes, 136 classified skips
+and three separate missing-runtime passes. The original failures,
+source snapshots and private results remain available. The three
+activation runs have separate scratch cleanup receipts under
+`activation/closed/`, `activation11/closed/` and `activation12/closed/`.
+
+The expanded installed checks, clean candidate, independent frozen
+direct and MCP passes, exact Linux visual review and matrix records
+remain due. No host VPN changes were made.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)

@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "ਕਾਰਵਾਈ ਰੱਦ ਕੀਤੀ ਗਈ",
+  "OPERATION_FAILED": "ਕਾਰਵਾਈ ਅਸਫਲ ਰਹੀ ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "ਇੰਸਟਾਲੇਸ਼ਨ ਲਈ ਇੱਕ ਇੰਟਰਐਕਟਿਵ ਸੈਸ਼ਨ ਦੀ ਲੋੜ ਹੈ।",
   "UPDATE_INSTALL_PERMISSION_DENIED": "ਇੰਸਟਾਲ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਅਸਵੀਕਾਰ ਕੀਤੀ ਗਈ।",
   "UPDATE_INSTALL_CANCELLED": "ਸਥਾਪਨਾ ਰੱਦ ਕਰ ਦਿੱਤੀ ਗਈ।",

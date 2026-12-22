@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Η ενέργεια ακυρώθηκε",
+  "OPERATION_FAILED": "Η ενέργεια απέτυχε ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Η εγκατάσταση απαιτεί διαδραστική συνεδρία.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Η άδεια εγκατάστασης απορρίφθηκε.",
   "UPDATE_INSTALL_CANCELLED": "Η εγκατάσταση ακυρώθηκε.",

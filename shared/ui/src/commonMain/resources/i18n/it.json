@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Operazione annullata",
+  "OPERATION_FAILED": "Operazione non riuscita ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "L’installazione richiede una sessione interattiva.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "L’autorizzazione all’installazione è stata negata.",
   "UPDATE_INSTALL_CANCELLED": "Installazione annullata.",

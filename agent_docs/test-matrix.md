@@ -26,6 +26,15 @@ The managed agent stage (prepush, and focused `agent_tools`) runs the SSH-close 
 Desktop GUI CLI test selection starts with this mapping and [Common Combined Checks](#common-combined-checks).
 Use applicable CLI, state and desktop lifecycle contracts for native acceptance limits.
 
+For Linux acceptance drivers run
+`python3 -m unittest discover -s agent_tools/tests -p 'test_linux_acceptance*.py'`
+and the corresponding `scripts/test_linux_acceptance_*.py` checks in release
+hygiene. With the MCP environment installed, run
+`.agent_venv/bin/python -m unittest agent_tools.tests.test_linux_acceptance_mcp`
+to include the live SDK session check. The [native inventory](linux-acceptance.md)
+also requires 64 installed procedures plus S01 and S02 on both routes.
+Repeat the 59 Linux visual verdicts on the exact candidate.
+
 ### Path mapping
 
 | Touched Area | Run |

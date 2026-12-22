@@ -802,8 +802,8 @@ _WAIT_CLIENT_PROGRAM = (
 )
 
 
-def recover_download_after_wait_client_loss(launcher, workspace, evidence, environment,
-                                           owner, invoke, ok, target_bytes, target_sha256):
+def lose_download_wait_client(launcher, workspace, evidence, environment,
+                              owner, invoke, ok, target_bytes, target_sha256):
     """Native-proven procedure; preserve one accepted download on uncertainty."""
     require(type(target_bytes) is int and 0 < target_bytes <= 1_000_000_000
             and isinstance(target_sha256, str) and re.fullmatch('[0-9a-f]{64}', target_sha256),
@@ -873,6 +873,14 @@ def recover_download_after_wait_client_loss(launcher, workspace, evidence, envir
         waiter.terminate()
         wait_exit = waiter.wait(timeout=15)
         require(wait_exit in (-signal.SIGTERM, 128 + signal.SIGTERM), "Wait client terminal exit differs")
+    return cid, op, owner_birth, waiter.pid, birth, wait_exit
+
+
+def recover_download_after_wait_client_loss(launcher, workspace, evidence, environment,
+                                           owner, invoke, ok, target_bytes, target_sha256):
+    """Rejoin the exact accepted download and verify a single staged target."""
+    cid, op, owner_birth, waiter_pid, birth, wait_exit = lose_download_wait_client(
+        launcher, workspace, evidence, environment, owner, invoke, ok, target_bytes, target_sha256)
     code, terminal = invoke("--controller-id", cid, "--timeout-seconds", "600", "operations", "wait", op, seconds=630)
     require(code == 0 and terminal.get("code") == "OK" and terminal.get("final") is True
             and terminal.get("operationId") == op and terminal.get("controllerId") == cid,
@@ -897,7 +905,7 @@ def recover_download_after_wait_client_loss(launcher, workspace, evidence, envir
     operations = ok("--controller-id", cid, "operations", "list")["data"]["operations"]
     downloads = [item for item in operations if item.get("operation") == "updates.download"]
     require(len(downloads) == 1 and downloads[0].get("id") == op, "Download was duplicated")
-    result = {"operationId": op, "controllerId": cid, "waitClientPid": waiter.pid,
+    result = {"operationId": op, "controllerId": cid, "waitClientPid": waiter_pid,
               "waitClientStartTicks": birth, "waitClientExit": wait_exit, "socketConnectedBeforeLoss": True,
               "ownerPid": owner.pid, "ownerStartTicks": owner_birth, "ownerUnaffected": True,
               "runtimeStayedOff": True, "targetBytesVerified": True, "singleDownloadOperation": True,
@@ -909,7 +917,8 @@ def recover_download_after_wait_client_loss(launcher, workspace, evidence, envir
 def run(launcher, target_version, confirmed, same_source_recovery=False, fresh_deb_dependencies=False,
         arch_source_fixture=None, rpm_source_fixture=None, retained_fixture_auth=False,
         preserve_existing_fixture_password=False, cleanup_synthetic_workspace_after_success=False,
-        download_wait_client_loss=False, download_target_bytes=None, download_target_sha256=None):
+        download_wait_client_loss=False, download_target_bytes=None, download_target_sha256=None,
+        *, before_check=None, before_install=None):
     require(confirmed and os.uname().sysname == "Linux" and os.getuid() != 0,
             "Explicit owned-disposable-VM confirmation and non-root Linux user required")
     require(not download_wait_client_loss or (same_source_recovery and retained_fixture_auth),
@@ -1021,6 +1030,8 @@ def run(launcher, target_version, confirmed, same_source_recovery=False, fresh_d
     owner = start_owner()
     baseline = ok("status")
     require(baseline["data"].get("runtimeRunning") is False, "Synthetic workspace unexpectedly connected")
+    if before_check is not None:
+        before_check(ok, workspace)
     ok("updates", "check", seconds=180)
     checked = ok("updates", "status")["data"]
     require(checked.get("available") is True and checked.get("compatible") is True
@@ -1033,6 +1044,8 @@ def run(launcher, target_version, confirmed, same_source_recovery=False, fresh_d
     else:
         ok(*timed_update_command("download", 600), seconds=630)
     require(ok("updates", "status")["data"].get("phase") == "ready", "Download did not become verified/ready")
+    if before_install is not None:
+        before_install(ok, workspace)
     if retained_fixture_auth:
         exit_code, accepted = invoke_retained_install(
             launcher, workspace, environment, timed_update_command("install", 240), credential_directory,

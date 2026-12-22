@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Operation cancelled",
+  "OPERATION_FAILED": "Operation failed ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Installation requires an interactive session.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Permission to install was denied.",
   "UPDATE_INSTALL_CANCELLED": "Installation cancelled.",

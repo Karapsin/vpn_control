@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Аракет жокко чыгарылды",
+  "OPERATION_FAILED": "Аракет аткарылган жок ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Орнотуу үчүн интерактивдүү сеанс керек.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Орнотууга уруксат берилген жок.",
   "UPDATE_INSTALL_CANCELLED": "Орнотуу жокко чыгарылды.",

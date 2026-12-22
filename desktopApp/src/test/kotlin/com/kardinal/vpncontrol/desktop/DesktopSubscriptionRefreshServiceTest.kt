@@ -404,7 +404,7 @@ class DesktopSubscriptionRefreshServiceTest {
             ),
             isRuntimeRunning = isRuntimeRunning,
             stopConnection = stopConnection,
-            findBestAfterRefresh = findBestAfterRefresh,
+            findBestAfterRefresh = { findBestAfterRefresh() },
             commitState = { state, locations -> commitState(state, locations); Result.success(Unit) },
             updateState = updateState,
             isActiveLocation = isActiveLocation,

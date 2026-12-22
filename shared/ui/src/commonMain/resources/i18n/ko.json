@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "작업이 취소되었습니다",
+  "OPERATION_FAILED": "작업에 실패했습니다 ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "설치하려면 대화형 세션이 필요합니다.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "설치 권한이 거부되었습니다.",
   "UPDATE_INSTALL_CANCELLED": "설치가 취소되었습니다.",

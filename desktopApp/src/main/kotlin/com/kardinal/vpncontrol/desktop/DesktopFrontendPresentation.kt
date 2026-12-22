@@ -23,9 +23,16 @@ internal data class DesktopFrontendPresentation(
             val data = snapshot.values
             require(data.keys == setOf("settings", "runtime", "source", "locations", "subscriptions", "routing", "activity", "statistics", "update"))
             fun section(key: String) = (data.getValue(key) as ControlValue.ObjectValue).values
-            val settings = section("settings").let { s ->
+            val settingsValues = section("settings")
+            val activityValues = section("activity")
+            // A previous desktop owner may outlive a package upgrade. Only that complete
+            // schema lacks all three fields. Both shapes still pass the exact checks below.
+            val previousOwner = "validation.test-host" !in settingsValues &&
+                "hasVpnPermission" !in activityValues && "selectedServer" !in activityValues
+            val settings = (if (previousOwner) settingsValues + ("validation.test-host" to ControlValue.Text("-"))
+                else settingsValues).let { s ->
                 s.keysExactly("mode", "language", "dns.mode", "autostart", "ssh.enabled", "ssh.port", "ssh.relay-port", "refresh.policy",
-                    "refresh.custom-hours", "refresh.find-best-after-refresh", "validation.batch-size",
+                    "refresh.custom-hours", "refresh.find-best-after-refresh", "validation.batch-size", "validation.test-host",
                     "validation.subscription-refresh-concurrency", "validation.retry-count", "validation.active-verification-window-size")
                 DesktopPresentationSettings(
                     s.text("mode").also { require(it in setOf("vpn", "proxy-only")) },
@@ -36,6 +43,7 @@ internal data class DesktopFrontendPresentation(
                     s.text("refresh.policy").also { require(it in setOf("off", "every-hour", "custom")) },
                     (s.getValue("refresh.custom-hours") as ControlValue.DecimalValue).value.also { require(it.isFinite() && it > 0) },
                     s.flag("refresh.find-best-after-refresh"), s.number("validation.batch-size"),
+                    s.text("validation.test-host").also { require(it == validationPresentationHost(it)) },
                     s.number("validation.subscription-refresh-concurrency"), s.number("validation.retry-count"),
                     s.number("validation.active-verification-window-size"), s.flag("autostart"))
             }
@@ -64,10 +72,17 @@ internal data class DesktopFrontendPresentation(
                 s.keysExactly("ignoreRules", "blockQuicUdp443", "directDomainCount", "ruleSetCount")
                 DesktopPresentationRouting(s.flag("ignoreRules"), s.flag("blockQuicUdp443"), s.number("directDomainCount"), s.number("ruleSetCount"))
             }
-            val activity = section("activity").let { s ->
-                s.keysExactly("busy", "refreshing", "starting", "status", "selectedName", "benchmarkSummary", "benchmarkSummaryUnavailable", "runtimeDetails")
+            // Desktop owners do not require Android VPN consent. Native privilege
+            // checks still run on the owner when a connection is requested.
+            val activity = (if (previousOwner) activityValues + mapOf(
+                "hasVpnPermission" to ControlValue.BooleanValue(true),
+                "selectedServer" to ControlValue.Text(""),
+            ) else activityValues).let { s ->
+                s.keysExactly("busy", "refreshing", "starting", "status", "hasVpnPermission",
+                    "selectedName", "selectedServer", "benchmarkSummary", "benchmarkSummaryUnavailable", "runtimeDetails")
                 DesktopPresentationActivity(s.flag("busy"), s.flag("refreshing"), s.flag("starting"), s.message("status"),
-                    s.text("selectedName"), s.message("benchmarkSummary"), s.flag("benchmarkSummaryUnavailable"),
+                    s.flag("hasVpnPermission"), s.text("selectedName"), s.text("selectedServer"),
+                    s.message("benchmarkSummary"), s.flag("benchmarkSummaryUnavailable"),
                     DesktopRuntimePresentation.decode(s.getValue("runtimeDetails")))
             }
             val statistics = section("statistics").let { s ->
@@ -94,13 +109,15 @@ internal data class DesktopFrontendPresentation(
 internal data class DesktopPresentationSettings(val mode: String, val language: String, val dnsMode: String,
     val sshEnabled: Boolean, val sshPort: Long, val sshRelayPort: Long, val refreshPolicy: String,
     val refreshCustomHours: Double, val findBestAfterRefresh: Boolean, val validationBatchSize: Long,
+    val validationTestHost: String,
     val subscriptionRefreshConcurrency: Long, val validationRetryCount: Long, val validationWindowSize: Long, val autostart: Boolean)
 internal data class DesktopPresentationSubscription(val id: String, val name: String, val locationCount: Long,
     val selected: Boolean, val refreshStatus: DesktopPresentationMessage?, val refreshStatusUnavailable: Boolean)
 internal data class DesktopPresentationRouting(val ignoreRules: Boolean, val blockQuicUdp443: Boolean,
     val directDomainCount: Long, val ruleSetCount: Long)
 internal data class DesktopPresentationActivity(val busy: Boolean, val refreshing: Boolean, val starting: Boolean,
-    val status: DesktopPresentationMessage?, val selectedName: String, val benchmarkSummary: DesktopPresentationMessage?,
+    val status: DesktopPresentationMessage?, val hasVpnPermission: Boolean, val selectedName: String,
+    val selectedServer: String, val benchmarkSummary: DesktopPresentationMessage?,
     val benchmarkSummaryUnavailable: Boolean, val runtimeDetails: DesktopRuntimePresentation)
 internal data class DesktopPresentationStatistics(val running: Boolean, val startedAtEpochMillis: Long?,
     val stoppedAtEpochMillis: Long?, val elapsedMillis: Long?, val successfulStarts: Long, val successfulStops: Long)

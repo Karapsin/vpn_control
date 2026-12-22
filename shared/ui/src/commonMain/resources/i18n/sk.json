@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Operácia bola zrušená",
+  "OPERATION_FAILED": "Operácia zlyhala ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Inštalácia vyžaduje interaktívnu reláciu.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Povolenie na inštaláciu bolo zamietnuté.",
   "UPDATE_INSTALL_CANCELLED": "Inštalácia bola zrušená.",

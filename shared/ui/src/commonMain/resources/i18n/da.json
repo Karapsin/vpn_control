@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Handlingen blev annulleret",
+  "OPERATION_FAILED": "Handlingen mislykkedes ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Installation kræver en interaktiv session.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Tilladelse til installation blev nægtet.",
   "UPDATE_INSTALL_CANCELLED": "Installationen blev annulleret.",

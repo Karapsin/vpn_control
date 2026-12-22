@@ -23,6 +23,15 @@ class DesktopTrayWindowStateTest {
     }
 
     @Test
+    fun explicitShowBeforeTrayStartupCancelsTheInitialHide() {
+        val initial = initialDesktopTrayWindowState(startInTray = true, traySupported = true)
+        val shown = initial.withWindowShown().withTrayAvailable()
+        assertTrue(shown.windowVisible)
+        assertTrue(shown.canHideToTray)
+        assertFalse(shown.withCloseRequestHiddenToTray().windowVisible)
+    }
+
+    @Test
     fun hideRequestCannotHideBeforeTrayIsAvailable() {
         val state = initialDesktopTrayWindowState(
             startInTray = false,

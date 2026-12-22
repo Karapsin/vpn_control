@@ -1,7 +1,10 @@
 package com.kardinal.vpncontrol.desktop
 
+import com.kardinal.vpncontrol.control.ControlDocumentCodec
+import com.kardinal.vpncontrol.control.ControlProtocolException
 import com.kardinal.vpncontrol.model.*
 import java.nio.file.Files
+import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.advanceTimeBy
@@ -9,6 +12,69 @@ import kotlinx.coroutines.test.runCurrent
 import kotlin.test.*
 
 class DesktopRemoteControlSessionTest {
+    @Test fun upgradedGuiAttachesToPreviousOwnerWithoutInventingServerOrValidationHost() = runTest {
+        val directory = Files.createTempDirectory("previous-desktop-owner")
+        val owner = DesktopControllerOwner(DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory),
+            DesktopWorkspace(PersistedState(appMode = AppMode.VPN), emptyList())), scope = backgroundScope)
+        try {
+            val client = DesktopGuiOwnerConnection.connect(backgroundScope, UUID.randomUUID().toString(),
+                request = { command ->
+                    val response = owner.execute(command)
+                    if (command !is DesktopCliCommand.ControlPresentationRead) response else {
+                        val result = ControlDocumentCodec.decodeResult(response.message)
+                        val previous = result.data.withSection("settings") { it - "validation.test-host" }
+                            .withSection("activity") { it - "hasVpnPermission" - "selectedServer" }
+                        DesktopCliResponse.success(ControlDocumentCodec.encodeResult(result.copy(data = previous)))
+                    }
+                }, startOwner = { error("Must reuse the existing owner") }).getOrThrow()
+            try {
+                val snapshot = assertNotNull(client.session.presentations.value)
+                assertEquals(owner.controllerId, snapshot.controllerId)
+                assertEquals("-", snapshot.frontend.settings.validationTestHost)
+                val state = snapshot.toFrontendUiState()
+                assertTrue(state.hasVpnPermission)
+                assertEquals("", state.selectedProfileServer)
+                assertFalse(state.isVpnRunning)
+            } finally { client.closeAndDetach() }
+            assertNull(owner.frontends.registration())
+        } finally { owner.close(); directory.toFile().deleteRecursively() }
+    }
+
+    @Test fun presentationRejectsMixedSchemasUnknownKeysAndMalformedFields() {
+        val directory = Files.createTempDirectory("strict-presentation")
+        try {
+            val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory))
+            val current = service.controlPresentationSnapshot("owner")
+            val additions = listOf("settings" to "validation.test-host",
+                "activity" to "hasVpnPermission", "activity" to "selectedServer")
+            fun reject(values: Map<String, ControlValue>) {
+                val error = assertFailsWith<ControlProtocolException> { current.copy(values = values).frontend }
+                assertEquals(ControlCode.INCOMPATIBLE_PROTOCOL, error.code)
+            }
+            for (mask in 0..7) {
+                var values = current.values
+                additions.forEachIndexed { i, (section, key) ->
+                    if (mask and (1 shl i) != 0) values = values.withSection(section) { it - key }
+                }
+                if (mask in 1..6) reject(values)
+                for (section in listOf("settings", "activity")) {
+                    reject(values.withSection(section) { it + ("unexpected" to ControlValue.Null) })
+                    reject(values.withSection(section) { it - (if (section == "settings") "mode" else "busy") })
+                }
+            }
+            for ((section, key) in additions) {
+                reject(current.values.withSection(section) { it + (key to ControlValue.Null) })
+            }
+            reject(current.values.withSection("settings") {
+                it + ("validation.test-host" to ControlValue.Text("https://example.test/private"))
+            })
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
+    private fun Map<String, ControlValue>.withSection(
+        name: String, change: (Map<String, ControlValue>) -> Map<String, ControlValue>,
+    ) = this + (name to ControlValue.ObjectValue(change((getValue(name) as ControlValue.ObjectValue).values)))
+
     @Test fun closingWhileAReadIsInFlightCannotRestoreLiveConnectionState() = runTest {
         val initial = ControlSnapshot("owner", 1, null, null, AppMode.PROXY_ONLY, null, null, null, false)
         val entered = CompletableDeferred<Unit>()

@@ -42,6 +42,7 @@ CONTINUATIONS = (None, "${{ !cancelled() }}", "!cancelled()", "${{ always() }}",
 # Python programs that start Gradle: each runs the wrapper of this project or of a copy of it.
 GRADLE_PYTHON = frozenset((
     "scripts/gradle_cache_warm.py",
+    "scripts/integration/linux_acceptance_suite.py",
     "scripts/prepare_desktop_update_fixture.py",
     "scripts/run_android_instrumented_tests.py",
     "scripts/test_android_instrumentation_signatures.py",
@@ -58,6 +59,11 @@ GRADLE_TEXT_ONLY = frozenset((
     "scripts/add_language.py",
     "scripts/capture_visual_macos_tart.py",
     "scripts/check_ci_failure_discovery.py",
+    # The Arch guest uses --skip-build. The RPM fixture only serves the prebuilt pair.
+    # The terminal payload lists the producer for input verification.
+    "scripts/integration/linux_acceptance_arch.py",
+    "scripts/integration/linux_acceptance_rpm_fixture.py",
+    "scripts/integration/linux_acceptance_terminal_contract.py",
     "scripts/test_ci_failure_discovery.py",
     "scripts/test_desktop_update_fixture.py",
     # Imports the warm task table and asserts the wrapper's name; starts no build.

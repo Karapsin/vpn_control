@@ -33,7 +33,6 @@ object DesktopAppServiceFactory {
                 ),
             ),
             autostartManager = DesktopAutostartManager.default(),
-            autoRefreshBestSelectionAction = { service -> service.findBestLocation(refreshSubscriptionsFirst = false) },
             initialWorkspace = store.loadWorkspace(defaultDesktopWorkspace()),
         ).installShutdownHook()
     }
@@ -53,9 +52,7 @@ object DesktopAppServiceFactory {
         autostartManager: DesktopAutostartManager = DesktopAutostartManager(
             platform = DesktopAutostartPlatform.UNSUPPORTED,
         ),
-        autoRefreshBestSelectionAction: suspend (DesktopAppService) -> Result<Unit> = { service ->
-            service.findBestLocation(refreshSubscriptionsFirst = false)
-        },
+        autoRefreshBestSelectionAction: (suspend (DesktopAppService) -> Result<Unit>)? = null,
         forceRunningState: Boolean? = null,
         controlPlatform: com.kardinal.vpncontrol.model.ControlPlatform? = currentDesktopControlPlatform(),
         runtimeController: DesktopRuntimeController = runtimeManager,

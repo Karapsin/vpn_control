@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "ක්‍රියාව අවලංගු කරන ලදී",
+  "OPERATION_FAILED": "ක්‍රියාව අසාර්ථක විය ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "ස්ථාපනය සඳහා අන්තර්ක්‍රියාකාරී සැසියක් අවශ්‍ය වේ.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "ස්ථාපනය කිරීමට අවසරය ප්‍රතික්ෂේප විය.",
   "UPDATE_INSTALL_CANCELLED": "ස්ථාපනය අවලංගු කරන ලදී.",

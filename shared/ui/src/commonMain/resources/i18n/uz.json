@@ -1,4 +1,6 @@
 {
+  "OPERATION_CANCELLED": "Amal bekor qilindi",
+  "OPERATION_FAILED": "Amal bajarilmadi ({0})",
   "UPDATE_INSTALL_INTERACTION_REQUIRED": "Oʻrnatish uchun interaktiv seans kerak.",
   "UPDATE_INSTALL_PERMISSION_DENIED": "Oʻrnatishga ruxsat berilmadi.",
   "UPDATE_INSTALL_CANCELLED": "Oʻrnatish bekor qilindi.",
