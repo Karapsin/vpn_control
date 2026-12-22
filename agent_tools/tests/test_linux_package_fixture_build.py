@@ -111,6 +111,28 @@ class LinuxPackageFixtureBuildTest(unittest.TestCase):
             with self.assertRaises(fixture.LinuxPackageFixtureBuildError):
                 fixture._verify_built(root, REQUEST)
 
+    def test_source_inventory_can_outgrow_receipts_but_remains_bounded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._built(root)
+            for family in ("default", "arch"):
+                snapshot = root / family / "snapshot.json"
+                data = json.loads(snapshot.read_bytes())
+                data["files"] = [{"path": f"agent_tools/tests/case_{i}.py", "mode": 420,
+                                  "sizeBytes": 100, "sha256": "e" * 64} for i in range(6500)]
+                snapshot.write_text(json.dumps(data, indent=2))
+                self.assertGreater(snapshot.stat().st_size, 1024 * 1024)
+            self.assertEqual(len(fixture._verify_built(root, REQUEST)), 14)
+            for name, limit in (("snapshot.json", 4 << 20), ("fixture-receipt.json", 1 << 20),
+                                ("build-plan.json", 1 << 20)):
+                with self.subTest(name=name):
+                    path = root / "default" / name
+                    original = path.read_bytes()
+                    path.write_bytes(original.ljust(limit + 1))
+                    with self.assertRaisesRegex(fixture.LinuxPackageFixtureBuildError, "unsafe"):
+                        fixture._verify_built(root, REQUEST)
+                    path.write_bytes(original)
+
     def test_timing_receipt_binds_exact_source_run_and_phase(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "phase.json"

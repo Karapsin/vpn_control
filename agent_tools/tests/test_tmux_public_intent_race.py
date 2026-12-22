@@ -5,11 +5,11 @@ import json
 import os
 from pathlib import Path
 import secrets
-import types
 import unittest
 from unittest import mock
 
 from agent_tools import ssh_tmux_mcp_adapter as adapter
+from agent_tools.tests.ssh_tmux_terminal_historical_fixture import archived_adapter
 from agent_tools.tests import red_gate
 from agent_tools.tests import test_ssh_tmux_mcp_adapter as fixtures
 
@@ -20,14 +20,6 @@ OLD_SHA='b61177cf4e9c2fcfaec0fca4aa5974bbc98eec1ca1f96fd4889898dffc19428a'
 
 @unittest.skipUnless(os.name=='posix','held POSIX intent descriptors')
 class IntentRaceTests(unittest.TestCase):
-    def before(self):
-        path=BASE/'ssh_tmux_mcp_adapter.py.before-reread.source';raw=path.read_bytes()
-        self.assertEqual(BEFORE_SHA,hashlib.sha256(raw).hexdigest())
-        module=types.ModuleType('agent_tools._tmux_before_nofhash_reread')
-        module.__file__=str(path);module.__package__='agent_tools'
-        exec(compile(raw,str(path),'exec',dont_inherit=True),module.__dict__)
-        return module
-
     def phases(self):
         # The preserved reader's RED half reruns only when its proof can change (red_gate).
         red=red_gate.red_required(self,BASE/'ssh_tmux_mcp_adapter.py.before-reread.source')
@@ -35,8 +27,12 @@ class IntentRaceTests(unittest.TestCase):
 
     def fixture(self,before=False):
         case=fixtures.AdapterTests();case.setUp();self.addCleanup(case.doCleanups)
-        module=self.before()if before else adapter
+        module=adapter
         if before:
+            archive=archived_adapter(case.root, BASE/'ssh_tmux_mcp_adapter.py.before-reread.source', BEFORE_SHA)
+            module=self.enterContext(archive)
+            # Share the inert DriverTests Git admission stub with the original builder.
+            self.enterContext(mock.patch.object(module.build, '_source_preflight', adapter.build._source_preflight))
             case.driver.close();case.driver=module.McpTmuxDriver(case.root);self.addCleanup(case.driver.close)
         return case,module
 

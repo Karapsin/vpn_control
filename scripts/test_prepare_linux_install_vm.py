@@ -36,8 +36,9 @@ class LinuxInstallVmPlanTest(unittest.TestCase):
         self.assertIn("/releases/44/Cloud/x86_64/images/", fedora["base"])
         self.assertEqual("28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f", fedora["sha256"])
         arch = image_spec("arch")
-        self.assertEqual("https://geo.mirror.pkgbuild.com/images/v20260901.583572/", arch["base"])
-        self.assertEqual("e3e688f97a71b265ce202905a504253f60f3680cf57d011a45411c43bedfa930", arch["sha256"])
+        self.assertEqual("https://geo.mirror.pkgbuild.com/images/v20261215.640028/", arch["base"])
+        self.assertEqual("Arch-Linux-x86_64-cloudimg-20261215.640028.qcow2", arch["image"])
+        self.assertEqual("3de1de012f79d1a1f7b06be245563f37074f02502361016419e3dcb35e64cb29", arch["sha256"])
         self.assertEqual(3, len({image_spec(value)["sha256"] for value in ("ubuntu", "fedora", "arch")}))
         with self.assertRaises(ValueError):
             image_spec("untrusted")

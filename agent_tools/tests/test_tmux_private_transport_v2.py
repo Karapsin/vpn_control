@@ -5,11 +5,11 @@ import json
 import os
 from pathlib import Path
 import secrets
-import types
 import unittest
 from unittest import mock
 
 from agent_tools import ssh_tmux_mcp_adapter as adapter
+from agent_tools.tests.ssh_tmux_terminal_historical_fixture import archived_adapter
 from agent_tools.tests import test_ssh_tmux_mcp_adapter as fixtures
 
 BASE=Path(__file__).with_name('fixtures')/'tmux_private_transport_v2'
@@ -35,17 +35,13 @@ class TransportTests(unittest.TestCase):
         return mock.patch.object(hashlib,'sha256',side_effect=digest),seen
 
     def before(self):
-        path=BASE/'ssh_tmux_mcp_adapter.py.before.source';raw=path.read_bytes()
-        self.assertEqual(BEFORE_SHA,hashlib.sha256(raw).hexdigest())
-        module=types.ModuleType('agent_tools._tmux_private_transport_before')
-        module.__file__=str(path);module.__package__='agent_tools'
-        exec(compile(raw,str(path),'exec',dont_inherit=True),module.__dict__)
-        return module
+        return archived_adapter(self.root, BASE/'ssh_tmux_mcp_adapter.py.before.source', BEFORE_SHA)
 
     def test_authentic_whole_query_hashes_private_config_and_key_red_current_complete_flow_green(self):
-        before=self.before();old=before.McpTmuxDriver(self.root)
-        patch,seen=self.spy()
-        with patch:self.assertTrue(old.availability()['available'])
+        with self.before() as before:
+            old=before.McpTmuxDriver(self.root)
+            patch,seen=self.spy()
+            with patch:self.assertTrue(old.availability()['available'])
         self.assertTrue(any(self.secret in data for data in seen))
         self.assertTrue(any(data==self.keysecret for data in seen))
         # The original complete pipe caller published those private digests.
@@ -83,19 +79,20 @@ class TransportTests(unittest.TestCase):
         self.assertEqual([],seen);self.assertEqual(raw,path.read_bytes());self.assertEqual([],self.fixture.calls)
 
     def test_authentic_original_saved_reader_rehashes_legacy_authority_red_current_gate_green(self):
-        before=self.before();old=before.McpTmuxDriver(self.root);request=self.fixture.fixture.req
-        directory=adapter.build._directory(self.root,True)
-        adapter.session.write_once(directory/(request['correlationId']+'.json'),adapter.session.canonical(request))
-        adapter.session.write_once(directory/'archlinux.claim',adapter.session.canonical({'correlationId':request['correlationId'],'host':'archlinux'}))
-        job=directory/request['correlationId'];job.mkdir(mode=0o700)
-        value=old._snapshot(request);raw=adapter.session.canonical(value)
-        path=job/'tmux-adapter-intent.json';adapter.session.write_once(path,raw)
-        original=hashlib.sha256;hashed=[]
-        def digest(value=b'',*args,**kwargs):
-            if value==raw:hashed.append(True)
-            return original(value,*args,**kwargs)
-        with mock.patch.object(hashlib,'sha256',side_effect=digest):old._saved(request)
-        self.assertTrue(hashed)
+        with self.before() as before:
+            old=before.McpTmuxDriver(self.root);request=self.fixture.fixture.req
+            directory=adapter.build._directory(self.root,True)
+            adapter.session.write_once(directory/(request['correlationId']+'.json'),adapter.session.canonical(request))
+            adapter.session.write_once(directory/'archlinux.claim',adapter.session.canonical({'correlationId':request['correlationId'],'host':'archlinux'}))
+            job=directory/request['correlationId'];job.mkdir(mode=0o700)
+            value=old._snapshot(request);raw=adapter.session.canonical(value)
+            path=job/'tmux-adapter-intent.json';adapter.session.write_once(path,raw)
+            original=hashlib.sha256;hashed=[]
+            def digest(value=b'',*args,**kwargs):
+                if value==raw:hashed.append(True)
+                return original(value,*args,**kwargs)
+            with mock.patch.object(hashlib,'sha256',side_effect=digest):old._saved(request)
+            self.assertTrue(hashed)
         hashed.clear()
         with mock.patch.object(hashlib,'sha256',side_effect=digest):
             with self.assertRaisesRegex(ValueError,'legacy_transport_snapshot_blocker'):self.driver._saved(request)

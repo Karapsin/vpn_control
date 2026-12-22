@@ -7,6 +7,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 
 - Verify the visible caret when enrolling Windows installer test accounts.
 - Refresh reviewed Linux visual baselines and add the location editor dialogs.
+- Refresh the Arch test image and support larger Linux package source inventories.
 
 ## 2.3.13 - 2026-12-21
 

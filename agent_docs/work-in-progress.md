@@ -1,9 +1,96 @@
-# Windows GUI/CLI parity: current ledger
+# Linux GUI/CLI parity ledger
 
-This is the current parity ledger. Everything below Resumption is retained
-history. Final parity acceptance remains Windows-only; the user also authorized
-cross-platform native discovery. No release or host/gateway VPN interruption is
-authorized.
+## Linux admission on 2026-12-22
+
+The coordinator owns the [inventory](linux-acceptance.md), guest admission and delivery.
+Starting dev and origin/dev matched `330931e03db5564fba32881ed03afa4748b89e80`
+(2.3.13). Matrix status reported all four Linux rows open. Preserve Windows
+records below and all previous guest closures. No release or host installation.
+
+Private discovery evidence under `.runtime/` belongs to this campaign.
+`linux-hASTerKK` holds preparation, launch and cleanup records,
+`linux-stage-suite` the direct desktop run and `linux-stage-packages` the
+package build. The Arch pin investigation uses `linux-arch-pin`. Record each
+guest's reservation before boot. Never replay jobs from this checkpoint.
+
+### Discovery checkpoint
+
+Ubuntu, Fedora and Arch image preparation completed. The exact image and
+overlay records are in each private role directory. No guest boot, port
+forward, installation or runtime change was admitted. The host capacity
+check declined 12,917 MiB used swap against its 1,024 MiB ceiling
+(`capacity.json`). All 64 behavioral cases await admitted fixtures.
+The hosted Linux discovery capture for the starting SHA is run `51029583839`.
+The [recovery map](linux-recovery.md) retains open historical outcomes.
+The Arch cloud image had disappeared from its official mirror. See
+`linux-arch-pin` for the original 404, source, failing pin check, repaired
+check and successful download. Release hygiene includes this check.
+
+### Package and desktop checks on 330931e0
+
+- Discovery package versions 2.3.12 and 2.3.13 used the same source.
+  Run 1 (`00e67208-89d7-4ae2-ba53-f45306e672cb`) stopped on the Arch
+  JDK launcher diagnostic. The existing launcher guard caught the failure
+  despite exit zero. Run 2 (`b0ecc7c7-8544-44de-866d-9e0d6ac8873e`) used
+  checksum-verified Temurin. Both package families built. The original
+  verifier refused the 1,419,317-byte snapshot of 6,246 tracked files.
+  The RPM derivation consumer had the same 1 MiB limit. Both now accept
+  source inventories up to 4 MiB. Plans and receipts retain the old limit.
+  `linux-stage-packages/{before,red.log,green.log,focused.log}` preserves
+  the failing source, two causal assertions and the 30-test rerun.
+  Run 2 exited unsuccessfully on the original verifier. Independent checks
+  on the fixed verifier accepted the same eight package files and six
+  metadata files in `run2/checksums.log`. No installed evidence follows.
+- The direct Arch desktop run found 31 failures from JVM environment
+  diagnostics in child stderr and absent Xvfb. CPU affinity and a private
+  authenticated X11 display allowed all 40 tests in the six affected
+  classes to pass, then the complete run passed 1,434 of 1,570 in 244 s.
+  Three skipped missing-runtime cases passed separately. The other 133
+  skips were Windows (111), macOS (18), JUnit controls (2) and two guest
+  PTY authorization cases still required. See `linux-stage-suite/` and
+  subdirectories `focused`, `full` and `absent` for terminal logs, timing,
+  XML and cleanup. This is discovery only.
+
+### Linux verification and cleanup
+
+All six disconnected launcher smokes passed on the extracted base and target
+DEB, RPM and Arch packages. The two installed-package manifests place the
+launcher under `/opt/vpn-control/bin`. Their bundled executable extracted to
+the private state directory without capabilities. Check both network
+capabilities before real VPN testing. Keep the initial negative observation
+separate from any authorized guest provisioning.
+
+The package builder update changed the reviewed producer digest. The first
+4,999-test selection in `linux-hASTerKK/affected.log` identified 56 failing
+tests across 11 modules. The pre-change pin chain is in `pin-before`.
+Renew only current producer, helper, adapter, recovery and collection hashes.
+Two regressions also needed the original authenticated dependency family
+to exercise the old transport and saved intent readers. Their old sources
+and assertions remain unchanged. See `pin-recheck.log`, `recheck2.log`,
+`recheck3.log` and `shards/` for failed-first results and the complete
+eight-group rerun (4,844 passed, 155 skipped).
+
+Initial visual review covered all 59 scenes in ten batches. Fifteen
+comparisons passed. Forty-two existing references predated the compact probe
+labels, updated profile and readiness text, fixed palette and related layout
+changes. Both location editor references were missing. The 44 individually
+reviewed changes passed comparison on the original capture with unchanged
+thresholds. See `visual-verify.json`, `recorded-dev.json` and
+`visual-tree/build/visual-after/linux/report.json` for the initial comparison,
+approved list and local recheck. This does not attest a later SHA.
+
+All three unbooted guest workspaces were retired. Preserve launch records,
+source snapshots, package pairs, hashes and logs. Fresh deployment identities
+and capacity admission are required for further work. The coordinator removed
+only the verified disposable Linux disks, seed data, keys and unpacked copies
+in `cleanup-complete.json` plus the separately authorized closed Windows
+archives in `windows-retired.json`. Their manifests remain historical.
+Unknown operations are still excluded from replay.
+
+The baseline candidate is `97de29c25e4c3a375f871bbd9e1a91d0fee1364a`.
+Fresh hosted review uses run `51041831010`.
+
+## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)
 

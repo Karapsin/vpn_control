@@ -22,7 +22,7 @@ def digest(data):
 
 
 class LinuxRpmFixtureDeriveTest(unittest.TestCase):
-    def source(self, root):
+    def source(self, root, *, snapshot_size=0):
         files = root / 'hosted'
         files.mkdir()
         (files / 'packages/base').mkdir(parents=True)
@@ -44,8 +44,8 @@ class LinuxRpmFixtureDeriveTest(unittest.TestCase):
                    'manifest': {'schemaVersion': 1, 'assets': builds[1]['assets'],
                                 'releaseNotesUrl': 'https://github.com/example/notes'}}
         (files / 'fixture-receipt.json').write_text(json.dumps(receipt))
-        (files / 'snapshot.json').write_text(json.dumps({'schemaVersion': 1, 'sourceHead': SHA,
-                                                         'sourceFingerprint': FINGERPRINT}))
+        snapshot = json.dumps({'schemaVersion': 1, 'sourceHead': SHA, 'sourceFingerprint': FINGERPRINT})
+        (files / 'snapshot.json').write_text(snapshot.ljust(snapshot_size))
         (files / 'build-plan.json').write_text(json.dumps({'schemaVersion': 1, 'sourceFingerprint': FINGERPRINT,
                                                            'testOnly': True, 'productionTrustChanged': False,
                                                            'platform': 'linux', 'packageFamily': 'default',
@@ -63,6 +63,22 @@ class LinuxRpmFixtureDeriveTest(unittest.TestCase):
             'targetRpmSha256': receipt['builds'][1]['assets'][1]['sha256'],
             'correlationId': '12345678-1234-1234-1234-123456789abc'}))
         return files, receipt, archive, verification
+
+    def test_rpm_derivation_uses_the_linux_source_inventory_limit(self):
+        from agent_tools import linux_rpm_fixture_derive as derive
+        for size in (4 << 20, (4 << 20) + 1):
+            with self.subTest(size=size), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                files, _, archive, verification = self.source(root, snapshot_size=size)
+                target = root / 'rpm-only'
+                kwargs = dict(source_sha=SHA, hosted_artifact_id=12345, hosted_zip=archive,
+                              verification_receipt=verification)
+                if size == 4 << 20:
+                    self.assertEqual('rpm-only', derive.derive(files, target, **kwargs)['scope'])
+                else:
+                    with self.assertRaisesRegex(ValueError, 'missing or unsafe'):
+                        derive.derive(files, target, **kwargs)
+                    self.assertFalse(target.exists())
 
     def test_original_receipt_missing_deb_fails_but_explicit_rpm_subset_admits(self):
         from agent_tools import linux_rpm_fixture_derive as derive

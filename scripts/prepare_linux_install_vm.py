@@ -3,7 +3,7 @@
 
 Image provenance: https://cloud-images.ubuntu.com/noble/20260826/SHA256SUMS
 https://fedoraproject.org/cloud/download/
-https://geo.mirror.pkgbuild.com/images/v20260901.583572/
+https://geo.mirror.pkgbuild.com/images/v20261215.640028/
 Pinned digests were checked over official HTTPS, not a GPG signature ceremony.
 NoCloud: https://docs.cloud-init.io/en/latest/reference/datasources/nocloud.html
 QEMU: https://www.qemu.org/docs/master/system/invocation.html
@@ -32,9 +32,9 @@ def image_spec(distribution):
                 "image": "Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2",
                 "sha256": "28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f"}
     if distribution == "arch":
-        return {"base": "https://geo.mirror.pkgbuild.com/images/v20260901.583572/",
-                "image": "Arch-Linux-x86_64-cloudimg-20260901.583572.qcow2",
-                "sha256": "e3e688f97a71b265ce202905a504253f60f3680cf57d011a45411c43bedfa930"}
+        return {"base": "https://geo.mirror.pkgbuild.com/images/v20261215.640028/",
+                "image": "Arch-Linux-x86_64-cloudimg-20261215.640028.qcow2",
+                "sha256": "3de1de012f79d1a1f7b06be245563f37074f02502361016419e3dcb35e64cb29"}
     raise ValueError("Use a supported pinned installer guest distribution")
 
 

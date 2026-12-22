@@ -54,3 +54,30 @@ def archived_family():
             yield root,modules
         finally:
             for name in reversed(registered):sys.modules.pop(name,None)
+
+
+@contextmanager
+def archived_adapter(root, path, digest):
+    """Run an original adapter with its matching dependencies in the inert test workspace."""
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError('historical_adapter_changed')
+    with archived_family() as (archive, modules):
+        pipe = modules['ssh_tmux_bounded_pipe_collection']
+        adapter = types.ModuleType('agent_tools._archived_transport_adapter')
+        adapter.__file__ = str(path)
+        adapter.__package__ = 'agent_tools'
+        adapter.__dict__['__builtins__'] = pipe.__dict__['__builtins__']
+        exec(compile(raw, str(path), 'exec', dont_inherit=True), adapter.__dict__)
+        if adapter.pipe is not pipe:
+            raise ValueError('historical_adapter_family_changed')
+        saved = {}
+        try:
+            for name in pipe.CURRENT_SOURCES:
+                target = root / 'agent_tools' / name
+                saved[target] = target.read_bytes()
+                target.write_bytes((archive / 'agent_tools' / name).read_bytes())
+            yield adapter
+        finally:
+            for target, body in saved.items():
+                target.write_bytes(body)

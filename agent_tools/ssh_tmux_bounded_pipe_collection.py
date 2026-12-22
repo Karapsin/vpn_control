@@ -164,10 +164,10 @@ def _sources(root):
 # Separate catalogue for fresh MCP jobs. Historical _sources never adopts
 # these successors, and no caller can supply an expected source hash.
 CURRENT_SOURCES={
-    'ssh_tmux_source_staging_recovery.py': '6624aa898aaced378b4ee56fb18c4c024a028628786b492f0a5d5b45496f28cc',
-    'ssh_tmux_session_ssh.py': 'b61177cf4e9c2fcfaec0fca4aa5974bbc98eec1ca1f96fd4889898dffc19428a',
-    'ssh_tmux_session.py': '6fae107abb444ef300a124a754796961d206495143ea4ce522ff4aa1a60c58c7',
-    'linux_package_fixture_build.py': '5735a594076c28c70483e77012e84265bdc403c0f9d3312d17929caaa02a623e',
+    'ssh_tmux_source_staging_recovery.py': '27776049d8c7ec78332f9bfc84247c1e6477d23e7cf9d7f2dd7776ea46805fc2',
+    'ssh_tmux_session_ssh.py': '00fb946720e7fca348b86c76f87842e12c8d12cde5f71f2acb19faab7dd7b78c',
+    'ssh_tmux_session.py': '24a100c0a47cd4c41d8cce32675969e498da0b67579dccd22f9ceb3649a1eba0',
+    'linux_package_fixture_build.py': 'cd5867042eb067da9db014d8e9538d241f5e94b081b37acc466adb43f0990ef9',
 }
 
 def _current_sources(root):

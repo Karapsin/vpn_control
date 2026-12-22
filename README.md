@@ -64,11 +64,13 @@ Install RPM:
 sudo dnf install ./*.rpm
 ```
 
-After installation, launch:
+After installing the DEB or RPM, open VPN Control from the desktop application menu or run the installed launcher.
 
 ```bash
-vpn-control
+/opt/vpn-control/bin/vpn-control
 ```
+
+For command-line use without a graphical session, see [Linux headless service](docs/linux-headless-service.md).
 
 For Arch Linux, the repo also includes this local installer script:
 

@@ -1,28 +1,28 @@
 # Linux Headless Service
 
-VPN Control can keep one persistent controller on a Linux machine without a graphical session. Use the installed launcher from the same package as the desktop app:
+VPN Control can keep one persistent controller on a Linux machine without a graphical session. Use the installed launcher from the same package as the desktop app. The examples below use the default DEB and RPM path.
 
 ```bash
-vpn-control serve
+/opt/vpn-control/bin/vpn-control serve
 ```
 
 `serve` acquires the normal single-instance lock, exposes the local CLI socket, restores the remembered connection only when reconnect was enabled, and stays alive while VPN is off. It is the correct process for systemd, runit, s6, or another supervisor. The internal `--headless-controller` argument is transient CLI plumbing and must not be used as a service entry point.
 
-Control the running service from the same user account:
+Control the running service from the same user account. The example selects the first visible location.
 
 ```bash
-vpn-control status
-vpn-control select <location-name-or-visible-index>
-vpn-control find-best
-vpn-control on
-vpn-control off
+/opt/vpn-control/bin/vpn-control status
+/opt/vpn-control/bin/vpn-control select 1
+/opt/vpn-control/bin/vpn-control find-best
+/opt/vpn-control/bin/vpn-control on
+/opt/vpn-control/bin/vpn-control off
 ```
 
 `status` is read-only and does not start a controller when none is running.
 
 ## User systemd example
 
-Create `~/.config/systemd/user/vpn-control.service`:
+Create `~/.config/systemd/user/vpn-control-headless.service`:
 
 ```ini
 [Unit]
@@ -40,14 +40,16 @@ RestartSec=5
 WantedBy=default.target
 ```
 
-Then enable it:
+Use a distinct unit name. VPN Control treats `vpn-control.service` as a legacy desktop autostart entry and may remove it during migration.
+
+Enable the headless service with these commands.
 
 ```bash
 systemctl --user daemon-reload
-systemctl --user enable --now vpn-control.service
-vpn-control status
+systemctl --user enable --now vpn-control-headless.service
+/opt/vpn-control/bin/vpn-control status
 ```
 
-Use the actual installed launcher path when it differs from `/opt/vpn-control/bin/vpn-control`. A system service may be appropriate on an unattended machine, but its service user must own the VPN Control state directory and have the Linux TUN/capability prerequisites described in the install documentation.
+Use the actual installed launcher path when it differs from `/opt/vpn-control/bin/vpn-control`. A system service may be appropriate on an unattended machine, but its service user must own the VPN Control state directory and have the Linux VPN prerequisites. VPN mode needs `/dev/net/tun` and the `CAP_NET_ADMIN` and `CAP_NET_RAW` capabilities on the active sing-box executable.
 
-Do not run `serve` and the graphical app as the same user at the same time. The single-instance guard will keep the second process from taking ownership.
+To use the graphical app, launch VPN Control from a graphical session with the same user account and workspace. The window attaches to the running controller. You can keep using the CLI while the window is open. A second `serve` invocation reports the existing controller and exits.

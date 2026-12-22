@@ -1,6 +1,18 @@
-# Windows GUI/CLI parity execution brief
+# Linux GUI/CLI parity execution brief
 
 ## Current route and completion boundary
+
+Linux is active. Start with [current custody](work-in-progress.md) and
+[Linux procedures](linux-acceptance.md). Recheck MCP startup, dispatch policy,
+matrix, exact source and the five required workflows. Use fresh isolated guests
+on the Arch build host. Preserve closed sessions and unresolved operations.
+Run discovery before changing MCP orchestration. Freeze only after repairs,
+routine regressions and reviewed visual changes. Repeat every procedure directly
+and through real MCP on eligible inputs. Windows sampling does not apply.
+Record the Linux subset of shared documents separately and retain all 59 visual
+verdicts. Other platforms remain outside this campaign.
+
+## Previous Windows execution brief (historical)
 
 For the Windows parity resumed on 2026-10-19, use fresh MCP `prepare_start`,
 [router](README.md), [current WIP](work-in-progress.md),

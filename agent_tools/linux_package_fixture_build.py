@@ -28,6 +28,8 @@ _SHA = re.compile(r"[0-9a-f]{40}\Z")
 _REQUEST = {"sourceSha", "baseVersion", "targetVersion", "correlationId"}
 _JOURNAL = Path(".rag_index/linux-package-fixture-build")
 _HOST = "archlinux"
+# The source inventory grows by one record per tracked file (1.4 MB at 6,246 files).
+MAX_SNAPSHOT_BYTES = 4 * 1024 * 1024
 
 
 class LinuxPackageFixtureBuildError(ValueError):
@@ -757,7 +759,8 @@ def _verify_built(job: Path, request: Mapping[str, Any]) -> list[Path]:
         snapshot = directory / "snapshot.json"
         receipt_path = directory / "fixture-receipt.json"
         plan = directory / "build-plan.json"
-        for path in (snapshot, receipt_path, plan):
+        _digest(snapshot, MAX_SNAPSHOT_BYTES)
+        for path in (receipt_path, plan):
             _digest(path, 1024 * 1024)
         snapshot_data = json.loads(snapshot.read_bytes())
         receipt = json.loads(receipt_path.read_bytes())

@@ -20,6 +20,8 @@ import tempfile
 from typing import Any
 from zipfile import ZipFile
 
+from .linux_package_fixture_build import MAX_SNAPSHOT_BYTES
+
 
 _SHA = re.compile(r"[0-9a-f]{40}\Z")
 _HASH = re.compile(r"[0-9a-f]{64}\Z")
@@ -98,7 +100,7 @@ def derive(directory: Path | str, output: Path | str, *, source_sha: str,
     for part in (directory / "packages", directory / "packages/base", directory / "packages/target"):
         info = part.lstat()
         _require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid(), "Fixture package ancestry is unsafe")
-    snapshot_raw = _file(directory / "snapshot.json", 1024 * 1024)
+    snapshot_raw = _file(directory / "snapshot.json", MAX_SNAPSHOT_BYTES)
     plan_raw = _file(directory / "build-plan.json", 1024 * 1024)
     original_raw = _file(directory / "fixture-receipt.json", 1024 * 1024)
     snapshot, plan, original = (_json(snapshot_raw, "snapshot"), _json(plan_raw, "build plan"),

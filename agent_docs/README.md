@@ -55,7 +55,11 @@ Use the smallest row that covers the change. If a patch crosses rows, run the un
 | `macos-release.md` | macOS signing and notarization setup. |
 | `visual-regression.md` | Agent-owned scene capture, local VM/hosted fallback, baseline, review, receipt, and release-gate operations. |
 | `work-in-progress.md` | Current intentional multi-bucket work: owners, verified checkpoint, next actions and remaining gates. |
-| `parity-solo-plan.md` | Resumed Windows parity; other native/visual platforms deferred, prior environments remain closed. |
+| `parity-solo-plan.md` | Linux parity and previous Windows execution history. |
+| [Linux procedures](linux-acceptance.md) | CLI, runtime, desktop and visual inventory. |
+| [Installation](linux-install-cases.md) | DEB, RPM and Arch procedures. |
+| [Lifecycle and documents](linux-owner-document-cases.md) | Owner, tray, reboot and document procedures. |
+| [Linux recovery](linux-recovery.md) | Historical evidence and unresolved enrollment. |
 | `parity-continuation-plan.md` | Superseded-brief pointer; September 28 instructions remain preserved in the archive. |
 | `parity-failure-regressions.md` | Compact active failure-to-test index, unresolved enrollment and links to complete causal records. |
 | `parity-history.md` | Historical GUI/CLI parity evidence and design notes; superseded snapshots, not current completion claims. |
