@@ -1,7 +1,7 @@
 """Offline checks for private SSH acceptance fixtures. No SSH processes or live network."""
 
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import sys
 import unittest
 from unittest.mock import MagicMock, patch
@@ -27,7 +27,7 @@ class Checks(unittest.TestCase):
 
     def test_import_must_leave_the_earlier_settings_draft_stale(self):
         peer = MagicMock()
-        peer.root = Path("/private")
+        peer.root = PurePosixPath("/private")
         s = peer.s
         s.x.return_value = "120"
         s.data.side_effect = lambda *args: (
@@ -56,7 +56,7 @@ class Checks(unittest.TestCase):
         for new_focus, reason in (("111", "native picker not focused"), ("333", "key picker focus")):
             with self.subTest(new_focus=new_focus):
                 peer = MagicMock()
-                peer.root = Path("/private")
+                peer.root = PurePosixPath("/private")
                 s = peer.s
                 s.window, s.window_owner.pid = "111", 123
                 s.frontend.pid = 123
@@ -83,7 +83,7 @@ class Checks(unittest.TestCase):
 
     def test_dismiss_failed_import_before_requesting_a_different_key(self):
         peer = MagicMock()
-        peer.root = Path("/private")
+        peer.root = PurePosixPath("/private")
         s = peer.s
         s.x.return_value = "120"
         s.data.return_value = {"present": True}

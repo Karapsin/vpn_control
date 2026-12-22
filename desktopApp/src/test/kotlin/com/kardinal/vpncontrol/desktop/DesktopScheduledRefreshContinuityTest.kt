@@ -5,6 +5,7 @@ import com.kardinal.vpncontrol.data.BestCandidateAttemptPlan
 import com.kardinal.vpncontrol.data.PreflightResult
 import com.kardinal.vpncontrol.data.ProxyRunResult
 import com.kardinal.vpncontrol.model.AppMode
+import com.kardinal.vpncontrol.model.ControlPlatform
 import com.kardinal.vpncontrol.model.ControlValue
 import com.kardinal.vpncontrol.model.DnsSettings
 import com.kardinal.vpncontrol.model.HomeSshRouteSettings
@@ -94,6 +95,8 @@ class DesktopScheduledRefreshContinuityTest {
                     override suspend fun fetch(url: String, subscriptionHwid: String) =
                         FetchedSubscriptionContent(body = content, contentType = "text/plain")
                 },
+                // The simulated runtime supports VPN even when the test host is macOS.
+                controlPlatform = ControlPlatform.LINUX,
                 runtimeController = runtime,
             )
             var verified = 0

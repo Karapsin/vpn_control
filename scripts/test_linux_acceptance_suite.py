@@ -1,16 +1,18 @@
 """Offline suite reports and identity checks. No privilege, app or terminal prompt."""
 
+from contextlib import nullcontext
 import json
 import sys
 import tempfile
 import unittest
 import uuid
 from pathlib import Path
+from types import ModuleType
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts/integration"))
 import linux_acceptance_suite as suite
-import linux_acceptance_terminal as guest
 import linux_acceptance_terminal_contract as contract
 from linux_acceptance_suite_bundle import DEPENDENCIES, digest
 
@@ -59,6 +61,11 @@ class SuiteChecks(unittest.TestCase):
                 suite.report(root)
 
     def test_exact_guest_method_must_execute(self):
+        # Only parse JUnit output. The guest's account lookup must never run here.
+        shim = patch.dict(sys.modules, {"pwd": ModuleType("pwd")}) if sys.platform == "win32" else nullcontext()
+        with shim:
+            import linux_acceptance_terminal as guest
+
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "terminal.xml"
             name = "com.kardinal.vpncontrol.desktop.DesktopLinuxTerminalAuthorizationNativeTest"

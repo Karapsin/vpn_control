@@ -312,6 +312,22 @@ The expanded installed checks, clean candidate, independent frozen
 direct and MCP passes, exact Linux visual review and matrix records
 remain due. No host VPN changes were made.
 
+### Linux verification after the first combined CI run
+
+The 219-path candidate `4b0d385e6d1c` passed all 27 managed checks.
+The desktop suite recorded 1,497 passes and 136 classified skips.
+Fast Checks and Linux packaging passed. The
+[portability regressions](parity-failure-regressions.md#linux-checks-on-other-build-hosts)
+explain the failed package checks on other hosts. Keep the failed
+candidate separate from the successor's evidence.
+
+The discovery13 package pair verified 6,336 source entries, 51 guest
+inputs and six archives. Its local build copies were retired after
+verification. No guest started with those packages. Hosted capture
+`51166680465` passed all 59 automated comparisons. It grants no visual
+credit on another commit. Use the successor for the 36 installed Ubuntu
+rechecks, both complete frozen routes and the individual visual review.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)

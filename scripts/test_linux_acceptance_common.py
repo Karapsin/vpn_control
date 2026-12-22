@@ -1,11 +1,13 @@
 """Host regressions for private receipts and the guest's closed traffic fixture."""
 import contextlib
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import socket
 import stat
+import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
@@ -23,11 +25,24 @@ class DirectoryTest(unittest.TestCase):
         self.root = Path(temporary.name).resolve()
 
 
+@unittest.skipUnless(os.name == "posix", "POSIX ownership and descriptor-relative receipt publication")
 class Receipts(DirectoryTest):
     def setUp(self):
         super().setUp()
         self.root.chmod(0o700)
-        self.request = dict(bootId=Path("/proc/sys/kernel/random/boot_id").read_text().strip())
+        boot_path = "/proc/sys/kernel/random/boot_id"
+        if sys.platform == "linux":
+            boot = Path(boot_path).read_text().strip()
+        else:
+            # The inventory and publication are real. Only the guest boot identity is synthetic.
+            boot = str(uuid.uuid4())
+
+            def guest_path(name):
+                self.assertEqual(name, boot_path)
+                return SimpleNamespace(read_text=lambda: boot + "\n")
+
+            self.enterContext(patch.object(common, "Path", guest_path))
+        self.request = dict(bootId=boot)
         self.raw = self.root / "nested" / "result.json"
         self.raw.parent.mkdir()
         self.raw.write_bytes(b"raw")
@@ -39,6 +54,7 @@ class Receipts(DirectoryTest):
         receipt = self.root / "result.json"
         self.assertEqual(stat.S_IMODE(receipt.stat().st_mode), 0o600)
         self.assertEqual(json.loads(receipt.read_bytes()), result)
+        self.assertEqual(result["observedBootId"], self.request["bootId"])
         self.assertEqual(result["evidenceSha256"], expected)
         self.assertEqual(common.evidence_digest(self.root), expected)
         with self.assertRaises(FileExistsError):
@@ -113,7 +129,7 @@ class ControlledTraffic(DirectoryTest):
             return iter([cmdline if pattern.endswith("/cmdline") else proc])
 
         with (patch.object(Path, "glob", fake_proc), patch.object(Path, "stat", fake_stat),
-              patch.object(os, "getuid", return_value=1001)):
+              patch.object(traffic.os, "getuid", return_value=1001, create=os.name == "nt")):
             self.assertEqual(traffic.proxy(state), 18232)
             status.write_text("Uid:\t1001\t0\t1001\t1001\n")
             with self.assertRaises(RuntimeError):
@@ -126,11 +142,26 @@ class ControlledTraffic(DirectoryTest):
     def exchange(self, host, port, path):
         tls = SimpleNamespace(wrap_socket=lambda sock, **kw: contextlib.nullcontext(sock))
         service = SimpleNamespace(root=self.root, name="A", tls=tls)
+        request = (b"\x05\x01\x00\x05\x01\x00\x01" + socket.inet_aton(host)
+                   + port.to_bytes(2, "big") + b"GET " + path + b" HTTP/1.1\r\n\r\n")
+        if os.name == "nt":
+            # Winsock rejects MSG_WAITALL on timeout sockets. Feed the same bytes to the relay.
+            source, reply = io.BytesIO(request), io.BytesIO()
+            peer = SimpleNamespace(settimeout=lambda _: None, recv=lambda n, flags=0: source.read(n),
+                                   sendall=reply.write)
+
+            def record(root, name, **fields):
+                # The guest log writer requires O_NOFOLLOW.
+                with (root / name).open("a") as stream:
+                    print(json.dumps(fields), file=stream)
+
+            with patch.object(traffic, "log", record):
+                traffic._Relay(peer, ("127.0.0.1", 1234), service)
+            return reply.getvalue()
         client, peer = socket.socketpair()
         with client, peer:
             client.settimeout(1)
-            client.sendall(b"\x05\x01\x00\x05\x01\x00\x01" + socket.inet_aton(host)
-                           + port.to_bytes(2, "big") + b"GET " + path + b" HTTP/1.1\r\n\r\n")
+            client.sendall(request)
             peer.settimeout(1)
             traffic._Relay(peer, ("127.0.0.1", 1234), service)
             return client.recv(8192)

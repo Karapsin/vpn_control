@@ -443,6 +443,41 @@ UNAVAILABLE on stderr and exit 2. The private suite at `readiness/try5/`
 passed 1,497 tests with 136 classified skips. All three separate tests
 with no runtime on PATH passed.
 
+### Linux checks on other build hosts
+
+Commit `4b0d385e6d1c` passed the Linux checks. The macOS package run
+`51166619669` and the Windows hygiene job `158025519169` exposed test
+assumptions about the host. Keep the original logs and `repair/before/`
+under the private Linux campaign in
+`integration/delivery/4b0d385e6d1c2f27881ca3edd8a4685eaf49b3ec/`.
+The local reproductions below use Linux with selected host properties.
+Only hosted CI verifies the other operating systems.
+
+- Two `DesktopScheduledRefreshContinuityTest` cases requested a pending
+  VPN mode on a simulated runtime that inherited the macOS capability
+  table. The real settings validator rejected it with `UNSUPPORTED`.
+  The fixture declares Linux capabilities. Both failures reproduced
+  before the fix and all ten cases passed afterwards under both host
+  settings. See `repair/portable/junit-mac-*.log` and `native-green/`.
+- The Linux probe tests assumed procfs, netlink, a canonical temporary
+  directory, POSIX permissions, user IDs, socket flags and guest path
+  separators. The affected scripts still run in release hygiene. Keep
+  actual Linux process, descriptor and permission checks on Linux.
+  Use explicit guest paths and simulated OS facts for portable tests.
+  The macOS reproduction had ten failures and errors. The Windows
+  reproduction also covered imports of `pwd`, timing evidence, the
+  service unit, chooser arguments, terminal XML and crash ownership.
+  See `repair/posix/`, `repair/guests/` and `repair/portable/final-*.log`.
+  Removing procfs and netlink on Linux still breaks ten checks.
+- The staging link test could fail on the test user's UID before reaching
+  the link count. It now supplies only the root UID, accepts a regular
+  private file and rejects real links. Omitting the link-count guard
+  passed the earlier test and fails the corrected test. See `repair/links/`.
+- The Arch launcher test imported `fcntl` on Windows. Limit the live
+  lock exercise to hosts with POSIX process support. The static checks
+  still reject obsolete launcher activation logic on Windows. Keep
+  `repair/arch-check/` with the real Linux lock run and negative controls.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

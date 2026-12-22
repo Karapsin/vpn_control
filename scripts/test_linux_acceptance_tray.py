@@ -124,9 +124,13 @@ class InteractiveTests(unittest.TestCase):
     def test_crash_refuses_changed_generation_or_owner_command(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(tray, "ticks", return_value=100):
             root = Path(tmp)
+            if sys.platform == "win32":
+                self.enterContext(patch.object(tray.os, "getuid", return_value=root.stat().st_uid, create=True))
             args = ["/opt/vpn-control/bin/vpn-control", "--state-dir", "/tmp/test"]
             (root / "cmdline").write_bytes(("\0".join(args) + "\0").encode())
             tray.crash_target(root, 123, 100, args)
+            with patch.object(tray.os, "getuid", return_value=root.stat().st_uid + 1), self.assertRaises(AssertionError):
+                tray.crash_target(root, 123, 100, args)
             with self.assertRaises(AssertionError):
                 tray.crash_target(root, 123, 99, args)
             (root / "cmdline").write_bytes(("\0".join([*args, "serve"]) + "\0").encode())

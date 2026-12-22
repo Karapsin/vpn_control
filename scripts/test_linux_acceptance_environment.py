@@ -3,7 +3,7 @@ import contextlib
 import io
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import socket
 import struct
 import subprocess
@@ -15,7 +15,12 @@ import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from agent_tools import linux_acceptance_arch as arch, linux_acceptance_deb_update as deb, linux_acceptance_rpm as rpm
-from integration import linux_acceptance_environment as setup
+if os.name == "nt":
+    # pwd is only used when admitting an actual Linux account.
+    with mock.patch.dict(sys.modules, {"pwd": object()}):
+        from integration import linux_acceptance_environment as setup
+else:
+    from integration import linux_acceptance_environment as setup
 
 
 class GuestEnvironmentTest(unittest.TestCase):
@@ -33,6 +38,8 @@ class GuestEnvironmentTest(unittest.TestCase):
         self.assertEqual([name for name in deb.PACKAGES if name.startswith("openjdk-")], ["openjdk-17-jdk"])
 
     def test_guest_admission_binds_boot_image_user_and_adapter(self):
+        if os.name == "nt":
+            self.enterContext(mock.patch.object(setup, "HOME", PurePosixPath(setup.HOME.as_posix())))
         fields = dict(distro="fedora", boot=self.boot, observed=self.boot,
                       release=dict(ID="fedora", VERSION_ID="44", VARIANT_ID="cloud"),
                       identity=(1000, 1000, 1000, 1000, "vpnfixture", "/home/vpnfixture"),
@@ -46,6 +53,7 @@ class GuestEnvironmentTest(unittest.TestCase):
             with self.subTest(updates=updates), self.assertRaises(ValueError):
                 setup.check_guest(**dict(fields, **updates))
 
+    @unittest.skipUnless(os.name == "posix", "POSIX ownership and private directory modes")
     def test_one_shot_private_claim_rejects_reuse_even_without_result(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(setup, "HOME", Path(tmp)):
             root = Path(tmp) / "setup"
@@ -121,6 +129,16 @@ class GuestEnvironmentTest(unittest.TestCase):
             boot.read_text.return_value = self.boot
             child = popen.return_value
             child.pid = os.getpid()
+            if sys.platform != "linux":
+                # Keep the Linux stat field parser in the test of this mocked child.
+                proc_stat = root / "stat"
+                proc_stat.write_text(f"{child.pid} (probe) S " + "0 " * 18 + "123 0\n")
+
+                def guest_path(name):
+                    self.assertEqual(name, f"/proc/{child.pid}/stat")
+                    return proc_stat
+
+                self.enterContext(mock.patch.object(setup, "Path", guest_path))
             child.returncode = 1
             child.communicate.side_effect = [(b"captured", b"error"), subprocess.TimeoutExpired("probe", 1)]
             job = setup.Setup(root, "arch", self.boot)
@@ -138,6 +156,8 @@ class GuestEnvironmentTest(unittest.TestCase):
             journal = [json.loads(row) for row in (root / "journal.jsonl").read_text().splitlines()]
             self.assertEqual([r["event"] for r in journal], ["intent", "start", "exit", "intent", "start"])
             self.assertEqual(journal[-1]["pid"], os.getpid())
+            self.assertGreater(journal[-1]["ticks"], 0)
+            self.assertEqual(journal[1]["ticks"], journal[-1]["ticks"])
             child.kill.assert_not_called()
 
     def test_connector_only_accepts_own_kernel_exec_exit_pair(self):
@@ -147,6 +167,9 @@ class GuestEnvironmentTest(unittest.TestCase):
             struct.pack_into("=IIQII", data, 36, event, 0, 42, pid, pid)
             return data, (sender, 1)
 
+        if sys.platform != "linux":
+            # The socket is already mocked. Supply only its Linux address family on other hosts.
+            self.enterContext(mock.patch.object(socket, "AF_NETLINK", 16, create=True))
         with mock.patch.object(socket, "socket") as create, mock.patch.object(subprocess, "Popen") as child:
             child.return_value.pid = 122
             child.return_value.wait.return_value = 0
@@ -157,6 +180,7 @@ class GuestEnvironmentTest(unittest.TestCase):
             receive.side_effect = [packet(2), packet(0x80000000)]
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 exec(setup.CONNECTOR, {})
+            create.assert_called_with(socket.AF_NETLINK, socket.SOCK_DGRAM, 11)
             self.assertEqual(json.loads(out.getvalue()), dict(pid=122, events=[[2, 42], [0x80000000, 42]]))
 
 

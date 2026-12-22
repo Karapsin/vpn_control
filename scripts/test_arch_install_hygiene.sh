@@ -26,12 +26,17 @@ bash -n "$generated_launcher"
 # Exercise the actual installer heredoc while a legacy launcher holds the
 # workspace lock. Both GUI activation and CLI forwarding belong to the app.
 python3 - "$generated_launcher_raw" <<'PY'
+import sys
+
+if sys.platform == "win32":
+    print("Skipping the Arch launcher lock check on Windows (requires POSIX flock).")
+    sys.exit(0)
+
 import fcntl
 import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 
 with tempfile.TemporaryDirectory() as temp:

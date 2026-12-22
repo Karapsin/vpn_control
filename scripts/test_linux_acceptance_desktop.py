@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
+import os
 import sys
 import tarfile
 import tempfile
 import unittest
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "scripts/integration"), str(REPO / "agent_tools")]
-import linux_acceptance_desktop as driver
+if os.name == "posix":
+    import linux_acceptance_desktop as driver
 import linux_acceptance_desktop_contract as contract
 from linux_acceptance_desktop_cases import (
     Cases,
@@ -308,7 +312,12 @@ class DesktopContract(unittest.TestCase):
                 output.write_bytes(b"{}")
 
             gui.act = submit
-            gui.save_to(output)
+            if os.name == "nt":
+                # Windows reports group/world mode bits even for a 0600 export.
+                with self.assertRaisesRegex(AssertionError, "public GUI export"):
+                    gui.save_to(output)
+            else:
+                gui.save_to(output)
 
     def test_routing_owner_import_runs_before_the_independent_gui_phase(self):
         case = object.__new__(Cases)
@@ -409,8 +418,11 @@ class DesktopContract(unittest.TestCase):
                 verify_plan(initial, plan, wrong)
 
     def test_same_launcher_with_other_application_is_not_the_target(self):
-        with tempfile.TemporaryDirectory() as temp:
-            launcher, application = Path(temp) / "launcher", Path(temp) / "desktop.jar"
+        # Tar uses POSIX names. Avoid a Windows drive prefix and backslashes.
+        with (tempfile.TemporaryDirectory() as temp,
+              contextlib.chdir(temp) if os.name == "nt" else contextlib.nullcontext()):
+            base = Path(".") if os.name == "nt" else Path(temp)
+            launcher, application = base / "launcher", base / "desktop.jar"
             payload = io.BytesIO()
             with tarfile.open(fileobj=payload, mode="w") as archive:
                 for path in (launcher, application):
@@ -470,21 +482,37 @@ class DesktopContract(unittest.TestCase):
             with self.assertRaises(ValueError):
                 contract.verify_stage(stage, "run")
 
-    def test_stage_refuses_repeated_fields_and_links(self):
+    def test_stage_refuses_repeated_fields(self):
         with tempfile.TemporaryDirectory() as temp:
             file = Path(temp) / "data"
             file.write_bytes(b'{"caseId":"C01","caseId":"C01"}')
             with self.assertRaises(ValueError):
                 contract.read_json(file)
+
+    @unittest.skipUnless(os.name == "posix", "POSIX link ownership and permissions")
+    def test_stage_refuses_links(self):
+        # Only the staged owner is synthetic. A local UID would reject the file before checking its links.
+        lstat = Path.lstat
+
+        def root_owned(path):
+            info = lstat(path)
+            return SimpleNamespace(st_uid=0, st_mode=info.st_mode, st_nlink=info.st_nlink)
+
+        with tempfile.TemporaryDirectory() as temp, patch.object(Path, "lstat", root_owned):
+            file = Path(temp) / "data"
+            file.write_bytes(b"{}")
+            file.chmod(0o600)
+            contract.trusted(file)
             link = Path(temp) / "alias"
             link.symlink_to(file)
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, "Insecure desktop staging"):
                 contract.trusted(link)
             other = Path(temp) / "hardlink"
             other.hardlink_to(file)
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, "Unexpected link"):
                 contract.trusted(file)
 
+    @unittest.skipUnless(os.name == "posix", "POSIX private directory claim")
     def test_single_use_and_private_evidence(self):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
@@ -494,6 +522,7 @@ class DesktopContract(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 driver.claim(home, req["correlationId"])
 
+    @unittest.skipUnless(os.name == "posix", "POSIX symlink and directory claim")
     def test_evidence_symlink_refused(self):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
@@ -503,13 +532,24 @@ class DesktopContract(unittest.TestCase):
                 driver.claim(home, request()["correlationId"])
             self.assertEqual(list((home / "target").iterdir()), [])
 
+    def start_child(self, session, args):
+        # Keep real child processes and streams even on hosts without Linux process birth ticks.
+        if sys.platform != "linux":
+            self.enterContext(patch("linux_acceptance_desktop_session.ticks", return_value=123))
+        return session.start(args)
+
     def test_real_child_raw_streams_and_unsettled_reply(self):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
             req = request()
-            root = driver.claim(home, req["correlationId"])
+            if os.name == "posix":
+                root = driver.claim(home, req["correlationId"])
+            else:
+                root = home / "run"
+                root.mkdir()
             session = DesktopSession(root, req, REPO)
-            child = session.start(
+            child = self.start_child(
+                session,
                 [
                     sys.executable,
                     "-IB",
@@ -523,13 +563,14 @@ class DesktopContract(unittest.TestCase):
             self.assertEqual(session.counter, 1)
             self.assertFalse(session.active)
 
+    @unittest.skipUnless(os.name == "posix", "POSIX endpoint ownership and permissions")
     def test_second_user_checks_cannot_substitute_a_public_endpoint(self):
         with tempfile.TemporaryDirectory() as temp:
             req = request("D08")
             home = Path(temp)
             root = driver.claim(home, req["correlationId"])
             session = DesktopSession(root, req, REPO)
-            child = session.start([sys.executable, "-IB", "-c", "import time; time.sleep(20)"])
+            child = self.start_child(session, [sys.executable, "-IB", "-c", "import time; time.sleep(20)"])
             try:
                 session.owner = child
                 session.work.mkdir()

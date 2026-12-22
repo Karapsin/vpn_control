@@ -10,6 +10,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Refresh the Arch test image and support larger Linux package source inventories.
 - Prevent premature pipe closure when Linux package checks extract an RPM.
 - Preserve Linux routing edits, keep scheduled refreshes from switching active routes, and reopen the window on a second launch.
+- Keep Linux desktop and installer checks portable across build hosts.
 
 ## 2.3.13 - 2026-12-21
 

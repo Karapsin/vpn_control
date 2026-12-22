@@ -1,9 +1,11 @@
 """Fast checks for runtime receipt, continuity and validation probe oracles."""
 import copy
 from contextlib import nullcontext
-from pathlib import Path
+import json
+from pathlib import Path, PurePosixPath
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import Mock, call, patch
 import uuid
@@ -301,7 +303,18 @@ class ScheduledWinnerTests(unittest.TestCase):
         session.continuous = Mock(side_effect=lambda *_: nullcontext())
         session.offline = Mock()
         session.event = Mock()
-        with patch.object(cases.time, "sleep"):
+        # Only the synthetic input logs need an adapter without POSIX open flags.
+        # Keep the real subscription reader and scheduled-interval checks on every OS.
+        writer = nullcontext()
+        if sys.platform == "win32":
+            def append_fixture(directory, name, **fields):
+                self.assertEqual(directory, root)
+                self.assertIn(name, ("subscription.jsonl", "traffic.jsonl"))
+                with (directory / name).open("ab") as out:
+                    out.write(json.dumps(dict(t=time.time_ns(), **fields)).encode() + b"\n")
+
+            writer = patch.object(cases.traffic, "log", append_fixture)
+        with writer, patch.object(cases.time, "sleep"):
             session.schedule(case)
         return operations, searches, session
 
@@ -399,7 +412,7 @@ class RuntimeContractTest(unittest.TestCase):
                 cases.verify_continuity([*probes[:-1], dict(probes[-1], **change)], hits, "proxy", "B")
 
     def test_custom_profile_fields_and_separate_benchmark_identity(self):
-        state = Path("/home/vpnfixture/owned")
+        state = PurePosixPath("/home/vpnfixture/owned")
         expected = dict(inbounds=[dict(tag="original")], outbounds=[dict(tag="user")],
                         route=dict(final="user", rules=[dict(action="reject")]))
         actual = copy.deepcopy(expected)

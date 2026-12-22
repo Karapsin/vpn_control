@@ -4,7 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts/integration"), str(ROOT / "agent_tools")]
@@ -42,15 +42,15 @@ class TestServiceLifecycle(unittest.TestCase):
             self.assertEqual(fresh_endpoint(path, prior), new)
 
     def test_service_tracks_the_public_unit_with_only_state_and_display_isolation(self):
-        docs = (ROOT / "docs/linux-headless-service.md").read_text()
+        docs = (ROOT / "docs/linux-headless-service.md").read_text(encoding="utf-8")
         public = docs.split("```ini\n")[1].split("```")[0]
         expected = public.replace(
             "ExecStart=", "UnsetEnvironment=DISPLAY WAYLAND_DISPLAY\nExecStart="
         ).replace("vpn-control serve", 'vpn-control --state-dir "/tmp/State 東京 🌍 main" serve')
-        self.assertEqual(unit_text(Path("/tmp/State 東京 🌍 main")), expected)
+        self.assertEqual(unit_text(PurePosixPath("/tmp/State 東京 🌍 main")), expected)
         for unsafe in ("/tmp/abc%u", '/tmp/abc"', "/tmp/../x", "relative", "/tmp/new\nunit"):
             with self.assertRaises(AssertionError):
-                unit_text(Path(unsafe))
+                unit_text(PurePosixPath(unsafe))
 
 
 if __name__ == "__main__":

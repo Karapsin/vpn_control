@@ -6,6 +6,7 @@ import os
 import sys
 import unittest
 import tempfile
+from types import SimpleNamespace
 from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
@@ -31,16 +32,34 @@ def observed_login():
 
 
 class OwnerChecks(unittest.TestCase):
+    def guest_uid(self):
+        if os.name == "nt":
+            self.enterContext(patch("linux_acceptance_runtime_owner.os", SimpleNamespace(getuid=lambda: 1000)))
+            return 1000
+        return os.getuid()
+
+    def login_root(self, tmp):
+        if os.name == "nt":
+            self.guest_uid()
+            # Still require the actual canonical directory and the expected workspace.
+            expected = Path(tmp).resolve() / ".login-state"
+            self.enterContext(patch("linux_acceptance_runtime_owner.private_directory",
+                                    side_effect=lambda path: self.assertEqual(path, expected)))
+        # macOS temporary paths can start with the /var symlink. Keep the real no-alias guard.
+        if sys.platform != "linux":
+            self.enterContext(patch("linux_acceptance_runtime_owner.boot_id", return_value="fixture-boot"))
+        return Path(tmp).resolve()
+
     def test_postboot_waits_for_the_login_watcher_before_validating_the_seat(self):
         with tempfile.TemporaryDirectory() as tmp:
             session = OwnerReboot()
-            session.root = Path(tmp) / "after-reboot"
+            session.root = self.login_root(tmp) / "after-reboot"
             session.request = dict(caseId="O12", targetSha256="deb", correlationId="owned")
             session.launcher = "launcher"
             session.exe = Path("/opt/vpn-control/bin/vpn-control")
             session.event = lambda *_: None
             session.util = lambda *args: b"kvm"
-            root = Path(tmp) / ".login-state"
+            root = session.root.parent / ".login-state"
             root.mkdir(mode=0o700)
             marker = root / "watching"
 
@@ -67,10 +86,10 @@ class OwnerChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch("linux_acceptance_runtime_owner.seat_environment", return_value={}):
             session = OwnerReboot()
             session.request = dict(caseId="O12", targetSha256="deb", correlationId="owned")
-            session.root = Path(tmp) / "before-reboot"
+            session.root = self.login_root(tmp) / "before-reboot"
             session.launcher = "launcher"
             session.exe = Path("/opt/vpn-control/bin/vpn-control")
-            session.command = [session.exe, "--state-dir", Path(tmp) / "scratch"]
+            session.command = [session.exe, "--state-dir", session.root.parent / "scratch"]
             session.event = lambda *_: None
             session.util = lambda *args: b"kvm"
             session.login_setup(True)
@@ -155,7 +174,7 @@ class OwnerChecks(unittest.TestCase):
             s.data = lambda *args: status if args == ("status",) else {"locations": [dict(id="after", name="A")]}
             (prior / "intent.json").write_text(json.dumps(dict(identity=dict(boot="prior"), controller="old",
                 status=dict(selectedLocationId="before", runtimeId="old-runtime"))))
-            (parent / "watcher.json").write_text(json.dumps(dict(boot="post", uid=os.getuid(),
+            (parent / "watcher.json").write_text(json.dumps(dict(boot="post", uid=self.guest_uid(),
                 display=":0", pid=20, ticks=8)))
             frames = observed_login()
             (parent / "frames").write_text("".join(json.dumps(row) + "\n" for row in frames))
