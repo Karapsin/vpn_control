@@ -34,6 +34,37 @@ def scriptlets(template):
 
 
 class LinuxRpmPackageTest(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux RPM extraction pipeline')
+    def test_smoke_drains_rpm_padding_and_propagates_both_failures(self):
+        script = Path(__file__).with_name('test_linux_desktop_package.sh').read_text()
+        # Run the production shell options and extraction block without launching the app.
+        start = script.index('  rpm_root=')
+        extract = script[start:script.index('  rpm_launcher=', start)]
+        # cpio stops at the trailer. More padding than the pipe can buffer forces
+        # rpm2cpio to encounter a closed reader unless the shell drains the rest.
+        setup = r'''
+validation_root=$PWD
+rpm_packages=("test package.rpm")
+producer=$1
+consumer=$2
+rpm2cpio() {
+    printf 'TRAILER!!!\n'
+    head -c 2097152 /dev/zero || return $?
+    return "$producer"
+}
+cpio() {
+    IFS= read -r trailer
+    [[ $trailer == 'TRAILER!!!' ]] || return 99
+    return "$consumer"
+}
+'''
+        command = script.split('\n\n', 1)[0] + setup + extract
+        for producer, consumer in ((0, 0), (23, 0), (0, 31)):
+            with self.subTest(producer=producer, consumer=consumer), tempfile.TemporaryDirectory() as root:
+                result = subprocess.run(['bash', '-c', command, 'test', str(producer), str(consumer)],
+                                        cwd=root, capture_output=True, text=True, timeout=10)
+                self.assertEqual(consumer or producer, result.returncode, result.stderr)
+
     @unittest.skipUnless(sys.platform.startswith('linux'), 'Actual GNU RPM buildroot staging')
     def test_restrictive_build_umask_stages_a_readable_application_without_changing_input(self):
         with tempfile.TemporaryDirectory() as temporary:

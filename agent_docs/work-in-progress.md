@@ -90,6 +90,25 @@ Unknown operations are still excluded from replay.
 The baseline candidate is `97de29c25e4c3a375f871bbd9e1a91d0fee1364a`.
 Fresh hosted review uses run `51041831010`.
 
+### Published package build and RPM extraction
+
+Hosted capture 51041831010 passed 59 individual Linux verdicts at
+`97de29c25e4c3a375f871bbd9e1a91d0fee1364a`. At the next tooling candidate
+`133e1e8e92d0695351b7f031eca7e849410115ae`, fresh build
+`fefc241b-1588-459b-b9a0-9d9f9fd3871d` passed the entire Linux builder and
+all 26 archive checks. Keep `.runtime/linux-stage-packages/run3/` for
+`request.json`, `checksums.log`, `verify.log`, `smoke-receipt.json` and
+`rpm-recovery/`. The six extracted launcher checks passed, including the
+target RPM after recovering its unpack step. These are disconnected checks.
+
+The original target RPM consumer exited successfully at the cpio trailer
+while 9,216 padding bytes remained unread. The producer hit SIGPIPE.
+The extraction block in `scripts/test_linux_desktop_package.sh` reproduced
+exit 141. Draining the stream after successful extraction preserves producer
+and consumer errors. The preserved source, RED and GREEN logs and both
+real RPM comparisons are in `rpm-recovery/`. All 161 payload paths matched
+per RPM. Release hygiene runs `scripts/test_package_linux_rpm.py`.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)

@@ -119,7 +119,9 @@ if command -v rpm2cpio >/dev/null 2>&1 && command -v cpio >/dev/null 2>&1; then
   mkdir -p "$rpm_root"
   (
     cd "$rpm_root"
-    rpm2cpio "${rpm_packages[0]}" | cpio -idm --quiet
+    # cpio exits at the trailer. Drain the remaining padding so rpm2cpio
+    # can finish without SIGPIPE and pipefail can report genuine failures.
+    rpm2cpio "${rpm_packages[0]}" | { cpio -idm --quiet && cat >/dev/null; }
   )
   rpm_launcher="$(find "$rpm_root" -type f -path '*/bin/vpn-control' | sort | head -n 1)"
   if [[ -z "$rpm_launcher" ]]; then
