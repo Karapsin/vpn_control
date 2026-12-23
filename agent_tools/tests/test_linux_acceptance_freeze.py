@@ -236,6 +236,53 @@ class FrozenLinuxTests(unittest.TestCase):
                 self.assertEqual(run.call_count, 3 * expected)
                 self.assertNotIn("private.invalid", str(refused.exception))
 
+    def test_origin_exit_128_reports_a_safe_reason_and_never_retries_an_ambiguous_read(self):
+        private = "secret.invalid"
+        prefix = f"fatal: unable to access 'https://{private}/': "
+        failures = (
+            ("", "", "without a diagnostic"),
+            (private, prefix + "Empty reply from server", "with partial output"),
+            ("", prefix + "The requested URL returned error: 403", "after an HTTP refusal"),
+            ("", prefix + "The requested URL returned error: 429", "after an HTTP refusal"),
+            ("", prefix + "SSL certificate problem", "with an unrecognized HTTPS error"),
+            ("", prefix + "Empty reply from server\nfatal: " + private, "with an unclassified diagnostic"),
+            ("", "fatal: " + private, "with an unclassified diagnostic"),
+        )
+        for stdout, stderr, reason in failures:
+            def interrupted(argv, **kwargs):
+                if "ls-remote" in argv:
+                    return subprocess.CompletedProcess(argv, 128, stdout, stderr)
+                return self.git(argv, **kwargs)
+
+            with self.subTest(reason=reason), patch.object(
+                    freeze.build.subprocess, "run", side_effect=interrupted) as run:
+                with self.assertRaises(freeze.build.LinuxPackageFixtureBuildError) as raised:
+                    freeze.verify_source(self.repo, self.request)
+                self.assertEqual(str(raised.exception), "Linux build origin/dev probe exited 128 " + reason)
+                self.assertEqual(run.call_count, 3)
+        self.assertFalse(self.index.exists())
+
+    def test_empty_https_stream_interruption_restarts_only_the_complete_source_read(self):
+        for reason in ("Empty reply from server", "Recv failure: Connection timed out",
+                       "Send failure: Broken pipe", "Connection timed out after 10012 milliseconds",
+                       "The requested URL returned error: 408", "The requested URL returned error: 500",
+                       "HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+                       "HTTP/2 stream 3 was not closed cleanly: REFUSED_STREAM (err 7)"):
+            seen = []
+
+            def interrupted(argv, **kwargs):
+                seen.append(argv[-1])
+                if "ls-remote" in argv and len(seen) == 3:
+                    return subprocess.CompletedProcess(
+                        argv, 128, "", f"fatal: unable to access 'https://private.invalid/': {reason}\n")
+                return self.git(argv, **kwargs)
+
+            with self.subTest(reason=reason), patch.object(
+                    freeze.build.subprocess, "run", side_effect=interrupted):
+                freeze.verify_source(self.repo, self.request)
+                self.assertEqual(seen, list(self.observed)[:3] + list(self.observed))
+        self.assertFalse(self.index.exists())
+
     def test_nine_bound_records_complete_inventory_and_read_only_requalification(self):
         receipt = self.publish()
         self.assertEqual(receipt["job"], self.job.relative_to(self.repo).as_posix())

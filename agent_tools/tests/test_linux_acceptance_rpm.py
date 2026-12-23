@@ -382,3 +382,143 @@ class ScheduledIdentity(unittest.TestCase):
                                 (row, "new ports")):
             with self.assertRaises(ValueError):
                 scheduler.assert_continuity(row, changed, "original", config)
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "Fedora frontend journal")
+class ScheduledClose(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import Mock
+        self.driver = module("linux_acceptance_rpm")
+        scheduler = module("linux_acceptance_rpm_scheduled")
+        self.enterContext(patch.dict(sys.modules, {"linux_acceptance_rpm_scheduled": scheduler}))
+        with patch.dict(sys.modules, {"linux_fixture_auth": Mock()}):
+            gui = module("linux_acceptance_rpm_gui")
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.g = g = Mock(case="O17", root=root, workspace=root, traffic=root, env={})
+        self.front = Mock(pid=11167)
+        self.front.poll.return_value = None
+        self.front.wait.side_effect = self.wait
+        g.new_owner.return_value = self.front, "owner"
+        self.identity = dict(pid=11167, uid=1000, ticks=56136, ppid=11055, state="S")
+        (root / "0040-started.json").write_text(json.dumps(dict(role="frontend", process=self.identity)))
+        self.driver.proc = Mock(return_value=self.identity)
+        self.driver.gui = Mock()
+        self.driver.traffic, self.driver.fixture = Mock(), fixture
+        seat = self.driver.gui.Desktop.return_value = object.__new__(gui.Desktop)
+        seat.window, seat.guest, seat.env = Mock(), g, g.env
+        self.descriptor = root / "frontend.port"
+        self.descriptor.touch()
+        config = root / "runtime/a/config.json"
+        config.parent.mkdir(parents=True)
+        config.touch()
+        (root / "subscription").touch()
+        digest = fixture.digest(root / "subscription")
+        (root / "subscription.jsonl").write_text(json.dumps(dict(via="A", sha=digest)))
+        self.requests = []
+        self.exit_code, self.keep, self.pending = 0, False, False
+        self.reply = {
+            ("xdotool", "getactivewindow"): "4194311",
+            ("xdotool", "getwindowpid", "4194311"): "11167",
+            ("xdotool", "getwindowname", "4194311"): "VPN Control",
+            ("xprop", "-root", "_NET_CLIENT_LIST", "_NET_ACTIVE_WINDOW"):
+                "_NET_CLIENT_LIST(WINDOW): window id # 0x400007\n_NET_ACTIVE_WINDOW(WINDOW): window id # 0x400007",
+            ("xprop", "-id", "4194311", "WM_PROTOCOLS"): "WM_PROTOCOLS(ATOM): protocols  WM_DELETE_WINDOW, WM_TAKE_FOCUS",
+            ("xwininfo", "-id", "4194311"): "  Map State: IsViewable",
+        }
+        g.run.side_effect = self.command
+        g.ok.side_effect = self.cli
+
+    def cli(self, flag, controller, *args):
+        self.assertEqual((flag, controller), ("--controller-id", "owner"))
+        if args == ("status",) and self.requests:
+            raise StopIteration("post-detach continuity")
+        return dict(controllerId=controller, data=dict(
+            id="a", locations=[dict(name="A", id="a"), dict(name="B")], committed=True, secondaryStatus="ok",
+            activeMode="proxy-only", runtimeRunning=True, selectedLocationId="a", activeLocationId="a"))
+
+    def command(self, role, command, env):
+        cmd = tuple(command)
+        if cmd == ("xdotool", "key", "alt+F4"):
+            return 0, b""  # O17 event 0124 succeeded but the same visible client survived.
+        if cmd == ("xdotool", "windowquit", "4194311"):
+            self.requests.append(cmd)
+            if self.pending:
+                raise subprocess.TimeoutExpired(command, 90)
+            return 0, b""
+        return 0, (self.reply[cmd] + "\n").encode()
+
+    def wait(self, timeout):
+        if not self.requests:
+            raise subprocess.TimeoutExpired("frontend", timeout)
+        if not self.keep:
+            self.descriptor.unlink()
+        return self.exit_code
+
+    def exercise(self):
+        self.driver.Guest.execute(self.g)
+
+    def test_ignored_keyboard_still_closes_one_managed_frontend(self):
+        with self.assertRaisesRegex(StopIteration, "post-detach continuity"):
+            self.exercise()
+        self.assertEqual(len(self.requests), 1)
+        self.assertFalse(self.descriptor.exists())
+        self.front.wait.assert_called_once_with(timeout=20)
+        self.g.event.assert_any_call("close-intent", process=self.identity, window=4194311,
+                                     protocol="WM_DELETE_WINDOW")
+        self.assertFalse(any("alt+F4" in c.args[1] for c in self.g.run.call_args_list))
+
+    def test_wrong_receiver_refused_before_close(self):
+        for cmd, text in list(self.reply.items()):
+            wrong = "0"
+            if cmd[:2] == ("xprop", "-root"):
+                wrong = text.replace("0x400007", "0x400007, 0x400008", 1)
+            elif cmd[-1] == "WM_PROTOCOLS":
+                wrong = text.replace("WM_DELETE_WINDOW", "NOT_WM_DELETE_WINDOW")
+            with self.subTest(command=cmd), patch.dict(self.reply, {cmd: wrong}), self.assertRaises(ValueError):
+                self.exercise()
+        self.driver.proc.return_value = dict(self.identity, ticks=56137)
+        with self.assertRaises(ValueError):
+            self.exercise()
+        self.assertFalse(self.requests)
+        self.front.wait.assert_not_called()
+
+    def test_uncertain_close_has_no_fallback(self):
+        self.pending = True
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.exercise()
+        self.assertTrue(self.g.uncertain)
+        self.assertEqual(len(self.requests), 1)
+        self.front.wait.assert_not_called()
+
+    def test_surviving_endpoint_cannot_pass(self):
+        self.keep = True
+        with self.assertRaises(ValueError):
+            self.exercise()
+        self.assertTrue(self.g.uncertain)
+        self.assertEqual(len(self.requests), 1)
+
+    def test_frontend_crash_is_not_a_detach(self):
+        self.exit_code = 1
+        with self.assertRaises(ValueError):
+            self.exercise()
+        self.assertTrue(self.g.uncertain)
+        self.assertEqual(len(self.requests), 1)
+
+    def test_focus_change_before_send_blocks_close(self):
+        def changed(role, command, env):
+            if command == ["xdotool", "getactivewindow"] and self.g.run.call_count > 1:
+                return 0, b"4194312"
+            return self.command(role, command, env)
+
+        self.g.run.side_effect = changed
+        with self.assertRaisesRegex(ValueError, "lost focus"):
+            self.exercise()
+        self.assertFalse(self.requests)
+
+    def test_still_attached_after_targeted_close_is_unknown(self):
+        self.front.wait.side_effect = subprocess.TimeoutExpired("frontend", 20)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.exercise()
+        self.g.event.assert_any_call("close-timeout", window=4194311, endpoint=True)
+        self.assertTrue(self.g.uncertain)
+        self.assertEqual(len(self.requests), 1)

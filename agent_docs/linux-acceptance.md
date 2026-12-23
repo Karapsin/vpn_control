@@ -68,7 +68,7 @@ independent evidence of installation, action, recovery and cleanup.
 | C12 | Start VPN with installed capabilities. Inspect real TUN, routes, DNS and ordinary client egress across restart and reconnect. Stop and compare interfaces, routes and processes with baseline. |
 | C13 | In disposable clones independently withhold TUN and runtime capability. Require truthful failed start, no false connected state or leaked routes. Restore trusted installation and demonstrate successful VPN. |
 | C14 | Keep A connected with pending B in each mode. Inspect active and pending snapshots, reject invalid edits, apply B by controlled restart, switch modes and verify one runtime and the new egress. In both directions, observe the old runtime and egress until the explicit restart. |
-| C15 | Exercise updates check, status, dismiss, delayed download and cancel from both frontends. Lose a waiting client, observe settlement and verify the next download. Require visible Ready without an alert, then GUI dismissal, Home, the new cancellation and idle status before CLI dismissal. Installation continues in I cases. |
+| C15 | Probe the installed owner once. Match its TLS peer, manifest and target DEB to the private server event. Check unchanged revision, idle status, operation history and jobs. Exercise updates check, status, dismiss, delayed download and cancel from both frontends. Lose a waiting client, observe settlement and verify the next download. Require visible Ready without an alert, then GUI dismissal, Home, the new cancellation and idle status before CLI dismissal. Installation continues in I cases. |
 | C16 | Run Find Best from both the CLI and Home while disconnected using ranked working and unreachable locations. Confirm selection, connection and traffic. Switch off, repeat with all failing and verify rollback to disconnected. |
 | C17 | Run Find Best during proxy traffic, interrupt a delayed benchmark by cancellation and verify selection, active runtime and probes. Repeat to success and check controlled transition. |
 | C18 | Run Find Best with an active TUN and a custom profile. Prove direct probes, exclusion of the custom profile from candidates, preserved custom fields, successful connection to an eligible choice and failed-selection rollback without orphan routes (CONFIG-003, DESKTOP-006). |
@@ -89,8 +89,8 @@ lists 57 descriptors. Six routing-app operations are Android-only. Of the
 51 remaining descriptors, 29 are product actions. The following crosswalk
 identifies the desktop paths to observe. A source reference gives no runtime
 credit. Check the other 22 inspection, service and presentation operations
-with the relevant rows above, including the transport probe during installer
-recovery and the shared language list in C06.
+with the relevant rows above, including the update transport probe in C15
+and the shared language list in C06.
 
 | Product actions | Desktop path | Cases |
 | --- | --- | --- |

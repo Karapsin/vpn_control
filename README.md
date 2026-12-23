@@ -70,6 +70,8 @@ After installing the DEB or RPM, open VPN Control from the desktop application m
 /opt/vpn-control/bin/vpn-control
 ```
 
+If Japanese, Chinese or Korean characters appear as boxes on a minimal Ubuntu desktop, install `fonts-noto-cjk` and reopen VPN Control.
+
 For command-line use without a graphical session, see [Linux headless service](docs/linux-headless-service.md).
 
 For Arch Linux, the repo also includes this local installer script:

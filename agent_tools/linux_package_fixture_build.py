@@ -101,6 +101,30 @@ def _source_root(coordinator: Path, source_root: Path | str | None) -> Path:
     return candidate
 
 
+def _origin_read_failure(probe: str, result: subprocess.CompletedProcess) -> LinuxPackageFixtureBuildError:
+    """Classify only the empty HTTPS read. Keep Git data out of the worker traceback."""
+    reason = probe + " exited 128"
+    if result.stdout:
+        return LinuxPackageFixtureBuildError(reason + " with partial output")
+    if not result.stderr:
+        return LinuxPackageFixtureBuildError(reason + " without a diagnostic")
+    remote = re.fullmatch(r"fatal: unable to access 'https://[^'\r\n]+': ([^\r\n]+)\n?", result.stderr)
+    if remote:
+        message = remote[1]
+        if re.fullmatch(r"The requested URL returned error: (?:408|50[0234])", message):
+            return LinuxSourceReadInterrupted(reason + " after a temporary HTTP error")
+        if re.fullmatch(r"(?:Recv failure: Connection (?:reset by peer|timed out)|"
+                        r"Send failure: Broken pipe|Empty reply from server|"
+                        r"Connection timed out after [0-9]+ milliseconds|"
+                        r"HTTP/2 stream [0-9]+ was not closed cleanly: "
+                        r"(?:INTERNAL_ERROR \(err 2\)|REFUSED_STREAM \(err 7\)))", message):
+            return LinuxSourceReadInterrupted(reason + " after a transport interruption")
+        if re.fullmatch(r"The requested URL returned error: [0-9]{3}", message):
+            return LinuxPackageFixtureBuildError(reason + " after an HTTP refusal")
+        return LinuxPackageFixtureBuildError(reason + " with an unrecognized HTTPS error")
+    return LinuxPackageFixtureBuildError(reason + " with an unclassified diagnostic")
+
+
 def _source_read(label: str, argv: list[str]) -> str:
     # The sweep worker retains tracebacks. Never include command arguments,
     # paths, remote URLs, Git output or underlying exceptions in that record.
@@ -115,11 +139,8 @@ def _source_read(label: str, argv: list[str]) -> str:
         raise LinuxPackageFixtureBuildError(probe + " unavailable") from None
     if result.returncode == 0:
         return result.stdout
-    if (label == "origin/dev" and result.returncode == 128 and not result.stdout
-            and re.fullmatch(r"fatal: unable to access 'https://[^'\r\n]+': "
-                             r"(?:The requested URL returned error: 50[234]|"
-                             r"Recv failure: Connection reset by peer)\n?", result.stderr or "")):
-        raise LinuxSourceReadInterrupted(probe + " exited 128 after a transport interruption")
+    if label == "origin/dev" and result.returncode == 128:
+        raise _origin_read_failure(probe, result)
     raise LinuxPackageFixtureBuildError(f"{probe} exited {result.returncode}")
 
 

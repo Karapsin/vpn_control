@@ -23,7 +23,8 @@ packages=(
     dbus-x11 openbox xdotool xauth x11-utils x11-xserver-utils xvfb xclip
     imagemagick tesseract-ocr tesseract-ocr-eng trayer libayatana-appindicator3-1
     libdbusmenu-gtk3-4 libgl1-mesa-dri libnotify-bin policykit-1-gnome
-    fonts-dejavu-core fonts-noto-core desktop-file-utils python3-xdg python3-dbus python3-gi python3-xlib
+    fontconfig fonts-dejavu-core fonts-noto-core fonts-noto-cjk
+    desktop-file-utils python3-xdg python3-dbus python3-gi python3-xlib
     python3-dnspython python3-h2 ca-certificates curl iproute2 libcap2-bin openssl
     openjdk-17-jdk pkexec polkitd qrencode netcat-openbsd tcpdump openssh-server openssh-client
 )
@@ -34,6 +35,19 @@ sudo -n env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends in
 dpkg-query -W "${packages[@]}" > versions
 dpkg --audit > audit
 test ! -s audit
+# The minimal seat needs fonts for both characters in D12's location name.
+for codepoint in 6771 4EAC; do
+    matches=$(fc-list ":charset=$codepoint" -f '%{file}\n')
+    covered=
+    while IFS= read -r font; do
+        if [[ $font == /usr/share/fonts/* && -f $font && -r $font ]]; then
+            covered=$font
+            break
+        fi
+    done <<< "$matches"
+    test -n "$covered"
+    printf 'U+%s %s\n' "$codepoint" "$covered"
+done >> installation
 command -v keytool pkttyagent trayer xdotool tesseract > binaries
 python3 -IB -c 'import dbus, dns, gi, h2, xdg, Xlib'
 if ! getent passwd vpendpoint >/dev/null; then

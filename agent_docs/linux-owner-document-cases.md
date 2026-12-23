@@ -103,9 +103,12 @@ The mode change stays pending. Across both intervals keep the same runtime
 ID, start time, process generation, listener ports and configuration hash.
 
 For O17 also apply DESKTOP-006. Benchmark A and run manual Find Best
-before establishing the traffic baseline. Arm the schedule and confirm
-actual GUI exit and disappearance of `frontend.port` before the scheduled
-run. A close keystroke alone cannot prove detachment.
+before establishing the traffic baseline. Arm the schedule. Check that
+the original frontend still owns the sole visible, active managed window
+on the private display and advertises `WM_DELETE_WINDOW`. Send one normal
+close request to that window. Require a zero frontend exit and removal
+of `frontend.port` before the scheduled run. If the outcome is uncertain,
+preserve the original job and do not send another close request.
 
 For O12–O16 apply DESKTOP-003. Require boot-persistent SSH and graphical
 autologin. Capture the managed entries, login environment, installed identity,

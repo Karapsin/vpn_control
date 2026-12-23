@@ -117,7 +117,7 @@ class ExactFetchDriver(old.TmuxArchDriver):
 
 # Only fresh current-source jobs select this separately reviewed provider. The
 # historical ExactFetchDriver and its original intent/capture pins stay strict.
-CURRENT_ADAPTER_SHA = "6fc307df5e8c1a299f63022d7b679abd61db491a176dc783d3ee891432bce362"
+CURRENT_ADAPTER_SHA = "05cdb823f93be05f3bb7b0ad1bef4122710bba70ebf10fb322608165609717f8"
 
 class CurrentExactFetchDriver(ExactFetchDriver):
     def _snapshot(self, request, *, admission=False):

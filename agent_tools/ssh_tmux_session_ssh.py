@@ -29,7 +29,7 @@ from . import linux_package_fixture_build as build
 from . import ssh_tmux_session as session
 from . import ssh_transport
 
-TOOL_SHA = "c37a1435a4c03bdbd71aa4057a82cc2cedf0aae2f13fcddf2062f43cc7650622"
+TOOL_SHA = "76fd5e398970746132aac024ae83040620d15666a86df995c01b83c6f116450b"
 BUILD_SHA = session.REVIEWED_BUILD_SHA256
 # Compatibility for immutable original-job observers; fresh factories below use
 # the authenticated remote account's home and REMOTE_ROOT_NAME only.

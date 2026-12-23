@@ -498,6 +498,34 @@ on installed packages, then verify a fresh frozen build in all 66
 direct and 66 MCP procedures. This engineering build has no formal
 acceptance credit.
 
+### Fourth frozen Linux run on 2026-12-24
+
+Commit `0bbfd104feb5125c51726f91294272eb50a6a11f` passed 19 managed
+checks, five required workflows, 59 Linux visual reviews and 11 engineering
+procedures. The separate frozen run `linux-kvm-YRA9bg7L` verified 64
+direct procedures across 69 phases. O17 and C19 remain unknown.
+Each had its own replacement guest for the remaining independent cases.
+Neither request was repeated. No MCP pass started on this build.
+
+The private delivery record `late29/coordinator/interrupted.json` binds
+all 66 direct claims. All guest processes exited and RAM reservations
+were released. Four guests retired their disposable media. The original
+Fedora and Ubuntu companion disks remain held along with the 12 older
+deployments. The Fedora power request lost its reply. Its original
+launcher and serial log independently establish shutdown.
+
+The service audit found a gap in C15. The fixture tested the server
+with Java but never invoked the installed update transport probe. Check
+both client and server evidence before the first update check on each
+new run. Keep the previous C15 result limited to its original assertions.
+
+The [three regressions](parity-failure-regressions.md#fourth-frozen-linux-run-2026-12-24)
+cover the Fedora close request, Ubuntu font coverage and the Git source
+check. Recheck all three on the new source in a 14-case engineering run,
+then verify a separate package build on all 66 direct and 66 MCP procedures.
+Require all four Linux records, the limited document record and a fresh
+59-scene review on that same commit.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)

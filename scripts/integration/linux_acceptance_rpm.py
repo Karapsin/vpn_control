@@ -489,7 +489,7 @@ class Guest:
     def execute(self):
         if self.case == "O17":
             from linux_acceptance_rpm_scheduled import scheduled
-            return scheduled(self, gui, traffic, fixture)
+            return scheduled(self, gui, traffic, fixture, proc)
         self.quiet()
         if self.case == "I05":
             self.run("fresh", ["rpm", "-q", "vpn-control"], ok=(1,))

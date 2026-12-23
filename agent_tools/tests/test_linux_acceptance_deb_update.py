@@ -164,6 +164,74 @@ class DebUpdate(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Partial download"):
                 driver.cancelled(guest, controller, op, [])
 
+    def transport_trace(self, fault=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            controller, server = uid(), uid()
+            g = Mock(case="C15", root=Path(tmp), request=request("C15"))
+            g.jobs.return_value = []
+            g.package.return_value.stat.return_value.st_size = 100
+            manifest = dict(buildNumber=15)
+            g.receipt = dict(builds=[{}, dict(version="2.3.14", **manifest)], manifest=manifest)
+            correlation = g.request["correlationId"]
+            trust = dict(peer="a" * 64, manifest="b" * 64)
+            ready = dict(serverInstanceId=server, manifest=manifest, manifestSha256=trust["manifest"],
+                         peerCertificateSha256=trust["peer"])
+            (g.root / "trust.json").write_text(json.dumps(trust))
+            (g.root / "ready.json").write_text(json.dumps(ready))
+            events = g.root / "update-fixture/probe-events"
+            events.mkdir(parents=True)
+            claim = events / (correlation + ".claim")
+            event = events / (correlation + ".json")
+            if fault == "reuse":
+                claim.touch()
+            probes = []
+
+            def command(*args):
+                self.assertEqual(args[:2], ("--controller-id", controller))
+                cmd = args[2:]
+                result = dict(controllerId=controller, configurationRevision=6, operationId=None)
+                if cmd == ("operations", "list"):
+                    rows = [dict(controllerId=controller, id=uid())] if fault == "ledger" and probes else []
+                    result["data"] = dict(operations=rows)
+                elif cmd == ("updates", "status"):
+                    result["data"] = dict(phase="idle", installations=[], checked=bool(probes and fault == "state"))
+                elif cmd == ("updates", "check"):
+                    self.assertEqual(probes, [correlation], "Missing installed transport probe")
+                    raise StopIteration
+                else:
+                    self.assertEqual(cmd, ("updates", "transport-probe", correlation))
+                    probes.append(correlation)
+                    self.assertEqual(len(probes), 1)
+                    if fault != "claim":
+                        claim.touch(exist_ok=False)
+                    if fault != "missing":
+                        event.write_text(json.dumps(dict(
+                            schemaVersion=1, serverInstanceId=uid() if fault == "server" else server,
+                            correlationId=correlation, tlsSucceeded=True, connectAccepted=True,
+                            exactManifestGet=fault != "url", manifestSha256=trust["manifest"],
+                            peerCertificateSha256=trust["peer"], servedBytes=len(b'{"buildNumber":15}'))))
+                    result["data"] = dict(correlationId=correlation, manifestSha256=trust["manifest"],
+                                          peerCertificateSha256="wrong" if fault == "peer" else trust["peer"],
+                                          manifestBuildNumber=15, availableVersion="2.3.14", assetSizeBytes=100,
+                                          assetSha256="wrong" if fault == "asset" else g.request["targetSha256"])
+                    if fault == "revision":
+                        result["configurationRevision"] += 1
+                    if fault == "job":
+                        g.jobs.return_value = ["job"]
+                return result
+
+            g.ok.side_effect = command
+            with patch.object(driver.time, "sleep"):
+                driver.observe_cancellation(g, Mock(), Mock(), controller, Mock())
+
+    def test_c15_probes_installed_owner_once_before_check(self):
+        with self.assertRaises(StopIteration):
+            self.transport_trace()
+        for fault in ("reuse", "claim", "missing", "server", "url", "peer", "asset", "revision", "state",
+                      "ledger", "job"):
+            with self.subTest(fault=fault), self.assertRaisesRegex(ValueError, "(?i)transport probe"):
+                self.transport_trace(fault)
+
     def dismissal_trace(self, seat, owner, fault=None):
         # Earlier C15 runs clicked through a status modal into a still-visible Ready
         # dialog. A later CLI dismiss could mask both the missed click and stale UI.
@@ -214,7 +282,8 @@ class DebUpdate(unittest.TestCase):
 
         seat.click.side_effect = click
         g.ok.side_effect = command
-        with patch.object(driver, "gui_download", side_effect=[op, fresh]), patch.object(driver, "cancelled"), \
+        with patch.object(driver, "verify_transport"), \
+                patch.object(driver, "gui_download", side_effect=[op, fresh]), patch.object(driver, "cancelled"), \
                 patch.object(driver.time, "sleep"):
             driver.observe_cancellation(g, seat, owner, controller, public)
         self.assertTrue(close and g.observations["dismissed"])

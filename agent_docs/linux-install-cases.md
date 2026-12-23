@@ -53,6 +53,9 @@ inside the guest. Preserve a clean initial image for each fresh case.
   on Ubuntu 24.04 with apt indexes available. Compare the simulated
   `apt-get --no-install-recommends` transaction with the installed package
   diff **before** [provisioning the graphical seat](../scripts/integration/linux_acceptance_ubuntu_seat.sh).
+  The seat adds `fontconfig` and `fonts-noto-cjk`. Check the recorded font
+  paths for U+6771 and U+4EAC in `seat/installation`. Open D12's first Home
+  screenshot and confirm that both characters in 東京 are legible.
 - I02–I04 use the [DEB update driver](../scripts/integration/linux_acceptance_deb_update.py)
   with the verified base, JDK 17 tools, user bus, polkitd and pkttyagent.
   I02 retains a headless PTY. I03 and I04 use LightDM and Openbox on

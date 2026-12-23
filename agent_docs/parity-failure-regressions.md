@@ -830,6 +830,51 @@ matching test source, XML and logs are indexed by the private
 `late26/coordinator/controls.json` under that delivery. Check the
 first visible version against the installed base during fresh I03 runs.
 
+### Fourth frozen Linux run (2026-12-24)
+
+The direct run on `0bbfd104feb5125c51726f91294272eb50a6a11f` used
+build `94c6131e-077c-436e-a878-67877f0a5e9e`. Keep each original
+case under `.rag_index/linux-acceptance-sweeps/<build>/direct/`.
+The private controls below are relative to
+`.runtime/linux-kvm-KCglaO2s/integration/delivery/<source>/`.
+The four test modules run in the routine agent suite.
+
+- O17 `772f3754-21b2-4a22-b8f9-0ab6de6fc630` is unknown. The window
+  manager shortcut returned zero. After 20 seconds the same frontend
+  still owned the active window. The evidence does not explain why the
+  shortcut had no effect. The RPM driver's
+  `ScheduledClose.test_ignored_keyboard_still_closes_one_managed_frontend`
+  reproduced the timeout and passed with one targeted close request.
+  Six more tests cover a changed receiver or focus, a crash, a surviving
+  descriptor, a timeout and an uncertain send. See
+  `late29/coordinator/controls.json`. Verify a real scheduled refresh and
+  proxy traffic with the original owner after the frontend exits.
+- D12 `b2a708ee-1831-4f9f-9ce5-7c8b525fbb03` passed the document checks,
+  but `run/001-home.png` showed boxes for 東京. The minimal Ubuntu seat
+  lacked CJK fonts. `BoundRequests.test_ubuntu_seat_covers_both_d12_location_glyphs`
+  failed on the original recipe, passed with the font package and checks
+  for both characters, and rejects either missing glyph. See
+  `late29/coordinator/font-controls.json`. Repeat I01 and D12 together.
+- C19 `13ce39d7-3db3-4e69-9747-f00350d4a975` is unknown. The Git
+  `origin/dev` probe exited 128 before the guest runner started. A later
+  read returned the expected commit. The original redacted diagnostic
+  cannot establish the cause. Two `FrozenLinuxTests` regressions failed
+  on the original reader and passed on the repair. They check fixed
+  diagnostic categories and simulate empty HTTPS interruptions.
+  Only recognized transport interruptions can restart the complete
+  read from HEAD, up to three attempts in freeze verification. Refuse
+  partial output, unexpected refs, authentication errors and ambiguous
+  diagnostics. Keep all submissions single use. See
+  `lateC19/coordinator/controls.json`. Recheck C19 on a new deployment.
+- C15 `be2a6351-6729-4284-b381-cb5091f5a3c9` tested the fixture with a
+  separate Java process. Its CLI records contain no `updates transport-probe`
+  call. `DebUpdate.test_c15_probes_installed_owner_once_before_check`
+  failed on that driver and passed with the installed probe. Negative
+  controls reject reused IDs, missing or wrong fixture events, mismatched
+  peer or asset and changes to revision, status, operation history or jobs.
+  See `late29/probe/controls.json`. Verify the single request on the
+  new Ubuntu engineering, direct and MCP runs.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

@@ -1,5 +1,8 @@
 """All procedures bind to a single route, deployment and immutable pair."""
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 import uuid
@@ -23,6 +26,41 @@ class BoundRequests(unittest.TestCase):
         }
         sources = set(dispatch_source_closure.closure(["linux_acceptance_sweep"]))
         self.assertFalse(required - sources, sorted(required - sources))
+
+    def test_ubuntu_seat_covers_both_d12_location_glyphs(self):
+        seat = Path(__file__).resolve().parents[2] / "scripts/integration/linux_acceptance_ubuntu_seat.sh"
+        script = seat.read_text(encoding="utf-8")
+        packages = script.split("packages=(\n", 1)[1].split("\n)", 1)[0].split()
+        self.assertIn("fonts-noto-cjk", packages)
+        self.assertIn("fontconfig", packages)
+        guard = script.split("test ! -s audit\n", 1)[1].split("command -v", 1)[0]
+        self.assertIn("for codepoint in 6771 4EAC", guard)
+        self.assertIn('fc-list ":charset=$codepoint"', guard)
+        self.assertIn('test -n "$covered"', guard)
+        if sys.platform.startswith("linux"):
+            # Run only the font check, using a synthetic font inventory.
+            probe = guard.replace("/usr/share/fonts/", "$PWD/")
+            fake = """
+fc-list() {
+    case "$1" in
+        ":charset=$missing") return 0 ;;
+        ":charset=6771"|":charset=4EAC") printf '%s\\n' "$PWD/fixture.ttc" ;;
+        *) return 2 ;;
+    esac
+}
+"""
+            for missing, expected in (("none", 0), ("6771", 1), ("4EAC", 1)):
+                with self.subTest(missing=missing), tempfile.TemporaryDirectory() as tmp:
+                    (Path(tmp) / "fixture.ttc").touch()
+                    result = subprocess.run(
+                        ["/bin/bash", "-euo", "pipefail", "-c", fake + probe],
+                        cwd=tmp, env={"missing": missing},
+                        capture_output=True, timeout=5,
+                    )
+                    self.assertEqual(result.returncode, expected, result.stderr)
+                    if not expected:
+                        lines = (Path(tmp) / "installation").read_text().splitlines()
+                        self.assertEqual([line.split()[0] for line in lines], ["U+6771", "U+4EAC"])
 
     def setUp(self):
         self.host = nonce()

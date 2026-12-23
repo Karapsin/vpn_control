@@ -16,6 +16,7 @@ installer or unresolved protected job and free ports 28081–28083 and
 """
 from pathlib import Path
 import importlib.util
+import json
 import os
 import tempfile
 import time
@@ -140,9 +141,51 @@ def close_ready(g, desktop, owner, controller, fresh, jobs):
     desktop.wait_update(owner, "Home")
 
 
+def verify_transport(g, controller, jobs):
+    """Correlate one installed CLI request with this guest's HTTPS server."""
+    correlation = g.request["correlationId"]
+    events = g.root / "update-fixture/probe-events"
+    claim, event = (events / (correlation + ext) for ext in (".claim", ".json"))
+    need(not os.path.lexists(claim) and not os.path.lexists(event), "Reused transport probe")
+    trust = json.loads((g.root / "trust.json").read_bytes())
+    ready = json.loads((g.root / "ready.json").read_bytes())
+    manifest = g.receipt["manifest"]
+    target = g.receipt["builds"][1]
+    need(ready["manifest"] == manifest and ready["manifestSha256"] == trust["manifest"]
+         and ready["peerCertificateSha256"] == trust["peer"], "Transport fixture changed")
+    history = ledger(g, controller)
+    before = owned(g, controller, "updates", "status")
+    need(before["data"]["phase"] == "idle" and not before["data"]["installations"],
+         "Expected idle update owner")
+    result = owned(g, controller, "updates", "transport-probe", correlation)
+    after = owned(g, controller, "updates", "status")
+    need(result["operationId"] is None and result["data"] == dict(
+        correlationId=correlation, manifestSha256=trust["manifest"], peerCertificateSha256=trust["peer"],
+        manifestBuildNumber=target["buildNumber"], availableVersion=target["version"],
+        assetSha256=g.request["targetSha256"], assetSizeBytes=g.package(1).stat().st_size),
+         "Wrong transport probe result")
+    need(before["configurationRevision"] == result["configurationRevision"] == after["configurationRevision"]
+         and before["data"] == after["data"] and ledger(g, controller) == history and g.jobs() == jobs,
+         "Transport probe changed owner state")
+
+    # The server publishes its event after sending the manifest. Never resend.
+    for _ in range(50):
+        if event.exists():
+            break
+        time.sleep(.1)
+    need(claim.is_file() and not claim.is_symlink() and claim.stat().st_size == 0
+         and event.is_file() and not event.is_symlink() and json.loads(event.read_bytes()) == dict(
+             schemaVersion=1, correlationId=correlation, serverInstanceId=ready["serverInstanceId"],
+             connectAccepted=True, tlsSucceeded=True, exactManifestGet=True,
+             manifestSha256=trust["manifest"], peerCertificateSha256=trust["peer"],
+             servedBytes=len(json.dumps(manifest, separators=(",", ":")).encode())),
+         "Missing or mismatched transport probe event")
+
+
 def observe_cancellation(g, desktop, owner, controller, public):
     jobs = g.jobs()
     if g.case == "C15":
+        verify_transport(g, controller, jobs)
         owned(g, controller, "updates", "check")
         need(owned(g, controller, "updates", "status")["data"]["available"], "CLI check unavailable")
         owned(g, controller, "updates", "dismiss")
