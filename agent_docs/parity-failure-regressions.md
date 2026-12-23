@@ -642,6 +642,79 @@ Use a new discovery build for the affected scenarios, then another
 eligible package set for both full routes. The [ledger](work-in-progress.md#first-frozen-linux-run-on-2026-12-23)
 records the closed direct totals and exclusions.
 
+### Second frozen Linux run (2026-12-23)
+
+The [ledger](work-in-progress.md#second-frozen-linux-run-on-2026-12-23)
+records every outcome for `f7b9b5d933470386cce6f49a91a7fee32205d4d0`.
+Original claims live under `.rag_index/linux-acceptance-sweeps/` in
+`ed4ab143-b6af-4d3f-9501-1719ecce327b/direct/`. The private delivery
+directory for the commit holds `late21/originals/` and
+`late21/source-regressions/f7b9.tar`. Its sibling `paired-final/`
+contains the runner, matching test file hashes, both logs per selector
+and results for nine tests. All nine failed on the archived implementation
+and passed on the repair.
+
+**O04 window close.** Request `00c01d70-588c-477d-bd02-43f6e30d1360`
+returned zero for the Alt+F4 command. The AWT tray icon and the same
+managed client were still visible after the timeout. The evidence
+cannot show whether the window received the shortcut. The tray,
+service and scheduled refresh drivers now send one WM_DELETE_WINDOW
+to the verified managed client. They check the seat, protocol, PID
+and process start time, keep the independent hide or detach assertions
+and record the last observed tray state on timeout. An uncertain
+delivery never sends a second event. In `ScheduledDetachTests`, the
+ignored keyboard reproduced both the O04 timeout and an unsettled O03
+frontend exit. Recheck O03–O06 and O08–O11 on Ubuntu.
+
+**I14 replacement recovery.** Request `d7f3ce7b-2066-4c5d-b0d2-236bfa0ecbda`
+had protected job `34c7b1f8-1b90-4f04-b2ee-101c523e1f47` in SUCCEEDED.
+The first status query returned local UNAVAILABLE with
+OWNER_METADATA_UNAVAILABLE. The endpoint appeared during that query.
+Later read-only inspection found the recovered operation, but the
+original acceptance remains unknown. The exact connection time is
+unproven. Preserve the 63 original files under
+`.runtime/linux-kvm-gspM6EpN/arch-i14-custody/live-inspect/original/`.
+
+The Arch test waits up to 30 seconds for the replacement endpoint and
+the original operation's status. Only the exact local missing-owner
+response permits another read. Never repeat the install or download.
+Keep the successful exit, job, controller and original request checks.
+Pin the saved-state readback and quit to the recovered controller on
+I14. I15 deliberately starts a new owner after rollback. The four
+`test_arch_*` methods in `LinuxPublicInstallNegativeTests` cover delayed
+publication, persistent absence, transient readiness and mismatched
+or ambiguous replies. The agent test loader and release hygiene both
+run these tests. The latter runs them even when a script-only change
+selects no agent modules.
+
+**Arch evidence and controller identity.** A failed recovery assertion
+previously bypassed copying the public command files. A different owner
+could also answer the subsequent status request. The two
+`ArchDiscoveryTest` regressions reproduced missing command evidence
+and acceptance of the wrong owner. The driver now copies only named
+outputs from the original private directory, verifies file identity and
+retains the original failure. Keep private authentication, wait-client
+streams and workspace files outside the export. Recheck I13, I15,
+I14, O07 and O13 on a new Arch deployment.
+
+**Refresh diagnostics.** The O08–O11 readback matched 4,826 runtime
+probes, including 4,806 inside the six timer windows. Two extra EOF
+events were consistent with a TCP preflight. The 16 other relay
+rejections had no recorded stage or command. Their cause remains
+unproven. Eight subcases reproduced that diagnostic gap. Exceptions
+now include a fixed stage and command category without payloads or
+peer data. Traffic matching and failure criteria are unchanged.
+See `late21/refresh-review/`. Release hygiene runs the runtime,
+Arch and common Linux acceptance test modules.
+
+**Private disposal.** During the separate engineering rechecks a
+loopback port still in TIME_WAIT consumed a one-use preparation marker.
+No deletion had started. The original disposition required independent
+review. See `arch-disposition/observations.md` in the commit directory.
+The coordinator now tests an exclusive bind before consuming an intent
+and retains the in-lock bind. The archived control failed on a busy port.
+Listener, TIME_WAIT and free-port controls passed after the correction.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

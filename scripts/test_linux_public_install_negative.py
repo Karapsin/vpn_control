@@ -239,7 +239,132 @@ print(json.dumps({'searchPathRestored':True,'actualHarnessImported':True}))
 
 @unittest.skipUnless(os.name == 'posix', 'POSIX shebang/owned-process fixture; Linux native acceptance remains separate')
 class LinuxPublicInstallNegativeTests(unittest.TestCase):
-    """Real harness/HTTP/processes, simulated CLI and package boundaries only."""
+    """Exercise the real harness with inert commands or isolated process and HTTP fixtures."""
+
+    def _arch_recovery(self, responses, *, publish=0, reject=False):
+        """Run the public harness with inert package, process and clock boundaries."""
+        from unittest.mock import MagicMock, Mock
+        with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
+            root = Path(directory)
+            endpoint = root / "workspace/activation.port"
+            endpoint.parent.mkdir()
+            endpoint.touch()
+            clock = Mock()
+            now = 0.0
+
+            def sleep(seconds):
+                nonlocal now
+                self.assertGreater(seconds, 0)
+                now += seconds
+                if now >= publish:
+                    endpoint.touch()
+                self.assertLess(now, 100)
+
+            clock.monotonic.side_effect = lambda: now
+            clock.sleep.side_effect = sleep
+            clock.time_ns.return_value = 1
+            launcher = MagicMock(spec=Path)
+            launcher.__eq__.side_effect = lambda other: other == Path("/opt/vpn-control/bin/vpn-control")
+            launcher.parents = ()
+            launcher.stat.return_value = Mock(st_uid=0, st_mode=0o755)
+            launcher.read_bytes.return_value = b"\x7fELF"
+            owner = Mock()
+            owner.poll.side_effect = [None, 0]
+            ids = [str(uuid.uuid4()) for _ in range(5)]
+            job, operation, request, origin, replacement = ids
+            accepted = dict(code="ACCEPTED", final=False, data=dict(handoffReady=True, jobId=job))
+            receipt = dict(phase="SUCCEEDED", code="OK", jobId=job)
+            recovered = dict(controllerId=replacement, data=dict(jobId=job, originControllerId=origin,
+                                                                  originRequestId=request))
+            local = dict(controllerId=None, requestId=str(uuid.uuid4()), ok=False, code="UNAVAILABLE",
+                         message="UNAVAILABLE", messageKey=None, messageArgs=[], configurationRevision=0,
+                         restartRequired=False, data={}, warnings=["OWNER_METADATA_UNAVAILABLE"])
+            commands = []
+            probes = []
+
+            def popen(argv, stdout, stderr, env):
+                args = argv[4:]
+                commands.append(args)
+                row = dict(schemaVersion=1, ok=True, final=True, code="OK", controllerId=origin,
+                           requestId=request, operationId=operation, data={})
+                code = 0
+                if args == ["status"]:
+                    row["data"] = dict(runtimeRunning=False)
+                elif args == ["updates", "status"]:
+                    row["data"] = dict(available=True, compatible=True, availableVersion="2.3.14", phase="ready")
+                elif args[-2:] == ["updates", "install"]:
+                    row.update(accepted)
+                    if publish:
+                        endpoint.unlink()
+                elif args == ["operations", "status", operation]:
+                    code, kind, change = responses[min(len(probes), len(responses)-1)]
+                    probes.append(now)
+                    row.update(local if kind == "local" else recovered)
+                    row.update(change)
+                else:
+                    self.assertIn(args[-2:], [["updates", "download"], ["updates", "check"]])
+                stdout.write(json.dumps(row).encode())
+                return Mock(returncode=code)
+
+            identity = dict(codeFingerprint="same", mainJar="app", mainJarSha256="hash")
+            fixture = dict(testOnly=True, productionTrustChanged=False, sameSourceBuild=True,
+                           sourceFingerprint="a"*64, version="2.3.13", **identity)
+            for name, value in dict(time=clock, os=Mock(environ={}, uname=lambda: Mock(sysname="Linux"),
+                    getuid=lambda: 1000), tempfile=Mock(mkdtemp=lambda **kw: directory),
+                    subprocess=Mock(Popen=popen, run=lambda *a, **kw: Mock(returncode=0, stdout="2.3.14")),
+                    verify_arch_bundle_base=lambda *_: fixture, image_identity=lambda *_: identity,
+                    protected_receipt=lambda _: receipt, launch_fixture_owner=lambda *_: owner,
+                    require_human_terminal=lambda _: None).items():
+                stack.enter_context(patch.object(harness, name, value))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            with self.assertRaises(RuntimeError) if reject else contextlib.nullcontext():
+                harness.run(launcher, "2.3.14", True, same_source_recovery=True, arch_source_fixture="inert")
+            self.assertEqual(1, sum(args[-2:] == ["updates", "install"] for args in commands))
+            self.assertEqual(1, sum(args[-2:] == ["updates", "download"] for args in commands))
+            self.assertEqual(6 + len(probes), len(commands))
+            self.assertEqual(not reject, (root / "install-result.json").exists())
+            for i in range(len(probes)):
+                code, kind, _ = responses[min(i, len(responses)-1)]
+                self.assertEqual(str(code), (root / f"cli-{7+i}.exit").read_text().strip())
+                self.assertTrue((root / f"cli-{7+i}.stderr").exists())
+                row = json.loads((root / f"cli-{7+i}.json").read_text())
+                if kind == "local" and not responses[min(i, len(responses)-1)][2]:
+                    self.assertEqual(local["warnings"], row["warnings"])
+            return probes, now
+
+    def test_arch_local_missing_owner_then_correlated_success(self):
+        probes, _ = self._arch_recovery([(2, "local", {}), (0, "success", {})])
+        self.assertEqual(2, len(probes))
+        self.assertGreater(probes[1], probes[0])
+
+    def test_arch_delayed_or_absent_activation(self):
+        probes, _ = self._arch_recovery([(0, "success", {})], publish=1)
+        self.assertEqual(1, len(probes))
+        self.assertGreaterEqual(probes[0], 1)
+        probes, elapsed = self._arch_recovery([(0, "success", {})], publish=1000, reject=True)
+        self.assertEqual([], probes)
+        self.assertEqual(30, elapsed)
+
+    def test_arch_persistent_local_unavailable_expires(self):
+        probes, elapsed = self._arch_recovery([(2, "local", {})], reject=True)
+        self.assertGreater(len(probes), 1)
+        self.assertLess(probes[-1], 30)
+        self.assertEqual(30, elapsed)
+
+    def test_arch_ambiguous_observation_stops_at_first_read(self):
+        for code, kind, delta in [
+            (1, "local", {}), (2, "local", dict(warnings=[])), (2, "local", dict(controllerId="other")),
+            (2, "local", dict(operationId=str(uuid.uuid4()))), (2, "local", dict(operationId=None)),
+            (2, "local", dict(requestId=None)), (2, "local", dict(requestId=str(uuid.UUID(int=0)))),
+            (2, "local", dict(configurationRevision=False)),
+            (2, "local", dict(data={"pending": True})), (2, "local", dict(extra=True)),
+            (2, "local", dict(final=False)), (2, "local", dict(code="TIMEOUT")),
+            (2, "success", {}), (0, "success", dict(operationId="wrong")),
+            (0, "success", dict(data={}))
+        ]:
+            with self.subTest(code=code, kind=kind, delta=delta):
+                probes, _ = self._arch_recovery([(code, kind, delta), (0, "success", {})], reject=True)
+                self.assertEqual([0], probes)
 
     def test_corrupt_wire_refuses_before_install_and_preserves_terminal_cleanup(self):
         with tempfile.TemporaryDirectory(prefix='vpn-negative-protocol-') as directory:

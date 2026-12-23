@@ -385,6 +385,39 @@ another build. Require fresh direct and MCP passes of all 66 procedures,
 59 visual verdicts, the four Linux rows and a limited document record.
 Keep Android's heap-specific document check outside the Linux record.
 
+### Second frozen Linux run on 2026-12-23
+
+Commit `f7b9b5d93347` reached `origin/dev` after all 27 local checks,
+five required workflows and 59 individual Linux visual verdicts. The
+separate engineering build `e7e0c2fb-0927-4e8b-b94a-b250a0e8c4e4`
+passed 12 rechecks. The direct build `ed4ab143-b6af-4d3f-9501-1719ecce327b`
+then passed all four cases that failed or ended unknown on the first build.
+Two different cases interrupted this pass.
+
+| Direct result | Count | Evidence |
+| --- | ---: | --- |
+| Passed | 62 | 50 Ubuntu, nine Fedora, two Arch and one host suite. All 20 command and 12 document procedures passed. |
+| Unknown | 2 | Ubuntu O04 remained visible. Arch I14 missed its first recovery read. |
+| Blocked | 2 | O07 and O13 require the successful I14 installation and recovery proof. |
+
+The 62 confirmed cases include 66 phases. A separate Ubuntu deployment
+completed 26 independent cases after O04, including four actual reboots.
+Both protected DEB jobs succeeded. No MCP case ran on this build.
+The [regression record](parity-failure-regressions.md#second-frozen-linux-run-2026-12-23)
+explains the two unknowns. Leave both claims intact and never replay them.
+
+See `.runtime/linux-kvm-gspM6EpN/` and the full commit directory under
+`.runtime/linux-kvm-KCglaO2s/integration/delivery/`. Its
+`late21/coordinator/interrupted.json` and `archived-rows.json` bind the
+original handles, receipts and deployment identities. All five guests
+exited and released RAM reservations. The three successful deployments
+retired 22 disposable files. The other two retain their original media.
+
+Recheck the corrected drivers on a separate engineering build, then use
+fresh packages and identities for both complete 66-case routes. Require
+the exact candidate's 59 visual reviews and four Linux matrix rows.
+Keep the shared document record limited to the 16 applicable clauses.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)

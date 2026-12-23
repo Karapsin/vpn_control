@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -12,17 +13,59 @@ import threading
 import time
 import zipfile
 
-from linux_acceptance_desktop_session import need, sha, ticks
+from linux_acceptance_desktop_session import Unknown, need, sha, ticks
 import linux_acceptance_traffic as traffic
 
 
-def until(sample, message, seconds=20):
+def close_managed_window(session, frontend, born, env, xid):
+    """Address one ICCCM close request to the admitted seat's managed client."""
+    from Xlib import X, Xatom, display, error
+    from Xlib.protocol.event import ClientMessage
+
+    # The guest runner sets HOME and clears inherited display credentials.
+    need(env["DISPLAY"] == ":0", "Unexpected X display")
+    need(os.environ.get("XAUTHORITY", str(Path.home() / ".Xauthority")) == env["XAUTHORITY"],
+         "Unexpected X authority")
+    with closing(display.Display(env["DISPLAY"])) as server:
+        atom = server.intern_atom
+        clients = server.screen().root.get_full_property(atom("_NET_CLIENT_LIST"), Xatom.WINDOW)
+        need(clients is not None, "No managed windows")
+        owned = []
+        for wid in clients.value:
+            window = server.create_resource_object("window", wid)
+            pid = window.get_full_property(atom("_NET_WM_PID"), Xatom.CARDINAL)
+            if (pid is not None and list(pid.value) == [frontend.pid]
+                    and window.get_attributes().map_state == X.IsViewable):
+                owned.append(window)
+        need(len(owned) == 1 and owned[0].id == xid and owned[0].get_wm_name() == "VPN Control",
+             "Ambiguous or changed frontend window")
+        window = owned[0]
+        delete = atom("WM_DELETE_WINDOW")
+        need(delete in (window.get_wm_protocols() or ()), "No window close protocol")
+        message = ClientMessage(window=xid, client_type=atom("WM_PROTOCOLS"),
+                                data=(32, [delete, X.CurrentTime, 0, 0, 0]))
+        errors = error.CatchError()
+        session.guard()
+        need(frontend.poll() is None and ticks(frontend.pid) == born, "Frontend changed before close")
+        session.event("close-intent", dict(pid=frontend.pid, window=xid, protocol="WM_DELETE_WINDOW"))
+        try:
+            window.send_event(message, event_mask=X.NoEventMask, propagate=False, onerror=errors)
+            server.sync()
+        except (OSError, error.ConnectionClosedError) as exc:
+            raise Unknown("Window close delivery uncertain") from exc
+        if errors.get_error() is not None:
+            raise Unknown("Window close delivery failed")
+
+
+def until(sample, message, seconds=20, *, on_timeout=None):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         result = sample()
         if result:
             return result
         time.sleep(.15)
+    if on_timeout is not None:
+        on_timeout()
     raise AssertionError(message)
 
 
@@ -272,6 +315,8 @@ class Seat:
         if self.host and not self.native:
             expected.add(self.host.pid)
 
+        last = dict(label=label, visible=visible)
+
         def sample():
             self.stream.guard()
             if self.host:
@@ -280,16 +325,19 @@ class Seat:
                 need(self.front.poll() is None and ticks(self.front.pid) == self.born, "Frontend lost")
             windows, icons = self.windows()
             actors = census()
+            registered = (s.root / "registrations.jsonl").exists() if self.native else None
+            host = self.owner()
+            last.update(windows=windows, icons=icons, processes=actors, host=host, registered=registered)
             if set(actors) != expected or len(windows) != int(visible):
                 return None
-            if self.host and self.native and not (s.root / "registrations.jsonl").exists():
+            if self.host and self.native and not registered:
                 return None
             xembed = self.host and not self.native
-            if self.owner() != (self.selection if xembed else None) or len(icons) != int(bool(xembed and self.front)):
+            if host != (self.selection if xembed else None) or len(icons) != int(bool(xembed and self.front)):
                 return None
-            return dict(windows=windows, icons=icons, host=self.owner(), processes=actors)
+            return dict(windows=windows, icons=icons, host=host, processes=actors)
 
-        row = until(sample, "Tray state differs at " + label)
+        row = until(sample, "Tray state differs at " + label, on_timeout=lambda: s.event("tray-timeout", last))
         # Registration precedes GTK's asynchronous host confirmation. Observe
         # a second time across the poll interval before submitting GUI input.
         time.sleep(.9)
@@ -309,7 +357,7 @@ class Seat:
 
     def close_window(self):
         need(self.windows()[0] == [self.wid], "Unexpected target window")
-        self.command("xdotool", "windowactivate", "--sync", self.wid, "key", "alt+F4")
+        close_managed_window(self.session, self.front, self.born, self.env, self.wid)
 
     def restore(self, closed):
         if self.native:

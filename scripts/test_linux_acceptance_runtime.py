@@ -16,6 +16,8 @@ sys.path[:0] = [str(ROOT / "scripts/integration"), str(ROOT / "agent_tools")]
 import linux_acceptance_runtime_cases as cases
 import linux_acceptance_runtime_contract as runtime
 import linux_acceptance_runtime_gui as gui
+import linux_acceptance_runtime_service as service
+import linux_acceptance_tray as tray
 from linux_acceptance_runtime_search import validate_custom
 from linux_acceptance_desktop_session import sha
 
@@ -299,20 +301,27 @@ class ScheduledDetachTests(unittest.TestCase):
         self.assertEqual(message, self.message)
         self.assertEqual((event_mask, propagate), (0, False))
         self.assertIs(onerror, self.errors)
-        self.session.status.assert_called_once_with(True)
         self.sent = True
 
     def detach(self):
+        def checked_deliver(message, **kwargs):
+            self.session.status.assert_called_once_with(True)
+            self.deliver(message, **kwargs)
+
+        self.window.send_event.side_effect = checked_deliver
         with (
             patch.dict(sys.modules, self.modules),
             patch.dict(cases.os.environ, {"XAUTHORITY": str(Path.home() / ".Xauthority")}),
             patch.object(cases.time, "sleep"),
+            patch.object(cases, "ticks", return_value=123),
+            patch.object(tray, "ticks", return_value=123),
             patch.object(cases, "seat_environment", return_value=self.env),
         ):
             self.session.detach_with_pending_selection("proxy")
 
     def test_lost_shortcut_still_detaches_one_verified_managed_client(self):
         self.detach()
+        self.session.status.assert_called_once_with(True)
         self.session.call.assert_called_once_with("locations", "select", "B")
         self.session.probe.assert_called_once_with("proxy", "A")
         self.session.start.assert_any_call(["import", "-window", "root", self.session.root / "attached.png"],
@@ -396,6 +405,136 @@ class ScheduledDetachTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "Not detached"):
             self.detach()
         self.window.send_event.assert_called_once()
+
+    def tray(self, native=False):
+        s = self.session
+        seat = object.__new__(tray.Seat)
+        seat.front, seat.wid, seat.env = self.front, self.xid, self.env
+        seat.born, seat.session, seat.native = 123, s, native
+        seat.stream = Mock(runtime=73)
+        s.owner = Mock(pid=70)
+        seat.host, seat.host_start = Mock(pid=71), 125
+        seat.host.poll.return_value = None
+        seat.selection = None if native else 80
+        seat.owner = Mock(return_value=seat.selection)
+        seat.command = Mock(return_value="")  # op-0040 exited zero without hiding the window.
+        seat.windows = Mock(side_effect=lambda: ([] if self.sent else [self.xid], [] if native else [81]))
+        seat.identity = ("runtime", 4)
+        s.data = Mock(return_value=dict(runtimeRunning=True, runtimeId="runtime", runtimeStartedAt=4))
+        if native:
+            (s.root / "registrations.jsonl").touch()
+        self.window.send_event.side_effect = self.deliver
+        actors = {70: ("vpn-control", 120), 73: ("sing-box", 121), self.front.pid: ("vpn-control", 123)}
+        if not native:
+            actors[71] = ("trayer", 125)
+        self.enterContext(patch.dict(sys.modules, self.modules))
+        self.enterContext(patch.dict(tray.os.environ, {"XAUTHORITY": self.env["XAUTHORITY"]}))
+        self.enterContext(patch.object(tray, "ticks", side_effect={71: 125, self.front.pid: 123}.__getitem__))
+        self.enterContext(patch.object(tray, "census", return_value=actors))
+        self.enterContext(patch.object(tray.time, "sleep"))
+        self.enterContext(patch.object(tray.time, "monotonic", side_effect=[0, 0, 21]))
+        return seat
+
+    def assert_no_keyboard(self, seat):
+        self.assertFalse(any("alt+F4" in c.args for c in seat.command.call_args_list))
+
+    def test_awt_close_hides_original_window_even_if_keyboard_is_ignored(self):
+        seat = self.tray()
+        seat.close_window()
+        row = seat.observe("closed", False)
+        self.assertEqual((row["windows"], row["icons"], row["host"]), ([], [81], 80))
+        self.assert_no_keyboard(seat)
+        self.window.send_event.assert_called_once()
+        self.display.sync.assert_called_once()
+        self.session.event.assert_any_call("close-intent", dict(
+            pid=self.front.pid, window=self.xid, protocol="WM_DELETE_WINDOW"))
+        self.session.data.assert_called_once_with("status")
+
+    def test_native_close_keeps_notifier(self):
+        seat = self.tray(native=True)
+        seat.close_window()
+        row = seat.observe("rehidden", False)
+        self.assertEqual((row["windows"], row["icons"], row["host"]), ([], [], None))
+        self.assert_no_keyboard(seat)
+        self.window.send_event.assert_called_once()
+
+    def test_tray_receiver_drift_stops_before_input(self):
+        seat = self.tray()
+        for obj, attr, wrong in (
+            (seat, "born", 0),
+            (self.front.poll, "return_value", 0),
+            (self.clients, "value", [self.xid, self.xid]),
+            (self.window.get_full_property.return_value, "value", [70]),
+            (self.window.get_wm_protocols, "return_value", []),
+        ):
+            with self.subTest(field=attr), patch.object(obj, attr, wrong), self.assertRaises(AssertionError):
+                seat.close_window()
+            self.window.send_event.assert_not_called()
+            seat.command.assert_not_called()
+
+    def test_tray_delivery_uncertainty_does_not_send_again(self):
+        seat = self.tray()
+        self.display.sync.side_effect = EOFError
+        with self.assertRaises(cases.Unknown):
+            seat.close_window()
+        self.window.send_event.assert_called_once()
+        seat.command.assert_not_called()
+
+    def test_tray_timeout_preserves_last_view_and_no_fallback(self):
+        seat = self.tray()
+        seat.windows.side_effect = None
+        seat.windows.return_value = ([self.xid], [81])
+        seat.close_window()
+        with self.assertRaisesRegex(AssertionError, "Tray state differs at closed"):
+            seat.observe("closed", False)
+        self.session.event.assert_called()
+        event, facts = self.session.event.call_args.args
+        self.assertEqual(event, "tray-timeout")
+        self.assertEqual((facts["label"], facts["visible"]), ("closed", False))
+        self.assertEqual((facts["windows"], facts["icons"], facts["host"]), ([self.xid], [81], 80))
+        self.window.send_event.assert_called_once()
+        seat.command.assert_not_called()
+
+    def test_service_close_awaits_real_frontend_exit_when_keyboard_is_ignored(self):
+        s = self.session
+        s.root = s.root.resolve()
+        s.work = PurePosixPath("/home/vpnfixture/State")
+        s.start_traffic, s.put, s.no_runtime, s._bind_owner, s.seed = (Mock() for _ in range(5))
+        s.cli = Mock(return_value="duplicate")
+        s.owner = Mock(pid=70)
+        s.data = Mock(return_value=dict(runtimeRunning=True))
+        s.generation = Mock(return_value=({"runtimeId": "id"}, "generation"))
+
+        class ReachedOffline(Exception):
+            pass
+
+        def finish(command, timeout=None):
+            if command == "duplicate":
+                return 0, b"", b"VPN Control is already running.\n"
+            if isinstance(command, list) and command[0] == "systemctl":
+                return 0, b"not-found" if "--property=LoadState" in command else b"70", b""
+            return self.finish(command, timeout)
+
+        s.finish = finish
+        s.offline = Mock(side_effect=ReachedOffline)
+        env = dict(self.env, XAUTHORITY=str(s.root / ".Xauthority"))
+        self.env = env
+        with (
+            patch.dict(sys.modules, self.modules),
+            patch.dict(tray.os.environ, {"XAUTHORITY": env["XAUTHORITY"]}),
+            patch.object(Path, "home", return_value=s.root),
+            patch.object(service.os, "getuid", return_value=s.root.stat().st_uid, create=True),
+            patch.object(service.time, "sleep"),
+            patch.object(service, "seat_environment", return_value=env),
+            patch.object(service, "ticks", return_value=123),
+            patch.object(tray, "ticks", return_value=123),
+            self.assertRaises(ReachedOffline),
+        ):
+            s.O03()
+        self.assertIsNone(s.frontend)
+        self.window.send_event.assert_called_once()
+        self.assertEqual(s.generation.call_count, 2)
+        self.assertFalse(any("alt+F4" in c.args[0] for c in s.start.call_args_list))
 
 
 class ScheduledWinnerTests(unittest.TestCase):

@@ -85,12 +85,23 @@ def _take(sock, size):
     return data
 
 
-def destination(sock):
-    if _take(sock, 1) != b"\x05" or 0 not in _take(sock, _take(sock, 1)[0]):
+def destination(sock, diagnostic=None):
+    if diagnostic is None:
+        diagnostic = {}
+    diagnostic.update(stage="greeting", command="none")
+    if _take(sock, 1) != b"\x05":
+        raise ValueError("Unsupported SOCKS negotiation")
+    diagnostic["stage"] = "methods"
+    if 0 not in _take(sock, _take(sock, 1)[0]):
         raise ValueError("Unsupported SOCKS negotiation")
     sock.sendall(b"\x05\x00")
-    if _take(sock, 3) != b"\x05\x01\x00":
+    diagnostic["stage"] = "command"
+    header = _take(sock, 3)
+    if header != b"\x05\x01\x00":
+        diagnostic["command"] = ({2: "bind", 3: "udp-associate"}.get(header[1], "unknown")
+                                 if header[0] == 5 and header[2] == 0 else "malformed")
         raise ValueError("Expected SOCKS CONNECT")
+    diagnostic.update(stage="address", command="connect")
     kind = _take(sock, 1)[0]
     if kind == 3:
         host = _take(sock, _take(sock, 1)[0]).decode("ascii")
@@ -105,8 +116,11 @@ class _Relay(socketserver.BaseRequestHandler):
     def handle(self):
         sock, name, root = self.request, self.server.name, self.server.root
         sock.settimeout(8)
+        # Only closed categories reach exception records. Never retain peer or wire bytes.
+        diagnostic = {}
         try:
-            host, port = destination(sock)
+            host, port = destination(sock, diagnostic)
+            diagnostic["stage"] = "policy"
             sub = (host, port) == SUBSCRIPTION
             valid = port == PORT and host in (HOST, "traffic.test", "localhost", "127.0.0.1")
             if not (sub or valid) or (root / ("down-" + name)).exists():
@@ -115,7 +129,9 @@ class _Relay(socketserver.BaseRequestHandler):
                 return
             time.sleep({"A": 0, "B": .09, "slow": 1.5}[name])
             sock.sendall(b"\x05\x00\x00\x01" + bytes(6))
+            diagnostic["stage"] = "tls"
             with self.server.tls.wrap_socket(sock, server_side=True) as stream:
+                diagnostic["stage"] = "http"
                 header = bytearray()
                 while b"\r\n\r\n" not in header:
                     part = stream.recv(2048)
@@ -133,11 +149,12 @@ class _Relay(socketserver.BaseRequestHandler):
                         path=path, sha256=hashlib.sha256(body).hexdigest())
                 else:
                     return
+                diagnostic["stage"] = "response"
                 stream.sendall(("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n"
                                 f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n").encode()
                                + (body if method == "GET" else b""))
         except (OSError, ValueError, EOFError) as exc:
-            log(root, "traffic.jsonl", via=name, error=type(exc).__name__)
+            log(root, "traffic.jsonl", via=name, error=type(exc).__name__, **diagnostic)
 
 
 def serve(root: Path, peer=False) -> None:

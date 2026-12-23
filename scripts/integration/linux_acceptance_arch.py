@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess as sp
@@ -53,6 +54,38 @@ def private(path):
     info = path.lstat()
     check(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
           and stat.S_IMODE(info.st_mode) == 0o700, "Unsafe Arch evidence directory")
+
+
+def preserve_harness(evidence, original, root):
+    """Collect completed command streams even if the post-install assertion raised."""
+    public = {"retained-terminal-observation.json", "install-result.json", "download-accepted.public.json",
+              "lost-wait.handle.public.json", "lost-wait-termination.intent.public.json", "download-recovery.public.json"}
+
+    def generation(info):
+        return info.st_dev, info.st_ino, info.st_mode, info.st_nlink, info.st_size, info.st_ctime_ns, info.st_mtime_ns
+
+    directory = os.open(evidence, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        opened = os.fstat(directory)
+        check(os.path.samestat(original, opened) and opened.st_uid == os.getuid()
+              and stat.S_IMODE(opened.st_mode) == 0o700, "Arch harness directory replaced")
+        for name in sorted(os.listdir(directory)):
+            if name not in public and not re.fullmatch(r"cli-[1-9][0-9]*\.(json|stderr|exit)|serve-[0-9]+\.log", name):
+                continue
+            before = os.stat(name, dir_fd=directory, follow_symlinks=False)
+            check(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_uid == os.getuid()
+                  and before.st_dev == opened.st_dev and before.st_size < 4 * 1024 ** 2, "Unsafe Arch harness file")
+            fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=directory)
+            with os.fdopen(fd, "rb") as stream:
+                check(generation(os.fstat(fd)) == generation(before), "Arch harness file replaced")
+                data = stream.read(before.st_size + 1)
+                check(len(data) == before.st_size and generation(os.fstat(fd)) == generation(before),
+                      "Arch harness file changed")
+            with (root / ("public-" + name)).open("xb") as output:
+                output.write(data)
+        check(generation(evidence.lstat()) == generation(opened), "Arch harness directory changed")
+    finally:
+        os.close(directory)
 
 
 def claim(home, run_id, phase):
@@ -151,6 +184,7 @@ class Guest:
         self.base, self.target = receipt["builds"]
         self.environment = dict(os.environ, VPN_CONTROL_STATE_DIR=str(self.workspace))
         self.headless = {k: v for k, v in self.environment.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+        self.harness_root = None
         self.observations = {}
         self.sequence = 0
         self.pending = False
@@ -310,6 +344,7 @@ class Guest:
 
     def seed(self, ok, workspace):
         self.workspace = workspace
+        self.harness_root = workspace.parent.lstat()
         self.log("harness-workspace", {"path": str(workspace)})
         ok("settings", "set", "validation.batch-size", "9")
         ok("settings", "set", "language", "de")
@@ -375,8 +410,11 @@ class Guest:
         finally:
             observed = trace.close()
             self.log("trace", observed)
-        evidence = moves._evidence_path((self.root / "harness.stdout").read_text())
-        check(self.workspace == evidence / "workspace", "Unexpected Arch harness directory")
+            if self.harness_root is not None:
+                evidence = moves._evidence_path((self.root / "harness.stdout").read_text())
+                check(self.workspace == evidence / "workspace", "Unexpected Arch harness directory")
+                preserve_harness(evidence, self.harness_root, self.root)
+        check(self.harness_root is not None, "Missing Arch harness workspace")
         accepted = moves._accepted(evidence)
         terminal = policy.read_json(evidence / "retained-terminal-observation.json")
         job, operation = harness.terminal_install_handoff({"childExit": terminal["exit"], "envelope": accepted})
@@ -387,13 +425,6 @@ class Guest:
         if rollback:
             self.run("sudo", "-n", "/usr/bin/chattr", "-i", ICON, mutates=True)
             check(self.run("lsattr", "-d", ICON) == attrs, "Arch icon flags not restored")
-        for file in evidence.iterdir():
-            if file.name in ("private-fixture-auth", "workspace"):
-                continue
-            info = file.lstat()
-            check(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and info.st_size < 4 * 1024 ** 2,
-                  "Unexpected Arch harness evidence")
-            shutil.copyfile(file, self.root / ("public-" + file.name))
         check(not (evidence / "private-fixture-auth").exists() and terminal["credentialWritten"] is True
               and self.run("passwd", "-S", "vpnfixture").split()[1] == "L", "Arch authorization unproven")
         self.run("sudo", "-n", "find", JOBS / job, "-printf", "%M %u:%g %s %i %p\\n")
@@ -423,7 +454,10 @@ class Guest:
                   "Arch replacement identity differs")
             self.observations.update(installedTarget=True, waiterLoss=True, singleDownload=True)
             owner = None
-        current = self.cli("status")["controllerId"]
+        # Rollback explicitly starts a fresh owner. A successful update must
+        # keep the owner that recovered the original install through quit.
+        expected = None if rollback else recovery["controllerId"]
+        current = self.cli("status", controller=expected)["controllerId"]
         check(self.cli("source", "show", controller=current)["data"] == self.selection
               and self.cli("settings", "show", "validation.batch-size", controller=current)["data"]["validation.batch-size"] == 9
               and self.cli("settings", "show", "language", controller=current)["data"]["language"] == "de",

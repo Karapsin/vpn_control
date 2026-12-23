@@ -73,6 +73,50 @@ def protected_receipt(job):
         os.close(descriptor)
 
 
+def _local_owner_missing(result, operation):
+    """Only the CLI's local, pre-controller reply permits another status read."""
+    request = result.get("requestId")
+    if not isinstance(request, str):
+        return False
+    expected = dict(schemaVersion=1, controllerId=None, requestId=request, ok=False,
+                    code="UNAVAILABLE", message="UNAVAILABLE", messageKey=None,
+                    messageArgs=[], final=True, operationId=operation, configurationRevision=0,
+                    restartRequired=False, data={}, warnings=["OWNER_METADATA_UNAVAILABLE"])
+    # Python equality alone aliases false with 0 and true with 1.
+    try:
+        canonical = str(uuid.UUID(request, version=4))
+    except ValueError:
+        return False
+    return (canonical == request and result == expected
+            and all(type(result[key]) is type(value) for key, value in expected.items()))
+
+
+def _arch_replacement_status(workspace, operation, invoke):
+    # The protected worker can finish before the replacement publishes its
+    # endpoint. Presence is only a hint. The public CLI authenticates the owner
+    # and verify_recovered_install still binds the terminal result to the job.
+    deadline = time.monotonic() + 30
+    endpoint = workspace / "activation.port"
+    while time.monotonic() < deadline:
+        try:
+            info = endpoint.lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            require(stat.S_ISREG(info.st_mode), "Unexpected replacement endpoint type")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            code, result = invoke("operations", "status", operation, seconds=remaining)
+            if code == 0:
+                require(type(result.get("schemaVersion")) is int, "Invalid replacement schema")
+                return result
+            require(code == 2 and _local_owner_missing(result, operation),
+                    "Replacement status failed; preserve the original observation")
+        time.sleep(max(0, min(0.5, deadline - time.monotonic())))
+    raise RuntimeError("Replacement owner readiness timeout; evidence retained")
+
+
 def verify_recovered_install(accepted, receipt, recovery):
     require(receipt.get("phase") == "SUCCEEDED" and receipt.get("code") == "OK"
             and receipt.get("jobId") == accepted.get("data", {}).get("jobId"), "Missing correlated protected success")
@@ -1006,7 +1050,10 @@ def run(launcher, target_version, confirmed, same_source_recovery=False, fresh_d
             raise RuntimeError(f"CLI timeout; retained process {process.pid}, evidence {evidence}; outcome UNKNOWN") from None
         (evidence / f"cli-{count}.exit").write_text(str(process.returncode) + "\n")
         require(out.stat().st_size <= 1024 * 1024 and err.stat().st_size <= 65536, "CLI output exceeds bound")
-        result = json.loads(out.read_text())
+        if arch_source_fixture is not None and arguments[:2] == ("operations", "status"):
+            result = json.loads(out.read_text(), object_pairs_hook=_unique_endpoint_object)
+        else:
+            result = json.loads(out.read_text())
         require(result.get("schemaVersion") == 1, "Invalid public result envelope")
         return process.returncode, result
 
@@ -1094,10 +1141,13 @@ def run(launcher, target_version, confirmed, same_source_recovery=False, fresh_d
     require(version.returncode == 0 and target_version in version.stdout, "Replacement does not report target product version")
     # A published old replacement is separate evidence. The source-matched path
     # requires exact next-owner correlation; missing support cannot count as OK.
-    try:
-        exit_code, recovery = invoke("operations", "status", operation)
-    except (RuntimeError, ValueError) as error:
-        recovery = {"unavailable": str(error)}
+    if arch_source_fixture is not None:
+        recovery = _arch_replacement_status(workspace, operation, invoke)
+    else:
+        try:
+            exit_code, recovery = invoke("operations", "status", operation)
+        except (RuntimeError, ValueError) as error:
+            recovery = {"unavailable": str(error)}
     recovery_proven = False
     if same_source_recovery:
         require(image_identity(launcher.parent.parent, target_version)["codeFingerprint"] == fixture["codeFingerprint"],

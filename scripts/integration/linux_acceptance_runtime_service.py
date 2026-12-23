@@ -9,7 +9,7 @@ from pathlib import Path
 
 from linux_acceptance_desktop_session import need, ticks
 from linux_acceptance_runtime_owner import ExistingOwner
-from linux_acceptance_tray import census, seat_environment, until
+from linux_acceptance_tray import census, close_managed_window, seat_environment, until
 
 UNIT = "vpn-control-headless.service"
 
@@ -84,6 +84,7 @@ class OwnerLifecycle:
         env = seat_environment(self)
         env.pop("VPN_CONTROL_LINUX_TRAY_BACKEND", None)
         self.frontend = self.start([self.exe, "--state-dir", self.work], env=env)
+        born = ticks(self.frontend.pid)
 
         def visible():
             need(self.frontend.poll() is None, "Frontend ended")
@@ -113,7 +114,7 @@ class OwnerLifecycle:
             "Seat capture",
         )
         need(self.data("status")["runtimeRunning"], "Missing restored connection")
-        return env, window
+        return env, window, born
 
     def _frontend_ended(self):
         need(self.finish(self.frontend, 30)[0] == 0, "Frontend exit")
@@ -180,9 +181,8 @@ class OwnerLifecycle:
         self.seed("proxy-only")
         self.call("on")
         before = self.generation("proxy", "A")
-        env, window = self._observe_window()
-        close = self.start(["xdotool", "windowactivate", "--sync", window, "key", "alt+F4"], env=env)
-        need(self.finish(close)[0] == 0, "Detach")
+        env, window, born = self._observe_window()
+        close_managed_window(self, self.frontend, born, env, int(window))
         self._frontend_ended()
         self.guard()
         after = self.generation("proxy", "A")

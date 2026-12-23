@@ -131,6 +131,113 @@ class ArchDiscoveryTest(unittest.TestCase):
         self.assertLess(actions.index(("updates", "download")), actions.index("verified"))
         self.assertNotIn(("updates", "install"), actions)
 
+    def test_arch_failed_recovery_seals_public_cli_before_unwinding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            evidence = root / "vpn-public-install-evidence-synthetic"
+            evidence.mkdir(mode=0o700)
+            workspace = evidence / "workspace"
+            workspace.mkdir()
+            (workspace / "activation.port").write_text("sensitive")
+            (evidence / "private-fixture-auth").mkdir()
+            (evidence / "lost-wait.stderr.private").write_text("sensitive")
+            target = {"version": "1.1.1", "assets": [{"sizeBytes": 5, "sha256": "a" * 64}]}
+            seat = guest.Guest({"caseId": "I14"}, "run", root, root, {"builds": [{}, target]}, root)
+            seat.start_fixture = mock.Mock(return_value=(None, "synthetic"))
+            seat.run = mock.Mock(side_effect=["vpnfixture L", "----- icon"])
+            seat.privacy = mock.Mock()
+            raw = {"cli-19.json": b'{"code":"UNAVAILABLE"}\n', "cli-19.exit": b"2\n",
+                   "cli-19.stderr": b"warning\n", "retained-terminal-observation.json": b"{}"}
+
+            def fail(*args, before_check, **kwargs):
+                print(json.dumps({"evidence": str(evidence), "workspace": str(workspace)}))
+                answers = [None, None, {"id": "id"}, {"mode": "subscription", "subscriptionId": "id"},
+                           {"runtimeRunning": False}]
+                before_check(mock.Mock(side_effect=[{"data": result} for result in answers]), workspace)
+                for name, data in raw.items():
+                    (evidence / name).write_bytes(data)
+                raise RuntimeError("owner unavailable")
+
+            moves = mock.Mock()
+            moves.MoveTrace.return_value.close.return_value = []
+            moves._evidence_path.return_value = evidence
+            with mock.patch.object(guest, "moves", moves, create=True), \
+                    mock.patch.object(guest, "harness", harness, create=True), \
+                    mock.patch.object(harness, "run", side_effect=fail) as run, mock.patch.dict(os.environ):
+                with self.assertRaisesRegex(RuntimeError, "owner unavailable"):
+                    seat.update({})
+            run.assert_called_once()
+            moves.MoveTrace.return_value.close.assert_called_once()
+            self.assertTrue(seat.pending)
+            self.assertEqual({p.name: p.read_bytes() for p in root.glob("public-*")},
+                             {"public-" + name: data for name, data in raw.items()})
+
+    def test_arch_harness_rejects_unsafe_inputs_and_preserves_existing_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            root = out / "harness"
+            root.mkdir(mode=0o700)
+            hidden = out / "private"
+            hidden.write_bytes(b"private")
+            name = root / "cli-1.json"
+            for attack in (lambda: name.symlink_to(hidden), lambda: os.link(hidden, name),
+                           lambda: os.mkfifo(name), lambda: name.write_bytes(b"x" * (4 << 20))):
+                attack()
+                with self.assertRaisesRegex(ValueError, "Unsafe Arch harness file"):
+                    guest.preserve_harness(root, root.lstat(), out)
+                name.unlink()
+            original = root.lstat()
+            root.rename(out / "old")
+            root.mkdir(mode=0o700)
+            name.write_bytes(b"untrusted")
+            with self.assertRaisesRegex(ValueError, "directory replaced"):
+                guest.preserve_harness(root, original, out)
+            output = out / "public-cli-1.json"
+            output.write_bytes(b"first")
+            with self.assertRaises(FileExistsError):
+                guest.preserve_harness(root, root.lstat(), out)
+            self.assertEqual(output.read_bytes(), b"first")
+
+    def test_arch_replacement_rejects_another_owner_before_saved_state_or_quit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            evidence = root / "harness"
+            evidence.mkdir(mode=0o700)
+            seat = guest.Guest({"caseId": "I14"}, "run", root, root, {"builds": [{}, {}]}, root)
+            seat.workspace = evidence / "workspace"
+            seat.harness_root = evidence.lstat()
+            seat.selection = {"mode": "locations"}
+            seat.invoke_harness = mock.Mock()
+            (root / "harness.stdout").write_text("{}")
+            seat.start_fixture = mock.Mock(return_value=(mock.Mock(**{"poll.return_value": None}), "options"))
+            before = {".": {"inode": 1}, str(guest.LAUNCHER): {}, str(guest.DESKTOP): {}}
+            seat.verify = mock.Mock(return_value={**before, ".": {"inode": 2}})
+            seat.close = mock.Mock()
+            other = dict(controllerId=str(uuid.uuid4()), ok=True, code="OK", final=True)
+            seat.run = mock.Mock(side_effect=["vpnfixture L", "----- icon", "vpnfixture L", "", "",
+                json.dumps(other), json.dumps(dict(other, data=seat.selection)),
+                json.dumps(dict(other, data={"validation.batch-size": 9})), json.dumps(dict(other, data={"language": "de"}))])
+            loss = dict.fromkeys(("singleDownloadOperation", "ownerUnaffected", "socketConnectedBeforeLoss",
+                                  "targetBytesVerified", "runtimeStayedOff"), True)
+            recovered = {"controllerId": str(uuid.uuid4())}
+            policy = mock.Mock()
+            policy.read_json.side_effect = [{"credentialWritten": True, "exit": 0},
+                {"replacementRecoveryObservation": recovered, "downloadWaitClientLoss": loss}]
+            moves = mock.Mock()
+            moves.MoveTrace.return_value.close.return_value = []
+            moves._evidence_path.return_value = evidence
+            moves._accepted.return_value = {"controllerId": str(uuid.uuid4())}
+            public = mock.Mock()
+            public.terminal_install_handoff.return_value = ("job", "operation")
+            public.protected_receipt.return_value = {"phase": "SUCCEEDED"}
+            with mock.patch.object(guest, "moves", moves, create=True), \
+                    mock.patch.object(guest, "harness", public, create=True), \
+                    mock.patch.object(guest, "policy", policy, create=True):
+                with self.assertRaisesRegex(ValueError, "Arch public response differs"):
+                    seat.update(before)
+            self.assertEqual(seat.run.call_args.args[-3:], ("--controller-id", recovered["controllerId"], "status"))
+            seat.close.assert_not_called()
+
     def test_discovery_does_not_claim_an_unknown_or_failed_probe(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

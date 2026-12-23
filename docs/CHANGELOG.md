@@ -3,7 +3,7 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.14 - 2026-12-23
 
 - Verify the visible caret when enrolling Windows installer test accounts.
 - Refresh reviewed Linux visual baselines and add the location editor dialogs.
@@ -14,6 +14,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Verify full location titles, routing domains and SSH ports in Ubuntu desktop checks.
 - Check missing replies and relay shutdown separately in MCP timeout tests.
 - Verify installed Arch traffic, target Ubuntu window close requests and identify failed Linux source checks.
+- Check explicit Linux window closes and retain Arch update evidence while the new controller starts.
 
 ## 2.3.13 - 2026-12-21
 

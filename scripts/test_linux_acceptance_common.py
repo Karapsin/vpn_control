@@ -166,6 +166,29 @@ class ControlledTraffic(DirectoryTest):
             traffic._Relay(peer, ("127.0.0.1", 1234), service)
             return client.recv(8192)
 
+    def test_relay_rejections_distinguish_preflight_command_and_malformed_input(self):
+        greeting = b"\x05\x01\x00"
+        accepted = b"\x05\x00"
+        service = SimpleNamespace(root=self.root, name="A")
+        for wire, reply, error, stage, command in [
+                (b"", b"", "EOFError", "greeting", "none"),
+                (b"\x05", b"", "EOFError", "methods", "none"),
+                (b"private", b"", "ValueError", "greeting", "none"),
+                (greeting + b"\x05\x03\x00private", accepted, "ValueError", "command", "udp-associate"),
+                (greeting + b"\x05\x02\x00", accepted, "ValueError", "command", "bind"),
+                (greeting + b"\x05\xff\x00private", accepted, "ValueError", "command", "unknown"),
+                (greeting + b"\x04\x03\x00", accepted, "ValueError", "command", "malformed"),
+                (greeting + b"\x05\x01\x00\xffprivate", accepted, "ValueError", "address", "connect")]:
+            with self.subTest(stage=stage, command=command):
+                source, output = io.BytesIO(wire), io.BytesIO()
+                peer = SimpleNamespace(settimeout=lambda _: None, recv=lambda n, flags=0: source.read(n),
+                                       sendall=output.write)
+                with patch.object(traffic, "log") as record:
+                    traffic._Relay(peer, ("192.0.2.1", 2345), service)
+                self.assertEqual(output.getvalue(), reply)
+                record.assert_called_once_with(self.root, "traffic.jsonl", via="A", error=error,
+                                               stage=stage, command=command)
+
     def test_active_management_path_can_read_local_subscription(self):
         body = b"socks://127.0.0.1:28081#A\n"
         (self.root / "subscription").write_bytes(body)
