@@ -36,6 +36,10 @@ class LinuxPackageFixtureBuildError(ValueError):
     pass
 
 
+class LinuxSourceReadInterrupted(LinuxPackageFixtureBuildError):
+    """An interrupted read with no result. Only freeze verification may repeat it."""
+
+
 def _need(condition: bool, reason: str) -> None:
     if not condition:
         raise LinuxPackageFixtureBuildError(reason)
@@ -97,6 +101,28 @@ def _source_root(coordinator: Path, source_root: Path | str | None) -> Path:
     return candidate
 
 
+def _source_read(label: str, argv: list[str]) -> str:
+    # The sweep worker retains tracebacks. Never include command arguments,
+    # paths, remote URLs, Git output or underlying exceptions in that record.
+    probe = f"Linux build {label} probe"
+    try:
+        result = subprocess.run(argv, capture_output=True, text=True, timeout=30, check=False)
+    except subprocess.TimeoutExpired as error:
+        if error.output or error.stderr:
+            raise LinuxPackageFixtureBuildError(probe + " timed out with partial output") from None
+        raise LinuxSourceReadInterrupted(probe + " timed out") from None
+    except (OSError, UnicodeError):
+        raise LinuxPackageFixtureBuildError(probe + " unavailable") from None
+    if result.returncode == 0:
+        return result.stdout
+    if (label == "origin/dev" and result.returncode == 128 and not result.stdout
+            and re.fullmatch(r"fatal: unable to access 'https://[^'\r\n]+': "
+                             r"(?:The requested URL returned error: 50[234]|"
+                             r"Recv failure: Connection reset by peer)\n?", result.stderr or "")):
+        raise LinuxSourceReadInterrupted(probe + " exited 128 after a transport interruption")
+    raise LinuxPackageFixtureBuildError(f"{probe} exited {result.returncode}")
+
+
 def _source_preflight(root: Path, request: Mapping[str, str], *, engineering_context=None) -> None:
     """Read only immutable source checks, intentionally separate from coordination."""
     source = request["sourceSha"]
@@ -106,31 +132,22 @@ def _source_preflight(root: Path, request: Mapping[str, str], *, engineering_con
               "Linux engineering admission requires its qualified context")
         engineering_context.revalidate(root, request)
     probes = (
-        (["git", "-C", str(root), "rev-parse", "HEAD"], source),
-        (["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c",
-          "core.untrackedCache=false", "-C", str(root), "status", "--porcelain=v1",
-          "--untracked-files=all"], ""),
+        ("HEAD", ["git", "-C", str(root), "rev-parse", "HEAD"], source),
+        ("worktree", ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c",
+                      "core.untrackedCache=false", "-C", str(root), "status", "--porcelain=v1",
+                      "--untracked-files=all"], ""),
         *(() if engineering_context is not None else (
-            (["git", "-C", str(root), "ls-remote", "origin", "refs/heads/dev"],
+            ("origin/dev", ["git", "-C", str(root), "ls-remote", "origin", "refs/heads/dev"],
              source + "\trefs/heads/dev"),)),
     )
-    for argv, expected in probes:
-        try:
-            result = subprocess.run(argv, capture_output=True, text=True,
-                                    timeout=30, check=False)
-        except (OSError, subprocess.TimeoutExpired) as error:
-            raise LinuxPackageFixtureBuildError("Linux build source probe unavailable") from error
-        _need(result.returncode == 0 and result.stdout.strip() == expected,
-              "Linux build requires clean exact origin/dev source")
-    try:
-        tracked = subprocess.run(["git", "-C", str(root), "show", source + ":gradle.properties"],
-                                 capture_output=True, text=True, timeout=30, check=False)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise LinuxPackageFixtureBuildError("Linux build source probe unavailable") from error
-    _need(tracked.returncode == 0 and
-          re.search(r"^vpnControlVersion=" + re.escape(request["targetVersion"]) + r"$",
-                    tracked.stdout, re.MULTILINE) is not None,
-          "Linux build target version differs from frozen source")
+    for label, argv, expected in probes:
+        observed = _source_read(label, argv)
+        _need(observed == expected or (bool(expected) and observed == expected + "\n"),
+              f"Linux build requires clean exact origin/dev source ({label} mismatch)")
+    tracked = _source_read("version", ["git", "-C", str(root), "show", source + ":gradle.properties"])
+    _need(re.search(r"^vpnControlVersion=" + re.escape(request["targetVersion"]) + r"$",
+                    tracked, re.MULTILINE) is not None,
+          "Linux build target version mismatch with frozen source")
     if engineering_context is not None:
         engineering_context.revalidate(root, request)
 

@@ -573,6 +573,75 @@ commit for `failed-job-158393410515/`, `failed-job-158405634940/` and
 `cause-red.log`, `paired-green.log`, `unchanged-peer.log` and both sets of
 real relay evidence. No production client, relay or deadlines changed.
 
+### First frozen Linux run (2026-12-23)
+
+Source `47ae6c8dbe1dd5c7a8709749dda385f119f5c646` used build
+`5402b5d0-b3f9-4b40-a761-50cd6cb41f44`. Keep the original claims under
+`.rag_index/linux-acceptance-sweeps/` and the matching diagnosis and
+custody records in `.runtime/linux-kvm-iGzaA4Fb/`. The coordinator's
+`.runtime/linux-kvm-KCglaO2s/integration/delivery/` directory has a
+subdirectory for the full commit. Paths below refer to its `late/`
+directory. The source copies in `unfixed/` match Git and the build.
+
+**I13 installed proxy.** The traffic helper looked only under the
+workspace. The Arch package ran `/opt/vpn-control/bin/sing-box` and used
+the candidate configuration under that workspace. The probe stopped
+before curl. `ArchTrafficTest` failed for I13, the I15 rollback workspace
+and the Unicode O07 stream using the original parser. VPN kept its own
+tunnel path. The Arch callers now select a dedicated check for the
+installed executable, request and runtime digest, exact owner and child
+process generations, private configuration and mixed loopback listener.
+Other package checks still require the extracted executable.
+Compare `arch-regressions/verified.red` and `verified.green` for the same
+four cases. All 19 tests passed in
+`python3 -IB scripts/test_linux_acceptance_arch.py -v`.
+
+**O08 scheduled detach.** The shortcut command exited successfully while
+the frontend stayed open. The trace cannot establish whether the window
+received the request. Four earlier passes also had a stale frame before
+close. The pending selection now has a separate owner status check.
+The driver sends one WM_DELETE_WINDOW to the verified managed client
+and still requires frontend exit, descriptor removal and owner continuity.
+An uncertain send has no fallback. `ScheduledDetachTests` reproduced
+`Unknown op-0044` on the original method and passed on the repair.
+See `gui-regressions/paired-{red,green}.log`, `green-suite.log` and
+`x11-smoke/` for both isolated X11 deliveries and rejection controls.
+Release hygiene runs `python3 scripts/test_linux_acceptance_runtime.py`
+and the Arch module on every ordinary pass.
+
+**C05 and C12 source admission.** Both workers refused before guest
+transport. The original error merged mismatches and Git failures across
+HEAD, the worktree and the remote ref. All 56 later observations agreed.
+The exact original cause remains unknown. Source checks now report the
+probe and failure category without relaying command output or exception
+details. Only freeze verification may repeat a read interrupted by
+a timeout with no output or a recognized HTTPS transport error without
+stdout. It restarts at HEAD and stops after three attempts. Partial reads,
+wrong source, authentication and certificate failures, other errors and
+all actions remain outside that retry path. Only current SSH tool digests
+changed. Historical pins are unchanged.
+
+The five tests selected in `source-regressions/red.selected` all failed
+against the original two modules. Identical tests passed in `green.out`.
+Run `python3 -m unittest -v agent_tools.tests.test_linux_acceptance_freeze`
+or the affected agent suite. The seven modules in `focused.selected`
+passed 85 tests, including the actual repository and transport checks.
+
+**Shutdown observation.** Arch and Fedora closed SSH during guest
+poweroff. The private operator originally rejected both retained
+transports. Under `.runtime/linux-kvm-KCglaO2s/`, compare
+`private-retire-v3/regression.py red` and `green` with the isolated
+Python interpreter. The corrected guard distinguishes a disconnect from
+a confirmation. It requires separate console, launcher, process, disk
+and reservation proof. The V4 operator and its reader have offline
+checks in `private-retire-v4/test_v4.py` and `test_report.py`.
+Arch media remain held. Fedora shutdown and cleanup were independently
+verified. No shutdown or guest operation was resubmitted.
+
+Use a new discovery build for the affected scenarios, then another
+eligible package set for both full routes. The [ledger](work-in-progress.md#first-frozen-linux-run-on-2026-12-23)
+records the closed direct totals and exclusions.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

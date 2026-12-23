@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import time
 from uuid import uuid4
 
 from . import linux_acceptance_cases as cases
@@ -173,14 +174,14 @@ def _inputs(repo, job, qualified):
 
 
 def verify_source(repo, request):
-    """Only a timed-out read can be repeated. A mismatched SHA always refuses."""
-    import subprocess
+    """Repeat only interrupted reads, starting again at HEAD. Never retry a mismatch."""
     for attempt in range(3):
         try:
             return build._source_preflight(repo, request)
-        except build.LinuxPackageFixtureBuildError as error:
-            if attempt == 2 or not isinstance(error.__cause__, subprocess.TimeoutExpired):
+        except build.LinuxSourceReadInterrupted:
+            if attempt == 2:
                 raise
+            time.sleep(.25 * (attempt + 1))
 
 
 def _evaluate(repo: Path, job: Path, request: dict, publish: bool) -> dict:

@@ -4,6 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 import subprocess
 import tempfile
+import traceback
 import unittest
 from unittest.mock import patch
 import uuid
@@ -133,6 +134,107 @@ class FrozenLinuxTests(unittest.TestCase):
         with patch.object(freeze.build.subprocess, "run", side_effect=unstable):
             self.assertEqual(self.publish()["build"], self.request)
         self.assertEqual(len(attempts), 3)
+
+    def test_source_refusal_names_the_check_without_git_output(self):
+        secret = "private-path-or-credential"
+        for key, label in zip(self.observed, ("HEAD", "worktree", "origin/dev", "version")):
+            for code in (0, 128):
+                def refused(argv, **kwargs):
+                    if argv[-1] == key:
+                        return subprocess.CompletedProcess(argv, code, secret, secret)
+                    return self.git(argv, **kwargs)
+
+                with self.subTest(probe=label, code=code), patch.object(
+                        freeze.build.subprocess, "run", side_effect=refused) as run:
+                    with self.assertRaises(freeze.build.LinuxPackageFixtureBuildError) as error:
+                        freeze.verify_source(self.repo, self.request)
+                    message = str(error.exception)
+                    self.assertIn(label, message)
+                    self.assertIn("exited 128" if code else "mismatch", message)
+                    self.assertNotIn(secret, message)
+                    self.assertEqual(sum(call.args[0][-1] == key for call in run.call_args_list), 1)
+
+    def test_source_read_exceptions_redact_the_worker_traceback_and_refuse_partial_reads(self):
+        secret = "local-path-or-private-error"
+        for error, reason, attempts in (
+                (OSError(secret), "unavailable", 1),
+                (subprocess.TimeoutExpired([secret], 30), "timed out", 3),
+                (subprocess.TimeoutExpired([secret], 30, output=b"partial"), "timed out", 1)):
+            with self.subTest(reason=reason, attempts=attempts), patch.object(
+                    freeze.build.subprocess, "run", side_effect=error) as run:
+                try:
+                    freeze.verify_source(self.repo, self.request)
+                except freeze.build.LinuxPackageFixtureBuildError as refused:
+                    self.assertNotIn(secret, traceback.format_exc())
+                    self.assertIn("HEAD", str(refused))
+                    self.assertIn(reason, str(refused))
+                else:
+                    self.fail("Accepted an unreadable source")
+                self.assertEqual(run.call_count, attempts)
+
+    def test_transport_interruption_rechecks_the_entire_source_before_qualification(self):
+        for interruption in ("The requested URL returned error: 503", "Recv failure: Connection reset by peer"):
+            seen = []
+
+            def interrupted(argv, **kwargs):
+                seen.append(argv[-1])
+                if "ls-remote" in argv and len(seen) == 3:
+                    return subprocess.CompletedProcess(
+                        argv, 128, "", f"fatal: unable to access 'https://private.invalid/': {interruption}\n")
+                return self.git(argv, **kwargs)
+
+            with self.subTest(interruption=interruption), patch.object(
+                    freeze.build.subprocess, "run", side_effect=interrupted):
+                freeze.verify_source(self.repo, self.request)
+                self.assertEqual(seen, list(self.observed)[:3] + list(self.observed))
+        self.assertFalse(self.index.exists())
+
+    def test_interrupted_origin_cannot_hide_a_dirty_tree_or_replay_a_build(self):
+        error = "fatal: unable to access 'https://private.invalid/': The requested URL returned error: 502"
+        seen = []
+
+        def changed(argv, **kwargs):
+            seen.append(argv[-1])
+            if "ls-remote" in argv:
+                return subprocess.CompletedProcess(argv, 128, "", error)
+            if "status" in argv and len(seen) > 3:
+                return subprocess.CompletedProcess(argv, 0, " M private")
+            return self.git(argv, **kwargs)
+
+        with patch.object(freeze.build.subprocess, "run", side_effect=changed):
+            with self.assertRaisesRegex(freeze.build.LinuxPackageFixtureBuildError, "worktree"):
+                self.publish()
+            self.assertEqual(seen, list(self.observed)[:3] + list(self.observed)[:2])
+            seen.clear()
+            with self.assertRaises(freeze.build.LinuxPackageFixtureBuildError):
+                freeze.build.preflight(self.repo, self.request)
+            self.assertEqual(seen, list(self.observed)[:3])
+        self.assertFalse(self.index.exists())
+
+    def test_remote_retries_require_empty_output_and_a_recognized_transport_failure(self):
+        prefix = "fatal: unable to access 'https://private.invalid/': "
+        interrupted = prefix + "The requested URL returned error: 504"
+        for code, output, message, expected in (
+                (128, "", interrupted, 3),
+                (128, "partial", interrupted, 1),
+                (128, "", interrupted + "\nfatal: unexpected", 1),
+                (128, "", prefix + "The requested URL returned error: 401", 1),
+                (128, "", prefix + "SSL certificate problem", 1),
+                (128, "", "fatal: unclassified", 1),
+                (1, "", interrupted, 1),
+                (0, "", interrupted, 1),
+                (0, "e" * 40 + "\trefs/heads/dev", interrupted, 1)):
+            def remote(argv, **kwargs):
+                if "ls-remote" in argv:
+                    return subprocess.CompletedProcess(argv, code, output, message)
+                return self.git(argv, **kwargs)
+
+            with self.subTest(code=code, output=output, message=message), patch.object(
+                    freeze.build.subprocess, "run", side_effect=remote) as run:
+                with self.assertRaises(freeze.build.LinuxPackageFixtureBuildError) as refused:
+                    freeze.verify_source(self.repo, self.request)
+                self.assertEqual(run.call_count, 3 * expected)
+                self.assertNotIn("private.invalid", str(refused.exception))
 
     def test_nine_bound_records_complete_inventory_and_read_only_requalification(self):
         receipt = self.publish()

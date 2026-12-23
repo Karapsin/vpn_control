@@ -8,6 +8,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
 import os
+import re
+import stat
 from pathlib import Path
 import socket
 import socketserver
@@ -211,6 +213,127 @@ def proxy(state: Path) -> int:
     return port
 
 
+_ARCH_ROOT = Path("/")
+
+
+def _arch_file(path, uid, *, executable=False):
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != uid or info.st_nlink != 1
+            or info.st_mode & (0o077 if uid else (0o022 if executable else 0o222))
+            or path.resolve(strict=True) != path
+            or (executable and not info.st_mode & 0o111)):
+        raise RuntimeError("Unsafe Arch traffic input")
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _arch_json(path, uid):
+    stamp = _arch_file(path, uid)
+    if stamp[2] > 4 << 20:
+        raise RuntimeError("Oversized Arch traffic input")
+    data = json.loads(path.read_bytes())
+    if _arch_file(path, uid) != stamp:
+        raise RuntimeError("Arch input changed during read")
+    return data
+
+
+def _arch_actor(pid, start, args, uid, parent=None):
+    proc = _ARCH_ROOT / "proc" / str(pid)
+    fields = (proc / "stat").read_text().rsplit(")", 1)[1].split()
+    if (fields[0] in ("X", "Z") or int(fields[19]) != start or (parent and int(fields[1]) != parent)
+            or not owned_process((proc / "status").read_text(errors="replace"), uid)
+            or (proc / "cmdline").read_bytes() != b"\0".join(map(os.fsencode, args))):
+        raise RuntimeError("Arch runtime or owner generation changed")
+    return proc / "exe"
+
+
+def _arch_proxy(root, state):
+    """Admit only this Arch stage's recorded owner and installed, capability-bearing child."""
+    uid = os.getuid()
+    stage = Path(__file__).parents[3]
+    run_id = stage.name
+    home = _ARCH_ROOT / "home/vpnfixture"
+    work = home / (".vpn-arch-" + run_id)
+    if (not uid or os.geteuid() != uid or str(uuid.UUID(run_id, version=4)) != run_id
+            or stage != _ARCH_ROOT / "var/lib/vpn-control-test" / run_id
+            or Path(__file__).resolve(strict=True) != stage / "source/scripts/integration/linux_acceptance_traffic.py"
+            or root != work / "traffic"):
+        raise RuntimeError("Unbound Arch traffic probe")
+    _arch_file(Path(__file__), 0)
+    request = _arch_json(stage / "request.json", 0)
+    if (request["family"] != "arch" or request["correlationId"] != run_id or
+            request["bootId"] != (_ARCH_ROOT / "proc/sys/kernel/random/boot_id").read_text().strip()):
+        raise RuntimeError("Wrong Arch stage")
+    records = home / "acceptance" / run_id / "run"
+    case = request["caseId"]
+    expected = {"I13": work / "workspace", "O07": work / "custom 東京 workspace"}.get(case)
+    if case == "I15":
+        expected = Path(_arch_json(records / "harness-workspace.json", uid)["path"])
+        if (expected.parent.parent != _ARCH_ROOT / "tmp" or expected.name != "workspace"
+                or not re.fullmatch(r"vpn-public-install-evidence-[a-z0-9_]+", expected.parent.name)):
+            raise RuntimeError("Unexpected rollback workspace")
+    if state != expected or state.resolve(strict=True) != state:
+        raise RuntimeError("Wrong Arch traffic workspace")
+    owner = _arch_json(records / "traffic-owner-handle.json", uid)
+    (number, runtime), = _arch_json(records / "proxy-process.json", uid).items()
+    pid = int(number)
+    if (str(pid) != number or owner["uid"] != uid or pid == owner["pid"]
+            or not all(type(v) is int and v > 0 for v in (pid, owner["pid"], runtime["start"], owner["start"]))):
+        raise RuntimeError("Invalid Arch traffic generation")
+
+    binary = _ARCH_ROOT / "opt/vpn-control/bin"
+    tool, app = binary / "sing-box", binary / "vpn-control"
+    for directory in (binary, binary.parent, binary.parent.parent, stage, stage.parent):
+        info = directory.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+            raise RuntimeError("Unprotected Arch installation or stage")
+    args = runtime["args"]
+    config = Path(args[3])
+    if (args != [str(tool), "run", "-c", str(config), ""] or config.name != "config.json"
+            or config.parent.parent != state / "runtime" or not re.fullmatch(r"candidate-[0-9]+", config.parent.name)):
+        raise RuntimeError("Unexpected Arch runtime command")
+    for directory in (records, work, state.parent, state, config.parent.parent, config.parent):
+        info = directory.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid or info.st_mode & 0o077:
+            raise RuntimeError("Non-private Arch runtime directory")
+
+    def generation():
+        actors = []
+        for path in (_ARCH_ROOT / "proc").glob("[0-9]*/comm"):
+            try:
+                if path.read_bytes().strip() == b"sing-box":
+                    actors.append(path.parent.name)
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+        if actors != [number]:
+            raise RuntimeError("Expected one Arch runtime")
+        child = _arch_actor(pid, runtime["start"], args, uid, owner["pid"])
+        parent = _arch_actor(owner["pid"], owner["start"], [app, "--state-dir", state, "serve", ""], uid)
+        stamp = [_arch_file(path, 0, executable=True) for path in (tool, app)]
+        # File capabilities can deny unprivileged access to /proc/PID/exe and socket ownership.
+        actual = subprocess.check_output(["/usr/bin/sudo", "-n", "--", "/usr/bin/stat", "-Lc", "%d:%i", "--",
+                                          str(child), str(parent)], timeout=2).splitlines()
+        if actual != [f"{s[0]}:{s[1]}".encode() for s in stamp]:
+            raise RuntimeError("Arch process executable differs")
+        return stamp, _arch_file(config, uid)
+
+    before = generation()
+    with tool.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != request["runtimeSha256"]:
+            raise RuntimeError("Arch runtime digest differs")
+    inbound, = [i for i in _arch_json(config, uid)["inbounds"] if i.get("tag") == "mixed-in"]
+    port = inbound["listen_port"]
+    if (inbound.get("type") != "mixed" or inbound.get("listen") != "127.0.0.1"
+            or type(port) is not int or not 0 < port < 65536):
+        raise RuntimeError("Invalid Arch mixed listener")
+    line, = subprocess.check_output(["/usr/bin/sudo", "-n", "--", "/usr/bin/ss", "-Hlnpt",
+                                     "sport", "=", f":{port}"], timeout=2).splitlines()
+    if (not line.startswith(b"LISTEN ") or line.split()[3] != f"127.0.0.1:{port}".encode()
+            or re.findall(rb"pid=([0-9]+),", line) != [number.encode()]
+            or generation() != before):
+        raise RuntimeError("Unbound Arch mixed listener")
+    return port
+
+
 def probe(root: Path, mode: str, via: str, state: Path) -> None:
     token, started = uuid.uuid4().hex, time.time_ns()
     args = ["curl", "--disable", "--silent", "--show-error", "--fail", "--max-time", "5",
@@ -220,7 +343,11 @@ def probe(root: Path, mode: str, via: str, state: Path) -> None:
             raise RuntimeError("Expected a real tunnel")
         args.extend(["--noproxy", "*"])
     else:
-        port = PORTS[via] if mode == "self" else proxy(state)
+        if mode == "arch-proxy":
+            port = _arch_proxy(root, state)
+            mode = "proxy"
+        else:
+            port = PORTS[via] if mode == "self" else proxy(state)
         args.extend(["--noproxy", "", "--proxy", f"socks5h://127.0.0.1:{port}"])
     result = subprocess.run([*args, URL + "/" + token], capture_output=True, timeout=7)
     good = (result.returncode == 0 and result.stdout == f"vpn-control-{via} /traffic/{token}\n".encode()
@@ -236,7 +363,7 @@ def main() -> None:
     os.umask(0o077)
     parser = argparse.ArgumentParser()
     parser.add_argument("--directory", type=Path, required=True)
-    parser.add_argument("action", choices=("serve", "serve-peer", "proxy", "vpn", "self", "port"))
+    parser.add_argument("action", choices=("serve", "serve-peer", "arch-proxy", "proxy", "vpn", "self", "port"))
     parser.add_argument("args", nargs="*")
     options = parser.parse_args()
     root = options.directory
@@ -247,6 +374,8 @@ def main() -> None:
         serve(root, peer=options.action == "serve-peer")
     elif options.action == "port" and len(options.args) == 1:
         print(proxy(Path(options.args[0])))
+    elif options.action == "arch-proxy" and len(options.args) == 2 and options.args[0] == "A":
+        probe(root, options.action, "A", Path(options.args[1]))
     elif (options.action in ("vpn", "proxy", "self") and 1 <= len(options.args) <= 2
           and options.args[0] in PORTS):
         state = Path(options.args[1]) if len(options.args) == 2 else Path.home() / ".vpn-control-desktop"

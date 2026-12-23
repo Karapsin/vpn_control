@@ -13,6 +13,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Keep Linux desktop and installer checks portable across build hosts.
 - Verify full location titles, routing domains and SSH ports in Ubuntu desktop checks.
 - Check missing replies and relay shutdown separately in MCP timeout tests.
+- Verify installed Arch traffic, target Ubuntu window close requests and identify failed Linux source checks.
 
 ## 2.3.13 - 2026-12-21
 

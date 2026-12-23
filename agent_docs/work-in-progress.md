@@ -350,9 +350,40 @@ failed in Fast Checks. macOS also lacked runner capacity. The corrected
 test and peer, this ledger and the regression record belong to the
 Linux delivery gate. No application or native procedure changed.
 
-Use the new exact commit for the managed gate, 59 visual verdicts, fresh
-package registration, both complete Linux routes and the matrix. Keep
-Android's heap-specific document check outside the Linux record.
+### First frozen Linux run on 2026-12-23
+
+Commit `47ae6c8dbe1d` reached `origin/dev` with 26 local checks, all five
+required workflows and 59 individual Linux visual verdicts. Build
+`5402b5d0-b3f9-4b40-a761-50cd6cb41f44` qualified for direct execution.
+The [interrupted run](parity-failure-regressions.md#first-frozen-linux-run-2026-12-23)
+finished every independent case. It cannot qualify a Linux requirement.
+
+| Direct result | Count | Evidence |
+| --- | ---: | --- |
+| Passed | 58 | 48 Ubuntu, nine Fedora and one host suite. All 12 document procedures passed. |
+| Failed | 1 | I13 rejected the installed Arch runtime path. |
+| Unknown | 3 | O08 frontend close, C05 and C12 source checks. |
+| Blocked | 4 | I15, I14, O07 and O13 depend on I13. |
+
+The desktop suite passed 1,497 tests with 136 classified skips. S02
+separately passed both installed terminal checks. No MCP case ran on
+this build. Preserve the 62 completed phases and their original handles.
+The last supplemental Ubuntu deployment completed the three reboot
+cases O14, O16 and O15 in that order.
+
+Private evidence lives in `.runtime/linux-kvm-iGzaA4Fb/` and under
+`.runtime/linux-kvm-KCglaO2s/integration/delivery/` in the full commit
+directory. See `late/coordinator/interrupted.json` for eight launcher
+exits, eight released reservations and 29 disposable files removed
+from the four fully passing roles. The four held roles retain their media.
+Never reuse their identities or resubmit an unknown operation.
+
+The successor combines two installed test corrections, read-only source
+diagnostics, current tool hashes and their routine tests. Use separate
+discovery packages to check the Ubuntu and Arch cases before freezing
+another build. Require fresh direct and MCP passes of all 66 procedures,
+59 visual verdicts, the four Linux rows and a limited document record.
+Keep Android's heap-specific document check outside the Linux record.
 
 ## Previous Windows ledger
 

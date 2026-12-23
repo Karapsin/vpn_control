@@ -21,7 +21,7 @@ import time
 from uuid import UUID
 
 PURPOSE = "linux-package-fixture-build"
-REVIEWED_BUILD_SHA256 = "cd5867042eb067da9db014d8e9538d241f5e94b081b37acc466adb43f0990ef9"
+REVIEWED_BUILD_SHA256 = "8ad10d672b17373305de6536d6346dad91d5aa753f428f943a3446ec83166ae8"
 MAX_RESULT = 3 * 1024**3 + 16384
 
 

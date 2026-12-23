@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
 import uuid
@@ -224,6 +225,177 @@ class InteractionTests(unittest.TestCase):
                 session.generation.return_value = changed
                 with self.assertRaises(AssertionError):
                     cases.RuntimeCases.pending(session, state, "proxy", "B", "vpn", "B")
+
+
+class ScheduledDetachTests(unittest.TestCase):
+    """A successful Alt+F4 command can leave the owned Openbox client running."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.session = s = object.__new__(cases.RuntimeCases)
+        s.work = s.root = Path(directory.name)
+        self.port = s.work / "frontend.port"
+        self.port.touch()
+        self.env = dict(DISPLAY=":0", XAUTHORITY=str(Path.home() / ".Xauthority"))
+        self.front = Mock(pid=20998)
+        self.front.poll.return_value = None
+        self.xid = 6291463
+        self.window = Mock(id=self.xid)
+        self.window.get_attributes.return_value.map_state = 2
+        self.window.get_wm_name.return_value = "VPN Control"
+        self.window.get_wm_protocols.return_value = [103, 104]
+        self.window.get_full_property.return_value.value = [self.front.pid]
+        self.display = Mock()
+        self.clients = self.display.screen.return_value.root.get_full_property.return_value
+        self.clients.value = [self.xid]
+        self.display.create_resource_object.return_value = self.window
+        self.display.intern_atom.side_effect = {
+            "_NET_CLIENT_LIST": 100, "_NET_WM_PID": 101, "WM_PROTOCOLS": 102, "WM_DELETE_WINDOW": 103,
+        }.__getitem__
+        self.errors = Mock()
+        self.errors.get_error.return_value = None
+        self.xlib = SimpleNamespace(
+            X=SimpleNamespace(IsViewable=2, NoEventMask=0, CurrentTime=0),
+            Xatom=SimpleNamespace(WINDOW=33, CARDINAL=6),
+            display=SimpleNamespace(Display=Mock(return_value=self.display)),
+            error=SimpleNamespace(CatchError=Mock(return_value=self.errors), ConnectionClosedError=EOFError),
+        )
+        self.message = dict(window=self.xid, client_type=102, data=(32, [103, 0, 0, 0, 0]))
+        self.modules = {"Xlib": self.xlib, "Xlib.protocol.event": SimpleNamespace(ClientMessage=dict)}
+        self.rc = 0
+        self.stale = False
+        self.hung = False
+        self.sent = False
+        self.window.send_event.side_effect = self.deliver
+        s.locations = Mock(return_value={"A": "a", "B": "b"})
+        s.status = Mock(return_value=dict(activeLocationId="a", selectedLocationId="b", restartRequired=True))
+        s.guard, s.event, s.call, s.probe = Mock(), Mock(), Mock(), Mock()
+        s.start = Mock(side_effect=self.start)
+        s.finish = self.finish
+
+    def start(self, command, *, env):
+        self.assertIs(env, self.env)
+        if command[0] == self.session.exe:
+            return self.front
+        return command
+
+    def finish(self, command, timeout=None):
+        if command is self.front:
+            self.assertEqual(timeout, 30)
+            if not self.sent or self.hung:
+                raise cases.Unknown("op-0044")
+            if not self.stale:
+                self.port.unlink()
+            return self.rc, b"", b""
+        if command[:2] == ["xdotool", "search"]:
+            return 0, b"6291463\n", b""
+        if command[0] == "import" or command[-1] == "alt+F4":
+            # The original op-0057 completed successfully without detaching.
+            return 0, b"", b""
+        self.fail("Unexpected desktop command")
+
+    def deliver(self, message, *, event_mask, propagate, onerror):
+        self.assertEqual(message, self.message)
+        self.assertEqual((event_mask, propagate), (0, False))
+        self.assertIs(onerror, self.errors)
+        self.session.status.assert_called_once_with(True)
+        self.sent = True
+
+    def detach(self):
+        with (
+            patch.dict(sys.modules, self.modules),
+            patch.dict(cases.os.environ, {"XAUTHORITY": str(Path.home() / ".Xauthority")}),
+            patch.object(cases.time, "sleep"),
+            patch.object(cases, "seat_environment", return_value=self.env),
+        ):
+            self.session.detach_with_pending_selection("proxy")
+
+    def test_lost_shortcut_still_detaches_one_verified_managed_client(self):
+        self.detach()
+        self.session.call.assert_called_once_with("locations", "select", "B")
+        self.session.probe.assert_called_once_with("proxy", "A")
+        self.session.start.assert_any_call(["import", "-window", "root", self.session.root / "attached.png"],
+                                           env=self.env)
+        self.assertFalse(any("alt+F4" in c.args[0] for c in self.session.start.call_args_list))
+        self.xlib.display.Display.assert_called_once_with(":0")
+        self.display.screen.return_value.root.get_full_property.assert_called_once_with(100, 33)
+        self.display.create_resource_object.assert_called_once_with("window", self.xid)
+        self.window.get_full_property.assert_called_once_with(101, 6)
+        self.window.send_event.assert_called_once()
+        self.display.sync.assert_called_once()
+        self.display.close.assert_called_once()
+        self.session.guard.assert_called()
+
+    def test_ambiguous_or_changed_receiver_refuses_before_send(self):
+        self.clients.value.append(1234)
+        other = Mock(id=1234)
+        other.get_attributes.return_value.map_state = 2
+        other.get_full_property.return_value.value = [self.front.pid]
+        other.get_wm_name.return_value = "VPN Control"
+        self.display.create_resource_object.side_effect = [self.window, other]
+        with self.assertRaises(AssertionError):
+            self.detach()
+        self.window.send_event.assert_not_called()
+        other.send_event.assert_not_called()
+
+    def test_identity_and_protocol_checks_precede_close(self):
+        for target, field, wrong in (
+            (self.clients, "value", []),
+            (self.window, "id", 1234),
+            (self.window.get_attributes.return_value, "map_state", 0),
+            (self.window.get_full_property.return_value, "value", [1]),
+            (self.window.get_wm_name, "return_value", "Other"),
+            (self.window.get_wm_protocols, "return_value", [104]),
+            (self.front.poll, "side_effect", [None, 0]),
+        ):
+            with self.subTest(field=field, wrong=wrong), patch.object(target, field, wrong), \
+                    self.assertRaises(AssertionError):
+                self.detach()
+            self.window.send_event.assert_not_called()
+
+    def test_incorrect_pending_state_prevents_send(self):
+        for key, wrong in (("activeLocationId", "b"), ("selectedLocationId", "a"), ("restartRequired", False)):
+            with self.subTest(key=key), patch.dict(self.session.status.return_value, {key: wrong}), \
+                    self.assertRaises(AssertionError):
+                self.detach()
+            self.window.send_event.assert_not_called()
+
+    def test_x_error_never_resends(self):
+        self.errors.get_error.return_value = RuntimeError()
+        with self.assertRaises(cases.Unknown):
+            self.detach()
+        self.window.send_event.assert_called_once()
+
+    def test_untrusted_authority_prevents_opening_display(self):
+        self.env["XAUTHORITY"] = "other"
+        with self.assertRaisesRegex(AssertionError, "Unexpected X authority"):
+            self.detach()
+        self.xlib.display.Display.assert_not_called()
+
+    def test_connection_lost_during_sync_never_resends(self):
+        self.display.sync.side_effect = EOFError()
+        with self.assertRaises(cases.Unknown):
+            self.detach()
+        self.window.send_event.assert_called_once()
+
+    def test_unresponsive_receiver_stays_unknown_without_resend(self):
+        self.hung = True
+        with self.assertRaises(cases.Unknown):
+            self.detach()
+        self.window.send_event.assert_called_once()
+
+    def test_failed_exit_refuses(self):
+        self.rc = 1
+        with self.assertRaisesRegex(AssertionError, "Not detached"):
+            self.detach()
+        self.window.send_event.assert_called_once()
+
+    def test_stale_descriptor_refuses(self):
+        self.stale = True
+        with self.assertRaisesRegex(AssertionError, "Not detached"):
+            self.detach()
+        self.window.send_event.assert_called_once()
 
 
 class ScheduledWinnerTests(unittest.TestCase):

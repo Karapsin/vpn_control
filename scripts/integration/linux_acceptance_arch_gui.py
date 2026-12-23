@@ -230,6 +230,10 @@ class Traffic:
         g.cli("locations", "add", "--input", location, controller=controller)
         g.cli("locations", "select", "A", controller=controller)
 
+    def probe_args(self, mode):
+        action = {"proxy": "arch-proxy", "vpn": "vpn"}[mode]
+        return [*self.args, action, "A", self.guest.workspace]
+
     def stream(self, desktop):
         stop = threading.Event()
         rows = []
@@ -237,7 +241,7 @@ class Traffic:
             while not stop.is_set():
                 start = time.monotonic_ns()
                 try:
-                    result = sp.run([*self.args, "proxy", "A", self.guest.workspace],
+                    result = sp.run(self.probe_args("proxy"),
                                     capture_output=True, timeout=10, text=True)
                     row = dict(start=start, end=time.monotonic_ns(), exit=result.returncode,
                                stdout=result.stdout, stderr=result.stderr)
@@ -275,7 +279,7 @@ class Traffic:
         if lifecycle:
             self.stream(desktop)
         else:
-            g.run(*self.args, mode, "A", g.workspace)
+            g.run(*self.probe_args(mode))
             g.observations["proxyTraffic" if mode == "proxy" else "tunTraffic"] = True
         g.run("ip", "-s", "link")
         need(g.cli("status", controller=cid)["data"]["runtimeId"] == desktop.runtime, "Arch runtime changed")

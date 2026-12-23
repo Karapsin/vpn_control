@@ -1,7 +1,7 @@
 """Installed Ubuntu CLI, TUN, proxy and scheduled refresh discovery."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import json
 import os
 from pathlib import Path
@@ -18,6 +18,45 @@ from linux_acceptance_runtime_service import OwnerLifecycle
 from linux_acceptance_runtime_search import FindBest
 from linux_acceptance_tray import census, grant, seat_environment, until
 import linux_acceptance_traffic as traffic
+
+
+def close_scheduled_window(session, frontend, env, xid):
+    """Address one ICCCM close request to the admitted seat's managed client."""
+    from Xlib import X, Xatom, display, error
+    from Xlib.protocol.event import ClientMessage
+
+    # The guest runner sets HOME and clears inherited display credentials.
+    need(os.environ.get("XAUTHORITY", str(Path.home() / ".Xauthority")) == env["XAUTHORITY"],
+         "Unexpected X authority")
+    with closing(display.Display(env["DISPLAY"])) as server:
+        atom = server.intern_atom
+        clients = server.screen().root.get_full_property(atom("_NET_CLIENT_LIST"), Xatom.WINDOW)
+        need(clients is not None, "No managed windows")
+        owned = []
+        for wid in clients.value:
+            window = server.create_resource_object("window", wid)
+            pid = window.get_full_property(atom("_NET_WM_PID"), Xatom.CARDINAL)
+            if (pid is not None and list(pid.value) == [frontend.pid]
+                    and window.get_attributes().map_state == X.IsViewable):
+                owned.append(window)
+        need(len(owned) == 1 and owned[0].id == xid and owned[0].get_wm_name() == "VPN Control",
+             "Ambiguous or changed frontend window")
+        window = owned[0]
+        delete = atom("WM_DELETE_WINDOW")
+        need(delete in (window.get_wm_protocols() or ()), "No window close protocol")
+        message = ClientMessage(window=xid, client_type=atom("WM_PROTOCOLS"),
+                                data=(32, [delete, X.CurrentTime, 0, 0, 0]))
+        errors = error.CatchError()
+        session.guard()
+        need(frontend.poll() is None, "Frontend exited before close")
+        session.event("close-intent", dict(pid=frontend.pid, window=xid, protocol="WM_DELETE_WINDOW"))
+        try:
+            window.send_event(message, event_mask=X.NoEventMask, propagate=False, onerror=errors)
+            server.sync()
+        except (OSError, error.ConnectionClosedError) as exc:
+            raise Unknown("Window close delivery uncertain") from exc
+        if errors.get_error() is not None:
+            raise Unknown("Window close delivery failed")
 
 
 def rows(path, start=0):
@@ -356,11 +395,16 @@ class RuntimeCases(OwnerReboot, OwnerLifecycle, FindBest, RuntimeGUI, DesktopSes
         xid = until(window, "GUI attachment", 40).decode()
         need(xid.isdecimal(), "Ambiguous window")
         time.sleep(1.5)
+        catalog = self.locations()
         self.call("locations", "select", "B")
         self.probe(mode, "A")
-        for label, command in [("attached", ["import", "-window", "root", self.root / "attached.png"]),
-                               ("close", ["xdotool", "windowactivate", "--sync", xid, "key", "alt+F4"])]:
-            need(self.finish(self.start(command, env=env))[0] == 0, label)
+        state = self.status(True)
+        need(catalog["A"] != catalog["B"] and state["selectedLocationId"] == catalog["B"]
+             and state["activeLocationId"] == catalog["A"]
+             and state["restartRequired"] is True, "Selection is not pending before detach")
+        screenshot = self.start(["import", "-window", "root", self.root / "attached.png"], env=env)
+        need(self.finish(screenshot)[0] == 0, "attached")
+        close_scheduled_window(self, p, env, int(xid))
         need(self.finish(p, 30)[0] == 0 and not (self.work / "frontend.port").exists(), "Not detached")
         self.guard()
 
