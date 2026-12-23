@@ -121,31 +121,40 @@ class GraphicalChecks:
         self.x("import", "-window", "root", path)
         return path
 
-    def expect(self, text, label, crop=None, *, forbidden_line=None):
+    def _ocr(self, screen, path, crop, scale):
+        x, y, w, h = crop or (49, 70, 790, 570)
+        extent = f"{w}x{h}+{self.left + x - 49}+{self.top + y - 70}"
+        self.x(
+            "convert",
+            screen,
+            "-crop",
+            extent,
+            "+repage",
+            "-resize",
+            scale,
+            "-colorspace",
+            "Gray",
+            "-negate",
+            path,
+        )
+        return self.x("tesseract", path, "stdout", "-l", "eng", "--psm", "7" if crop else "6")
+
+    def expect(self, text, label, crop=None, *, forbidden_line=None, first_domain=False):
         """Only repeat observation, never a click, write or mutation."""
         for _ in range(7):
             screen = self.observe(label)
             path = screen.with_suffix(".ocr.png")
-            x, y, w, h = crop or (49, 70, 790, 570)
-            extent = f"{w}x{h}+{self.left + x - 49}+{self.top + y - 70}"
-            self.x(
-                "convert",
-                screen,
-                "-crop",
-                extent,
-                "+repage",
-                "-resize",
-                "300%" if crop else "200%",
-                "-colorspace",
-                "Gray",
-                "-negate",
-                path,
-            )
-            found = self.x("tesseract", path, "stdout", "-l", "eng", "--psm", "7" if crop else "6")
+            found = self._ocr(screen, path, crop, "300%" if crop else "200%")
             if forbidden_line is not None:
                 lines = {" ".join(line.casefold().split()) for line in found.splitlines()}
                 need(forbidden_line.casefold() not in lines, "unexpected GUI text " + forbidden_line)
-            if "".join(text.lower().split()) in "".join(found.lower().split()):
+            if first_domain:
+                # Page OCR can misread a leading zero as O. Read the first chip
+                # alone, excluding its remove button, on this same checked frame.
+                chip = self._ocr(screen, screen.with_suffix(".chip.png"), (86, 458, 205, 34), "200%")
+                if chip == text:
+                    return
+            elif "".join(text.lower().split()) in "".join(found.lower().split()):
                 return
             time.sleep(0.45)
         raise AssertionError("missing GUI text " + text)
@@ -263,12 +272,14 @@ class GraphicalChecks:
         need(json.loads(first.read_bytes())["rules"] == json.loads(doc)["rules"], "GUI export")
         self.call("routing", "import", "--input", "-", inp=second)
         self.verify(second)
-        self.expect("from-cli-00000.example.test", "cli-replaced", forbidden_line="0 direct domains")
+        self.expect("from-cli-00000.example.test", "cli-replaced",
+                    forbidden_line="0 direct domains", first_domain=True)
         output = self.root / "CLI export.json"
         self.call("routing", "export", "--output", output)
         self.call("routing", "import", "--input", first)
         self.verify(doc)
-        self.expect("attached-00000.example.test", "cli-restored", forbidden_line="0 direct domains")
+        self.expect("attached-00000.example.test", "cli-restored",
+                    forbidden_line="0 direct domains", first_domain=True)
         revision = self.rev()
         self.click(112, 112)
         self.click(94, 169)
@@ -468,7 +479,9 @@ class GraphicalChecks:
         self.open_from(source)
         self.wait_change(revision)
         self.expect("Saved locations: 2", "imported-count", (79, 189, 243, 30))
-        self.expect("Zulu", "imported-first", (85, 406, 194, 31))
+        # Keep the title glyphs inside the crop, above the address line.
+        first_title = (85, 416, 194, 31)
+        self.expect("Zulu", "imported-first", first_title)
         need([x["name"] for x in self.rows()] == ["Zulu", "Alpha"] and self.export() == original,
              "GUI location import order")
 
@@ -487,7 +500,7 @@ class GraphicalChecks:
         self.call("locations", "delete", "1", rc=1, code="READ_ONLY_SOURCE")
         need(self.rev() == revision and self.rows() == cached, "read-only subscription changed")
         self.call("source", "set", "current-locations")
-        self.expect("Zulu", "local-restored", (85, 406, 194, 31))
+        self.expect("Zulu", "local-restored", first_title)
         self.call("locations", "select", "Alpha")
         self.expect("Selected: Alpha", "cli-location-selected")
         need(self.export() == original, "saved locations changed")

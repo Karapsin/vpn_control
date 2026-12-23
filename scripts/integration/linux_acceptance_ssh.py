@@ -239,7 +239,21 @@ def open_route(s):
 
 
 def port_field(s, value):
-    s.expect(str(value), "ssh-port", (256, 366, 124, 30))
+    screen = s.observe("ssh-port")
+    digits = s._ocr(screen, screen.with_suffix(".ocr.png"), (256, 366, 360, 30), "300%")
+    need(digits == str(value), "SSH port field differs")
+
+
+def edit_port(s, current, replacement, revision):
+    port_field(s, current)
+    s.click(310, 379)
+    # Ctrl+A can miss selection, appending the new port to the old one.
+    s.act("key", "End")
+    s.act("key", "--delay", "60", *("BackSpace" for _ in str(current)))
+    s.act("type", "--delay", "20", str(replacement))
+    s.click(310, 306)  # Move the caret to the host before reading the entire port.
+    port_field(s, replacement)
+    need(s.rev() == revision, "SSH draft revision changed")
 
 
 def gui_import(peer):
@@ -253,9 +267,7 @@ def gui_import(peer):
     for name in ("malformed", "replacement"):
         open_route(s)
         if name == "replacement":
-            port_field(s, 28722)
-            s.click(310, 379)
-            s.type_value("28723")
+            edit_port(s, 28722, 28723, revision)
         s.scroll(475, 469)
         s.expect("Import Private Key", "ssh-key", (338, 472, 217, 36))
         s.click(443, 491)
@@ -337,10 +349,9 @@ def gui_route(s):
     s.shot = 0
     s.attach()
     open_route(s)
-    port_field(s, 28723)
-    s.click(310, 379)
-    s.type_value("28722")
+    edit_port(s, 28723, 28722, revision)
     s.click(611, 594)
+    s.observe("ssh-after-save")
     s.wait_change(revision)
     need(s.data("settings", "show") == original, "GUI SSH port or other routing settings")
     s.cold()

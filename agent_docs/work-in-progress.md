@@ -328,6 +328,25 @@ verification. No guest started with those packages. Hosted capture
 credit on another commit. Use the successor for the 36 installed Ubuntu
 rechecks, both complete frozen routes and the individual visual review.
 
+### Ubuntu verification after development delivery
+
+The managed gate advanced `origin/dev` to `2ba906929ec8` after 27 local
+checks and five required workflows passed. All 59 Linux scenes received
+individual passing verdicts on that commit. Its package build
+`0fc9202c` was superseded before registration.
+
+The 36 expanded Ubuntu procedures passed across six discovery14 guests.
+The [screenshot](parity-failure-regressions.md#installed-ubuntu-screenshot-checks-2026-12-23)
+and [SSH entry](parity-failure-regressions.md#installed-ubuntu-ssh-port-entry)
+corrections affected only the tests. Three original failures remain
+uncredited. Their media, streams and beforeimages are retained. All six
+guests exited and released RAM. The refused launch on port 24511 never
+started. See `.runtime/linux-kvm-KCglaO2s/integration/delivery/ubuntu-recheck/`.
+
+Use the corrected source for a new managed gate, all 59 visual verdicts,
+fresh package registration, both complete Linux routes and the matrix.
+Keep Android's heap-specific document check outside the Linux record.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)

@@ -160,6 +160,43 @@ class DesktopContract(unittest.TestCase):
                 with self.assertRaisesRegex(AssertionError, "cold GUI"):
                     gui.compare_gui("C04")
 
+    def test_location_import_and_restore_read_the_complete_first_row_title(self):
+        # Ubuntu frame 020. At y=406 the 31px crop clips Zulu and reads JFulu.
+        gui = self.graphical()
+        gui.link = lambda name: name
+        gui.seen.add("/probe")
+        gui.data.return_value = {"selectedLocationId": "edited"}
+        local = [{"name": name} for name in ("Zulu", "Alpha")]
+        remote = [{"name": f"c-{i:05d}"} for i in range(3)]
+        gui.rows.side_effect = [[{"name": "Edited", "id": "edited"}], [], local, remote, remote, remote]
+        gui.save_to = lambda path: path.write_text(json.dumps({"locations": local}))
+        gui.export = lambda: local
+        gui.open_from = MagicMock()
+        with tempfile.TemporaryDirectory() as folder:
+            gui.root = Path(folder)
+            gui.location_actions()
+        for label in ("imported-first", "local-restored"):
+            with self.subTest(label=label), patch("time.sleep"):
+                (check,) = [c.args for c in gui.expect.call_args_list if c.args[1] == label]
+                self.assertEqual(check[0], "Zulu")
+                # Map the two actual Noble OCR transcripts to their respective crops.
+                readings = {"194x31+85+406": "JFulu", "194x31+85+416": "Zulu"}
+                reader = self.rules_display()
+                crops = []
+
+                def recognize(*args):
+                    if args[0] == "convert":
+                        crops.append(args[3])
+                        return ""
+                    return readings[crops[-1]]
+
+                reader.x = recognize
+                reader.expect(*check)
+                self.assertEqual(crops, ["194x31+85+416"])
+                with self.assertRaisesRegex(AssertionError, "missing GUI text Zulu"):
+                    readings["194x31+85+416"] = "Alpha"
+                    reader.expect(*check)
+
     def test_stale_validation_save_must_not_overwrite_the_intervening_cli_write(self):
         gui = self.graphical()
         stale = {"validation.batch-size": 8, "validation.retry-count": 1}
@@ -180,7 +217,22 @@ class DesktopContract(unittest.TestCase):
         gui.observe = lambda name: Path("frame.png")
         settled = "50000 direct domains\nattached-00000.example.test"
         observed = iter(frames)
-        gui.x = lambda *args: next(observed, settled) if args[0] == "tesseract" else ""
+        chip = None
+
+        def read(*args):
+            nonlocal chip
+            if args[0] != "tesseract":
+                return ""
+            if args[-1] == "7":
+                return chip
+            frame = next(observed, settled)
+            if isinstance(frame, tuple):
+                frame, chip = frame
+            else:
+                chip = frame.splitlines()[-1]
+            return frame
+
+        gui.x = read
         gui.close = MagicMock(side_effect=AssertionError("closed before checking rules"))
         return gui
 
@@ -223,6 +275,41 @@ class DesktopContract(unittest.TestCase):
         gui.call.assert_called_once()
         self.assertEqual(json.loads(gui.verify.call_args.args[0])["rules"]["direct_domain_suffixes"], [])
         self.assertEqual(gui.cold.call_count, 2)
+
+    def test_cli_replacement_requires_the_exact_first_chip_from_the_same_frame(self):
+        # Ubuntu D12 frame 025. Page segmentation mistook the first zero for a letter.
+        page = "50000 direct domains\nfrom-cli-O0000.example.test x\nfrom-cli-O0001.example.test x"
+        expected = "from-cli-00000.example.test"
+        old = "attached-00000.example.test"
+        doc, second = large("attached"), large("from-cli")
+        for full, chip, error in (
+            (page, expected, "reached cancel"),
+            (page, "from-cli-O0000.example.test", "missing GUI text"),
+            (page + "\n" + expected, old, "missing GUI text"),
+            (page + "\n" + expected, "from-cli-00001.example.test", "missing GUI text"),
+            (page + "\n" + expected, expected + ".invalid", "missing GUI text"),
+            ("0 direct domains", expected, "unexpected GUI text"),
+        ):
+            with self.subTest(chip=chip, page=full), tempfile.TemporaryDirectory() as folder, patch("time.sleep"):
+                attached = "50000 direct domains\n" + old
+                gui = self.rules_display(attached, attached, "49999 direct domains", old,
+                                         "0 direct domains", attached, attached,
+                                         (full, chip), *([attached] * 7))
+                gui.root = Path(folder)
+                gui.x = MagicMock(side_effect=gui.x)
+                for name in ("attach", "boot", "call", "close", "cold", "verify"):
+                    setattr(gui, name, MagicMock())
+                gui.save_to = lambda path: path.write_text(doc)
+                gui.wait_picker = MagicMock(side_effect=AssertionError("reached cancel"))
+                with self.assertRaisesRegex(AssertionError, error):
+                    gui.pickers(doc, second)
+                self.assertEqual(gui.wait_picker.call_count, int(error == "reached cancel"))
+                if error == "reached cancel":
+                    gui.x.assert_any_call(
+                        "convert", Path("frame.png"), "-crop", "205x34+86+458", "+repage",
+                        "-resize", "200%", "-colorspace", "Gray", "-negate", Path("frame.chip.png"),
+                    )
+                    gui.x.assert_any_call("tesseract", Path("frame.chip.png"), "stdout", "-l", "eng", "--psm", "7")
 
     def test_open_editor_must_reflect_each_cli_write_before_the_next_import(self):
         doc, second = large("attached"), large("from-cli")

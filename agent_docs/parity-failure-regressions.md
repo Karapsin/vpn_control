@@ -478,6 +478,69 @@ Only hosted CI verifies the other operating systems.
   still reject obsolete launcher activation logic on Windows. Keep
   `repair/arch-check/` with the real Linux lock run and negative controls.
 
+### Installed Ubuntu screenshot checks (2026-12-23)
+
+On `2ba906929ec8`, two checks stopped with a missing terminal receipt
+after the screenshot reader rejected correct text. Keep both original
+failures. The receipt validator still rejects them. Each received an
+independent investigation before further checks on the affected view.
+Evidence is private under `.runtime/linux-kvm-KCglaO2s/integration/`.
+
+- D12 `023b8c45` reached a CLI replacement with the editor open. The
+  exported rules matched the import. All seven full-page readings of the
+  first domain began with `from-cli-O0000` instead of `from-cli-00000`.
+  The isolated 300% crop passed on Arch but reproduced the error with
+  Ubuntu's Tesseract. At 200% the first chip matched exactly in both saved
+  views. The reader checks the chip and the forbidden empty count on the
+  same frame. See `d12-ocr-24512/`, `d12-noble-24512/` and
+  `after-checkpoint15/repair/`. The restoration control used an earlier
+  attached view. Neither swapped expectation passed.
+- C04 `f307cf99` read `JFulu` instead of `Zulu`. The first row title
+  extended below the crop. Moving the top from y=406 to y=416 included
+  the complete title while excluding the address. It read all seven
+  original images and eight settled launcher images. All four stale
+  views failed the title check. The import and restore still require
+  the correct first row. See `after-checkpoint15b/observed.jsonl` and
+  `after-checkpoint15b/replay.jsonl`.
+
+The new cases in `scripts/test_linux_acceptance_desktop.py` run in
+release hygiene. Four D12 assertions failed on the original reader.
+The scale check also failed on the 300% repair. Both C04 title checks
+failed with the original and D12-only readers. All 31 tests passed with
+both corrections. See `after-checkpoint15/repair/red*.log` and
+`after-checkpoint15b/{red,red200,green}.log`.
+
+Fresh installed checks `92f425fe` (C04) and `2011484e` (D12) verified the
+import and restoration on Ubuntu. The second check also read the entire
+50,000-domain list after each replacement.
+
+### Installed Ubuntu SSH port entry
+
+C20 `0c9dea1b` stopped after a single Save and 15 unchanged revision
+reads. The first frame showed `28723`. The preserved window showed
+`2872328722` and `INVALID_ARGUMENT`. The combined Select All and typing
+gesture appended the replacement. The reason selection failed is unknown.
+Two authenticated observations found the original port, revision 9 and
+the same nine completed operations. The failed attempt has no terminal
+receipt and must never be resumed. See `c20-observe-24515/` and
+`c20-close-24515/` under the same private integration directory.
+
+C19 and C20 now remove the previous digits explicitly and check the
+entire rendered field and opening revision before continuing. C20 also
+captures the frame after its one Save. In `c20-gui-audit/repair/`,
+Ubuntu OCR read all ten digits. The original substring check accepted
+both candidate ports. The corrected check rejected both and accepted
+each matching five-digit control.
+
+Release hygiene runs `scripts/test_linux_acceptance_ssh.py`. Nine
+assertions failed on the original SSH driver with either screenshot
+reader. All 13 tests passed on the repair. See
+`delivery/ubuntu-recheck/coord17/regression/`. Fresh C20 `dd64cc12`
+verified the saved value after restart, proxy and VPN routes, relay
+failure and recovery. C19 `424c90b3` verified key import and the expected
+revision conflict. The original screenshots, journals, failed observers
+and source copies remain separate from both passing runs.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement
