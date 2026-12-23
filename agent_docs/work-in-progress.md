@@ -343,9 +343,16 @@ uncredited. Their media, streams and beforeimages are retained. All six
 guests exited and released RAM. The refused launch on port 24511 never
 started. See `.runtime/linux-kvm-KCglaO2s/integration/delivery/ubuntu-recheck/`.
 
-Use the corrected source for a new managed gate, all 59 visual verdicts,
-fresh package registration, both complete Linux routes and the matrix.
-Keep Android's heap-specific document check outside the Linux record.
+The Ubuntu candidate `0af43eb44ad2` passed all 19 local checks and
+59 individual visual reviews. It stayed off `origin/dev` after a [follow timeout
+test](parity-failure-regressions.md#mcp-follow-deadline-during-the-linux-ci-gate-2026-12-23)
+failed in Fast Checks. macOS also lacked runner capacity. The corrected
+test and peer, this ledger and the regression record belong to the
+Linux delivery gate. No application or native procedure changed.
+
+Use the new exact commit for the managed gate, 59 visual verdicts, fresh
+package registration, both complete Linux routes and the matrix. Keep
+Android's heap-specific document check outside the Linux record.
 
 ## Previous Windows ledger
 

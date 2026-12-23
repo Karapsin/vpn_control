@@ -541,6 +541,38 @@ failure and recovery. C19 `424c90b3` verified key import and the expected
 revision conflict. The original screenshots, journals, failed observers
 and source copies remain separate from both passing runs.
 
+### MCP follow deadline during the Linux CI gate (2026-12-23)
+
+On `0af43eb44ad2`, Fast Checks run `51276442778` completed all eight
+shards. Shard 7 failed one of 1,983 tests. Job `158393410515` found a
+terminal file after the retained client's deadline expired in
+`program-reconcile`. The log does not show whether the client accepted
+the file. The coverage job correctly rejected the failed shard. A
+separate macOS job never acquired a hosted runner.
+
+The original follow failure below had no terminal file. The SDK can also
+close stdin during shutdown, letting the relay finish after the client
+has lost the reply. The slow peer now honors EOF during its three-second
+delay. With this peer and the unchanged two-second deadline, the
+unmodified test failed at line 258. The retained client recorded two
+forwarded calls, one return and a closed relay.
+
+`test_ssh_program_mcp_client` now checks the returned call and relay
+closure separately. The historical client must still time out in the
+second call, have no second result and report an unknown outcome. Any
+terminal file is checked against the retained streams. The current
+client must return both calls and close the relay. The single execution,
+operation identity, actor cleanup and no-replay checks remain in force.
+The paired test passed with both the EOF-aware peer and the original
+peer. All 54 client and coverage tests passed. The affected selector
+and Fast Checks run the program client module.
+
+See `.runtime/linux-kvm-KCglaO2s/integration/delivery/` under the full
+commit for `failed-job-158393410515/`, `failed-job-158405634940/` and
+`ci-reliability/`. The latter retains the original tree, shard reports,
+`cause-red.log`, `paired-green.log`, `unchanged-peer.log` and both sets of
+real relay evidence. No production client, relay or deadlines changed.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

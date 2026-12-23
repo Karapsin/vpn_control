@@ -231,7 +231,17 @@ asyncio.timeout_at = observed_timeout_at
         self.assertEqual(("program-reconcile", 2, 1),
                          (proof["action"], proof["attemptedCalls"], proof["returnedCalls"]))
 
+    def assert_follow_completed(self, result, directory):
+        self.assertEqual(2, result["returnedToolCalls"], "missing follow reply")
+        self.assertTrue((directory / "call-result-00000001.json").is_file())
+        self.assertEqual(2, result["forwardedToolCalls"])
+        self.assertIs(result["originalServerTerminalClosed"], True)
+        self.assertIs(result["allRelayAttemptsClosed"], True)
+        self.assertIs(json.loads((directory / "server-terminal.json").read_bytes())["complete"], True)
+
     def test_follow_deadline_during_call_before_red_closes_relay_green(self):
+        from agent_tools.ssh_program_mcp_client import relay_terminal
+
         fixture = Path(__file__).parent / "fixtures/program_mcp_follow_deadline_before"
         before = fixture / "ssh_program_mcp_client.py.source"
         self.assertEqual(json.loads((fixture / "provenance.json").read_bytes())["sha256"], hashlib.sha256(before.read_bytes()).hexdigest())
@@ -254,10 +264,22 @@ asyncio.timeout_at = observed_timeout_at
                 self.assertTrue(result["followDeadlineReached"])
             self.assertEqual(["program-start", "program-reconcile"], [call["action"] for call in calls])
             self.assertEqual((2, 1, 1), (result["attemptedToolCalls"], result["returnedToolCalls"], result["relayAttempts"]))
+            self.assertEqual("unknown", result["state"])
+            self.assertEqual(operation, result["operationId"])
             self.assertFalse(result["automaticReplay"])
-            self.assertFalse((directory / "server-terminal.json").exists())
-            with self.assertRaises(AssertionError):
-                self.assertTrue(result["allRelayAttemptsClosed"])  # actual whole before RED
+            self.assertFalse((directory / "call-result-00000001.json").exists())
+            # SDK teardown can finish the relay after the old client loses the reply.
+            # Validate any receipt independently of what that client observed.
+            attempt = json.loads((directory / "relay-result-00000000.json").read_bytes())
+            closed = attempt["terminalClosed"]
+            self.assertIs(type(closed), bool)
+            self.assertIs(closed, result["originalServerTerminalClosed"])
+            self.assertIs(closed, result["allRelayAttemptsClosed"])
+            self.assertEqual(2 if closed else 0, result["forwardedToolCalls"])
+            if closed or (directory / "server-terminal.json").exists():
+                self.assertEqual((2, True), relay_terminal(directory, 2, successful=False))
+            with self.assertRaisesRegex(AssertionError, "missing follow reply"):
+                self.assert_follow_completed(result, directory)
             relay_pid = json.loads((directory / "server-intent.json").read_bytes())["relayActor"]["pid"]
             wrong_pid = (f"Process group termination failed for PID {relay_pid + 1}: "
                          "[Errno 1] Operation not permitted, falling back to simple terminate\n").encode("ascii")
@@ -274,11 +296,7 @@ asyncio.timeout_at = observed_timeout_at
             self.assertTrue(result["followDeadlineReached"])
             self.assertNotIn("exceptionClass", result)
             self.assertEqual(1, result["relayAttempts"])
-            self.assertTrue(result["originalServerTerminalClosed"])
-            self.assertTrue(result["allRelayAttemptsClosed"])
-            self.assertEqual(result["attemptedToolCalls"], result["returnedToolCalls"])
-            self.assertEqual(result["attemptedToolCalls"], result["forwardedToolCalls"])
-            self.assertTrue(json.loads((directory / "server-terminal.json").read_bytes())["complete"])
+            self.assert_follow_completed(result, directory)
             self.assertEqual(operation, result["operationId"])
             self.assertFalse(result["automaticReplay"])
 
