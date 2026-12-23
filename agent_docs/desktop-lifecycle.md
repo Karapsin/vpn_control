@@ -13,6 +13,17 @@ Authoritative lifecycle behavior is `DESKTOP-001` through `DESKTOP-008` in `cont
 | `DESKTOP-007` | Ordinary-user GUI/controller; Windows VPN helper elevation, including another administrator's (over-the-shoulder) approval | `DesktopWindowsVpnBrokerTest`, `DesktopWindowsBrokerOwnerAccessTest`, runtime preparation/recovery tests, Windows VM ordinary-user GUI and VPN approval/denial smoke |
 | `DESKTOP-008` | headless controller and CLI | `DesktopHeadlessControllerTest`, CLI tests |
 
+## Linux tray confirmation
+
+`LinuxTrayHost.kt` reads the native handle on GTK. GtkStatusIcon needs
+both visible and embedded. For AppIndicator, `LinuxNotifier.kt` checks
+the current watcher's list from the same session bus connection that
+exports the icon. A connected proxy, an exported menu or a successful
+method return alone cannot establish availability. Keep the window
+accessible on missing, conflicting or lost registration. Run
+`LinuxNotifierTest` and the installed O04–O07 tray cases when changing
+these checks. O05 also exercises withdrawal of the native watcher.
+
 ## Patch Procedure
 
 - For window/tray changes, exercise close, show, first tray availability, autostart, both Linux tray backends, and the corresponding visual scenes.

@@ -715,6 +715,53 @@ The coordinator now tests an exclusive bind before consuming an intent
 and retains the in-lock bind. The archived control failed on a busy port.
 Listener, TIME_WAIT and free-port controls passed after the correction.
 
+### Linux AppIndicator registration (2026-12-23)
+
+Ubuntu O05 on `26397fa79a65828864cd1ff9df3f7e70b63dc33e` ended without
+a result receipt. Leave `db1712bf-efe4-4b6e-8242-b5ecfaf3d0ae` unknown.
+The [engineering ledger](work-in-progress.md#ubuntu-native-indicator-on-2026-12-23)
+identifies the guests. The original watcher logged readiness and no
+callback entry or rejection. More than three minutes later a read-only
+query still found the same watcher, a registered host and zero items.
+The original visible frontend exported an active Ayatana item, icon
+and menu on its own D-Bus connection. The cause of the missing callback
+remains unknown. The driver stopped before any hide or activation.
+
+**Availability and restoration.** The old observer treated a connected
+watcher proxy as proof that it could restore a window. It also read the
+AppIndicator string property `status` into a four-byte integer. See the
+[upstream property types](https://github.com/AyatanaIndicators/libayatana-appindicator/blob/0.5.93/src/app-indicator.c#L1011-L1045).
+A private Dorkbox session with an active item missing from the list
+reported available ten times. The repaired observer checks the typed
+status, icon name, menu path, registered host and item membership. Two
+consistent misses permit a single announcement from the existing
+connection to that watcher. An acknowledgement alone cannot authorize
+hiding. An unanswered announcement cannot trigger another attempt
+for the same watcher, sender and item.
+
+**Causal checks.** In the commit's private delivery directory,
+`late22/coordinator/controls.json` indexes the unfixed source, both
+JUnit runs and the isolated native observations. `LinuxNotifierTest`
+in the routine `:desktopApp:test` suite covers absent membership,
+confirmed native and path-only entries, ambiguous senders, passive
+and incomplete items, identity changes and a missing reply. The same
+six methods failed with the original property reader and passed on
+the fix for both proxy states. The test adapter gives the old reader
+an integer-sized output to avoid repeating the unsafe native write.
+A private X display and session bus with the real tray peer verified
+normal registration, recovery, path-only lists, no host and no reply.
+The fixture suppressed initial membership to reproduce the effect.
+Only an installed O05 can establish activation, watcher withdrawal,
+accessible UI and continuous client traffic on the target desktop.
+
+**Private clone check.** A supplemental guest preflight assumed that
+a new overlay changes the filesystem UUID inherited from Ubuntu.
+It stopped before any procedure. The retained pair failed the original
+check and passed after comparing overlay device and inode with each
+deployment and its prepared media. `late22/guest2/regression.py`
+and the negative controls keep distinct boot, keys, role, QEMU and
+reservation checks. The production admission path was unchanged.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

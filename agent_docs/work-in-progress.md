@@ -418,6 +418,35 @@ fresh packages and identities for both complete 66-case routes. Require
 the exact candidate's 59 visual reviews and four Linux matrix rows.
 Keep the shared document record limited to the 16 applicable clauses.
 
+### Ubuntu native indicator on 2026-12-23
+
+Source `26397fa79a65828864cd1ff9df3f7e70b63dc33e` passed all 19 local
+checks, five required workflows and 59 Linux visual reviews. Its
+engineering build `c7ec2638-1f34-42cf-9d88-c7acba670468` used DEB,
+RPM and Arch test packages for 2.3.13 and 2.3.14. These observations
+carry no frozen acceptance credit.
+
+| Deployment | Result |
+| --- | --- |
+| Ubuntu `67dcb429` | I01 and O04 passed. O05 has no terminal receipt. Its original stage and media are held. |
+| Arch `406964cc` | I13, I15, I14, O07 and both O13 reboot phases passed. |
+| Supplemental Ubuntu `a09ca293` | Fresh I01 followed by O06, O03 and O08–O11 passed. |
+
+See `.runtime/linux-kvm-7vi2d4x4/` and the full commit directory
+under `.runtime/linux-kvm-KCglaO2s/integration/delivery/`.
+`late22/coordinator/history.json` links the original and supplemental
+handles. Keep the original O05 unknown and never repeat its request.
+All three guests exited. The two successful deployments retired their
+disposable media. The original Ubuntu guest released only its RAM
+reservation after verified shutdown.
+
+The [tray regression record](parity-failure-regressions.md#linux-appindicator-registration-2026-12-23)
+describes the Linux observer repair and the six new desktop tests.
+Use fresh engineering packages to recheck the tray, service, timed
+refreshes and Arch install chain. Require a new visual review, both
+complete 66-case routes and a separate Linux document record on the
+new delivery. The prior candidates remain historical.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)

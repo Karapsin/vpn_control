@@ -3,6 +3,10 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
+## Unreleased
+
+- Keep the Linux window accessible until the desktop confirms the tray icon and retry a missing registration once.
+
 ## 2.3.14 - 2026-12-23
 
 - Verify the visible caret when enrolling Windows installer test accounts.
