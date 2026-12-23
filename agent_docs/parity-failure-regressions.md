@@ -812,6 +812,24 @@ rejection in `scripts/test_linux_acceptance_owner.py` under release
 hygiene. The old observer failed the paired suite and the revised one
 passed. Use an actual reboot and routed traffic to verify recovery.
 
+### Linux update dialog before the first reply (2026-12-23)
+
+I03 on `86f2916fac97e8bec1a269e39a375c329a94ac3d` showed a blank
+current version in frame 0123. The dialog opens immediately while
+the first update check is in flight. The initial owner snapshot
+carried an empty version. The settings menu supplied a fallback,
+but the dialog used the empty value from the frontend projection.
+The installation and VPN recovery succeeded.
+
+`DesktopFrontendClientTest.pendingUpdateDialogUsesInstalledVersionUntilOwnerReportsOne`
+projects the initial service snapshot and a subsequent version from
+the owner. It failed with an empty string on the original frontend
+and passed with the installed display version as the fallback. The
+test runs in `:desktopApp:test`. The original frames, beforeimages,
+matching test source, XML and logs are indexed by the private
+`late26/coordinator/controls.json` under that delivery. Check the
+first visible version against the installed base during fresh I03 runs.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

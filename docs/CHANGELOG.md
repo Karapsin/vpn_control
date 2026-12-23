@@ -7,6 +7,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 
 - Keep the Linux window accessible until the desktop confirms the tray icon and retry a missing registration once.
 - Keep the desktop connected through slow update downloads so completed transfers show the install dialog without a false unknown outcome.
+- Show the installed desktop version as soon as the update dialog opens, even while the first update check is pending.
 
 ## 2.3.14 - 2026-12-23
 

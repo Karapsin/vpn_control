@@ -60,6 +60,23 @@ class DesktopFrontendClientTest {
     }
 
     @Test
+    fun pendingUpdateDialogUsesInstalledVersionUntilOwnerReportsOne() {
+        val directory = Files.createTempDirectory("vpn-control-frontend-update")
+        val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory))
+        try {
+            val initial = service.controlPresentationSnapshot("owner")
+            val installed = DesktopBuildInfo.current().displayVersion
+            assertTrue(installed.isNotBlank())
+            assertEquals(installed, initial.toFrontendUiState().appUpdate.currentVersion)
+
+            val fields = (initial.values.getValue("update") as ControlValue.ObjectValue).values
+            val reported = ControlValue.ObjectValue(fields + ("currentVersion" to ControlValue.Text("1.2.3")))
+            val next = initial.copy(values = initial.values + ("update" to reported))
+            assertEquals("1.2.3", next.toFrontendUiState().appUpdate.currentVersion)
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
+    @Test
     fun safeFrameProjectionKeepsActualSettingsAndExplicitLogEntries() {
         val directory = Files.createTempDirectory("vpn-control-frontend-projection")
         val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory))

@@ -42,6 +42,9 @@ internal class DesktopFrontendClient(
 
 internal fun DesktopPresentationMessage.encoded(): String = StatusMessages.encode(key, *args.toTypedArray())
 
+// The update dialog can open before the owner's first check supplies a version.
+private val frontendDisplayVersion by lazy { DesktopBuildInfo.current().displayVersion }
+
 /** Compatibility projection for shared render-only screen arguments; never persisted or submitted. */
 internal fun DesktopPresentationSnapshot.toFrontendUiState(): MainUiState {
     val frame = frontend
@@ -78,7 +81,8 @@ internal fun DesktopPresentationSnapshot.toFrontendUiState(): MainUiState {
         sessionStartedAtEpochMillis = frame.statistics.startedAtEpochMillis ?: 0L,
         sessionStoppedAtEpochMillis = frame.statistics.stoppedAtEpochMillis ?: 0L,
         successfulStarts = frame.statistics.successfulStarts.toInt(), successfulStops = frame.statistics.successfulStops.toInt(),
-        appUpdate = AppUpdateState(phase = frame.update.phase, currentVersion = frame.update.currentVersion,
+        appUpdate = AppUpdateState(phase = frame.update.phase,
+            currentVersion = frame.update.currentVersion.ifBlank { frontendDisplayVersion },
             availableVersion = frame.update.availableVersion, downloadedBytes = frame.update.downloadedBytes,
             totalBytes = frame.update.totalBytes, message = frame.update.message?.encoded().orEmpty(),
             releaseNotesUrl = frame.update.releaseNotesUrl.orEmpty()),

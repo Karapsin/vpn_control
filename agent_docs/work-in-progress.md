@@ -481,6 +481,23 @@ new engineering packages, then freeze a separate build for both
 66-case routes, all four Linux requirements, the limited document
 record and a new 59-scene review of the delivered source.
 
+### Linux engineering recheck on 2026-12-23
+
+Source `86f2916fac97e8bec1a269e39a375c329a94ac3d` passed 27 managed
+checks, five required workflows and 59 visual reviews. Engineering
+build `7ce6e80e-dd10-47db-bbf6-ddab5edd1210` passed all 15 phases
+of the 11 rechecks in `linux-kvm-kCl9pWma`. Ubuntu covered I01,
+O12, O14, O16, C15, I04, I03 and O15. Fedora covered I05, I06 and
+I12. Both reservations and the reviewed disposable media were
+released. Earlier unknowns remain closed.
+
+Review of the I03 screenshots revealed a blank version on the first
+dialog frame. The [regression record](parity-failure-regressions.md#linux-update-dialog-before-the-first-reply-2026-12-23)
+links this to the frontend projection. Recheck the updated desktop
+on installed packages, then verify a fresh frozen build in all 66
+direct and 66 MCP procedures. This engineering build has no formal
+acceptance credit.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)
