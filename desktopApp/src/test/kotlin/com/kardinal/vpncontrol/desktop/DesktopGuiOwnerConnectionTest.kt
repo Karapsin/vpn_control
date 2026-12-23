@@ -1,5 +1,6 @@
 package com.kardinal.vpncontrol.desktop
 
+import com.kardinal.vpncontrol.control.ControlDocumentCodec
 import com.kardinal.vpncontrol.control.ControlProtocolCodec
 import com.kardinal.vpncontrol.control.ControlProtocolException
 import com.kardinal.vpncontrol.model.*
@@ -11,6 +12,78 @@ import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DesktopGuiOwnerConnectionTest {
+    @Test fun longGuiDownloadKeepsItsTerminalReplyAndLeaseWithoutRedispatch() = runTest {
+        val directory = Files.createTempDirectory("gui-owner-slow-download")
+        val owner = DesktopControllerOwner(DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory),
+            DesktopWorkspace(PersistedState(), emptyList())), scope = backgroundScope)
+        val operationId = UUID.randomUUID().toString()
+        val submissions = mutableListOf<ControlRequest>()
+        var heartbeats = 0
+        try {
+            val client = DesktopGuiOwnerConnection.connect(backgroundScope, UUID.randomUUID().toString(),
+                request = { command ->
+                    when (command) {
+                        is DesktopCliCommand.ControlSubmit -> {
+                            submissions += command.request
+                            delay(24_000)
+                            val result = ControlResult(owner.controllerId, command.request.requestId, ControlCode.OK, 0,
+                                operationId = operationId)
+                            DesktopCliResponse.success(ControlDocumentCodec.encodeResult(result))
+                        }
+                        else -> {
+                            if (command is DesktopCliCommand.ControlFrontendLease &&
+                                command.action == DesktopFrontendLeaseAction.HEARTBEAT) heartbeats++
+                            owner.execute(command)
+                        }
+                    }
+                }, startOwner = { error("existing owner must be reused") }).getOrThrow()
+            try {
+                val frontend = DesktopFrontendClient(client.session, client.session.presentations, client.failure)
+                val result = frontend.read(ControlOperationId.UPDATES_DOWNLOAD)
+                assertEquals(ControlCode.OK, result.code)
+                assertTrue(result.final)
+                assertEquals(operationId, result.operationId)
+                val sent = submissions.single()
+                assertEquals(ControlOperationId.UPDATES_DOWNLOAD, sent.command.operation)
+                assertFalse(sent.asynchronous)
+                assertEquals(owner.controllerId, sent.controllerId)
+                assertEquals(sent.requestId, result.requestId)
+                assertTrue(heartbeats >= 4)
+                assertNull(client.failure.value)
+            } finally { client.closeAndDetach() }
+        } finally { owner.close(); directory.toFile().deleteRecursively() }
+    }
+
+    @Test fun lostDownloadReplyStaysUnknownAndOwnerDiscoveryStaysBounded() = runTest {
+        val missing = DesktopGuiOwnerConnection.connect(backgroundScope, UUID.randomUUID().toString(),
+            request = { awaitCancellation() }, startOwner = { error("a timeout cannot start a second owner") })
+        assertEquals(ControlCode.TIMEOUT, assertIs<ControlProtocolException>(missing.exceptionOrNull()).code)
+        assertEquals(10_500L, testScheduler.currentTime)
+
+        val directory = Files.createTempDirectory("gui-owner-lost-reply")
+        val owner = DesktopControllerOwner(DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory),
+            DesktopWorkspace(PersistedState(), emptyList())), scope = backgroundScope)
+        var submissions = 0
+        try {
+            val client = DesktopGuiOwnerConnection.connect(backgroundScope, UUID.randomUUID().toString(),
+                request = { command ->
+                    if (command is DesktopCliCommand.ControlSubmit) {
+                        submissions++
+                        throw java.io.IOException("reply lost")
+                    }
+                    owner.execute(command)
+                }, startOwner = { error("existing owner must be reused") }).getOrThrow()
+            try {
+                val frontend = DesktopFrontendClient(client.session, client.session.presentations, client.failure)
+                val result = frontend.read(ControlOperationId.UPDATES_DOWNLOAD)
+                assertEquals(ControlCode.OUTCOME_UNKNOWN, result.code)
+                assertFalse(result.final)
+                assertEquals(1, submissions)
+            } finally { client.closeAndDetach() }
+        } finally { owner.close(); directory.toFile().deleteRecursively() }
+    }
+
+
     @Test fun attachReadsLargeRetainedRoutingResultAsADocument() = runTest {
         val directory = Files.createTempDirectory("gui-owner-large-snapshot")
         val owner = DesktopControllerOwner(DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory),

@@ -155,7 +155,7 @@ class DebUpdate(unittest.TestCase):
             guest.jobs.return_value = []
             guest.invoke.return_value = (1, dict(controllerId=controller, operationId=op, final=True,
                                                 code="CANCELLED", ok=False))
-            guest.ok.return_value = dict(data=dict(phase="idle", installations=[]))
+            guest.ok.return_value = dict(controllerId=controller, data=dict(phase="idle", installations=[]))
             driver.cancelled(guest, controller, op, [])
             with self.assertRaisesRegex(ValueError, "Wrong cancellation"):
                 driver.cancelled(guest, controller, uid(), [])
@@ -163,3 +163,105 @@ class DebUpdate(unittest.TestCase):
             (guest.workspace / "updates" / ".partial").write_bytes(b"bad")
             with self.assertRaisesRegex(ValueError, "Partial download"):
                 driver.cancelled(guest, controller, op, [])
+
+    def dismissal_trace(self, seat, owner, fault=None):
+        # Earlier C15 runs clicked through a status modal into a still-visible Ready
+        # dialog. A later CLI dismiss could mask both the missed click and stale UI.
+        g, public = Mock(case="C15"), Mock()
+        controller, op, fresh = uid(), uid(), uid()
+        g.observations, g.jobs.return_value = {}, []
+        g.request = dict(targetSha256="a" * 64)
+        g.package.return_value.stat.return_value.st_size = 100
+        g.receipt = dict(builds=[{}, dict(version="2.3.14")])
+        public.lose_download_wait_client.return_value = controller, uid(), 8, 15, 3, 1
+        public._process_birth.return_value = 8
+        owner.poll.return_value = None
+        state = "idle"
+        close = False
+
+        def command(*args, **kwargs):
+            nonlocal state
+            cmd = args[2:] if args[:2] == ("--controller-id", controller) else args
+            row = dict(controllerId=controller, data={})
+            if cmd == ("updates", "check"):
+                state = "available"
+            elif cmd == ("updates", "dismiss"):
+                if close and fault:
+                    self.fail("CLI dismissal masked an unconfirmed GUI close")
+                state = "idle"
+            elif cmd == ("operations", "wait", fresh):
+                state = "ready"
+                row.update(operationId=fresh, controllerId=uid() if fault == "controller" else controller)
+            elif cmd == ("operations", "list"):
+                rows = [dict(controllerId=controller, id=fresh, operation="updates.download",
+                             final=True, code="OK", phase="succeeded")]
+                if close and fault != "ledger":
+                    rows.append(dict(controllerId=controller, id="new", operation="updates.cancel",
+                                     final=True, code="OK", phase="succeeded"))
+                row["data"] = dict(operations=rows)
+            elif cmd == ("updates", "status"):
+                row["data"] = dict(available=state != "idle", checked=state != "idle", phase=state,
+                                   compatible=True, availableVersion="2.3.14", installations=[],
+                                   downloadedBytes=100 if state == "ready" else 0, totalBytes=100)
+            return row
+
+        def click(x, y):
+            nonlocal state, close
+            if x == 438:
+                close = True
+                if fault != "idle":
+                    state = "idle"
+
+        seat.click.side_effect = click
+        g.ok.side_effect = command
+        with patch.object(driver, "gui_download", side_effect=[op, fresh]), patch.object(driver, "cancelled"), \
+                patch.object(driver.time, "sleep"):
+            driver.observe_cancellation(g, seat, owner, controller, public)
+        self.assertTrue(close and g.observations["dismissed"])
+
+    def test_status_overlay_blocks_close_even_if_cli_can_dismiss(self):
+        seat = Mock()
+        seat.wait_update.side_effect = lambda owner, action: (
+            self.block() if action == "Install" else None)
+        with self.assertRaises(TimeoutError):
+            self.dismissal_trace(seat, Mock())
+        self.assertNotIn(((438, 455), {}), seat.click.call_args_list)
+
+    @staticmethod
+    def block():
+        raise TimeoutError("masked frame")
+
+    def test_gui_close_requires_home_ledger_owner_and_idle_before_cli(self):
+        self.dismissal_trace(Mock(), Mock())
+        for fault in ("controller", "ledger", "idle", "home"):
+            seat = Mock()
+            if fault == "home":
+                seat.wait_update.side_effect = lambda *args: self.block() if seat.click.call_count == 2 else None
+            with self.subTest(fault=fault), self.assertRaises((ValueError, TimeoutError)):
+                self.dismissal_trace(seat, Mock(), fault)
+
+    def test_cancellable_download_requires_visible_early_progress(self):
+        for fault in (None, "stale", "owner", "late", "different", "not cancellable"):
+            with self.subTest(fault=fault):
+                g, seat, owner = Mock(), Mock(), Mock()
+                cid, op = uid(), uid()
+                size = 120 * 1024 * 1024
+                g.package.return_value.stat.return_value.st_size = size
+                g.receipt = dict(builds=[{}, dict(version="2.3.14")])
+                row = dict(phase="downloading", compatible=True, availableVersion="2.3.14",
+                           totalBytes=size, downloadedBytes=4096, installations=[])
+                active = dict(operation="updates.download", id=op, controllerId=cid, phase="running",
+                              final=False, cancellable=fault != "not cancellable")
+                g.ok.side_effect = [dict(controllerId=uid() if fault == "owner" else cid, data=row),
+                                    dict(controllerId=cid, data=dict(operations=[active]))]
+                if fault == "different":
+                    row["totalBytes"] -= 1
+                if fault == "stale":
+                    seat.wait_update.side_effect = [None, TimeoutError("unconfirmed download")]
+                with patch.object(driver.time, "monotonic", side_effect=[0, 14 if fault == "late" else 2]):
+                    if fault:
+                        with self.assertRaises((TimeoutError, ValueError)):
+                            driver.gui_download(g, seat, owner, cid)
+                    else:
+                        self.assertEqual(driver.gui_download(g, seat, owner, cid), op)
+                        seat.wait_update.assert_called_with(owner, "Download")

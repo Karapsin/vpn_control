@@ -13,6 +13,20 @@ Authoritative lifecycle behavior is `DESKTOP-001` through `DESKTOP-008` in `cont
 | `DESKTOP-007` | Ordinary-user GUI/controller; Windows VPN helper elevation, including another administrator's (over-the-shoulder) approval | `DesktopWindowsVpnBrokerTest`, `DesktopWindowsBrokerOwnerAccessTest`, runtime preparation/recovery tests, Windows VM ordinary-user GUI and VPN approval/denial smoke |
 | `DESKTOP-008` | headless controller and CLI | `DesktopHeadlessControllerTest`, CLI tests |
 
+## Waiting for the desktop owner
+
+The GUI uses `DesktopGuiOwnerConnection` for both owner discovery and
+work sent through `DesktopRemoteControlSession`. The short snapshot
+deadline also protects presentation reads and immediate replies.
+A synchronous submission of an operation that supports asynchronous
+execution, or an explicit operation wait, can take much longer.
+Use its control transport budget and allow the typed response to arrive.
+Keep heartbeats, detach and the startup path independently bounded.
+
+A missing reply leaves the operation outcome uncertain. Do not resubmit
+or start a second owner on timeout. Run `DesktopGuiOwnerConnectionTest`
+and the installed C15 download and dismissal sequence for changes here.
+
 ## Linux tray confirmation
 
 `LinuxTrayHost.kt` reads the native handle on GTK. GtkStatusIcon needs

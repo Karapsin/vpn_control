@@ -6,7 +6,8 @@ Linux is active. Start with [current custody](work-in-progress.md) and
 [Linux procedures](linux-acceptance.md). Recheck MCP startup, dispatch policy,
 matrix, exact source and the five required workflows. Use fresh isolated guests
 on the Arch build host. Preserve closed sessions and unresolved operations.
-The discovery inventory has 64 passing procedures across engineering builds.
+The original 64-procedure inventory has expanded to 66. Recheck the
+changed update and reboot sequences on fresh engineering packages.
 Use the [Linux sweep](tools/parity-worker-recipes.md#linux-frozen-acceptance)
 for the exact candidate. Freeze only after repairs,
 routine regressions and reviewed visual changes. Repeat every procedure directly

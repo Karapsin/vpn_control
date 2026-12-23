@@ -762,6 +762,56 @@ deployment and its prepared media. `late22/guest2/regression.py`
 and the negative controls keep distinct boot, keys, role, QEMU and
 reservation checks. The production admission path was unchanged.
 
+### Linux update completion and reboot observation (2026-12-23)
+
+For source `02d6213220e2148e7bef82d1790aea6b70c94941` the private
+`late24/coordinator/controls.json` in its delivery directory links the
+original evidence, paired sources, logs and exit codes. All seven
+driver checks below use identical test inputs on both sides. The
+native requirements remain open until new installed runs.
+
+**C15 product.** The second, paced download took about 24 seconds.
+The owner completed it successfully. The GUI wrapped every request
+in a 10.5-second timeout, so it reported `OUTCOME_UNKNOWN` over the ready
+dialog. This also appears in earlier screenshots. The new
+`DesktopGuiOwnerConnectionTest.longGuiDownloadKeepsItsTerminalReplyAndLeaseWithoutRedispatch`
+failed on the original connection and passed after the GUI honored the
+submission budget. It drives the frontend through the remote session
+with a real test owner for attachment, snapshots and heartbeats, and
+delays the correlated download reply using virtual time. A separate
+control keeps discovery bounded and a lost reply uncertain.
+Both run in `:desktopApp:test`.
+
+**C15 driver.** Frames 0207 and 0213 show that Close dismissed the
+warning while the ready dialog remained open. The later CLI dismissal
+masked that failure. Three `DebUpdate` tests failed before and passed
+after requiring visible early progress, an unobstructed ready dialog,
+Home, one new successful cancellation on the same owner, idle state
+and no installer job before the separate CLI dismissal.
+
+**I06 driver.** After the owner reported all bytes downloaded, frame
+0105 still showed progress and Cancel. The intended install click
+cancelled the update. No authorization prompt followed. The operation
+record confirms cancellation and no installation. The missing terminal
+outcome stays unknown. The stale-frame check in `RpmReceipts` caught
+the original click. It passes with consecutive matching foreground
+frames and an install point outside Cancel. Recheck the shared driver
+in I03, I04, I06 and I12. The two driver test modules run in the agent
+suite. Image checks use the English 1280 by 800 test desktop at scale one.
+
+**O15 observer.** The original reboot census saw a one-frame sing-box
+process, two empty samples and a distinct stable process. It lacked
+the first command line. The cause is unresolved and the original
+failure stands. Post-login traffic was unverified. Startup can run
+`version` and `check` before `run`. The observer now distinguishes
+ordered, positively identified preflight children of the surviving
+owner and frontend. It binds a check to the same configuration path.
+Unclassified, repeated or overlapping processes still count against
+the login. Three `OwnerChecks` tests exercise preflight recognition and
+rejection in `scripts/test_linux_acceptance_owner.py` under release
+hygiene. The old observer failed the paired suite and the revised one
+passed. Use an actual reboot and routed traffic to verify recovery.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

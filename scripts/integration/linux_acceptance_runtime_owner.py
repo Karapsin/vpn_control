@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import stat
 import subprocess as sp
@@ -26,7 +27,8 @@ def boot_id():
 
 def argv(pid):
     proc = Path("/proc") / str(pid)
-    return (proc / "cmdline").read_bytes().split(b"\0")[:-1]
+    raw = (proc / "cmdline").read_bytes()
+    return raw.split(b"\0")[:-1] if raw.endswith(b"\0") else []
 
 
 def generation(pid):
@@ -83,15 +85,38 @@ def mark(path, data):
         os.fsync(f.fileno())
 
 
+def login_command(workspace, args):
+    """Only recognize the installed autostart chain and its exact local sing-box commands."""
+    for verb, role in ((b"--autostart", "frontend"), (b"--headless-controller", "controller")):
+        if args == [b"/opt/vpn-control/bin/vpn-control", verb, b"--state-dir", os.fsencode(workspace)]:
+            return dict(command=role)
+    runtime = workspace / "runtime"
+    tool = runtime / "tools/sing-box"
+    if not args or args[0] != os.fsencode(tool) or tool.resolve() != tool or not tool.is_file():
+        return {}
+    if args[1:] == [b"version"]:
+        return dict(command="version")
+    if len(args) == 4 and args[1] in (b"check", b"run") and args[2] == b"-c":
+        candidate = os.path.basename(os.path.dirname(args[3]))
+        if re.fullmatch(rb"candidate-[0-9]+", candidate):
+            config = runtime / os.fsdecode(candidate) / "config.json"
+            if args[3] == os.fsencode(config) and config.resolve() == config and config.is_file():
+                return dict(command=args[1].decode(), configSha256=sha(args[3]))
+    return {}
+
+
 def login_census(workspace):
     actors = census()
     details = {}
     for pid, (name, birth) in list(actors.items()):
-        if name != "vpn-control":
+        if name not in ("vpn-control", "sing-box"):
             continue
         try:
             path = Path("/proc") / str(pid)
             args = argv(pid)
+            # File capabilities can make /proc files root-owned. Check the four actual UIDs.
+            uid = os.getuid()
+            owned = traffic.owned_process((path / "status").read_text(errors="replace"), uid)
             status = (path / "stat").read_text().rsplit(") ", 1)[1].split()
         except (ProcessLookupError, FileNotFoundError):
             # A generation lost between samples cannot establish ownership.
@@ -100,7 +125,9 @@ def login_census(workspace):
         need(int(status[19]) == birth, "Process replaced during login")
         parent = int(status[1])
         details[pid] = {"parent": parent, "state": status[0], "argvSha256": sha(b"\0".join(args))}
-        if args[1:2] == [b"--headless-controller"]:
+        if owned:
+            details[pid].update(uid=uid, birth=birth, **login_command(workspace, args))
+        if name == "vpn-control" and args[1:2] == [b"--headless-controller"]:
             need(args == [b"/opt/vpn-control/bin/vpn-control", b"--headless-controller", b"--state-dir",
                           os.fsencode(workspace)], "Unexpected login controller")
             actors[pid] = ("controller", birth)
@@ -137,12 +164,36 @@ def watch(root):
     mark(root / "done", dict(boot=boot_id(), pid=os.getpid()))
 
 
+def verify_preflight(row, final, birth, info):
+    """Require a sampled child of the same controller and frontend that survive login."""
+    controller = str(info.get("parent"))
+    frontend = str(row["details"].get(controller, {}).get("parent"))
+    need(info.get("birth") == birth and info.get("argvSha256") and info.get("uid") is not None,
+         "Stale preflight child")
+    for key, role, name in ((controller, "controller", "controller"), (frontend, "frontend", "vpn-control")):
+        parent = row["details"].get(key, {})
+        survivor = final.get("details", {}).get(key, {})
+        need(row["actors"].get(key) == final["actors"].get(key) == [name, parent.get("birth")]
+             and parent.get("command") == survivor.get("command") == role
+             and parent.get("uid") == survivor.get("uid") == info["uid"]
+             and parent.get("argvSha256") and parent["argvSha256"] == survivor.get("argvSha256"),
+             "Unrelated preflight parent")
+    need(row["actors"][frontend][1] <= row["actors"][controller][1] <= birth, "Invalid preflight ancestry")
+    if info["command"] == "check":
+        running = [final.get("details", {}).get(key, {}) for key, actor in final["actors"].items()
+                   if actor[0] == "sing-box"]
+        need(len(running) == 1 and running[0].get("command") == "run"
+             and running[0].get("parent") == info["parent"] and info.get("configSha256")
+             and running[0].get("configSha256") == info["configSha256"], "Different preflight configuration")
+
+
 def launches(frames, disabled, vpn):
     # An interrupted VPN owner can leave its endpoint file behind at shutdown.
     # Require an empty initial process census and a distinct live epoch below.
     need(frames and not frames[0]["actors"] and (vpn or not frames[0]["endpoint"]), "Late observer")
     apps, runtimes, controllers = set(), set(), set()
     forks = {}
+    utilities = {}
     last = frames[0]["mono"]
     for row in frames:
         need(0 <= row["mono"] - last < 2_000_000_000, "Login observer gap")
@@ -162,6 +213,22 @@ def launches(frames, disabled, vpn):
                 forks.setdefault((pid, birth), row["mono"])
                 need(row["mono"] - forks[pid, birth] < 2_000_000_000, "Persistent duplicate frontend")
                 continue
+            # DesktopProxyRuntimeManager probes version and checks the config before run.
+            # A transient without positive command and ownership evidence still counts.
+            command = info.get("command")
+            if vpn and not disabled and name == "sing-box" and command in ("version", "check"):
+                verify_preflight(row, frames[-1], birth, info)
+                need(not runtimes and sum(a[0] == "sing-box" for a in row["actors"].values()) == 1,
+                     "Late or overlapping preflight")
+                need(command != "version" or "check" not in utilities, "Reordered preflight")
+                identity = (int(pid), birth, info["argvSha256"])
+                if command not in utilities:
+                    need(all(other[:2] != identity[:2] for other in utilities.values()), "Changed utility command")
+                    utilities[command] = identity
+                need(utilities[command] == identity, "Repeated preflight")
+                continue
+            if name == "sing-box":
+                need(all((int(pid), birth) != actor[:2] for actor in utilities.values()), "Preflight became runtime")
             need(name in ("vpn-control", "sing-box", "controller"), "Unexpected tray")
             group = {"vpn-control": apps, "sing-box": runtimes, "controller": controllers}[name]
             group.add((int(pid), birth))

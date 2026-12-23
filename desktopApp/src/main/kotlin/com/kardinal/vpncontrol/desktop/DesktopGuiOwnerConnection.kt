@@ -63,6 +63,16 @@ internal class DesktopGuiOwnerConnection private constructor(
     private suspend fun detach() = lease(request, epoch, frontendId, DesktopFrontendLeaseAction.DETACH)
 
     companion object {
+        // A synchronous operation may keep its connection open through the entire download or wait.
+        // Leave the transport time to return a typed timeout, just as for a 10-second snapshot read.
+        private fun requestTimeoutMillis(command: DesktopCliCommand): Long {
+            if (command !is DesktopCliCommand.ControlSubmit || command.request.asynchronous) return 10_500L
+            val operation = command.request.command.operation
+            if (operation !in DesktopControlSupport.asynchronousOperations &&
+                operation != ControlOperationId.OPERATIONS_WAIT) return 10_500L
+            return if (command.clientTimeoutSeconds == 0L) Long.MAX_VALUE else command.clientTimeoutSeconds * 1_000L + 500L
+        }
+
         suspend fun connect(
             scope: CoroutineScope,
             frontendId: String,
@@ -79,7 +89,7 @@ internal class DesktopGuiOwnerConnection private constructor(
             require(DesktopCliCommand.ControlFrontendLease(UUID.randomUUID().toString(), "validation", frontendId,
                 DesktopFrontendLeaseAction.ATTACH).valid())
             val boundedRequest: suspend (DesktopCliCommand) -> DesktopCliResponse = { command ->
-                try { withTimeout(10_500) { request(command) } }
+                try { withTimeout(requestTimeoutMillis(command)) { request(command) } }
                 catch (_: TimeoutCancellationException) { throw ControlProtocolException(ControlCode.TIMEOUT) }
             }
             val query = DesktopCliCommand.ControlSnapshotRead(controllerId = expectedOwnerId)

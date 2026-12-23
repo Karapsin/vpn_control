@@ -37,6 +37,144 @@ def request(case="I05"):
 
 
 class RpmReceipts(unittest.TestCase):
+    def installer(self, case="I06"):
+        from unittest.mock import Mock
+        with patch.dict(sys.modules, {"linux_fixture_auth": Mock()}):
+            gui = module("linux_acceptance_rpm_gui")
+        seat = object.__new__(gui.Desktop)
+        owner = Mock(pid=801)
+        owner.poll.return_value = None
+        seat.env, seat.guest, seat.window = {}, Mock(case=case), Mock()
+        seat.guest.receipt = {"builds": [{}, {"version": "2.3.14"}]}
+        seat.guest.ok.return_value = dict(controllerId="owner", data=dict(
+            phase="ready", compatible=True, availableVersion="2.3.14", downloadedBytes=100,
+            totalBytes=100, installations=[]))
+        seat.x = Mock(return_value="801")
+        seat.capture = Mock(return_value=b"frame")
+        seat.click = Mock()
+        seat.prompt = Mock(side_effect=AssertionError("unexpected authorization"))
+        return gui, seat, owner
+
+    def test_ready_owner_with_stale_cancel_never_clicks_install(self):
+        # I06. The CLI completed while the last GUI frame was still downloading.
+        gui, seat, owner = self.installer()
+        seat.click.side_effect = [None, None, AssertionError("clicked on a stale Cancel frame")]
+        seat.install_crop = lambda frame: bytes(400 * 260 * 3)
+        with patch.object(gui.time, "sleep"), self.assertRaisesRegex(TimeoutError, "Install"):
+            seat.install(owner, "owner", None)
+        self.assertEqual(seat.click.call_count, 2)
+        seat.prompt.assert_not_called()
+
+    def test_install_requires_consecutive_frames_and_keeps_prompt_gate(self):
+        from unittest.mock import call
+        for case in ("I03", "I06", "I12"):
+            gui, seat, owner = self.installer(case)
+            seat.capture.side_effect = [False, True, False, True, True]
+            seat.install_crop = lambda frame: frame
+            seat.x.side_effect = lambda *args: "Authenticate" if args[-1] == "getwindowname" else "801"
+            with patch.object(gui, "install_visible", side_effect=bool), patch.object(gui.time, "sleep"), \
+                    self.assertRaisesRegex(AssertionError, "unexpected authorization"):
+                seat.install(owner, "owner", None)
+            self.assertEqual(seat.capture.call_count, 5)
+            self.assertEqual(seat.click.call_args_list, [call(781, 119), call(565, 544), call(513, 455)])
+            seat.prompt.assert_called_once()
+            gui.auth.read_credential_after_prompt.assert_not_called()
+
+    def test_install_refuses_new_controller_focus_or_pending_job(self):
+        for cause in ("focus", "owner", "job", "exit", "bytes"):
+            gui, seat, owner = self.installer()
+            seat.install_crop = lambda frame: frame
+            if cause == "focus":
+                seat.x.side_effect = ["801", "801", "801", "802"]
+            if cause == "owner":
+                seat.guest.ok.return_value["controllerId"] = "different"
+            if cause == "job":
+                seat.guest.ok.return_value["data"]["installations"] = [{"final": False}]
+            if cause == "exit":
+                owner.poll.return_value = 0
+            if cause == "bytes":
+                seat.guest.ok.return_value["data"]["downloadedBytes"] = 57
+            with self.subTest(cause=cause), patch.object(gui, "install_visible", return_value=True), \
+                    patch.object(gui.time, "sleep"), self.assertRaises(ValueError):
+                seat.install(owner, "owner", None)
+            self.assertEqual(seat.click.call_count, 2)
+            seat.prompt.assert_not_called()
+
+    def test_installer_crop_rejects_wrong_size_before_decoding(self):
+        import struct
+        for case, binary in (("I03", "convert"), ("I06", "magick"), ("I12", "magick")):
+            gui, seat, _ = self.installer(case)
+            header = b"\x89PNG\r\n\x1a\n" + bytes(8)
+            with patch.object(gui.sp, "run") as run:
+                with self.assertRaises(ValueError):
+                    seat.install_crop(header + struct.pack(">II", 1280, 720))
+                run.assert_not_called()
+                frame = header + struct.pack(">II", 1280, 800)
+                seat.install_crop(frame)
+                self.assertEqual(run.call_args.args[0][0], binary)
+                self.assertEqual(run.call_args.kwargs["input"], frame)
+
+    def test_install_pixels_require_the_dialog_warning_and_both_controls(self):
+        gui, _, _ = self.installer()
+        rgb = bytearray((20, 31, 45) * (400 * 260))
+
+        def fill(x, y, w, h, color):
+            for j in range(y, y + h):
+                i = 3 * ((j - 225) * 400 + x - 244)
+                rgb[i:i + 3 * w] = bytes(color) * w
+
+        light = (240, 245, 250)
+        fill(250, 241, 195, 6, light)
+        fill(250, 314, 285, 2, light)
+        fill(250, 334, 300, 2, light)
+        fill(567, 453, 44, 3, (140, 194, 230))  # Cancel alone
+        self.assertFalse(gui.install_visible(rgb))
+        fill(500, 433, 140, 48, (31, 76, 139))
+        self.assertFalse(gui.install_visible(rgb))  # Unlabelled blue surface
+        fill(425, 454, 36, 3, (140, 194, 230))
+        fill(524, 455, 36, 3, light)
+        fill(568, 455, 46, 4, light)
+        self.assertTrue(gui.install_visible(rgb))
+        ready = rgb.copy()
+        fill(558, 455, 12, 3, light)
+        self.assertFalse(gui.install_visible(rgb))  # fused label
+        for region in ((244, 230, 244, 32), (246, 308, 315, 40), (410, 445, 64, 25),
+                       (506, 448, 13, 16), (580, 448, 40, 20)):
+            rgb[:] = ready
+            fill(*region, (20, 31, 45))
+            self.assertFalse(gui.install_visible(rgb))
+        with self.assertRaises(ValueError):
+            gui.install_visible(b"short")
+
+
+    def test_download_action_requires_progress_track_cancel_and_unmasked_home(self):
+        gui, seat, owner = self.installer("C15")
+        rgb = bytearray(400 * 260 * 3)
+
+        def paint(x, y, w, h, color):
+            for dy in range(h):
+                i = ((y - 225 + dy) * 400 + x - 244) * 3
+                rgb[i:i + 3 * w] = bytes(color) * w
+
+        white = (230, 230, 230)
+        paint(250, 240, 120, 9, white)
+        paint(250, 311, 14, 4, (75, 123, 229))
+        paint(450, 311, 180, 4, (18, 48, 75))
+        paint(250, 330, 54, 6, white)
+        self.assertFalse(gui.download_visible(rgb))
+        paint(568, 450, 24, 5, (140, 170, 210))
+        self.assertTrue(gui.download_visible(rgb))
+        self.assertFalse(gui.install_visible(rgb))
+        self.assertFalse(gui.home_visible(rgb))
+        paint(250, 311, 14, 4, (0, 0, 0))
+        self.assertFalse(gui.download_visible(rgb))
+        rgb = bytearray(len(rgb))
+        paint(250, 330, 26, 5, white)
+        paint(248, 470, 382, 10, (29, 78, 140))
+        self.assertTrue(gui.home_visible(rgb))
+        paint(550, 470, 80, 10, (29, 43, 59))  # open menu
+        self.assertFalse(gui.home_visible(rgb))
+
     def test_window_waits_for_first_active_window_and_exact_frontend(self):
         from unittest.mock import Mock
         with patch.dict(sys.modules, {"linux_fixture_auth": Mock()}):

@@ -115,6 +115,97 @@ class OwnerChecks(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 launches(damaged, False, True)
 
+    def login_with_child(self, command, *, uid=1000, parent=101, stale=False, second=None, wrong_tool=False):
+        """Sample a short process between controller startup and the surviving runtime."""
+        import linux_acceptance_runtime_owner as owner
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            work = root / "state"
+            tool = work / "runtime/tools/sing-box"
+            config = work / "runtime/candidate-123/config.json"
+            for path in (tool, config):
+                path.parent.mkdir(parents=True)
+                path.touch()
+            children = {
+                100: (1, 7, ["/opt/vpn-control/bin/vpn-control", "--autostart", "--state-dir", work]),
+                101: (100, 8, ["/opt/vpn-control/bin/vpn-control", "--headless-controller", "--state-dir", work]),
+                150: (parent, 12, [config if wrong_tool else tool, *command]),
+                151: (101, 13, [tool, *(second or [])]),
+                200: (101, 15, [tool, "run", "-c", config]),
+            }
+            for pid, (ppid, tick, args) in children.items():
+                folder = root / "proc" / str(pid)
+                folder.mkdir(parents=True)
+                identity = uid if pid == 150 else 1000
+                (folder / "status").write_text("Uid:\t" + "\t".join([str(identity)] * 4) + "\n")
+                (folder / "stat").write_text(f"{pid} (command) S {ppid} " + "0 " * 17 + str(tick))
+                values = [config if arg == "CONFIG" else arg for arg in args]
+                (folder / "cmdline").write_bytes(b"".join(os.fsencode(x) + b"\0" for x in values))
+
+            def proc(path):
+                self.assertEqual(path, "/proc")
+                return root / "proc"
+
+            def frame(second, child=None):
+                actors = {100: ("vpn-control", 7), 101: ("vpn-control", 8)}
+                if child:
+                    actors[child] = ("sing-box", children[child][1])
+                if stale and child == 150:
+                    actors[child] = ("sing-box", 11)
+                with patch.object(owner, "census", return_value=actors), patch.object(owner, "Path", proc), \
+                        patch.object(owner.os, "getuid", return_value=1000, create=True):
+                    observed, details = owner.login_census(work)
+                return dict(mono=second * 10**9, actors=observed, details=details, endpoint=True)
+
+            frames = [dict(sample(0), endpoint=True), frame(1), frame(2, 150), frame(3, 151 if second else None)]
+            frames.extend(frame(t, 200) for t in range(4, 22))
+            return json.loads(json.dumps(frames))
+
+    def test_reboot_census_distinguishes_preflight_from_a_second_runtime(self):
+        for command in (["version"], ["check", "-c", "CONFIG"]):
+            with self.subTest(command=command):
+                frames = self.login_with_child(command)
+                self.assertEqual(launches(frames, False, True), ({(100, 7)}, {(200, 15)}))
+                stable_login(frames, False, True)
+                frames[3] = dict(frames[2], mono=frames[3]["mono"])
+                self.assertEqual(launches(frames, False, True), ({(100, 7)}, {(200, 15)}))
+
+    def test_reboot_census_rejects_unproven_transients(self):
+        for command in (["run", "-c", "CONFIG"], ["check", "-c", "/tmp/other/config.json"],
+                        ["version", "extra"], ["check", "-c", "CONFIG", "--extra"]):
+            with self.subTest(command=command), self.assertRaises(AssertionError):
+                launches(self.login_with_child(command), False, True)
+        for change in (dict(parent=100), dict(parent=999), dict(uid=1234), dict(stale=True), dict(wrong_tool=True)):
+            with self.subTest(change=change), self.assertRaises(AssertionError):
+                launches(self.login_with_child(["version"], **change), False, True)
+        frames = self.login_with_child(["version"])
+        frames[2]["details"].pop("150", None)
+        with self.assertRaises(AssertionError):
+            launches(frames, False, True)
+
+    def test_reboot_census_requires_one_ordered_preflight_on_the_same_controller(self):
+        frames = self.login_with_child(["version"])
+        for damaged in (
+            self.login_with_child(["version"], second=["version"]),
+            frames[:2] + [dict(frames[4], mono=frames[2]["mono"]),
+                          dict(frames[2], mono=frames[3]["mono"])] + frames[4:],
+        ):
+            with self.assertRaises(AssertionError):
+                launches(damaged, False, True)
+        pair = self.login_with_child(["version"], second=["check", "-c", "CONFIG"])
+        self.assertEqual(launches(pair, False, True)[1], {(200, 15)})
+        with self.assertRaises(AssertionError):
+            launches(self.login_with_child(["check", "-c", "CONFIG"], second=["version"]), False, True)
+        checked = self.login_with_child(["check", "-c", "CONFIG"])
+        checked[-1]["details"].setdefault("200", {})["configSha256"] = "wrong"
+        with self.assertRaises(AssertionError):
+            launches(checked, False, True)
+        frames[2]["actors"]["101"][1] += 1
+        with self.assertRaises(AssertionError):
+            launches(frames, False, True)
+        with self.assertRaises(AssertionError):
+            launches(self.login_with_child(["version"])[:4], False, False)
+
     def test_disabled_login_rejects_a_transient_owner_or_endpoint(self):
         quiet = [sample(1), sample(2), sample(3)]
         self.assertEqual(launches(quiet, True, False), (set(), set()))

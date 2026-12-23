@@ -447,6 +447,40 @@ refreshes and Arch install chain. Require a new visual review, both
 complete 66-case routes and a separate Linux document record on the
 new delivery. The prior candidates remain historical.
 
+### Third frozen Linux run on 2026-12-23
+
+Source `02d6213220e2148e7bef82d1790aea6b70c94941` passed all 19
+managed checks, five required workflows and 59 Linux visual reviews.
+Both engineering guests completed the 14 procedures including O05.
+The separate frozen build `c6c705f1-dd1e-4489-8252-7121e21a4d6c`
+used campaign `linux-kvm-ShieSLJv`. Its direct route recorded 64
+passes, one failure and one unknown across 66 procedures. C15 is
+disputed despite its recorded pass. No MCP result or matrix credit
+carries forward.
+
+| Guest | Preserved outcome |
+| --- | --- |
+| Ubuntu `27d7d411` | O15 failed after reboot. Guest-only VPN Off, owner exit, fixture exit and shutdown were verified. |
+| Fedora `d5f4b6b1` | I06 unknown. The owner recorded cancellation. Preserve the original claim and media. |
+| Fedora `66b36564` | A separate base setup allowed all six unstarted I07–I12 cases to finish. |
+| Ubuntu `3f8912c6` | All 20 cases finished, including the disputed C15 GUI dismissal. |
+| Arch `14cb5d21` | Installation, rollback, replacement, XEmbed and both O13 phases passed. |
+
+The source directory under `.runtime/linux-kvm-KCglaO2s/integration/delivery/`
+contains `late24/coordinator/history.json` with every direct handle.
+The two original affected guests retain media. The three other guests
+and the unused 24544 admission retired their disposable files. All RAM
+reservations were released. Prior held deployments remain closed.
+Never retry an unknown action or reuse a retired identity.
+
+The [regression record](parity-failure-regressions.md#linux-update-completion-and-reboot-observation-2026-12-23)
+covers the GUI deadline and both installed update and reboot drivers.
+Qualify these changes together with their desktop, agent and release
+hygiene checks. Recheck the affected Ubuntu and Fedora sequences on
+new engineering packages, then freeze a separate build for both
+66-case routes, all four Linux requirements, the limited document
+record and a new 59-scene review of the delivered source.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)

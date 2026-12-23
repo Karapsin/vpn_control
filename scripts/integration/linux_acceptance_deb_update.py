@@ -60,69 +60,124 @@ def authorize_gui(g, desktop, owner, controller, credential, receipt):
     raise TimeoutError("No correlated protected authorization")
 
 
+def owned(g, controller, *command, **options):
+    response = g.ok("--controller-id", controller, *command, **options)
+    need(response["controllerId"] == controller, "Update owner changed")
+    return response
+
+
 def cancelled(g, controller, operation, jobs):
     _, result = g.invoke("--controller-id", controller, "operations", "wait", operation)
     need(result["controllerId"] == controller and result["operationId"] == operation
          and result["final"] is True and result["ok"] is False and result["code"] == "CANCELLED",
          "Wrong cancellation result")
-    state = g.ok("updates", "status")["data"]
+    state = owned(g, controller, "updates", "status")["data"]
     need(state["phase"] == "idle" and not state["installations"] and g.jobs() == jobs
          and not any((g.workspace / "updates").glob("*")), "Partial download or job survived")
-    g.ok("updates", "dismiss")
-    need(g.ok("updates", "status")["data"]["phase"] == "idle", "Dismiss did not settle")
+    owned(g, controller, "updates", "dismiss")
+    need(owned(g, controller, "updates", "status")["data"]["phase"] == "idle", "Dismiss did not settle")
 
 
 def gui_download(g, desktop, owner, controller):
     desktop.window(owner)
+    desktop.wait_update(owner, "Home")
     desktop.click(781, 115)
+    started = time.monotonic()
     desktop.click(565, 544)
     for _ in range(30):
-        row = g.ok("--controller-id", controller, "updates", "status")["data"]
+        row = owned(g, controller, "updates", "status")["data"]
         if row["phase"] == "downloading" and 0 < row["downloadedBytes"] < row["totalBytes"]:
             break
         time.sleep(.2)
     else:
         raise TimeoutError("No in-flight GUI download")
-    operations = g.ok("operations", "list")["data"]["operations"]
-    active, = [r for r in operations if r["operation"] == "updates.download" and not r["final"]]
-    need(active["controllerId"] == controller and active["cancellable"], "Wrong cancellable operation")
-    desktop.capture()
+    need(row["totalBytes"] == g.package(1).stat().st_size and row["compatible"] is True
+         and row["availableVersion"] == g.receipt["builds"][1]["version"]
+         and row["installations"] == [], "Wrong update in progress")
+    active, = [r for r in ledger(g, controller) if not r["final"]]
+    need(active["operation"] == "updates.download" and active["phase"] == "running"
+         and active["cancellable"] is True, "Wrong cancellable operation")
+    desktop.wait_update(owner, "Download")
+    # Cancel overlaps Install. On this paced fixture even the fastest
+    # transfer sleeps 12 ms between 64 KiB blocks. Stay in the first half.
+    minimum = ((row["totalBytes"] - 1) // 65536) * .012
+    need(time.monotonic() - started < minimum / 2, "Unsafe download action window")
     return active["id"]
+
+
+def ledger(g, controller):
+    rows = owned(g, controller, "operations", "list")["data"]["operations"]
+    need(all(r["controllerId"] == controller for r in rows)
+         and len({r["id"] for r in rows}) == len(rows), "Ambiguous operation history")
+    return rows
+
+
+def close_ready(g, desktop, owner, controller, fresh, jobs):
+    before = ledger(g, controller)
+    need(all(r["final"] for r in before) and any(
+        r["id"] == fresh and r["operation"] == "updates.download" and r["code"] == "OK"
+        for r in before), "Missing settled download")
+    desktop.wait_update(owner, "Install")
+    desktop.click(438, 455)
+    desktop.wait_update(owner, "Home")
+    # Main closes the presentation locally and submits updates.cancel.
+    # Require that exact new mutation before the separate CLI dismissal.
+    seen = {r["id"] for r in before}
+    for _ in range(10):
+        after = ledger(g, controller)
+        new = [r for r in after if r["id"] not in seen]
+        need(len(after) == len(before) + len(new) and len(new) <= 1
+             and (not new or new[0]["operation"] == "updates.cancel"), "Unexpected update mutation")
+        if new and new[0]["final"]:
+            need(new[0]["code"] == "OK" and new[0]["phase"] == "succeeded", "GUI close failed")
+            break
+        time.sleep(.2)
+    else:
+        raise TimeoutError("GUI close missing from operation history")
+    row = owned(g, controller, "updates", "status")["data"]
+    need(row["phase"] == "idle" and row["downloadedBytes"] == 0 and row["installations"] == []
+         and g.jobs() == jobs, "GUI close did not settle")
+    desktop.wait_update(owner, "Home")
 
 
 def observe_cancellation(g, desktop, owner, controller, public):
     jobs = g.jobs()
     if g.case == "C15":
-        g.ok("updates", "check")
-        need(g.ok("updates", "status")["data"]["available"], "CLI check unavailable")
-        g.ok("updates", "dismiss")
-        need(g.ok("updates", "status")["data"]["phase"] == "idle", "CLI dismissal failed")
-        g.ok("updates", "check")
+        owned(g, controller, "updates", "check")
+        need(owned(g, controller, "updates", "status")["data"]["available"], "CLI check unavailable")
+        owned(g, controller, "updates", "dismiss")
+        need(owned(g, controller, "updates", "status")["data"]["phase"] == "idle", "CLI dismissal failed")
+        owned(g, controller, "updates", "check")
         cid, operation, birth, pid, ticks, code = public.lose_download_wait_client(
             LAUNCH, g.workspace, g.root, g.env, owner, g.invoke, g.ok,
             g.package(1).stat().st_size, g.request["targetSha256"])
         g.event("waiter-exit", pid=pid, ticks=ticks, exit=code)
         need(cid == controller and owner.poll() is None and public._process_birth(owner.pid) == birth,
              "Owner changed after wait client exit")
-        g.ok("--controller-id", controller, "updates", "cancel")
+        owned(g, controller, "updates", "cancel")
         cancelled(g, controller, operation, jobs)
         g.observations.update(cliOperationId=operation, cliCancelled=True, waiterLoss=True)
     operation = gui_download(g, desktop, owner, controller)
     desktop.click(586, 455)
+    desktop.wait_update(owner, "Home")
     cancelled(g, controller, operation, jobs)
     if g.case == "I04":
-        g.ok("updates", "check")
-        need(g.ok("updates", "status")["data"]["available"], "No update after cancellation")
+        owned(g, controller, "updates", "check")
+        need(owned(g, controller, "updates", "status")["data"]["available"], "No update after cancellation")
     else:
         fresh = gui_download(g, desktop, owner, controller)
-        need(g.ok("operations", "wait", fresh, seconds=180)["operationId"] == fresh, "Wrong download")
-        need(g.ok("updates", "status")["data"]["phase"] == "ready", "Next download missing")
+        need(len({operation, fresh, g.observations["cliOperationId"]}) == 3, "Reused operation")
+        result = owned(g, controller, "operations", "wait", fresh, seconds=180)
+        need(result["operationId"] == fresh, "Wrong download")
+        row = owned(g, controller, "updates", "status")["data"]
+        need(row["phase"] == "ready" and row["compatible"] is True and row["installations"] == []
+             and row["downloadedBytes"] == row["totalBytes"] == g.package(1).stat().st_size
+             and row["availableVersion"] == g.receipt["builds"][1]["version"], "Next download missing")
         g.check_private(downloaded=True)
-        desktop.capture()
-        desktop.click(438, 455)
+        close_ready(g, desktop, owner, controller, fresh, jobs)
         g.observations.update(readyOperationId=fresh, ready=True)
-    g.ok("updates", "dismiss")
-    need(g.ok("updates", "status")["data"]["phase"] == "idle" and g.jobs() == jobs, "Unexpected job")
+    owned(g, controller, "updates", "dismiss")
+    need(owned(g, controller, "updates", "status")["data"]["phase"] == "idle" and g.jobs() == jobs, "Unexpected job")
     g.observations.update(controllerId=controller, operationId=operation, gui=True, cancelled=True,
                           noTransaction=True, dismissed=True)
 
@@ -144,7 +199,7 @@ def case_class(base):
             guest.run("display", ["xdpyinfo"], self.env)
 
         def capture(self):
-            self.guest.run("screenshot", ["import", "-window", "root", "png:-"], self.env)
+            return self.guest.run("screenshot", ["import", "-window", "root", "png:-"], self.env)[1]
 
         def prompt(self):
             super().prompt()
