@@ -129,8 +129,16 @@ def _firefox_viewport(page: Path, binary: str):
 
     profile = page.parent / "firefox-profile"
     profile.mkdir(mode=0o700)
+    # A fresh Firefox profile can contact the region service before loading
+    # the first file. Keep its startup offline as well as the measured page.
+    (profile / "user.js").write_text(
+        'user_pref("browser.region.network.url", "");\n'
+        'user_pref("browser.region.update.enabled", false);\n'
+        'user_pref("network.manage-offline-status", false);\n'
+        'user_pref("network.captive-portal-service.enabled", false);\n'
+        'user_pref("network.connectivity-service.enabled", false);\n', encoding="utf-8")
     result = page.with_suffix(".png")
-    args = [binary, "--headless", "--no-remote", "--profile", str(profile), "--window-size", "640,400",
+    args = [binary, "--headless", "--no-remote", "--offline", "--profile", str(profile), "--window-size", "640,400",
             "--screenshot", str(result), page.as_uri()]
     env = dict(os.environ, HOME=str(profile), XDG_CONFIG_HOME=str(profile), XDG_CACHE_HOME=str(profile),
                MOZ_DISABLE_NONLOCAL_CONNECTIONS="1")
@@ -139,7 +147,7 @@ def _firefox_viewport(page: Path, binary: str):
         raise AssertionError(f"Firefox viewport capture failed ({proc.returncode}) {proc.stderr[:1200]!r}")
     with Image.open(result) as image:
         if image.convert("RGB").getpixel((10, 100)) != (23, 108, 79):
-            raise AssertionError("Firefox did not confirm all six viewport measurements")
+            raise AssertionError("Firefox did not confirm all six viewport measurements in offline mode")
 
 
 def _verify_viewport(page: Path):
@@ -307,7 +315,7 @@ onload=()=>{
     }
   }
   document.body.textContent=JSON.stringify(overflow);
-  if(!overflow.length) document.documentElement.style.background='rgb(23,108,79)';
+  if(!overflow.length && !navigator.onLine) document.documentElement.style.background='rgb(23,108,79)';
 };
 </script>""", encoding="utf-8")
         _verify_viewport(probe)

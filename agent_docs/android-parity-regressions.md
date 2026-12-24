@@ -159,6 +159,31 @@ The added case checks both an unavailable table and a nested mount with
 an escaped space. Both preserve the key and prevent a purge intent. Live
 cleanup still reads the real mount table and verifies the whole tree.
 
+## Report startup and concurrent polling on `d0e6afed54ad`
+
+In hosted job `159654970097` the real report rendered in Chrome. Both
+dedicated Firefox checks stopped at startup. Firefox requested the region
+service from a new profile and its nonlocal connection guard refused it.
+The original launcher also failed the new offline-state assertion locally.
+Keep the network guard, disable the profile's automatic region and
+connectivity checks and start Firefox with `--offline`. Require the browser
+to confirm offline mode along with all six viewport results. All 17 report
+tests passed locally, including rejection of the misplaced filter.
+
+A repeated run of all 597 affected modules exposed one intermittent
+`QuietS3CallerTests` failure. In the test server a QMP status request could
+read an empty JSON file while the QGA thread was publishing a suspend
+request. Holding the write open for 75 ms reproduced the original failure
+at line 40 of the saved caller over the two real Unix sockets. The fixture
+now writes a sibling file and replaces the previous state atomically. Ten
+overlapping runs passed. The guest protocol and both saved callers are
+unchanged.
+
+The new polling regression reads the file after opening the writer and
+before it writes. The original statement exposed zero bytes. The fixed
+writer exposes the previous complete JSON until it publishes the next
+complete state. Both tests run in the agent suite without a VM.
+
 ## Android GUI action and evidence regressions
 
 Each row links the original discovery procedure to a routine test or suite. RED reproduced the failure on the preserved implementation. GREEN reran the affected check on the repair. Related cases share setup and suite counts overlap. The discovery runs used several engineering APKs. Frozen direct and MCP passes remain separate gates.

@@ -1,9 +1,11 @@
 """The complete native S3 test caller settles quietly over real QMP/QGA sockets."""
 import ast
 import hashlib
+import inspect
 import json
 import os
 from pathlib import Path
+import tempfile
 import time
 from types import SimpleNamespace
 import unittest
@@ -11,22 +13,51 @@ from unittest import mock
 
 from agent_tools.tests import test_readiness_qemu_remote as remote
 
-S3_SERVER=remote.SERVER.replace(
+
+def publish_state(path, state):
+    # QGA can still be publishing a no-reply request when QMP reads status.
+    # The two socket threads must only observe complete JSON documents.
+    pending = path.with_suffix('.pending')
+    pending.write_text(json.dumps(state))
+    pending.replace(path)
+
+
+S3_SERVER=inspect.getsource(publish_state)+remote.SERVER.replace(
  "   if name=='query-status':value={'status':state['status'],'running':state['status']=='running'}",
  """   if 'suspendAt' in state and time.monotonic()>=state['suspendAt']:
     state.pop('suspendAt');state['status']='suspended';state['sleepTransitions']=state.get('sleepTransitions',0)+1
-    (root/'endpoint-state.json').write_text(json.dumps(state))
+    publish_state(root/'endpoint-state.json',state)
    if name=='query-status':value={'status':state['status'],'running':state['status']=='running'}""").replace(
  "   elif name=='query-uuid':value={'UUID':machine}",
  """   elif name=='query-uuid':value={'UUID':machine}
    elif name=='guest-info':value={'supported_commands':[{'name':'guest-suspend-ram','enabled':True}]}
    elif name=='guest-suspend-ram':
     state['suspendAt']=time.monotonic()+.2;state['qgaSubmissions']=state.get('qgaSubmissions',0)+1
-    (root/'endpoint-state.json').write_text(json.dumps(state));continue""")
+    publish_state(root/'endpoint-state.json',state);continue""")
 
 
 @unittest.skipUnless(os.name=='posix' and hasattr(__import__('socket'),'SO_PEERCRED'),'Linux authenticated QMP/QGA')
 class QuietS3CallerTests(unittest.TestCase):
+    def test_poll_during_suspend_publication_reads_the_last_complete_state(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'endpoint-state.json'
+            previous = {'status': 'running'}
+            pending = dict(previous, suspendAt=1, qgaSubmissions=1)
+            path.write_text(json.dumps(previous))
+            observed = []
+            real_open = Path.open
+
+            def poll_while_open(file, *args, **kwargs):
+                stream = real_open(file, *args, **kwargs)
+                if stream.writable():
+                    observed.append(path.read_bytes())
+                return stream
+
+            with mock.patch.object(Path, 'open', poll_while_open):
+                publish_state(path, pending)
+            self.assertEqual(observed, [json.dumps(previous).encode()])
+            self.assertEqual(json.loads(path.read_bytes()), pending)
+
     def caller(self, filename):
         folder=Path(__file__).parent/'fixtures/qemu_s3_quiet_settle_before'
         raw=(folder/filename).read_bytes();metadata=json.loads((folder/'provenance.json').read_bytes())
@@ -54,7 +85,7 @@ class QuietS3CallerTests(unittest.TestCase):
                         if self.sent and 'suspendAt'in before and len(fixture.ssh)>ssh_before:
                             state=json.loads(state_path.read_bytes());state.pop('suspendAt',None);state['status']='running'
                             state['sleepTransitions']=1;state['automaticWakes']=state.get('automaticWakes',0)+1
-                            state_path.write_text(json.dumps(state))
+                            publish_state(state_path,state)
                         self.sent=any((fixture.root/'readiness-qemu').glob('s3-test-*.json'))
                         return result,None
                 backend=Backend();records={};ssh_before_caller=len(fixture.ssh)

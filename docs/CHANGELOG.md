@@ -6,6 +6,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 ## Unreleased
 
 - Check Android report layouts in Firefox when Chromium cannot start.
+- Keep Firefox offline during Android report checks and prevent partial reads during suspend tests.
 
 ## 2.3.15 - 2026-12-24
 
