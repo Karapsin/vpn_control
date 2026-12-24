@@ -314,15 +314,53 @@ class SessionTests(unittest.TestCase):
                                                    ("other user", "root", self.seed, None, True),
                                                    ("forged signature", "fixture", self.seed, os.urandom(32), False)):
             with self.subTest(name=name):
-                client, _ = self.session()
+                client, worker = self.session()
                 client.handshake(self.relay.host_public)
                 self.assertEqual(fixture.USERAUTH_FAILURE, client.authenticate(user, seed, sign_with=sign_with, query=query))
                 reply = client.open("127.0.0.1", self.relay.socks_port)
                 self.assertEqual(fixture.DISCONNECT, reply[0], "nothing is served before authentication")
+                # The reason is recorded by the worker after it sends the disconnect.
+                worker.join(10)
+                self.assertFalse(worker.is_alive())
         sessions = self.relay.facts()["sessions"]
         self.assertEqual([False] * 3, [session["authenticated"] for session in sessions])
         self.assertEqual(["not-authenticated"] * 3, [session["end"] for session in sessions])
         self.assertEqual([], self.peer.calls)
+
+    def test_disconnect_can_reach_the_client_before_the_relay_records_its_end(self):
+        # Reproduce the scheduling gap after the reply on the last connection.
+        # Do not synthesize a reply or a session result. Resume the real worker
+        # only when the client waits for it, or on cleanup after an assertion.
+        launch, note = self.session, fixture._Session.note
+        workers = []
+        resume = threading.Event()
+
+        def session():
+            client, worker = launch()
+            workers.append(worker)
+            if len(workers) == 3:
+                join = worker.join
+
+                def wait_for_worker(timeout):
+                    resume.set()
+                    join(timeout)
+
+                worker.join = wait_for_worker
+            return client, worker
+
+        def delayed_note(owner, **values):
+            if owner.relay is self.relay and owner.record["ordinal"] == 2 and "end" in values:
+                resume.wait(10)
+            note(owner, **values)
+
+        try:
+            with mock.patch.object(self, "session", session), mock.patch.object(fixture._Session, "note", delayed_note):
+                self.test_another_key_user_or_signature_never_authenticates()
+        finally:
+            resume.set()
+            for worker in workers:
+                worker.join(10)
+                self.assertFalse(worker.is_alive())
 
     def test_a_channel_opens_to_the_relay_port_alone(self):
         client, _ = self.session()

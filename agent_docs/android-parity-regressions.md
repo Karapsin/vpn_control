@@ -184,6 +184,21 @@ before it writes. The original statement exposed zero bytes. The fixed
 writer exposes the previous complete JSON until it publishes the next
 complete state. Both tests run in the agent suite without a VM.
 
+## Relay test timing on `0c59003ae5eb`
+
+Fast Checks job `159669127732` read a missing end reason on the third
+rejected session. The relay sends the disconnect before its worker records
+the outcome. The client can receive that reply first. The session test now
+joins each worker with a ten-second bound and checks it exited before
+reading the three records. The relay and its authentication policy are unchanged.
+
+`test_disconnect_can_reach_the_client_before_the_relay_records_its_end`
+holds back the final record on a real socket pair. The original test read
+two rejection reasons and a null third entry. The repaired test read three
+rejections in 100 consecutive runs. All 22 relay tests and 63 shard and
+coverage tests passed locally. Job `159676492230` correctly refused coverage
+because the first shard failed. Both jobs remain part of Fast Checks.
+
 ## Android GUI action and evidence regressions
 
 Each row links the original discovery procedure to a routine test or suite. RED reproduced the failure on the preserved implementation. GREEN reran the affected check on the repair. Related cases share setup and suite counts overlap. The discovery runs used several engineering APKs. Frozen direct and MCP passes remain separate gates.
