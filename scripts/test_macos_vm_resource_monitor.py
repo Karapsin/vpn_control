@@ -30,7 +30,7 @@ SPEC.loader.exec_module(MONITOR_MODULE)
 
 
 FAKE_TART = """#!/usr/bin/env python3
-import json, os, signal, sys, time
+import json, os, sys, time
 root = os.environ['FAKE_ROOT']
 args = sys.argv[1:]
 if args[:1] == ['stop'] and os.environ.get('STOP_JOURNAL_GATE'):
@@ -42,12 +42,6 @@ with open(os.path.join(root, 'calls.jsonl'), 'a') as output:
 if args[:1] == ['get']:
     print(json.dumps({'State': 'stopped', 'Running': False}))
 elif args[:1] == ['run']:
-    def exited(_signum, _frame):
-        open(os.path.join(root, 'child.exited'), 'w').close()
-        raise SystemExit(0)
-    # Install the handler before publishing the pid so a SIGTERM sent as soon
-    # as the pid is visible cannot hit the default action and skip child.exited.
-    signal.signal(signal.SIGTERM, exited)
     pid_temporary = os.path.join(root, 'child.pid.tmp')
     open(pid_temporary, 'w').write(str(os.getpid()))
     os.replace(pid_temporary, os.path.join(root, 'child.pid'))
@@ -61,6 +55,8 @@ elif args[:1] == ['run']:
     exit_delay = float(os.environ.get('CHILD_EXIT_DELAY', '0'))
     if exit_delay:
         time.sleep(exit_delay)
+    # Acknowledge only after the final heartbeat write has finished.
+    open(os.path.join(root, 'child.exited'), 'w').close()
 elif args[:1] == ['stop']:
     stop_delay = float(os.environ.get('STOP_DELAY', '0'))
     if stop_delay:
@@ -135,14 +131,11 @@ class MonitorTest(unittest.TestCase):
         self.environment = dict(os.environ, FAKE_ROOT=str(self.root))
 
     def tearDown(self) -> None:
-        pid_file = self.root / "child.pid"
-        if pid_file.exists() and not (self.root / "stop").exists():
-            try:
-                os.kill(int(pid_file.read_text(encoding="utf-8")), signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-            else:
-                self.wait_for(self.root / "child.exited")
+        if (self.root / "child.pid").exists():
+            # Only the fake Tart process reads this file. A signal interrupting
+            # a file finalizer could acknowledge exit and leave the writer alive.
+            (self.root / "stop").touch()
+            self.wait_for(self.root / "child.exited")
         self.temporary.cleanup()
 
     def write_executable(self, name: str, content: str) -> Path:
@@ -418,6 +411,41 @@ class MonitorTest(unittest.TestCase):
         self.assertFalse(MONITOR_MODULE.pressure_stop("2", 40, 0, 2 * 2**30)[0])
         self.assertTrue(MONITOR_MODULE.pressure_stop("2", 40, 0, 2 * 2**30 - 1)[0])
         self.assertTrue(MONITOR_MODULE.pressure_stop("4", 0, None, 8 * 2**30)[0])
+
+    @unittest.skipIf(os.name == "nt", "requires a POSIX child")
+    def test_cleanup_waits_for_a_heartbeat_file_being_closed(self) -> None:
+        # A signal raising SystemExit inside a file finalizer can be ignored.
+        # Hold the first heartbeat open until teardown starts on the real child.
+        pause = """
+import builtins, os, time
+from pathlib import Path
+folder = Path(os.environ['FAKE_ROOT'])
+class PendingWrite:
+    def __init__(self, stream):
+        self.write = stream.write
+    def __del__(self):
+        (folder / 'closing').touch()
+        deadline = time.monotonic() + 5
+        while not (folder / 'stop').exists() and time.monotonic() < deadline:
+            time.sleep(.01)
+def open(path, *args, **kwargs):
+    stream = builtins.open(path, *args, **kwargs)
+    if Path(path).name == 'child.heartbeat.tmp' and not (folder / 'closing').exists():
+        return PendingWrite(stream)
+    return stream
+"""
+        child = subprocess.Popen([sys.executable, "-c", pause + FAKE_TART, "run"], env=self.environment)
+        try:
+            self.wait_for(self.root / "closing")
+            # Inspect the writer at the exact point where its directory would be removed.
+            with mock.patch.object(self.temporary, "cleanup") as cleanup:
+                self.tearDown()
+                cleanup.assert_called_once_with()
+                self.assertEqual(0, child.wait(timeout=2))
+                self.assertEqual(0, self.heartbeat_value(self.root / "child.heartbeat"))
+        finally:
+            (self.root / "stop").touch()
+            child.wait(timeout=3)
 
     def test_partial_heartbeat_is_not_evidence_of_survival(self) -> None:
         heartbeat = self.root / "child.heartbeat"

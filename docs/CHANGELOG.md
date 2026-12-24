@@ -8,6 +8,8 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Check Android report layouts in Firefox when Chromium cannot start.
 - Keep Firefox offline during Android report checks and prevent partial reads during suspend tests.
 - Wait for the Windows relay to finish recording disconnects before checking test results.
+- Improve Android text and switch contrast and clarify connection history and settings recovery.
+- Finish simulated macOS VM heartbeat writes before removing test files.
 
 ## 2.3.15 - 2026-12-24
 

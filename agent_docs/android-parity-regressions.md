@@ -199,6 +199,23 @@ rejections in 100 consecutive runs. All 22 relay tests and 63 shard and
 coverage tests passed locally. Job `159676492230` correctly refused coverage
 because the first shard failed. Both jobs remain part of Fast Checks.
 
+## Simulated VM cleanup during Android baseline validation
+
+The managed pre-push run on `71f1d563aa64` with the reviewed images failed
+in `test_observation_failure_leaves_unknown_child_running`. The synthetic
+Tart child was still writing its heartbeat when Python tried to remove its
+directory. The original failure left a live writer and no traceback from
+the child. Holding its first heartbeat file open reproduced the same error.
+A signal handler wrote an exit marker, then its `SystemExit` was ignored
+inside the file finalizer. The child continued writing.
+
+The test now requests shutdown through the fake child's private stop file.
+The child acknowledges after its last write. The real VM monitor is unchanged.
+`test_cleanup_waits_for_a_heartbeat_file_being_closed` failed on the saved
+fixture and passed after the fix. The forced original case, all 16 monitor
+tests and 20 repetitions of both affected cases passed. The normal release
+hygiene check runs this module and passed on the managed failed-check rerun.
+
 ## Android GUI action and evidence regressions
 
 Each row links the original discovery procedure to a routine test or suite. RED reproduced the failure on the preserved implementation. GREEN reran the affected check on the repair. Related cases share setup and suite counts overlap. The discovery runs used several engineering APKs. Frozen direct and MCP passes remain separate gates.
