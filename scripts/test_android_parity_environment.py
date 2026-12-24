@@ -1,5 +1,7 @@
 """Non-native verification of isolated emulator admission and release boundaries."""
-from pathlib import Path
+import json
+import os
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import tempfile
 import unittest
 from unittest import mock
@@ -8,12 +10,38 @@ from agent_tools.native_environment import NativeEnvironmentError
 from scripts import android_parity_environment as env
 
 
+def _receipt(path):
+    # Guest responses are portable. Only POSIX hosts have the emulator's uid and mode checks.
+    return env._read(path) if os.name == "posix" else json.loads(path.read_bytes())
+
+
 class AdmissionFailures(unittest.TestCase):
     """Exercise the native discovery failures without touching a host daemon or device."""
 
     def setUp(self):
         self.binding = dict(api=29, port=5630, serial="emulator-5630", server=15389,
                             avd="vc29_c5a5eaec5bf647", deployment="a0000000-0000-0000-0000-000000000001")
+
+    def test_historical_and_default_ports_role_traversal_and_unknown_api_are_refused(self):
+        for change in (dict(port=5682, serial="emulator-5682"), dict(port=5684, serial="emulator-5684"),
+                       dict(server=5037), dict(serial="emulator-5594"), dict(api=34)):
+            with self.assertRaises(AssertionError):
+                env._ports({**self.binding, **change})
+        with tempfile.TemporaryDirectory() as root:
+            for name in ("..", "../old"):
+                with self.assertRaises(AssertionError):
+                    env.role_path(Path(root), name)
+
+    def test_invalid_guest_never_allocates_a_home(self):
+        args = env.argparse.Namespace(port=5682, api=35, server=15384, secondary_of=None,
+                                      sdk=Path("/sdk"), operator="worker")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with mock.patch.object(Path, "home", return_value=root), \
+                    mock.patch.object(env, "safe_avd_environment", side_effect=AssertionError):
+                with self.assertRaises(AssertionError):
+                    env._create(args, root / "guest")
+            self.assertEqual(list(root.iterdir()), [])
 
     def test_api35_boot_completed_can_precede_low_memory_kills(self):
         with tempfile.TemporaryDirectory() as scratch, mock.patch.object(env.time, "sleep"):
@@ -39,13 +67,13 @@ class AdmissionFailures(unittest.TestCase):
 
             def invoke(*args, **_):
                 return {("devices",): "List of devices attached\nemulator-5630\tdevice",
-                        ("emu", "avd", "path"): "/avd/vc35_test.avd\nOK"}[args]
+                        ("emu", "avd", "path"): f"{Path('/avd/vc35_test.avd')}\nOK"}[args]
 
             with mock.patch.object(boot, "shell", side_effect=shell), mock.patch.object(boot, "identity"), \
                     mock.patch.object(boot, "invoke", side_effect=invoke):
                 boot.admission([binding["serial"]])
             self.assertEqual(observed, ["NORMAL", "NORMAL", "CRITICAL", "NORMAL", "NORMAL", "NORMAL"])
-            self.assertEqual(env._read(path / "ready.json")["bootId"], binding["deployment"])
+            self.assertEqual(_receipt(path / "ready.json")["bootId"], binding["deployment"])
 
     def test_api35_persistent_memory_pressure_prevents_admission(self):
         with tempfile.TemporaryDirectory() as scratch, mock.patch.object(env.time, "sleep"):
@@ -56,9 +84,11 @@ class AdmissionFailures(unittest.TestCase):
             self.assertFalse((Path(scratch) / "ready.json").exists())
 
     def test_adb_daemon_has_an_explicit_localhost_socket_and_a_pinned_actor(self):
-        command = env.daemon_argv(Path("/sdk/platform-tools/adb"), self.binding)
-        self.assertEqual(command, ["/sdk/platform-tools/adb", "-L", "tcp:localhost:15389",
-                                   "--one-device", "emulator-5630", "server", "nodaemon"])
+        for adb in (PurePosixPath("/sdk/platform-tools/adb"), PureWindowsPath("C:/sdk/platform-tools/adb.exe")):
+            with self.subTest(adb=adb):
+                command = env.daemon_argv(adb, self.binding)
+                self.assertEqual(command, [str(adb), "-L", "tcp:localhost:15389",
+                                           "--one-device", "emulator-5630", "server", "nodaemon"])
 
     def test_emulator_cannot_claim_48mib_by_passing_an_ignored_prop(self):
         command = env.emulator_argv("/sdk/emulator/emulator", self.binding)
@@ -99,7 +129,7 @@ class AdmissionFailures(unittest.TestCase):
                     mock.patch.object(boot, "_switch", side_effect=RuntimeError("before root")) as switch:
                 with self.assertRaisesRegex(RuntimeError, "before root"):
                     boot.constrain_heap("boot")
-                self.assertEqual(env._read(guest / "heap-intent.json")["previousZygote"], "1690")
+                self.assertEqual(_receipt(guest / "heap-intent.json")["previousZygote"], "1690")
                 switch.assert_called_once_with("boot", elevate=True)
 
     def test_persistent_zygote_ambiguity_never_acquires_root(self):
@@ -111,6 +141,7 @@ class AdmissionFailures(unittest.TestCase):
                 switch.assert_not_called()
                 self.assertFalse((Path(scratch) / "heap-intent.json").exists())
 
+    @unittest.skipUnless(os.name == "posix", "Port reservations require O_NOFOLLOW and POSIX ownership")
     def test_known_failed_admission_removes_only_its_new_port_markers(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)
@@ -174,7 +205,7 @@ class AdmissionFailures(unittest.TestCase):
                     self.assertFalse(any("setprop" in argv for argv in calls))
                 else:
                     boot.constrain_heap("boot")
-                    self.assertEqual(env._read(guest / "heap-observed.json")["uid"], 2000)
+                    self.assertEqual(_receipt(guest / "heap-observed.json")["uid"], 2000)
                     self.assertEqual(calls.count(("wait-for-device",)), 2)
                 self.assertEqual(calls.count(("root",)), 1)
                 self.assertEqual(calls.count(("unroot",)), 0 if changed or unexpected else 1)
@@ -184,6 +215,7 @@ class AdmissionFailures(unittest.TestCase):
         bootstrap(unexpected=True)
 
 
+@unittest.skipUnless(os.name == "posix", "Guest process ownership requires POSIX uid and file modes")
 class OwnershipTests(unittest.TestCase):
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
@@ -251,15 +283,6 @@ class OwnershipTests(unittest.TestCase):
                 env.claim(self.root, self.binding, ports, request)
         self.assertTrue(all((self.root / f"port-{port}").exists() for port in ports))
 
-    def test_invalid_guest_never_allocates_a_home(self):
-        args = env.argparse.Namespace(port=5682, api=35, server=15384, secondary_of=None,
-                                      sdk=Path("/sdk"), operator="worker")
-        with mock.patch.object(Path, "home", return_value=self.root), \
-                mock.patch.object(env, "safe_avd_environment", side_effect=AssertionError):
-            with self.assertRaises(AssertionError):
-                env._create(args, self.root / "guest")
-        self.assertEqual(list(self.root.iterdir()), [])
-
     def test_partial_exclusive_claim_cannot_unlink_a_preexisting_hold(self):
         (self.root / "port-5619").write_text("previous")
         with self.assertRaises(FileExistsError):
@@ -278,16 +301,11 @@ class OwnershipTests(unittest.TestCase):
             env._markers(self.root, self.binding["deployment"], pins, remove=True)
         self.assertEqual(3, len(list(self.root.glob("port-*"))))
 
-    def test_historical_and_default_ports_role_traversal_and_unknown_api_are_refused(self):
-        for change in (dict(port=5682, serial="emulator-5682"), dict(port=5684, serial="emulator-5684"),
-                       dict(server=5037), dict(serial="emulator-5594"), dict(api=34)):
-            with self.assertRaises(AssertionError):
-                env._ports({**self.binding, **change})
+    def test_symlinked_guest_root_is_refused(self):
         alias = self.root / "alias"
         alias.symlink_to(self.root, target_is_directory=True)
-        for parent, name in ((self.root, ".."), (self.root, "../old"), (alias, "new")):
-            with self.assertRaises(AssertionError):
-                env.role_path(parent, name)
+        with self.assertRaises(AssertionError):
+            env.role_path(alias, "new")
 
     def test_generation_includes_uid_start_ticks_executable_and_host_boot(self):
         for change in (dict(uid=self.actor["uid"] + 1), dict(start=701), dict(exe="/other"), dict(bootId="other")):
@@ -365,11 +383,17 @@ class OwnershipTests(unittest.TestCase):
                 inspect.assert_called_once_with(target, operation, binding, generation=(1, 2))
 
 
+@unittest.skipUnless(os.name == "posix", "Guest disposal checks private POSIX directory identities")
 class DisposalTests(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(temporary.cleanup)
-        root = Path(temporary.name)
+        # A macOS temporary directory may have an aliased parent. Reproduce that
+        # layout on every POSIX host, then bind the guest to the physical path.
+        parent = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        physical = parent / "private"
+        physical.mkdir(mode=0o700)
+        alias = parent / "tmp"
+        alias.symlink_to(physical, target_is_directory=True)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=alias))).resolve(strict=True)
         self.enterContext(mock.patch.object(Path, "home", return_value=root))
         self.enterContext(mock.patch.object(env, "REPO", root))
         self.enterContext(mock.patch.object(env, "_guests", return_value=[]))

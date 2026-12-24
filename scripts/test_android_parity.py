@@ -364,11 +364,14 @@ class DeviceSelectionTest(unittest.TestCase):
 
 
 class AppImageTest(unittest.TestCase):
-    def test_expanded_jpackage_config_fits_in_native_launcher_handoff(self):
+    # Reproduce the two-page Linux pipe even when the test host has a different page size.
+    @patch("scripts.android_parity_build.os.sysconf", create=True, return_value=4096)
+    def test_expanded_jpackage_config_fits_in_native_launcher_handoff(self, page_size):
         from scripts.android_parity_build import check_launcher
         config = "app.mainclass=com.kardinal.vpncontrol.desktop.MainKt\n" + "".join(
             "app.classpath=$APPDIR/" + f"library-{index:02d}-" + "x"*46 + ".jar\n" for index in range(57))
         check_launcher(Path("/home/test/.v123456"), config, 8192)
+        page_size.assert_called_once_with("SC_PAGE_SIZE")
         with self.assertRaises(AssertionError):
             check_launcher(Path("/home/test/projects/my-project/.runtime/extracted/acceptance/package/opt/vpn-control"),
                            config, 8192)

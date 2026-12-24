@@ -3,7 +3,8 @@ from contextlib import nullcontext
 import gzip
 import hashlib
 import json
-from pathlib import Path
+import os
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import shlex
 import tempfile
 import threading
@@ -91,6 +92,25 @@ class _Device:
 
 
 class ProxyTest(unittest.TestCase):
+    def setUp(self):
+        if hasattr(os, "O_DIRECTORY") and hasattr(os, "O_NOFOLLOW"):
+            return
+        # Exercise the same Android row and route transitions on hosts without
+        # POSIX directory descriptors. Never open a real fence on those hosts.
+        records = {}
+
+        def publish(path, value):
+            if path in records:
+                raise FileExistsError(path)
+            records[path] = json.dumps(value, sort_keys=True)
+            return records[path]
+
+        def guard(path, pin):
+            if records[path] != pin:
+                raise RuntimeError("Proxy fence changed")
+
+        self.enterContext(mock.patch.multiple(proxy.tls, private_proxy_record=publish, guard_proxy_record=guard))
+
     def test_os_generated_companions_are_cleared_before_deleting_exact_rows(self):
         device = _Device()
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(
@@ -647,6 +667,11 @@ class EvidenceTest(unittest.TestCase):
             evidence._receipts(events, calls, dumps[:1], *checks)
 
 
+def _display_journal():
+    # Keep the real append and fsync on POSIX. Both hosts verify the journal sequence.
+    return mock.patch.object(session, "record", wraps=session.record if hasattr(os, "O_NOFOLLOW") else None)
+
+
 class Android29Test(unittest.TestCase):
     def test_closed_adbd_response_is_resolved_once_by_independent_uid_and_boot(self):
         for elevated in (True, False):
@@ -681,7 +706,7 @@ class Android29Test(unittest.TestCase):
         device.api = 29
 
         def command(argv):
-            if str(argv[0]).endswith("/d8"):
+            if argv[0] == device.sdk / "build-tools" / "35.0.0" / "d8":
                 (Path(argv[-2]) / "classes.dex").write_bytes(b"probe")
 
         def shell(*args):
@@ -698,11 +723,12 @@ class Android29Test(unittest.TestCase):
             return ""
 
         device.command, device.shell, device.adb_run = command, shell, mock.Mock()
-        device.sdk = Path("/sdk")
-        with tempfile.TemporaryDirectory() as folder, proxy.proxy_probe(device, Path(folder)) as read:
-            read(43931)
-            with self.assertRaises(AssertionError):
-                read(43932)
+        for device.sdk in (PurePosixPath("/sdk"), PureWindowsPath("D:/Android SDK")):
+            with self.subTest(sdk=device.sdk), tempfile.TemporaryDirectory() as folder, \
+                    proxy.proxy_probe(device, Path(folder)) as read:
+                read(43931)
+                with self.assertRaises(AssertionError):
+                    read(43932)
 
     def test_shell_builtin_checks_unmounted_store_with_no_test_executable(self):
         device = _Device()
@@ -779,10 +805,11 @@ class Android29Test(unittest.TestCase):
         device.shell = shell
         device.screen = lambda: {"rotation": settings["user_rotation"]}
         identity = {"receiptId": "820a0923-c140-4f2e-b6a1-a2b9b83c7bfc", "sessionId": 331}
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory() as folder, _display_journal() as journal:
             device.root = Path(folder)
             with session.landscape(device, identity):
                 self.assertEqual(settings, {"user_rotation": "1", "accelerometer_rotation": "0"})
+        self.assertEqual([call.args[1] for call in journal.call_args_list], ["rotation-intent", "rotation-restored"])
         self.assertEqual(settings, original)
 
 
@@ -893,11 +920,12 @@ class InstallerFocusTest(unittest.TestCase):
         identity = {"receiptId": "18602d87-d300-49a4-9617-b863953195d0", "sessionId": 1615518998}
         receipt = {"installReceiptId": identity["receiptId"], "installSessionId": identity["sessionId"],
                    "installPhase": "handed_off"}
-        with tempfile.TemporaryDirectory() as folder, mock.patch.multiple(
+        with tempfile.TemporaryDirectory() as folder, _display_journal() as journal, mock.patch.multiple(
                 session, _button=mock.Mock(), current=lambda _: {"installReceipt": receipt},
                 sessions=lambda _: {identity["sessionId"]}):
             device.root = Path(folder)
             session.recreate_confirmation(device, identity)
+        self.assertEqual([call.args[1] for call in journal.call_args_list], ["resize-intent", "resized", "size-restored"])
         self.assertEqual(len(changes), 2)
         self.assertEqual(identifier, "b38591")
         self.assertEqual(size, "Physical size: 1080x2400")

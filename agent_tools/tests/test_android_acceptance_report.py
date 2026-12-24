@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -122,6 +123,54 @@ def _ledger():
                 cleanup=dict(discoveryGuests=3, sweepGuests=8, historical="held", evidenceSha256=HASH("cleanup")))
 
 
+def _viewport_dom(page: Path):
+    """Requires a non-root user and a locally installed Chrome or Chromium with a working sandbox."""
+    # A PATH entry can be a launcher which aborts or cannot see the worker's temporary files.
+    names = ("google-chrome-stable", "google-chrome", "chromium", "chrome-headless-shell")
+    browsers = [browser for name in names if (browser := shutil.which(name))]
+    cache = Path.home() / ".cache" / "ms-playwright"
+    shells = cache.glob("chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell")
+    cached = next((path for path in sorted(shells, reverse=True) if os.access(path, os.X_OK)), None)
+    if cached:
+        browsers.append(str(cached))
+    if not browsers or (hasattr(os, "geteuid") and os.geteuid() == 0):
+        raise unittest.SkipTest("Requires a sandboxed Chromium browser and a non-root user")
+
+    startup = page.with_name("startup.html")
+    startup.write_text("<body><script>document.body.textContent='ready'</script>", encoding="utf-8")
+    seen = set()
+    for index, browser in enumerate(browsers):
+        target = os.path.realpath(browser)
+        if target in seen:
+            continue
+        seen.add(target)
+        profile = page.parent / f"profile-{index}"
+        flags = [browser, "--headless", "--dump-dom", "--disable-background-networking", "--disable-component-update",
+                 "--host-resolver-rules=MAP * ~NOTFOUND", "--no-proxy-server", "--disable-default-apps",
+                 "--disable-extensions", "--disable-sync", "--no-first-run", f"--user-data-dir={profile}"]
+
+        def dump(target, timeout):
+            try:
+                return subprocess.run([*flags, target.as_uri()], capture_output=True, timeout=timeout, check=True,
+                                      env=dict(os.environ, HOME=str(profile), XDG_CONFIG_HOME=str(profile),
+                                               XDG_CACHE_HOME=str(profile)))
+            except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                stderr = getattr(exc, "stderr", None) or b""
+                raise AssertionError(f"{browser} {target.name} failed: {exc} stderr {stderr[-1200:]!r}") from exc
+
+        try:
+            probe = dump(startup, 10)
+        except AssertionError as exc:
+            problem = str(exc)
+        else:
+            if b"<body>ready</body>" in probe.stdout:
+                # Never retry a page crash, timeout or failed layout assertion in another browser.
+                return dump(page, 25)
+            problem = f"{browser} did not execute the local startup script. stderr {probe.stderr[-1200:]!r}"
+        print(problem, file=sys.stderr)
+    raise AssertionError("No working sandboxed browser. " + problem)
+
+
 class AndroidAcceptanceReportTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -205,13 +254,6 @@ class AndroidAcceptanceReportTest(unittest.TestCase):
             report._ci(SOURCE, partial, self.manifest)
 
     def test_narrow_viewport_keeps_each_filter_inside_its_label(self):
-        browser = shutil.which("chromium") or shutil.which("google-chrome") or shutil.which("chrome-headless-shell")
-        if not browser:
-            cache = Path.home() / ".cache" / "ms-playwright"
-            shells = cache.glob("chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell")
-            browser = next((path for path in sorted(shells, reverse=True) if os.access(path, os.X_OK)), None)
-        if not browser or (hasattr(os, "geteuid") and os.geteuid() == 0):
-            self.skipTest("Requires a sandboxed Chromium browser")
         # Measure the actual controls, including intrinsic select widths. Page width
         # alone misses a long dropdown overlapping a neighbouring filter.
         rows = report._native(self.runs)[0][:len(report.CASES)]
@@ -239,11 +281,40 @@ onload=()=>{
   document.body.textContent=JSON.stringify(overflow);
 };
 </script>""", encoding="utf-8")
-        proc = subprocess.run([browser, "--headless", "--dump-dom", "--disable-background-networking",
-                               "--disable-default-apps", "--disable-extensions", "--disable-sync", "--no-first-run",
-                               f"--user-data-dir={self.root / 'profile'}", probe.as_uri()],
-                              capture_output=True, timeout=25, check=True)
+        proc = _viewport_dom(probe)
         self.assertIn(b"<body>[]</body>", proc.stdout, proc.stderr[:300])
+
+    def test_viewport_falls_back_only_after_an_unusable_launcher(self):
+        candidates = {"chromium": "broken", "chrome-headless-shell": "working"}
+        abort = subprocess.CalledProcessError(-6, ["broken"], stderr=b"launcher aborted")
+        ready = subprocess.CompletedProcess([], 0, b"<body>ready</body>", b"")
+        measured = subprocess.CompletedProcess([], 0, b"<body>[]</body>", b"")
+        with (patch.object(shutil, "which", side_effect=candidates.get),
+              patch.object(Path, "home", return_value=self.root),
+              patch.object(subprocess, "run", side_effect=[abort, ready, measured]) as run,
+              patch("sys.stderr") as stderr):
+            self.test_narrow_viewport_keeps_each_filter_inside_its_label()
+        self.assertEqual([str(c.args[0][0]) for c in run.call_args_list], ["broken", "working", "working"])
+        self.assertIn("launcher aborted", str(stderr.write.call_args_list))
+        for call in run.call_args_list:
+            self.assertGreater(call.kwargs["timeout"], 0)
+            self.assertLessEqual(call.kwargs["timeout"], 25)
+            self.assertNotIn("--no-sandbox", call.args[0])
+
+    def test_viewport_does_not_retry_a_render_failure_or_hide_unusable_browsers(self):
+        candidates = {"chromium": "one", "chrome-headless-shell": "two"}
+        ready = subprocess.CompletedProcess([], 0, b"<body>ready</body>", b"")
+        abort = subprocess.CalledProcessError(-6, ["one"], stderr=b"renderer aborted")
+        timeout = subprocess.TimeoutExpired(["two"], 10, stderr=b"launcher timed out")
+        overflow = subprocess.CompletedProcess([], 0, b"<body>[[320,9,360,120]]</body>", b"filter overflow")
+        for responses, error in (([ready, abort], "renderer aborted"), ([abort, timeout], "launcher timed out"),
+                                 ([ready, overflow], "filter overflow")):
+            with (self.subTest(error=error), patch.object(shutil, "which", side_effect=candidates.get),
+                  patch.object(Path, "home", return_value=self.root), patch("sys.stderr"),
+                  patch.object(subprocess, "run", side_effect=responses) as run):
+                with self.assertRaisesRegex(AssertionError, error):
+                    self.test_narrow_viewport_keeps_each_filter_inside_its_label()
+                self.assertEqual(run.call_count, 2)
 
     def test_catalog_review_hash_plain_text_and_file_identity_are_mandatory(self):
         catalog = self.write("catalog.json", _issues())

@@ -96,6 +96,39 @@ unexpected actions, incomplete transfers and missing operation histories.
 The checks preserve the original native evidence and issue no new device
 commands.
 
+## Review and CI for `61451d102242`
+
+The first Pixel review covered 75 scenes. Reviewers identified 40 intentional
+differences, 33 passes and two problems that also appeared in the old
+screenshots. Keep the old review and its screenshots. Capture all scenes
+again before changing any baseline. The versioned regression evidence is
+separate from the raw results in the private coordinator directory.
+
+| Check | Observed failure | Reproduction and repair |
+| --- | --- | --- |
+| Main screen in Arabic | The subtitle named the translation key. Five more languages had the same problem. | `CatalogCopyRegressionTest` failed for Arabic, Bengali, Indonesian, Korean, Persian and Thai. Both descriptions now name the localized Find Best control and explain their source. The saved mode names the Locations tab. All five tests passed. |
+| Connection log | The only event said connected, the last start followed the last stop and the sample still showed Stopped. | `connectionLogShowsTheCurrentSessionStart` failed on the Pixel. The active sample now shares the event timestamp with the session start and has one more start than stop. The same Pixel check passed. |
+| Report browser | The Ubuntu Chromium launcher aborted. The original runner did not record its stderr. | `AndroidAcceptanceReportTest` reproduced the abort and exercised a second sandboxed browser. Check startup separately, report bounded diagnostics and fail any rendering or geometry error. All 15 tests passed locally. |
+| Windows historical checkout | Adding 179 files exceeded the 20-second Git timeout. The underlying delay is unknown. | A 21-second delayed add timed out on the original checkout. `HistoricalFixtureCheckoutBytesTest` allows 90 seconds for that full add alone. All 21 tests passed with the same byte checks. |
+| Launcher | The fixture assumed every host could report the Linux page size. | `AppImageTest` reproduced the missing system call and now supplies a 4096-byte page. It still tests the long path and reduced pipe capacity. |
+| Guest setup | Fixtures assumed Unix path strings, ownership, mode bits and no-follow opens on Windows. | The host simulation reproduced 24 failures. `AdmissionFailures` checks host paths, portable port validation and independent receipt contents. The 19 tests exercising actual POSIX process or file controls run on POSIX hosts. All 29 environment tests passed on Linux. |
+| Installer setup | The D8 double expected a slash and simulated device operations used POSIX journals and directory handles. | Seven tests failed with Windows paths and absent host flags. Exercise both path formats and verify registration and restoration order with isolated records on unsupported hosts. All 42 installer checks passed in simulation and on Linux. |
+| Runtime setup | Recorded SDK paths, file append flags and account lookup depended on a Unix host. Some sockets also reject wait-all reads. | Ten failures reproduced. Two endpoint checks also failed under each incompatible socket behavior. Use native paths, defer the account lookup until relay startup, and retain real loopback traffic in portable tests. All 47 checks passed in each host simulation and on Linux. |
+
+The original hosted jobs are `159621677146`, `159631740998` and
+`159621664879`. The coverage step rejected the failed second shard.
+Linux job `159621674927` received HTTP 429 during dependency resolution.
+An isolated local run of its package step passed all three CLI checks,
+both extracted package probes and the Arch bundle check. The exact
+candidate still requires every hosted job, including the Windows controls.
+
+The macOS hygiene step in job `159621662800` rejected the temporary
+home in all five disposal tests. Giving the unmodified fixture a symlinked
+temporary parent reproduced each refusal. `DisposalTests` now creates
+that layout deliberately and binds the disposable guest to the resolved
+directory. All five tests passed under the aliased temporary parent.
+The production guard still rejects all indirect guest homes and roots.
+
 ## Android GUI action and evidence regressions
 
 Each row links the original discovery procedure to a routine test or suite. RED reproduced the failure on the preserved implementation. GREEN reran the affected check on the repair. Related cases share setup and suite counts overlap. The discovery runs used several engineering APKs. Frozen direct and MCP passes remain separate gates.

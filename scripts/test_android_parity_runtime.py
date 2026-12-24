@@ -5,6 +5,7 @@ import base64
 from contextlib import contextmanager, nullcontext
 import hashlib
 import json
+import os
 from pathlib import Path
 import socket
 import struct
@@ -237,6 +238,22 @@ class ProbeProofTests(unittest.TestCase):
                 confirm_traffic(sample, invalid, "A", 10, 15)
 
 
+class _LoopbackPeers(Peers):
+    """Keep real sockets and use a volatile journal on hosts without safe append."""
+    def __enter__(self):
+        # Winsock can reject MSG_WAITALL on a timeout socket. Keep the SOCKS
+        # parser and read each frame in a loop until all its bytes arrive.
+        if os.name == "nt" or not hasattr(socket, "MSG_WAITALL"):
+            self.leases.enter_context(patch("scripts.integration.linux_acceptance_traffic._take", read_exact))
+        return super().__enter__()
+
+    def record(self, kind, **fields):
+        if hasattr(os, "O_NOFOLLOW"):
+            return super().record(kind, **fields)
+        with self.lock:
+            self.events.append(dict(kind=kind, timeNs=time.monotonic_ns(), wallNs=time.time_ns(), **fields))
+
+
 class EndpointTests(unittest.TestCase):
     def test_country_proxy_cannot_block_android_wifi_validation_during_ssh_handoff(self):
         from scripts import android_parity_runtime_ssh as route
@@ -314,7 +331,7 @@ class EndpointTests(unittest.TestCase):
 
     def test_disconnected_observer_keeps_the_original_download_moving_until_release(self):
         with TemporaryDirectory() as work:
-            peers = Peers(Path(work))
+            peers = _LoopbackPeers(Path(work))
             packet, intervals = bytearray(), []
             secure = SimpleNamespace(sendall=packet.extend)
             peers.http = SimpleNamespace(wrap_socket=lambda *a, **kw: nullcontext(secure))
@@ -345,7 +362,7 @@ class EndpointTests(unittest.TestCase):
             self.assertEqual(packet.split(b"\r\n\r\n", 1)[1], body)
 
     def test_socks_peer_never_opens_unrecognized_destinations(self):
-        with TemporaryDirectory() as work, Peers(Path(work)) as peers:
+        with TemporaryDirectory() as work, _LoopbackPeers(Path(work)) as peers:
             with socket.create_connection(("127.0.0.1", peers.ports["A"]), timeout=2) as sock:
                 sock.sendall(socks5_connect_frame("invalid.test", 443))
                 self.assertEqual(read_exact(sock, 12)[:4], b"\x05\x00\x05\x02")
@@ -354,7 +371,7 @@ class EndpointTests(unittest.TestCase):
 
     def test_nested_ssh_role_is_bound_to_the_inner_socket_nonce(self):
         from scripts.android_parity_runtime_peers import GATEWAY
-        with TemporaryDirectory() as work, Peers(Path(work)) as peers:
+        with TemporaryDirectory() as work, _LoopbackPeers(Path(work)) as peers:
             nonce = "a" * 32
             start = time.monotonic_ns()
             with socket.create_connection(("127.0.0.1", peers.ports["relay"]), timeout=2) as sock:
@@ -826,21 +843,23 @@ class FrozenRuntimeProofTests(unittest.TestCase):
         manifest.write_bytes((self.pair / "probes.json").read_bytes())
         pair = json.loads(manifest.read_bytes())
         self.files = {p.name: dict(sha256=probe._digest(p)) for p in self.pair.iterdir()}
+        sdk = self.root / "sdk"
+        tools = sdk / "build-tools" / "35.0.0"
+        self.bin = self.root / "bin"
         self.frozen = dict(
             inputs={"scripts/android_parity_probe/" + name: dict(sha256=h) for name, h in pair["inputs"].items()},
             packages={"target": {"signerSha256": "b" * 64}},
-            tooling=dict(family=str(self.root), sdk="/sdk", files=dict(probes=self.files), peerSha256="e" * 64,
-                         sshTools={n: dict(path="/bin/" + n, sha256=h * 64)
+            tooling=dict(family=str(self.root), sdk=str(sdk), files=dict(probes=self.files), peerSha256="e" * 64,
+                         sshTools={n: dict(path=str(self.bin / n), sha256=h * 64)
                                    for n, h in (("sshd", "a"), ("ssh-keygen", "b"))}))
         self.steps = []
-        self.adb = ["/sdk/platform-tools/adb", "-s", "emulator-5654"]
+        self.adb = [str(sdk / "platform-tools" / "adb"), "-s", "emulator-5654"]
         self.record("deployment.json", dict(lease=dict(binding=dict(serial=self.adb[-1]))))
         for role, package in probe.PACKAGES.items():
             path = str(self.pair / (role + ".apk"))
-            tools = "/sdk/build-tools/35.0.0/"
-            self.job([tools + "apksigner", "verify", "--print-certs", path],
+            self.job([str(tools / "apksigner"), "verify", "--print-certs", path],
                      "Signer #1 certificate SHA-256 digest: " + "a" * 64)
-            self.job([tools + "aapt", "dump", "badging", path],
+            self.job([str(tools / "aapt"), "dump", "badging", path],
                      f"package: name='{package}'\nuses-permission: name='android.permission.INTERNET'\n"
                      "uses-permission: name='android.permission.ACCESS_NETWORK_STATE'\n")
         for role in probe.PACKAGES:
@@ -873,7 +892,7 @@ class FrozenRuntimeProofTests(unittest.TestCase):
         self.check("D06", self.root, self.frozen)
         path = self.steps[4] / "intent.json"
         change = json.loads(path.read_bytes())
-        change["argv"][-1] = "/another/included.apk"
+        change["argv"][-1] = str(self.root.parent / "another" / "included.apk")
         self.record(path, change)
         for case in ("R01", "D06", "I07", "I08"):
             with self.subTest(case=case), self.assertRaises(AssertionError):
@@ -894,7 +913,8 @@ class FrozenRuntimeProofTests(unittest.TestCase):
         empty = hashlib.sha256(b"").hexdigest()
         self.record(peer / "exit.json", dict(returncode=0, endNs=200, stdout=empty, stderr=empty))
         self.check("R06", self.root, self.frozen)
-        for patching in (dict(sha256="1" * 64), dict(argv=["/other/sing-box", "run", "-c", "stdin"])):
+        other = str(self.root.parent / "other" / "sing-box")
+        for patching in (dict(sha256="1" * 64), dict(argv=[other, "run", "-c", "stdin"])):
             self.record(peer / "intent.json", dict(intent, **patching))
             with self.subTest(patching=patching), self.assertRaises(AssertionError):
                 self.check("R06", self.root, self.frozen)
@@ -902,12 +922,12 @@ class FrozenRuntimeProofTests(unittest.TestCase):
     def test_ssh_server_and_key_generator_are_both_pinned(self):
         private = self.root / "private-ssh-test"
         for name in ("host", "old", "new", "other"):
-            self.job(["/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f",
+            self.job([str(self.bin / "ssh-keygen"), "-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f",
                       str(private / name)])
-        self.job(["/bin/sshd", "-t", "-f", str(private / "sshd_config")])
+        self.job([str(self.bin / "sshd"), "-t", "-f", str(private / "sshd_config")])
         self.record("ssh-intent.json", dict(server="a" * 64, keygen="b" * 64))
         self.record("ssh-startup.json", dict(logPath=str(self.root / "ssh.log"), pid=23, readiness="ready"))
-        self.record("ssh-actor.json", dict(pid=23, exe="/bin/sshd", uid=1000, bootId="host", start=5))
+        self.record("ssh-actor.json", dict(pid=23, exe=str(self.bin / "sshd"), uid=1000, bootId="host", start=5))
         self.record("ssh-exit.json", dict(pid=23, returncode=0, endedNs=200))
         pins = self.frozen["tooling"]["sshTools"]
         self.check("R13", self.root, self.frozen)
@@ -981,7 +1001,10 @@ class LifecycleTests(unittest.TestCase):
             self.assertEqual(sequence[-4:], ["stop", "off", "operations list", "stop"])
 
     def test_device_with_automatic_rotation_is_restored_even_if_recreation_fails(self):
+        from scripts import android_parity_installer_session as session
         from scripts.android_parity_runtime_lifecycle import rotated
+        writer = session.record if hasattr(os, "O_NOFOLLOW") else None
+        journal = self.enterContext(patch.object(session, "record", wraps=writer))
         with TemporaryDirectory() as tmp:
             initial = {"accelerometer_rotation": "1", "user_rotation": "0"}
             settings = dict(initial)
@@ -1002,5 +1025,7 @@ class LifecycleTests(unittest.TestCase):
                     self.assertEqual(settings, {"accelerometer_rotation": "0", "user_rotation": "1"})
                     raise RuntimeError("recreation")
             self.assertEqual(settings, initial)
+            self.assertEqual([call.args[1] for call in journal.call_args_list],
+                             ["rotation-intent", "rotation-restored"])
             self.assertEqual(writes, [("accelerometer_rotation", "0"), ("user_rotation", "1"),
                                       ("user_rotation", "0"), ("accelerometer_rotation", "1")])

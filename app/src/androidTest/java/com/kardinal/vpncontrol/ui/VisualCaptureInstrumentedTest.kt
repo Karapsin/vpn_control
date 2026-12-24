@@ -194,6 +194,14 @@ class VisualCaptureInstrumentedTest {
     }
 
     @Test
+    fun connectionLogShowsTheCurrentSessionStart() {
+        val logged = androidVisualState("stats-connection-log")
+        check(logged.isVpnRunning && logged.successfulStarts == logged.successfulStops + 1)
+        check(logged.sessionStartedAtEpochMillis > logged.sessionStoppedAtEpochMillis)
+        check(logged.connectionLog.single().createdAtEpochMillis == logged.sessionStartedAtEpochMillis)
+    }
+
+    @Test
     fun invalidDnsVisualDraftShowsFeedbackOnlyAfterSaveAndClearsOnEdit() {
         val sentinelStatus = "Visual DNS save callback must not run"
         lateinit var viewModel: MainViewModel
@@ -713,8 +721,9 @@ private fun androidVisualState(sceneId: String): MainUiState {
         "stats-profile-totals" -> state.copy(profileTotalsEnabled = true)
         "stats-latency" -> state.copy(latencyHistoryEnabled = true)
         "stats-connection-log" -> state.copy(
+            isVpnRunning = true,
             connectionLogEnabled = true,
-            connectionLog = listOf(ConnectionLogEntry("0", "Connected through synthetic Berlin", 1_700_000_000_000L)),
+            connectionLog = listOf(ConnectionLogEntry("0", "Connected through synthetic Berlin", state.sessionStartedAtEpochMillis)),
         )
         "settings-language", "settings-language-english" -> state.copy(showLanguageDialog = true)
         "settings-dns-automatic" -> state.copy(showDnsDialog = true, dnsModeDraft = DnsMode.AUTOMATIC)

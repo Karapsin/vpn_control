@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -530,7 +531,8 @@ WAKE_JOURNAL_JSON_BYTE_FIXTURES = (
 
 
 class HistoricalFixtureCheckoutBytesTest(unittest.TestCase):
-    def _verify_checkout(self, attributes, corrupted=(), extra_files=(), required_unset=(), required_unspecified=()):
+    def _verify_checkout(self, attributes, corrupted=(), extra_files=(), required_unset=(), required_unspecified=(),
+                         *, full_inventory=False):
         fixtures = [(name, expected, None) for name, expected in FIXTURES]
         for family in PINNED_FAMILIES:
             pins = json.loads((ROOT / family / "fixture-pins.json").read_bytes())["files"]
@@ -548,10 +550,10 @@ class HistoricalFixtureCheckoutBytesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="fixture-checkout-") as directory:
             checkout = Path(directory)
 
-            def git(*args):
+            def git(*args, timeout=20):
                 result = subprocess.run(
                     ["git", "-c", "core.autocrlf=true", "-c", "core.safecrlf=false", *args],
-                    cwd=checkout, env=env, capture_output=True, timeout=20,
+                    cwd=checkout, env=env, capture_output=True, timeout=timeout,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
                 return result.stdout
@@ -568,8 +570,10 @@ class HistoricalFixtureCheckoutBytesTest(unittest.TestCase):
                 target.write_bytes(raw)
             control = "checkout-conversion-control.txt"
             (checkout / control).write_bytes(b"unprotected LF text\nsecond line\n")
+            # The full 179-path add exceeded 20 seconds on Windows. Keep the shorter
+            # bound on every other operation and on the smaller policy checks.
             git("add", "--", ".gitattributes", control,
-                *(name for name, _, _ in fixtures))
+                *(name for name, _, _ in fixtures), timeout=90 if full_inventory else 20)
             for name, _, _ in fixtures:
                 (checkout / name).unlink()
             (checkout / control).unlink()
@@ -611,7 +615,24 @@ class HistoricalFixtureCheckoutBytesTest(unittest.TestCase):
                                                                          list(WAKE_JOURNAL_JSON_BYTE_FIXTURES)),
                               required_unset={name for name, _, _ in
                                               PUBLIC_FRAME_BYTE_FIXTURES + SOURCE_DEPENDENCY_BYTE_FIXTURES + LEASE_POLICY_BYTE_FIXTURES + AUDITED_RAW_BYTE_FIXTURES + ARCHIVE_NESTED_BYTE_FIXTURES + VISUAL_AVAILABILITY_BYTE_FIXTURES + WINDOWS_ACL_CREATION_BYTE_FIXTURES + SSH_PROXY_DESCRIPTOR_BYTE_FIXTURES + TART_RENDERER_BYTE_FIXTURES + TART_PROVIDER_SHAPE_BYTE_FIXTURES + ANDROID_RECOVERY_BYTE_FIXTURES + ANDROID_PERSISTED_BYTE_FIXTURES + CURRENT_REVIEW_INPUT_BYTE_FIXTURES + RECOVERY_POLICY_BYTE_FIXTURES + CI_GATE_BYTE_FIXTURES + WAKE_JOURNAL_JSON_BYTE_FIXTURES},
-                              required_unspecified=PARSE_ONLY_MANIFESTS)
+                              required_unspecified=PARSE_ONLY_MANIFESTS, full_inventory=True)
+
+    def test_only_complete_inventory_add_gets_a_bounded_longer_deadline(self):
+        # Observe the actual invocations without sleeping or indexing the fixtures again.
+        def stop_at_add(command, *, timeout, **kwargs):
+            if "add" in command:
+                raise subprocess.TimeoutExpired(command, timeout)
+            self.assertIn("init", command)
+            self.assertEqual(20, timeout)
+            return subprocess.CompletedProcess(command, 0, b"", b"")
+
+        with patch.object(subprocess, "run", side_effect=stop_at_add), patch.object(Path, "write_bytes"):
+            with self.assertRaises(subprocess.TimeoutExpired) as complete:
+                self.test_windows_checkout_preserves_exact_historical_bytes()
+            with self.assertRaises(subprocess.TimeoutExpired) as partial:
+                self._verify_checkout((ROOT / ".gitattributes").read_bytes())
+        self.assertEqual(20, partial.exception.timeout)
+        self.assertEqual(90, complete.exception.timeout)
 
     def test_original_policy_converts_recovery_policy_provenance(self):
         before = (ROOT / "agent_tools/tests/fixtures/native_review_input_bytes/attributes.before.source").read_bytes()

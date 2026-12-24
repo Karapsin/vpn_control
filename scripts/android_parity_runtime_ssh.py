@@ -7,7 +7,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import pwd
 import re
 import shutil
 import subprocess
@@ -118,6 +117,7 @@ def relay(d, peers: Peers):
     binary = _executable(d, "sshd")
     keygen = _executable(d, "ssh-keygen")
     require(binary.is_file() and keygen.is_file(), "Missing system OpenSSH tools")
+    import pwd
     user = pwd.getpwuid(os.getuid()).pw_name
     relay_port = peers.ports["relay"]
     with TemporaryDirectory(dir=d.root, prefix="private-ssh-") as directory:

@@ -3,7 +3,7 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.15 - 2026-12-24
 
 - Keep the Linux window accessible until the desktop confirms the tray icon and retry a missing registration once.
 - Keep the desktop connected through slow update downloads so completed transfers show the install dialog without a false unknown outcome.
@@ -14,6 +14,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Explain why subscription locations are read-only and how to delete saved locations on desktop.
 - Explain read-only edits and imports, empty exports and duplicate saved locations on desktop.
 - Keep Android GUI and CLI actions in sync, preserve unreadable settings, and recover VPN connections and updates after app restarts.
+- Explain how Find Best updates subscriptions or checks saved locations in Arabic, Bengali, Indonesian, Korean, Persian and Thai.
 
 ## 2.3.14 - 2026-12-23
 

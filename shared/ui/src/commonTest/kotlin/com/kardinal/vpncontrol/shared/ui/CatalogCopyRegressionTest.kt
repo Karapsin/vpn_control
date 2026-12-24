@@ -23,6 +23,26 @@ class CatalogCopyRegressionTest {
     }
 
     @Test
+    fun mainSourceDescriptionsIdentifyTheLocalizedActionAndLocationsTab() {
+        // These catalogs used to display translations of the key names instead of instructions.
+        val affected = setOf("ar", "bn", "fa", "id", "ko", "th")
+        val languages = generatedUiTextTranslations.keys.filter { it.code in affected }
+        assertEquals(affected, languages.map { it.code }.toSet())
+        val incomplete = languages.filter { language ->
+            val strings = AppStrings(language)
+            val action = strings.get(UiText.FIND_BEST)
+            val subscription = strings.get(UiText.MAIN_SUBSCRIPTION_DESCRIPTION)
+            val saved = strings.get(UiText.MAIN_SAVED_LOCATIONS_DESCRIPTION)
+            val fromSubscription = strings.get(UiText.FIND_BEST_SUBSCRIPTION)
+            val fromSaved = strings.get(UiText.FIND_BEST_SAVED)
+            subscription == saved || fromSubscription == fromSaved ||
+                listOf(subscription, saved, fromSubscription, fromSaved).any { action !in it } ||
+                strings.get(UiText.TAB_LOCATIONS) !in saved
+        }
+        assertTrue(incomplete.isEmpty(), "Missing Find Best instructions for ${incomplete.map { it.code }}")
+    }
+
+    @Test
     fun modeChangeWarningSaysTheSessionContinuesUntilARestart() {
         val warning = AppStrings(AppLanguage.ENGLISH).get(UiText.APP_MODE_DESKTOP_CHANGE_WARNING)
         assertFalse(warning.contains("stops the current session"), warning)
