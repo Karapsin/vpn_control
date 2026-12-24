@@ -262,11 +262,39 @@ class BoundedTransportTests(unittest.TestCase):
             sibling.wait(timeout=5)
 
     def test_closed_stdin_records_incomplete_transfer(self):
-        result = stage._bounded_runner([sys.executable, "-I", "-B", "-c", "pass"],
+        # Keep the output pipes open until the runner detects the closed input
+        # and reaps its child. A process that simply exits races output EOF.
+        code = "import os,time;os.close(0);time.sleep(10)"
+        result = stage._bounded_runner([sys.executable, "-I", "-B", "-c", code],
                                        input=b"p" * 1024**2, capture_output=True, timeout=5, check=False)
+        self.assertFalse(result._capture["timeout"])
         self.assertFalse(result._capture["complete"])
         self.assertLess(result._capture["sentBytes"], result._capture["inputBytes"])
         self.assertIn(result._capture["inputError"], ("BrokenPipeError", "OSError"))
+
+    def test_exit_before_first_write_is_still_an_incomplete_transfer(self):
+        # Only output EOF is observable when the selector delivers reads first.
+        launch = subprocess.Popen
+
+        def exited(*args, **kwargs):
+            child = launch(*args, **kwargs)
+            child.wait(timeout=5)
+            return child
+
+        class ReadsFirst(stage.selectors.DefaultSelector):
+            def select(self, timeout=None):
+                ready = super().select(timeout)
+                return [(key, event) for key, event in ready if key.data != "stdin"] or ready
+
+        with (mock.patch.object(stage.subprocess, "Popen", exited),
+              mock.patch.object(stage.selectors, "DefaultSelector", ReadsFirst)):
+            result = stage._bounded_runner([sys.executable, "-I", "-B", "-c", "pass"],
+                                           input=b"p" * 1024**2, capture_output=True, timeout=5, check=False)
+        self.assertEqual(result.returncode, 0)
+        self.assertFalse(result._capture["complete"])
+        self.assertFalse(result._capture["timeout"])
+        self.assertEqual(0, result._capture["sentBytes"])
+        self.assertTrue(all(result._capture["eof"].values()))
 
     def test_transport_bounds_refuse_before_popen(self):
         good = dict(argv=[sys.executable, "-c", "pass"], input=b"p", capture_output=True, timeout=5, check=False)

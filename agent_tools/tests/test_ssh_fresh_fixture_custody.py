@@ -11,6 +11,7 @@ import tempfile
 import types
 import unittest
 import uuid
+from unittest import mock
 from agent_tools import agent_test_runner as runner
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,7 +74,10 @@ os._exit(0)
 @unittest.skipUnless(CAPABLE, 'POSIX owned child sessions, protected directory FDs, fcntl and Unix sockets required')
 class FreshFixtureCustodyTests(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
+        # Imports pin every source ancestor, including directory metadata.
+        # Other workers populate /tmp during import. Keep the source copy away
+        # from that shared tree, while testing the real short socket paths there.
+        self.temporary = tempfile.TemporaryDirectory(prefix='.vcf-import-', dir=Path.home().resolve())
         self.addCleanup(self.temporary.cleanup)
         self.evidence = Path(self.temporary.name).resolve()
         self.evidence.chmod(0o700)
@@ -163,6 +167,30 @@ class FreshFixtureCustodyTests(unittest.TestCase):
         self.assertTrue(runner.cleanup_fixture_root(fixed_root, fixed_pin))
         self.assertFalse(Path(current['vcfRoot']).exists())
         self.assertTrue(all(not Path(path).exists() for path in current['socketPaths']))
+
+    def test_import_pins_survive_unrelated_worker_tmp_changes(self):
+        from agent_tools import ssh_nested_socket_retirement as frozen
+
+        with tempfile.TemporaryDirectory() as temporary:
+            busy = Path(temporary).resolve()
+            with mock.patch.object(tempfile, 'tempdir', str(busy)):
+                case = type(self)()
+                self.addCleanup(case.doCleanups)
+                case.setUp()
+            name = 'agent_tools/ssh_nested_socket_noninteractive_observation.py'
+            digest = runner.digest(ROOT / name)
+            context = runner.source_context(ROOT, case.evidence, {name: digest})
+            guard = frozen.parent_guard
+            marker = busy / 'unrelated-sibling'
+
+            def change_parent(chain):
+                if not marker.exists():
+                    marker.mkdir()
+                guard(chain)
+
+            with mock.patch.object(frozen, 'parent_guard', change_parent):
+                self.assertEqual(digest, frozen.file_pin(context / name, body=True)['sha256'])
+            self.assertTrue(marker.is_dir())
 
     def test_actual_interrupted_foreign_generation_refused(self):
         fixture, pin, current = self.child()

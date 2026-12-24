@@ -129,6 +129,36 @@ that layout deliberately and binds the disposable guest to the resolved
 directory. All five tests passed under the aliased temporary parent.
 The production guard still rejects all indirect guest homes and roots.
 
+## Review and CI for `991f92e0deca`
+
+The second Pixel capture reproduced every reviewed image and all 67
+geometry records, including both corrected screens. Reviewers accepted
+33 comparisons and identified 42 intentional differences across 13 batches.
+Only those 42 scenes qualify for new baselines. The delivery commit needs
+its own capture and passing review.
+
+All 597 selected tooling modules ran locally. Two of 7,448 tests failed.
+Hosted job `159638422746` also lost both Chromium launchers before opening
+the report. Coverage job `159647508481` rejected that failed shard.
+The three affected modules passed together after the fixes with 56 passes
+and ten macOS account and boot checks skipped on Linux. All 39 coverage
+checks also passed locally. The following regressions run with the agent suite.
+
+| Fixture | Original failure and reproduction | Check after repair |
+| --- | --- | --- |
+| Closed transport input | A child exited before the selector delivered a write event. Delivering output EOF first reproduced an incomplete transfer with no pipe exception. | `BoundedTransportTests` closes stdin with the child still alive to exercise the pipe error. A separate exited child checks refusal even when both output streams reach EOF before the first write. |
+| SSH import snapshot | Creating a sibling below the busy temporary parent after acquiring the directory pins caused `route_parent_changed` during import. | `FreshFixtureCustodyTests` isolates the source copy in a private temporary directory under the user's home. The same sibling creation leaves the source pins intact. Socket paths, replacement checks and production directory guards are unchanged. |
+| Report viewport | Both browser startup probes timed out on Ubuntu. Replaying both timeouts on the original test exhausted the launchers before any layout measurement. | `AndroidAcceptanceReportTest` uses sandboxed Firefox on Linux if Chromium cannot start. Firefox accepts the same six measured widths and rejects a deliberately displaced dropdown. A failed render or measurement still ends the check. |
+
+The earlier macOS path fix let four cleanup cases reach the Linux mount
+table read. Hosted job `159638421504` failed because macOS has no
+`/proc/self/mountinfo`. Refusing every procfs read reproduced all four
+errors with the original `DisposalTests`. A private table now supplies the
+guest host's mount data. All six disposal tests passed without procfs.
+The added case checks both an unavailable table and a nested mount with
+an escaped space. Both preserve the key and prevent a purge intent. Live
+cleanup still reads the real mount table and verifies the whole tree.
+
 ## Android GUI action and evidence regressions
 
 Each row links the original discovery procedure to a routine test or suite. RED reproduced the failure on the preserved implementation. GREEN reran the affected check on the repair. Related cases share setup and suite counts overlap. The discovery runs used several engineering APKs. Frozen direct and MCP passes remain separate gates.

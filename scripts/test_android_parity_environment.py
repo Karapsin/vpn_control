@@ -394,6 +394,17 @@ class DisposalTests(unittest.TestCase):
         alias = parent / "tmp"
         alias.symlink_to(physical, target_is_directory=True)
         root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=alias))).resolve(strict=True)
+        # The Android guest host is Linux, even when the test runs on macOS.
+        # Supply only its mount table. The real mount parser and tree checks run.
+        self.mounts = physical / "mountinfo"
+        self.mounts.write_text("24 1 8:1 / / rw - ext4 /dev/root rw\n")
+        read_text = Path.read_text
+
+        def read_fixture(path, *args, **kwargs):
+            source = self.mounts if path == Path("/proc/self/mountinfo") else path
+            return read_text(source, *args, **kwargs)
+
+        self.enterContext(mock.patch.object(Path, "read_text", read_fixture))
         self.enterContext(mock.patch.object(Path, "home", return_value=root))
         self.enterContext(mock.patch.object(env, "REPO", root))
         self.enterContext(mock.patch.object(env, "_guests", return_value=[]))
@@ -481,6 +492,22 @@ class DisposalTests(unittest.TestCase):
     def test_missing_release_preserves_ownership_and_evidence(self):
         (self.guest / "released.json").unlink()
         with self.assertRaises(FileNotFoundError):
+            env.purge_home(self.args)
+        self.assertTrue(self.key.exists())
+        self.assertFalse((self.guest / "purge-intent.json").exists())
+
+    def test_missing_mount_table_and_nested_mount_both_preserve_the_home(self):
+        self.mounts.unlink()
+        with self.assertRaises(FileNotFoundError):
+            env.purge_home(self.args)
+        self.assertTrue(self.key.exists())
+        self.assertFalse((self.guest / "purge-intent.json").exists())
+
+        nested = self.home / "tmp" / "shared volume"
+        nested.mkdir(parents=True)
+        escaped = str(nested).replace(" ", r"\040")
+        self.mounts.write_text(f"25 24 0:42 / {escaped} rw - tmpfs tmpfs rw\n")
+        with self.assertRaisesRegex(AssertionError, "Mounted filesystem under guest HOME"):
             env.purge_home(self.args)
         self.assertTrue(self.key.exists())
         self.assertFalse((self.guest / "purge-intent.json").exists())

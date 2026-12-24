@@ -123,8 +123,27 @@ def _ledger():
                 cleanup=dict(discoveryGuests=3, sweepGuests=8, historical="held", evidenceSha256=HASH("cleanup")))
 
 
-def _viewport_dom(page: Path):
-    """Requires a non-root user and a locally installed Chrome or Chromium with a working sandbox."""
+def _firefox_viewport(page: Path, binary: str):
+    """Firefox reports the JS measurement through a success-only background in its screenshot."""
+    from PIL import Image
+
+    profile = page.parent / "firefox-profile"
+    profile.mkdir(mode=0o700)
+    result = page.with_suffix(".png")
+    args = [binary, "--headless", "--no-remote", "--profile", str(profile), "--window-size", "640,400",
+            "--screenshot", str(result), page.as_uri()]
+    env = dict(os.environ, HOME=str(profile), XDG_CONFIG_HOME=str(profile), XDG_CACHE_HOME=str(profile),
+               MOZ_DISABLE_NONLOCAL_CONNECTIONS="1")
+    proc = subprocess.run(args, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+    if proc.returncode or not result.is_file():
+        raise AssertionError(f"Firefox viewport capture failed ({proc.returncode}) {proc.stderr[:1200]!r}")
+    with Image.open(result) as image:
+        if image.convert("RGB").getpixel((10, 100)) != (23, 108, 79):
+            raise AssertionError("Firefox did not confirm all six viewport measurements")
+
+
+def _verify_viewport(page: Path):
+    """Use the first sandboxed browser that can start. Rendering failures are terminal."""
     # A PATH entry can be a launcher which aborts or cannot see the worker's temporary files.
     names = ("google-chrome-stable", "google-chrome", "chromium", "chrome-headless-shell")
     browsers = [browser for name in names if (browser := shutil.which(name))]
@@ -133,8 +152,9 @@ def _viewport_dom(page: Path):
     cached = next((path for path in sorted(shells, reverse=True) if os.access(path, os.X_OK)), None)
     if cached:
         browsers.append(str(cached))
-    if not browsers or (hasattr(os, "geteuid") and os.geteuid() == 0):
-        raise unittest.SkipTest("Requires a sandboxed Chromium browser and a non-root user")
+    firefox = shutil.which("firefox") if sys.platform.startswith("linux") else None
+    if not (browsers or firefox) or (hasattr(os, "geteuid") and os.geteuid() == 0):
+        raise unittest.SkipTest("Requires a sandboxed browser and a non-root user")
 
     startup = page.with_name("startup.html")
     startup.write_text("<body><script>document.body.textContent='ready'</script>", encoding="utf-8")
@@ -145,7 +165,8 @@ def _viewport_dom(page: Path):
             continue
         seen.add(target)
         profile = page.parent / f"profile-{index}"
-        flags = [browser, "--headless", "--dump-dom", "--disable-background-networking", "--disable-component-update",
+        flags = [browser, "--headless", "--dump-dom", "--disable-gpu", "--password-store=basic",
+                 "--disable-background-networking", "--disable-component-update",
                  "--host-resolver-rules=MAP * ~NOTFOUND", "--no-proxy-server", "--disable-default-apps",
                  "--disable-extensions", "--disable-sync", "--no-first-run", f"--user-data-dir={profile}"]
 
@@ -159,15 +180,20 @@ def _viewport_dom(page: Path):
                 raise AssertionError(f"{browser} {target.name} failed: {exc} stderr {stderr[-1200:]!r}") from exc
 
         try:
-            probe = dump(startup, 10)
+            probe = dump(startup, 25)
         except AssertionError as exc:
             problem = str(exc)
         else:
             if b"<body>ready</body>" in probe.stdout:
                 # Never retry a page crash, timeout or failed layout assertion in another browser.
-                return dump(page, 25)
+                proc = dump(page, 25)
+                if b"<body>[]</body>" not in proc.stdout:
+                    raise AssertionError(f"Viewport failure {proc.stderr[:300]!r} {proc.stdout[:300]!r}")
+                return
             problem = f"{browser} did not execute the local startup script. stderr {probe.stderr[-1200:]!r}"
         print(problem, file=sys.stderr)
+    if firefox:
+        return _firefox_viewport(page, firefox)
     raise AssertionError("No working sandboxed browser. " + problem)
 
 
@@ -266,7 +292,9 @@ class AndroidAcceptanceReportTest(unittest.TestCase):
 <script>
 onload=()=>{
   const overflow=[];
-  for(const frame of document.querySelectorAll('iframe')){
+  const frames=document.querySelectorAll('iframe');
+  if(frames.length!==6) throw Error('Missing viewports');
+  for(const frame of frames){
     const area=frame.contentDocument.querySelector('.scroll');
     if(area.scrollWidth>area.clientWidth)
       overflow.push([frame.width,'table',area.scrollWidth,area.clientWidth]);
@@ -279,10 +307,39 @@ onload=()=>{
     }
   }
   document.body.textContent=JSON.stringify(overflow);
+  if(!overflow.length) document.documentElement.style.background='rgb(23,108,79)';
 };
 </script>""", encoding="utf-8")
-        proc = _viewport_dom(probe)
-        self.assertIn(b"<body>[]</body>", proc.stdout, proc.stderr[:300])
+        _verify_viewport(probe)
+
+    @unittest.skipUnless(sys.platform.startswith("linux") and shutil.which("firefox"),
+                         "Requires a local sandboxed Firefox")
+    def test_viewport_after_both_chromium_launchers_time_out(self):
+        firefox = shutil.which("firefox")
+        run = subprocess.run
+        candidates = {"google-chrome-stable": "chrome", "chromium": "chromium", "firefox": firefox}
+
+        def launch(argv, **kwargs):
+            if argv[0] == firefox:
+                return run(argv, **kwargs)
+            raise subprocess.TimeoutExpired(argv, kwargs["timeout"], stderr=b"startup timeout")
+
+        with (patch.object(shutil, "which", side_effect=candidates.get),
+              patch.object(Path, "home", return_value=self.root), patch("sys.stderr"),
+              patch.object(subprocess, "run", side_effect=launch) as calls):
+            self.test_narrow_viewport_keeps_each_filter_inside_its_label()
+            self.assertEqual([entry.args[0][0] for entry in calls.call_args_list], ["chrome", "chromium", firefox])
+
+    @unittest.skipUnless(sys.platform.startswith("linux") and shutil.which("firefox"),
+                         "Requires a local sandboxed Firefox")
+    def test_firefox_rejects_an_overlapping_filter(self):
+        binary = shutil.which("firefox")
+        # Build the broken CSS into the page so its content security policy covers it.
+        overlap = report._STYLE + "label select{transform:translateX(100vw)}"
+        with (patch.object(shutil, "which", side_effect={"firefox": binary}.get),
+              patch.object(Path, "home", return_value=self.root), patch.object(report, "_STYLE", overlap),
+              self.assertRaisesRegex(AssertionError, "did not confirm all six")):
+            self.test_narrow_viewport_keeps_each_filter_inside_its_label()
 
     def test_viewport_falls_back_only_after_an_unusable_launcher(self):
         candidates = {"chromium": "broken", "chrome-headless-shell": "working"}
