@@ -8,7 +8,7 @@ import com.kardinal.vpncontrol.model.ProfileSourceMode
 sealed interface SaveLocationDecision {
     data class MutationBlocked(val message: String) : SaveLocationDecision
     data class Invalid(val message: String) : SaveLocationDecision
-    data class Duplicate(val message: String) : SaveLocationDecision
+    data class Duplicate(val message: String, val existingIndex: Int) : SaveLocationDecision
     data class Plan(
         val nextLocations: List<String>,
         val normalizedLocation: String,
@@ -62,7 +62,7 @@ object LocationMutationLogic {
         val normalized = nextLocations.getOrNull(duplicateIndex) ?: canonical
 
         if (editIndex == null && duplicateIndex != -1) {
-            return SaveLocationDecision.Duplicate(LocationStatusMessages.locationAlreadySaved(profile.remarks))
+            return SaveLocationDecision.Duplicate(LocationStatusMessages.locationAlreadySaved(profile.remarks), duplicateIndex)
         }
         if (editIndex != null && editIndex !in nextLocations.indices) {
             return SaveLocationDecision.Invalid(LocationStatusMessages.locationEditUnavailable())

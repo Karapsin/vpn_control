@@ -8,6 +8,7 @@ import com.kardinal.vpncontrol.model.ControlOperationId
 import com.kardinal.vpncontrol.model.ControlOperationPhase
 import com.kardinal.vpncontrol.model.ControlResult
 import com.kardinal.vpncontrol.model.ControlValue
+import com.kardinal.vpncontrol.model.StatusMessageKey
 import java.security.MessageDigest
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -556,8 +557,14 @@ internal class DesktopOperationRunner(
         // Only validated public settings, committed routing/import results, or exact saved IDs are retained.
         // Never infer data from arbitrary human action messages or private import input.
         val metadata = committedMetadata ?: metadataProvider()
+        // Only the one-based saved row is public. Never retain a profile label or a submitted link.
+        val duplicate = response.duplicateLocationNumber?.takeIf {
+            it > 0 && operation.operation == ControlOperationId.LOCATIONS_ADD && code == ControlCode.INVALID_ARGUMENT
+        }
         ledger.complete(id, ControlResult(ledger.controllerId, requestId, code, configurationRevision = metadata.configurationRevision,
             restartRequired = metadata.restartRequired, operationId = id, message = code.wireName,
+            messageKey = duplicate?.let { StatusMessageKey.LOCATION_ALREADY_SAVED.name },
+            messageArgs = duplicate?.let { listOf("#$it") }.orEmpty(),
             data = actionValues ?: values.getOrDefault(emptyMap()),
             warnings = DesktopConfigurationResultData.warnings(values.getOrDefault(emptyMap())) +
                 (if (retainExportContent) listOf("METADATA_OBSERVED_AFTER_REPORT") else emptyList()) +

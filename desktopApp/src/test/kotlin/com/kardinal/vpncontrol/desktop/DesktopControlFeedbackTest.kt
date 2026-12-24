@@ -2,19 +2,26 @@
 
 package com.kardinal.vpncontrol.desktop
 
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import com.kardinal.vpncontrol.AppScreen
 import com.kardinal.vpncontrol.MainUiState
 import com.kardinal.vpncontrol.control.ControlProtocolCodec
+import com.kardinal.vpncontrol.control.ControlSession
+import com.kardinal.vpncontrol.data.LocationConfigs
 import com.kardinal.vpncontrol.model.*
 import com.kardinal.vpncontrol.shared.ui.AppStrings
 import com.kardinal.vpncontrol.shared.ui.UiText
 import com.kardinal.vpncontrol.shared.ui.VpnControlTheme
 import java.nio.file.Files
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import kotlin.test.*
 
 class DesktopControlFeedbackTest {
@@ -67,39 +74,137 @@ class DesktopControlFeedbackTest {
         checkDialog(MainUiState(appLanguage = AppLanguage.ENGLISH), ControlCode.CANCELLED, "Operation cancelled")
     }
 
-    @Test fun deletingSubscriptionLocationShowsLocalizedReadOnlyGuidance() {
-        val directory = Files.createTempDirectory("desktop-read-only-location")
+    private val savedLink = "socks://127.0.0.1:1080#Fixture"
+    private val otherLink = "socks://127.0.0.2:2080#Other"
+    private val russian = AppStrings(AppLanguage.RUSSIAN)
+
+    @Test fun deletingSubscriptionLocationShowsLocalizedReadOnlyGuidance() =
+        checkLocationFeedback(LocationStatusMessages.subscriptionLocationDeleteReadOnly(), remote = true) {
+            onNodeWithTag("location-delete-0").performClick()
+        }
+
+    @Test fun editingSubscriptionLocationShowsLocalizedSaveGuidance() =
+        checkLocationFeedback(LocationStatusMessages.subscriptionLocationSaveReadOnly(), remote = true, inline = true) {
+            saveDraft("location-edit-0", otherLink)
+        }
+
+    @Test fun importingWithSubscriptionSelectedShowsLocalizedSourceGuidance() =
+        checkLocationFeedback(LocationStatusMessages.importLocationsBlocked(), remote = true) {
+            onNodeWithTag("locations-import-menu").performClick()
+            onNodeWithTag("import-clipboard").performClick()
+        }
+
+    @Test fun exportingEmptyLocationsExplainsWhatIsMissing() =
+        checkLocationFeedback(LocationStatusMessages.noLocationsToExport(), saved = emptyList()) {
+            onNodeWithTag("locations-export-menu").performClick()
+            onNodeWithTag("export-file").performClick()
+        }
+
+    @Test fun duplicateLocationIdentifiesTheExistingRow() =
+        checkLocationFeedback(LocationStatusMessages.locationAlreadySaved("#2"), saved = listOf(otherLink, savedLink), inline = true) {
+            saveDraft("location-add", savedLink)
+        }
+
+    @Test fun malformedLocationStillShowsInvalidInput() =
+        checkLocationFeedback(LocationStatusMessages.invalidLocationConfig(), inline = true) {
+            saveDraft("location-add", "not a location")
+        }
+
+    private fun ComposeUiTest.saveDraft(button: String, value: String) {
+        onNodeWithTag(button).performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("location-draft").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("location-draft").performTextReplacement(value)
+        onNodeWithTag("dialog-save").performClick()
+    }
+
+    private fun checkLocationFeedback(
+        status: String,
+        remote: Boolean = false,
+        saved: List<String> = listOf(savedLink),
+        inline: Boolean = false,
+        action: ComposeUiTest.() -> Unit,
+    ) {
+        val directory = Files.createTempDirectory("desktop-location-feedback")
         try {
-            val source = SubscriptionSource("active", "https://example.test/active",
-                cachedLocations = listOf("socks://127.0.0.1:1080#Fixture"))
-            val rows = source.cachedLocations.toDesktopLocationRecords(0).map { it.copy(sourceUrl = source.url) }
-            val persisted = PersistedState(appLanguage = AppLanguage.RUSSIAN, subscriptions = listOf(source),
+            val source = SubscriptionSource("active", "https://example.test/active", cachedLocations = saved)
+            val rows = saved.toDesktopLocationRecords(0).map { if (remote) it.copy(sourceUrl = source.url) else it }
+            val persisted = if (remote) PersistedState(appLanguage = AppLanguage.RUSSIAN, subscriptions = listOf(source),
                 activeSubscriptionId = source.id, profileUrl = source.url, profileSourceMode = ProfileSourceMode.SUBSCRIPTION)
+            else PersistedState(appLanguage = AppLanguage.RUSSIAN, profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS,
+                currentLocations = saved)
             val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory), DesktopWorkspace(persisted, rows))
             DesktopControllerOwner(service).use { owner ->
                 val snapshot = service.controlPresentationSnapshot(owner.controllerId)
                 val frontend = DesktopFrontendClient(owner, MutableStateFlow(snapshot), MutableStateFlow(null))
-                val strings = AppStrings(AppLanguage.RUSSIAN)
-                val message = LocationStatusMessages.subscriptionLocationDeleteReadOnly()
-                val expected = strings.statusMessage(message)
-                assertNotEquals(message, expected)
+                val expected = russian.statusMessage(status)
+                assertNotEquals(status, expected)
                 runDesktopComposeUiTest(width = 1280, height = 800) {
                     setContent {
                         VpnControlTheme {
                             DesktopVpnControlApp(windowProvider = { error("Unexpected native dialog") },
                                 frontend = frontend, onCheckAndDownloadUpdate = {}, onDismissOrCancelUpdate = {},
-                                onInstallUpdate = {})
+                                onInstallUpdate = {}, readLocationsClipboard = { Result.success(LocationConfigs.export(listOf(otherLink)).content) })
                         }
                     }
                     onNodeWithTag("tab-locations").performClick()
-                    onNodeWithTag("location-delete-0").performClick()
+                    action()
                     fun visible(text: String, substring: Boolean = false) =
                         onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-                    waitUntil(timeoutMillis = 10_000) { visible(strings.get(UiText.CLOSE)) }
-                    assertFalse(visible(ControlCode.READ_ONLY_SOURCE.wireName, substring = true), "Rendered raw READ_ONLY_SOURCE")
-                    assertTrue(visible(expected), "Expected $expected")
+                    if (inline) {
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("location-editor-error").fetchSemanticsNodes().isNotEmpty() }
+                        onNodeWithTag("location-editor-error").assertTextEquals(expected)
+                    } else {
+                        waitUntil(timeoutMillis = 10_000) { visible(russian.get(UiText.CLOSE)) }
+                        assertTrue(visible(expected), "Expected $expected")
+                    }
+                    for (code in listOf(ControlCode.READ_ONLY_SOURCE, ControlCode.NOT_FOUND, ControlCode.INVALID_ARGUMENT)) {
+                        assertFalse(visible(code.wireName, substring = true), "Rendered raw ${code.wireName}")
+                    }
                 }
                 assertEquals(snapshot.configurationRevision, service.configurationRevision)
+                assertEquals(snapshot.locations, service.controlPresentationSnapshot(owner.controllerId).locations)
+            }
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
+    @Test fun duplicateReasonSurvivesOwnerAndAttachedSessions() = runBlocking {
+        val directory = Files.createTempDirectory("desktop-duplicate-reason")
+        val link = "socks://user:PRIVATE@127.0.0.1:1080#PRIVATE_LABEL"
+        val saved = listOf(otherLink, link)
+        val persisted = PersistedState(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS, currentLocations = saved)
+        try {
+            val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory),
+                DesktopWorkspace(persisted, saved.toDesktopLocationRecords(0)))
+            DesktopControllerOwner(service).use { owner ->
+                val revision = service.configurationRevision
+                val snapshot = service.controlPresentationSnapshot(owner.controllerId)
+                val config = LocationConfigs.encodeStoredLocation(LocationConfigs.parseLocationInput(link))
+                DesktopRemoteControlSession.connect(this, { owner.session.execute(it) }, 60_000).getOrThrow().use { attached ->
+                    for (session in listOf<ControlSession>(owner, attached)) {
+                        for (input in listOf("malformed", link, config)) {
+                            val request = DesktopLocationDraft(owner.controllerId, revision, null, input).request()
+                            val result = session.submit(request)
+                            assertEquals(ControlCode.INVALID_ARGUMENT, result.code)
+                            assertEquals(1, result.exitCode)
+                            assertEquals(ControlCode.INVALID_ARGUMENT.wireName, result.message)
+                            assertTrue(result.final && result.data.isEmpty() && result.warnings.isEmpty())
+                            assertEquals(revision, result.configurationRevision)
+                            assertEquals(result, session.operation(assertNotNull(result.operationId))?.result)
+                            val encoded = ControlProtocolCodec.encodeResult(result)
+                            for (secret in listOf("PRIVATE", "127.0.0.1", "socks://", "malformed")) {
+                                assertFalse(encoded.contains(secret))
+                            }
+                            if (input == "malformed") {
+                                assertNull(result.messageKey)
+                                assertTrue(result.messageArgs.isEmpty())
+                            } else {
+                                assertEquals(StatusMessageKey.LOCATION_ALREADY_SAVED.name, result.messageKey)
+                                assertEquals(listOf("#2"), result.messageArgs)
+                            }
+                        }
+                    }
+                }
+                assertEquals(revision, service.configurationRevision)
                 assertEquals(snapshot.locations, service.controlPresentationSnapshot(owner.controllerId).locations)
             }
         } finally { directory.toFile().deleteRecursively() }

@@ -94,6 +94,7 @@ internal data class DesktopCliResponse(
     val success: Boolean,
     val message: String,
     val exitCode: Int = if (success) 0 else 1,
+    val duplicateLocationNumber: Int? = null,
 ) {
     val isDesktopAppNotRunning: Boolean
         get() = !success && exitCode == UNAVAILABLE_EXIT_CODE && message == NOT_RUNNING_MESSAGE

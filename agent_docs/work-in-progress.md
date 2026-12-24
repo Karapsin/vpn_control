@@ -578,6 +578,22 @@ frozen build for 66 direct and 66 real MCP procedures. Reconcile all
 four Linux records and 16 applicable document clauses. Preserve the
 earlier unknown outcomes and their evidence.
 
+### Linux location feedback on 2026-12-24
+
+On `07dc14d269907dfe916ac062b5a75643356a0fe1`, all five workflows and
+59 Linux visual checks passed. Before packaging, two loopback desktops
+exposed [four more C04 feedback errors](parity-failure-regressions.md#linux-c04-location-errors-2026-12-24).
+The repair spans the shared duplicate decision, desktop controller,
+localized feedback, regression tests and the installed C04 driver.
+The private `late39/C04/coordinator` directory retains the originals,
+paired failures and passing tests, isolated GUI run and Ubuntu OCR
+comparisons. No guest or frozen run used this revision.
+
+Review the 59 scenes and repeat the 16 engineering cases on the new
+commit. Use separate frozen packages for both 66-case routes. Check
+the 16 document clauses and all four Linux records. Keep the previous
+unknown outcomes closed to replay.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)

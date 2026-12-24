@@ -18,6 +18,8 @@ import com.kardinal.vpncontrol.model.AppMode
 import com.kardinal.vpncontrol.model.ControlCode
 import java.nio.file.Path
 
+internal class DuplicateDesktopLocation(val number: Int) : IllegalArgumentException()
+
 internal class DesktopLocationService(
     private val stateProvider: () -> MainUiState,
     private val locationsProvider: () -> List<DesktopLocationRecord>,
@@ -60,7 +62,7 @@ internal class DesktopLocationService(
         val plan = when (decision) {
             is SaveLocationDecision.Plan -> decision
             is SaveLocationDecision.Invalid -> return Result.failure(IllegalArgumentException(decision.message))
-            is SaveLocationDecision.Duplicate -> return Result.failure(IllegalArgumentException(decision.message))
+            is SaveLocationDecision.Duplicate -> return Result.failure(DuplicateDesktopLocation(decision.existingIndex + 1))
             is SaveLocationDecision.MutationBlocked -> return Result.failure(IllegalArgumentException(decision.message))
         }
         var nextIndex = (locations.maxOfOrNull { it.index } ?: 0) + 1

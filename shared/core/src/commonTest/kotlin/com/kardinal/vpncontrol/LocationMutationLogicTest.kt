@@ -13,12 +13,14 @@ class LocationMutationLogicTest {
         val state = MainUiState(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS,
             locationDraft = "socks://127.0.0.1:1080#First")
         val added = assertIs<SaveLocationDecision.Plan>(LocationMutationLogic.planSaveLocation(state))
-        assertIs<SaveLocationDecision.Duplicate>(LocationMutationLogic.planSaveLocation(state.copy(
-            currentLocations = added.nextLocations, locationDraft = added.normalizedLocation,
-        )))
-        assertIs<SaveLocationDecision.Duplicate>(LocationMutationLogic.planSaveLocation(state.copy(
-            currentLocations = added.nextLocations,
-        )))
+        val saved = listOf("socks://127.0.0.2:2080#Other") + added.nextLocations
+        for (draft in listOf(added.normalizedLocation, state.locationDraft)) {
+            val duplicate = assertIs<SaveLocationDecision.Duplicate>(LocationMutationLogic.planSaveLocation(
+                state.copy(currentLocations = saved, locationDraft = draft),
+            ))
+            assertEquals(1, duplicate.existingIndex)
+            assertEquals(LocationStatusMessages.locationAlreadySaved("First"), duplicate.message)
+        }
     }
 
     @Test

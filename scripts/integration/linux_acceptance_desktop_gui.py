@@ -130,7 +130,7 @@ class GraphicalChecks:
         self.x("import", "-window", "root", path)
         return path
 
-    def _ocr(self, screen, path, crop, scale):
+    def _ocr(self, screen, path, crop, scale, *, multiline=False):
         x, y, w, h = crop or (49, 70, 790, 570)
         extent = f"{w}x{h}+{self.left + x - 49}+{self.top + y - 70}"
         self.x(
@@ -146,14 +146,14 @@ class GraphicalChecks:
             "-negate",
             path,
         )
-        return self.x("tesseract", path, "stdout", "-l", "eng", "--psm", "7" if crop else "6")
+        return self.x("tesseract", path, "stdout", "-l", "eng", "--psm", "7" if crop and not multiline else "6")
 
-    def expect(self, text, label, crop=None, *, forbidden_line=None, first_domain=False):
+    def expect(self, text, label, crop=None, *, forbidden_line=None, first_domain=False, multiline=False):
         """Only repeat observation, never a click, write or mutation."""
         for _ in range(7):
             screen = self.observe(label)
             path = screen.with_suffix(".ocr.png")
-            found = self._ocr(screen, path, crop, "300%" if crop else "200%")
+            found = self._ocr(screen, path, crop, "300%" if crop else "200%", multiline=multiline)
             if forbidden_line is not None:
                 lines = {" ".join(line.casefold().split()) for line in found.splitlines()}
                 need(forbidden_line.casefold() not in lines, "unexpected GUI text " + forbidden_line)
@@ -454,11 +454,36 @@ class GraphicalChecks:
         self.click(779, 339)
         self.click(444, 614)
         self.expect("Add Location", "locations", (318, 283, 260, 34))
-        self.click(438, 298)
-        self.click(430, 295)
-        self.type_value(self.link("Location"))
-        self.click(612, 499)
+        revision = self.rev()
+        self.click(219, 361)
+        self.click(197, 417)
+        self.expect("No locations to export", "empty-export", (319, 328, 192, 32))
+        self.act("key", "Escape")
+        need(self.rev() == revision and not self.rows(), "GUI exported empty locations")
+        empty = self.root / "empty.json"
+        self.call("locations", "export", "--output", empty, rc=1, code="NOT_FOUND")
+        need(not empty.exists() and self.rev() == revision and not self.rows(), "empty export changed state")
+
+        def add_location():
+            self.click(438, 298)
+            self.click(430, 295)
+            self.type_value(self.link("Location"))
+            self.click(612, 499)
+
+        add_location()
         self.expect("127.0.0.1", "added")
+        revision = self.rev()
+        saved = self.rows()
+        need([r["name"] for r in saved] == ["Location"], "GUI added location")
+        add_location()
+        self.expect("Location already saved: #1", "duplicate", (240, 441, 218, 30))
+        self.act("key", "Escape")
+        need(self.rev() == revision and self.rows() == saved, "GUI duplicate changed state")
+        duplicate = self.call("locations", "add", "--input", "-", inp=self.link("Location"),
+                              rc=1, code="INVALID_ARGUMENT")
+        need(duplicate.get("messageKey") == "LOCATION_ALREADY_SAVED" and duplicate.get("messageArgs") == ["#1"],
+             "missing duplicate row number")
+        need(self.rev() == revision and self.rows() == saved, "CLI duplicate changed state")
         self.click(171, 552)
         self.expect("test ok", "benchmarked")
         need("/probe" in self.seen, "GUI benchmark")
@@ -517,6 +542,28 @@ class GraphicalChecks:
         need(self.rev() == revision and self.rows() == cached, "GUI changed subscription")
         self.call("locations", "delete", "1", rc=1, code="READ_ONLY_SOURCE")
         need(self.rev() == revision and self.rows() == cached, "read-only subscription changed")
+
+        self.click(228, 515)
+        self.click(388, 276)
+        self.type_value(self.link("BlockedRemoteEdit"))
+        self.click(609, 500)
+        # Limit OCR to the two lines of guidance inside the editor.
+        self.expect("Subscription locations are read-only. Switch to Saved Locations to save edits.",
+                    "read-only-edit", (240, 430, 392, 53), multiline=True)
+        self.act("key", "Escape")
+        need(self.rev() == revision and self.rows() == cached, "GUI edited subscription")
+        self.call("locations", "update", "1", "--input", "-", inp=self.link("BlockedRemoteCli"),
+                  rc=1, code="READ_ONLY_SOURCE")
+        need(self.rev() == revision and self.rows() == cached, "CLI edited subscription")
+
+        self.click(114, 325)
+        self.click(94, 381)
+        self.open_from(source)
+        self.expect("Switch to Saved Locations to import locations", "read-only-import", (282, 328, 333, 32))
+        self.act("key", "Escape")
+        need(self.rev() == revision and self.rows() == cached, "GUI imported to subscription")
+        self.call("locations", "import", "--input", source, rc=1, code="READ_ONLY_SOURCE")
+        need(self.rev() == revision and self.rows() == cached, "CLI imported to subscription")
         self.call("source", "set", "current-locations")
         self.expect("Zulu", "local-restored", first_title)
         self.call("locations", "select", "Alpha")

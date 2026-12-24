@@ -12,6 +12,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Check the Ubuntu update connection against the exact DEB manifest served to the installed app.
 - Wait for a stable Ubuntu file picker before testing imports and exports during a focus change.
 - Explain why subscription locations are read-only and how to delete saved locations on desktop.
+- Explain read-only edits and imports, empty exports and duplicate saved locations on desktop.
 
 ## 2.3.14 - 2026-12-23
 

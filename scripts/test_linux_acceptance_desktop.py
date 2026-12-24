@@ -160,21 +160,68 @@ class DesktopContract(unittest.TestCase):
                 with self.assertRaisesRegex(AssertionError, "cold GUI"):
                     gui.compare_gui("C04")
 
-    def test_location_import_and_restore_read_the_complete_first_row_title(self):
-        # Ubuntu frame 020. At y=406 the 31px crop clips Zulu and reads JFulu.
+    def location_checks(self):
         gui = self.graphical()
         gui.link = lambda name: name
         gui.seen.add("/probe")
         gui.data.return_value = {"selectedLocationId": "edited"}
         local = [{"name": name} for name in ("Zulu", "Alpha")]
         remote = [{"name": f"c-{i:05d}"} for i in range(3)]
-        gui.rows.side_effect = [[{"name": "Edited", "id": "edited"}], [], local, remote, remote, remote]
+        saved = [{"name": "Location"}]
+        edited = [{"name": "Edited", "id": "edited"}]
+        gui.rows.side_effect = [[], [], saved, saved, saved, edited, [], local] + [remote] * 7
+        gui.call.return_value = {"messageKey": "LOCATION_ALREADY_SAVED", "messageArgs": ["#1"]}
         gui.save_to = lambda path: path.write_text(json.dumps({"locations": local}))
         gui.export = lambda: local
         gui.open_from = MagicMock()
         with tempfile.TemporaryDirectory() as folder:
             gui.root = Path(folder)
             gui.location_actions()
+            self.assertEqual([item.args for item in gui.open_from.call_args_list],
+                             [(gui.root / "CLI locations.json",)] * 2)
+        checks = {item.args[1]: item.args[0] for item in gui.expect.call_args_list}
+        self.assertEqual(checks["empty-export"], "No locations to export")
+        self.assertEqual(checks["duplicate"], "Location already saved: #1")
+        self.assertEqual(checks["read-only-edit"],
+                         "Subscription locations are read-only. Switch to Saved Locations to save edits.")
+        self.assertEqual(checks["read-only-import"], "Switch to Saved Locations to import locations")
+        return gui
+
+    def test_location_errors_read_the_dialog_without_the_underlying_list(self):
+        gui = self.location_checks()
+        # On the full frame the empty export dialog was missed and list glyphs
+        # appeared between the two lines of the subscription edit refusal.
+        cases = {
+            "empty-export": ("192x32+319+328", "7", "No locations to export",
+                             "Saved locations: 0", "Operation failed (NOT_FOUND)"),
+            "read-only-edit": ("392x53+240+430", "6",
+                               "Subscription locations are read-only. Switch to Saved\nLocations to save edits.",
+                               "Subscription locations are read-only. Switch to Saved\no } Locations to save edits.",
+                               "Operation failed (READ_ONLY_SOURCE)"),
+        }
+        for label, (extent, mode, correct, full_page, obsolete) in cases.items():
+            with self.subTest(label=label), patch("time.sleep"):
+                (check,) = [c for c in gui.expect.call_args_list if c.args[1] == label]
+                reader = self.rules_display()
+                crops = []
+                lines = {(extent, mode): correct, ("790x570+49+70", "6"): full_page}
+
+                def recognize(*args):
+                    if args[0] == "convert":
+                        crops.append(args[3])
+                        return ""
+                    return lines.get((crops[-1], args[-1]), "")
+
+                reader.x = recognize
+                reader.expect(*check.args, **check.kwargs)
+                self.assertEqual(crops, [extent])
+                lines[extent, mode] = obsolete
+                with self.assertRaisesRegex(AssertionError, "missing GUI text"):
+                    reader.expect(*check.args, **check.kwargs)
+
+    def test_location_import_and_restore_read_the_complete_first_row_title(self):
+        # Ubuntu frame 020. At y=406 the 31px crop clips Zulu and reads JFulu.
+        gui = self.location_checks()
         for label in ("imported-first", "local-restored"):
             with self.subTest(label=label), patch("time.sleep"):
                 (check,) = [c.args for c in gui.expect.call_args_list if c.args[1] == label]

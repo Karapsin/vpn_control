@@ -82,6 +82,7 @@ import com.kardinal.vpncontrol.model.AppMode
 import com.kardinal.vpncontrol.model.AppLanguage
 import com.kardinal.vpncontrol.model.DnsMode
 import com.kardinal.vpncontrol.model.LocationStatusMessages
+import com.kardinal.vpncontrol.model.StatusMessageKey
 import com.kardinal.vpncontrol.model.SettingsStatusMessages
 import com.kardinal.vpncontrol.model.SubscriptionStatusMessages
 import com.kardinal.vpncontrol.shared.ui.AppStrings
@@ -538,6 +539,7 @@ internal fun DesktopVpnControlApp(
     showUpdateDialog: Boolean = false,
     routingExit: DesktopRoutingExitGuard = remember { DesktopRoutingExitGuard() },
     readRoutingClipboard: () -> Result<String> = DesktopTextTransfer::readClipboardText,
+    readLocationsClipboard: () -> Result<String> = DesktopTextTransfer::readClipboardText,
 ) {
     val controlSession = frontend.session
     val presentation by frontend.presentations.collectAsState()
@@ -611,7 +613,7 @@ internal fun DesktopVpnControlApp(
                 if (result?.ok != true) {
                     val failure = result?.code ?: ControlCode.OUTCOME_UNKNOWN
                     if (importing) routingDraft = routingDraft?.copy(failure = failure)
-                    showFailure(failure)
+                    showFailure(failure, command.operation)
                 }
             } finally {
                 if (importing) routingImporting = false
@@ -627,8 +629,9 @@ internal fun DesktopVpnControlApp(
             val result = frontend.read(operation)
             if (operation == ControlOperationId.ROUTING_EXPORT && !routingTransferAllowed()) return@launch
             val content = (result.data["content"] as? ControlValue.Text)?.value
-            if (!result.ok || content == null) showFailure(if (!result.ok) result.code else ControlCode.INCOMPATIBLE_PROTOCOL)
-            else {
+            if (!result.ok || content == null) {
+                showFailure(if (!result.ok) result.code else ControlCode.INCOMPATIBLE_PROTOCOL, operation)
+            } else {
                 val written = if (clipboard) DesktopTextTransfer.writeClipboardText(content)
                     else DesktopTextTransfer.saveTextFile(windowProvider(), title, filename, content).map { Unit }
                 if (written.isFailure) showFailure(ControlCode.PERSISTENCE_FAILED)
@@ -824,7 +827,7 @@ internal fun DesktopVpnControlApp(
         mutableStateOf(state.editingLocationIndex?.let { frame.locations.getOrNull(it)?.id })
     }
     var locationEditorText by remember { mutableStateOf(state.locationDraft) }
-    var locationEditorError by remember { mutableStateOf<ControlCode?>(null) }
+    var locationEditorError by remember { mutableStateOf<LocationEditorFailure?>(null) }
     var locationEditorOpening by remember { mutableStateOf(false) }
     var locationEditorSaving by remember { mutableStateOf(false) }
     var locationDraft by remember {
@@ -853,9 +856,16 @@ internal fun DesktopVpnControlApp(
                         label = { Text(appStrings.get(UiText.LOCATION_CONFIG_LABEL)) },
                     )
                     Text(appStrings.get(UiText.LOCATION_CONFIG_HELP), color = Color(0xFFD3E3EE), fontSize = 12.sp)
-                    locationEditorError?.let {
-                        Text(if (it == ControlCode.INVALID_ARGUMENT) appStrings.get(UiText.INVALID_LOCATION_CONFIG)
-                            else appStrings.controlFeedback(it), color = MaterialTheme.colorScheme.error)
+                    locationEditorError?.let { failure ->
+                        val message = when {
+                            failure.code == ControlCode.READ_ONLY_SOURCE ->
+                                appStrings.statusMessage(LocationStatusMessages.subscriptionLocationSaveReadOnly())
+                            failure.duplicateRow != null ->
+                                appStrings.statusMessage(LocationStatusMessages.locationAlreadySaved(failure.duplicateRow))
+                            failure.code == ControlCode.INVALID_ARGUMENT -> appStrings.get(UiText.INVALID_LOCATION_CONFIG)
+                            else -> appStrings.controlFeedback(failure.code)
+                        }
+                        Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("location-editor-error"))
                     }
                 }
             },
@@ -866,11 +876,20 @@ internal fun DesktopVpnControlApp(
                         locationEditorSaving = true
                         coroutineScope.launch {
                             try {
-                                val code = frontend.submit(captured.request()).code
+                                val result = frontend.submit(captured.request())
                                 if (locationDraft?.openingId == captured.openingId) {
-                                    if (code == com.kardinal.vpncontrol.model.ControlCode.OK && locationEditorText == captured.content) {
+                                    if (result.code == ControlCode.OK && locationEditorText == captured.content) {
                                         locationEditorOpen = false; locationDraft = null
-                                    } else locationEditorError = if (code == ControlCode.OK) ControlCode.CONFLICT else code
+                                    } else if (locationEditorText != captured.content) {
+                                        locationEditorError = LocationEditorFailure(ControlCode.CONFLICT)
+                                    } else {
+                                        val duplicate = result.messageArgs.singleOrNull()?.takeIf {
+                                            captured.configurationId == null && result.code == ControlCode.INVALID_ARGUMENT &&
+                                                result.messageKey == StatusMessageKey.LOCATION_ALREADY_SAVED.name &&
+                                                it.matches(Regex("#[1-9][0-9]{0,9}"))
+                                        }
+                                        locationEditorError = LocationEditorFailure(result.code, duplicate)
+                                    }
                                 }
                             } finally { locationEditorSaving = false }
                         }
@@ -1210,7 +1229,7 @@ internal fun DesktopVpnControlApp(
                                 importContent(ControlOperationId.LOCATIONS_IMPORT,
                                     DesktopTextTransfer.openTextFile(windowProvider(), appStrings.get(UiText.IMPORT)))
                             },
-                            onImportClipboard = { importContent(ControlOperationId.LOCATIONS_IMPORT, DesktopTextTransfer.readClipboardText()) },
+                            onImportClipboard = { importContent(ControlOperationId.LOCATIONS_IMPORT, readLocationsClipboard()) },
                             onExportFile = {
                                 exportContent(ControlOperationId.LOCATIONS_EXPORT, false, appStrings.get(UiText.LOCATIONS_EXPORT_TITLE), "locations.json")
                             },
@@ -1272,6 +1291,8 @@ private fun trayConnectionActionLabel(
     }
 }
 
+private data class LocationEditorFailure(val code: ControlCode, val duplicateRow: String? = null)
+
 private data class DesktopDialogFailure(val code: ControlCode, val operation: ControlOperationId? = null)
 
 @Composable
@@ -1281,9 +1302,15 @@ private fun DesktopControlFailureDialog(strings: AppStrings, failure: DesktopDia
         containerColor = VpnControlColors.Surface,
         title = { Text(strings.get(UiText.STATUS)) },
         text = {
-            val message = if (failure.operation == ControlOperationId.LOCATIONS_DELETE && failure.code == ControlCode.READ_ONLY_SOURCE)
-                strings.statusMessage(LocationStatusMessages.subscriptionLocationDeleteReadOnly())
-            else strings.controlFeedback(failure.code)
+            val message = when {
+                failure.operation == ControlOperationId.LOCATIONS_DELETE && failure.code == ControlCode.READ_ONLY_SOURCE ->
+                    strings.statusMessage(LocationStatusMessages.subscriptionLocationDeleteReadOnly())
+                failure.operation == ControlOperationId.LOCATIONS_IMPORT && failure.code == ControlCode.READ_ONLY_SOURCE ->
+                    strings.statusMessage(LocationStatusMessages.importLocationsBlocked())
+                failure.operation == ControlOperationId.LOCATIONS_EXPORT && failure.code == ControlCode.NOT_FOUND ->
+                    strings.statusMessage(LocationStatusMessages.noLocationsToExport())
+                else -> strings.controlFeedback(failure.code)
+            }
             Text(message)
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(strings.get(UiText.CLOSE)) } },

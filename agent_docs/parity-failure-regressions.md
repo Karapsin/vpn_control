@@ -948,6 +948,41 @@ Require fresh installed C04 observations in engineering, direct and MCP.
 Check the English explanation and the instruction to switch to Saved
 Locations, the CLI refusal and unchanged data after each action.
 
+### Linux C04 location errors (2026-12-24)
+
+Two isolated desktops on `07dc14d269907dfe916ac062b5a75643356a0fe1`
+showed four misleading refusals. Save on a subscription row and Import
+while viewing a subscription showed a generic read-only code. Export
+with no locations showed a lookup error. Adding an existing location
+reported a malformed configuration. The stored list stayed intact.
+In the private delivery directory, `late39/C04/source-before.tar` and
+`late39/C04/coordinator/original.sha256` preserve the source and frames.
+
+The desktop uses the operation and code to select existing translations.
+The shared duplicate check also returns the matching index. Only a
+one-based row number goes into the new feedback. The CLI retains
+`INVALID_ARGUMENT` for a duplicate. Malformed input keeps its own error.
+
+Under `coordinator/pair`, five cases in `DesktopControlFeedbackTest`
+failed on the original behavior. Four covered the visible messages and
+one covered the duplicate reason through the owner and an attached
+client. Eight controls passed, including malformed input. All 13 passed
+with the fix. `LocationMutationLogicTest` checks the index for both
+forms of the same location.
+
+Whole-screen OCR missed the empty export dialog and mixed list text
+into the two-line edit message. The two failed reads remain under
+`coordinator/preflight`. Both subtests in
+`test_location_errors_read_the_dialog_without_the_underlying_list`
+failed with the old selectors. Reading the message regions and keeping
+wrapped lines together passed all 35 driver tests. Ubuntu OCR rejected
+all four original frames and accepted all eight repaired samples.
+
+Repeat C04 on installed packages in engineering, direct and MCP runs.
+Check both Import dialogs, each translated message, CLI codes, the
+unchanged revision and rows, absence of an empty export file and the
+restored saved list.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

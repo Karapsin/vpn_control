@@ -429,8 +429,12 @@ class DesktopAppService internal constructor(
         val response = saveLocation(command.content, target?.index, target?.rawLink).fold(
             onSuccess = { saved -> DesktopCliResponse.success(com.kardinal.vpncontrol.control.ControlDocumentCodec.encodeValues(
                 mapOf("id" to ControlValue.Text(requireNotNull(controlLocationId(saved)))))) },
-            onFailure = { DesktopCliResponse.failure(it.message?.takeIf { code -> code in setOf("BUSY", "CONFLICT",
-                "PERSISTENCE_FAILED", "ROLLBACK_FAILED") } ?: "INVALID_ARGUMENT") })
+            onFailure = {
+                if (it is DuplicateDesktopLocation) {
+                    DesktopCliResponse(false, "INVALID_ARGUMENT", duplicateLocationNumber = it.number)
+                } else DesktopCliResponse.failure(it.message?.takeIf { code -> code in setOf("BUSY", "CONFLICT",
+                    "PERSISTENCE_FAILED", "ROLLBACK_FAILED") } ?: "INVALID_ARGUMENT")
+            })
         return DesktopControlWriteResponse(response, controlMetadata())
     }
 
