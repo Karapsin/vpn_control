@@ -132,6 +132,85 @@ class DesktopAndroidDocumentClientTest {
     }
 
     private fun request() = ControlRequest("request", ControlCommand(ControlOperationId.SETTINGS_SHOW))
+
+    @Test fun lostTransportCanReadOnlyTheSameImmutableChunkAfterReconnect() {
+        val payload = "x".repeat(160_000)
+        val fixture = Fixture(payload)
+        val commands = mutableListOf<List<String>>()
+        var interrupted = false
+        val client = DesktopAndroidAdbClient { args, input, timeout ->
+            commands += args
+            when {
+                "document-read" in args && ":65536:" in args.last() && !interrupted -> {
+                    interrupted = true
+                    DesktopAdbProcessResult(255, byteArrayOf(), byteArrayOf())
+                }
+                args == listOf("-s", "test", "wait-for-device") -> {
+                    assertTrue(timeout in 1..5_000)
+                    response("")
+                }
+                else -> fixture.execute(args, input, timeout)
+            }
+        }
+        val result = ControlDocumentCodec.decodeResult(client.request(request(), "test", 20).message)
+        assertEquals(ControlCode.OK, result.code)
+        assertEquals(payload, (result.data["document"] as ControlValue.Text).value)
+        val reconnect = commands.indexOf(listOf("-s", "test", "wait-for-device"))
+        assertTrue(reconnect > 0)
+        assertEquals(commands[reconnect - 1], commands[reconnect + 1])
+        assertEquals(4, commands.count { "document-read" in it })
+        assertEquals(1, fixture.submissions)
+        assertEquals(1, fixture.discards)
+    }
+
+    @Test fun partialOrPersistentTransportLossNeverResubmitsOrInfersSuccess() {
+        for (mode in listOf("partial", "persistent", "replaced", "submit", "stderr")) {
+            val fixture = Fixture("payload", if (mode == "replaced") "output-id" else "")
+            var attempts = 0
+            var reconnects = 0
+            val method = if (mode == "submit") "document-submit" else "document-read"
+            val client = DesktopAndroidAdbClient { args, input, timeout ->
+                when {
+                    method in args && (++attempts == 1 || mode == "persistent") -> DesktopAdbProcessResult(
+                        255, if (mode == "partial") "partial".toByteArray() else byteArrayOf(),
+                        if (mode == "stderr") "provider failed".toByteArray() else byteArrayOf())
+                    args == listOf("-s", "test", "wait-for-device") -> { reconnects++; response("") }
+                    else -> fixture.execute(args, input, timeout)
+                }
+            }
+            val result = ControlDocumentCodec.decodeResult(client.request(request(), "test", 20).message)
+            assertEquals(if (mode == "replaced") ControlCode.INCOMPATIBLE_PROTOCOL else ControlCode.OUTCOME_UNKNOWN,
+                result.code, mode)
+            assertEquals(if (mode == "persistent" || mode == "replaced") 1 else 0, reconnects, mode)
+            assertEquals(reconnects + 1, attempts, mode)
+            assertEquals(if (mode == "submit") 0 else 1, fixture.submissions, mode)
+            assertEquals(1, fixture.discards, mode)
+        }
+    }
+
+    @Test fun aFrameDeliveredWithoutItsAdbExitStatusIsDiscardedBeforeReconnecting() {
+        val fixture = Fixture("real payload")
+        val reads = mutableListOf<List<String>>()
+        var waits = 0
+        val client = DesktopAndroidAdbClient { args, input, timeout ->
+            if ("document-read" in args) reads.add(args)
+            when {
+                "document-read" in args && reads.size == 1 -> DesktopAdbProcessResult(255,
+                    "Result: Bundle[{id=$OUTPUT, offset=0, data=ZmFrZQ==}]\n".toByteArray(), byteArrayOf())
+                args == listOf("-s", "test", "wait-for-device") -> { waits++; response("") }
+                else -> fixture.execute(args, input, timeout)
+            }
+        }
+        val result = ControlDocumentCodec.decodeResult(client.request(request(), "test", 20).message)
+        assertEquals(ControlCode.OK, result.code)
+        assertEquals("real payload", (result.data["document"] as ControlValue.Text).value)
+        assertEquals(1, waits)
+        assertEquals(2, reads.size)
+        assertEquals(reads.first(), reads.last())
+        assertEquals(1, fixture.submissions)
+        assertEquals(1, fixture.discards)
+    }
+
     private class Fixture(val document: String, val mode: String = "") {
         val commands = mutableListOf<List<String>>()
         val upload = ByteArrayOutputStream()

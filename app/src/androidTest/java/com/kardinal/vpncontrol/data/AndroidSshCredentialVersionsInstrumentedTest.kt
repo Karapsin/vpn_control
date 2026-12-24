@@ -9,6 +9,9 @@ import com.kardinal.vpncontrol.model.PersistedState
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.security.KeyPairGenerator
+import java.security.spec.ECGenParameterSpec
+import java.util.Base64
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +24,21 @@ import org.junit.Test
 /** No application workspace, owner, network, VPN service or real credential is accessed. */
 class AndroidSshCredentialVersionsInstrumentedTest {
     private val versionKey = longPreferencesKey("home_ssh_credential_version")
-    private fun key(label: String) = "-----BEGIN PRIVATE KEY-----\nTEST-ONLY-$label\n-----END PRIVATE KEY-----\n"
+    private val keys = mutableMapOf<String, String>()
+
+    // stage() checks both PEM framing and the bundled SSH parser. Each test
+    // owns fresh, untrusted PKCS#8 material, stable only for its label.
+    private fun key(label: String) = keys.getOrPut(label) {
+        val der = KeyPairGenerator.getInstance("EC").apply {
+            initialize(ECGenParameterSpec("secp256r1"))
+        }.generateKeyPair().private.encoded
+        try {
+            val body = Base64.getMimeEncoder(64, byteArrayOf(10)).encodeToString(der)
+            "-----BEGIN PRIVATE KEY-----\n$body\n-----END PRIVATE KEY-----\n"
+        } finally {
+            der.fill(0)
+        }
+    }
 
     @Test fun nativeDirectorySyncAtomicPublicationAndImmutableMigration() = fixture { root ->
         val credentials = File(root, "credentials").apply { check(mkdir()) }
@@ -31,16 +48,16 @@ class AndroidSshCredentialVersionsInstrumentedTest {
         assertEquals(8L, first)
         val previous = File(requireNotNull(versions.path(7)))
         val current = File(requireNotNull(versions.path(first)))
-        assertEquals(key("old"), previous.readText())
-        assertEquals(key("first"), current.readText())
-        assertEquals(key("old"), legacy.readText())
+        assertTrue("Unexpected credential bytes", key("old") == previous.readText())
+        assertTrue("Unexpected credential bytes", key("first") == current.readText())
+        assertTrue("Unexpected credential bytes", key("old") == legacy.readText())
         assertEquals(0x180, Os.stat(current.absolutePath).st_mode and 0x1ff)
         assertEquals(0x180, Os.stat(previous.absolutePath).st_mode and 0x1ff)
         assertEquals(first, versions.stage(key("first"), first))
         val retry = AndroidSshCredentialVersions(credentials).stage(key("retry"), 7)
         assertEquals(9L, retry)
-        assertEquals(key("first"), current.readText())
-        assertEquals(key("retry"), File(requireNotNull(versions.path(retry))).readText())
+        assertTrue("Unexpected credential bytes", key("first") == current.readText())
+        assertTrue("Unexpected credential bytes", key("retry") == File(requireNotNull(versions.path(retry))).readText())
         assertNull(versions.path(99))
         assertFalse(File(credentials, "home-ssh-key-versions").listFiles().orEmpty().any { it.name.endsWith(".tmp") })
     }
@@ -82,8 +99,8 @@ class AndroidSshCredentialVersionsInstrumentedTest {
             }
             assertEquals(0L, owner.snapshot().revision)
             assertEquals(0L, owner.snapshot().value.homeSshRouteSettings.credentialVersion)
-            assertEquals(key("old"), File(requireNotNull(versions.path(0))).readText())
-            assertEquals(key("uncommitted"), File(requireNotNull(versions.path(orphanVersion))).readText())
+            assertTrue("Unexpected credential bytes", key("old") == File(requireNotNull(versions.path(0))).readText())
+            assertTrue("Unexpected credential bytes", key("uncommitted") == File(requireNotNull(versions.path(orphanVersion))).readText())
         } finally { firstJob.cancelAndJoin() }
 
         val reopenedJob = SupervisorJob()
@@ -95,9 +112,9 @@ class AndroidSshCredentialVersionsInstrumentedTest {
             val selected = committed.value.homeSshRouteSettings.credentialVersion
             assertTrue(selected > orphanVersion)
             assertEquals(1L, committed.revision)
-            assertEquals(key("committed"), File(requireNotNull(versions.path(selected))).readText())
-            assertEquals(key("old"), legacy.readText())
-            assertEquals(key("old"), File(requireNotNull(versions.path(0))).readText())
+            assertTrue("Unexpected credential bytes", key("committed") == File(requireNotNull(versions.path(selected))).readText())
+            assertTrue("Unexpected credential bytes", key("old") == legacy.readText())
+            assertTrue("Unexpected credential bytes", key("old") == File(requireNotNull(versions.path(0))).readText())
         } finally { reopenedJob.cancelAndJoin() }
     }
 
@@ -127,7 +144,7 @@ class AndroidSshCredentialVersionsInstrumentedTest {
             val reopened = open(CoroutineScope(reopenedJob + Dispatchers.IO), UUID.randomUUID().toString())
             assertEquals(committedVersion, reopened.snapshot().value.homeSshRouteSettings.credentialVersion)
             val resolved = requireNotNull(AndroidSshCredentialVersions(credentials).path(committedVersion))
-            assertEquals(key("committed"), File(resolved).readText())
+            assertTrue("Unexpected credential bytes", key("committed") == File(resolved).readText())
         } finally { reopenedJob.cancelAndJoin() }
     }
 
@@ -137,13 +154,16 @@ class AndroidSshCredentialVersionsInstrumentedTest {
         val versions = AndroidSshCredentialVersions(credentials) { throw IOException("test-only sync failure") }
         assertTrue(runCatching { versions.stage(key("new"), 3) }.exceptionOrNull() is IOException)
         assertEquals(legacy.absolutePath, versions.path(3))
-        assertEquals(key("old"), legacy.readText())
+        assertTrue("Unexpected credential bytes", key("old") == legacy.readText())
         assertFalse(File(credentials, "home-ssh-key-versions/versioned").exists())
     }
 
     private fun fixture(block: suspend (File) -> Unit) = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val root = Files.createTempDirectory(context.cacheDir.toPath(), "ssh-credential-native-").toFile()
-        try { block(root) } finally { check(root.deleteRecursively()) }
+        try { block(root) } finally {
+            keys.clear()
+            check(root.deleteRecursively())
+        }
     }
 }

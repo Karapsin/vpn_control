@@ -2,6 +2,11 @@
 
 This document owns Android device/emulator smoke testing. Desktop smoke testing lives in `agent_docs/desktop-smoke-testing.md`.
 
+The [Android acceptance guide](android-acceptance.md) includes the separate
+nondebuggable x86_64 procedure inventory and the assigned instrumentation
+and visual runs. Use the dedicated emulators and controlled peers in that
+guide for parity evidence. Keep production devices and the host VPN separate.
+
 Use one known-good endpoint for each supported non-VLESS protocol:
 
 - `Trojan`

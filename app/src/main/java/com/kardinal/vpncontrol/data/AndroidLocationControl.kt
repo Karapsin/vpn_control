@@ -8,6 +8,9 @@ import java.security.MessageDigest
 
 internal class AndroidLocationPlan(val locations: List<String>?, val selected: String?, val source: String, val id: String)
 
+/** The ordinal comes from the same visible ordering as CLI inspection and Compose. */
+internal class AndroidDuplicateLocation(val number: Int) : IllegalArgumentException("INVALID_ARGUMENT")
+
 internal object AndroidLocationControl {
     val destructiveOperations = setOf(ControlOperationId.LOCATIONS_DELETE, ControlOperationId.LOCATIONS_IMPORT)
     val operations = setOf(ControlOperationId.LOCATIONS_ADD, ControlOperationId.LOCATIONS_UPDATE, ControlOperationId.LOCATIONS_SELECT) + destructiveOperations
@@ -36,6 +39,8 @@ internal object AndroidLocationControl {
     fun plan(state: PersistedState, operation: ControlOperationId, values: Map<String, ControlValue>, owner: String, strings: AppStrings): AndroidLocationPlan {
         arguments(operation, values)
         fun text(key: String) = (values[key] as? ControlValue.Text)?.value
+        check(operation == ControlOperationId.LOCATIONS_SELECT ||
+            state.profileSourceMode == ProfileSourceMode.CURRENT_LOCATIONS) { "READ_ONLY_SOURCE" }
         val ui = MainUiStateProjector.mergePersistedState(MainUiState(), state)
         val target = if (operation in setOf(ControlOperationId.LOCATIONS_ADD, ControlOperationId.LOCATIONS_IMPORT)) null else if (text("id") != null) {
             state.currentLocations.singleOrNull { identity(owner, state, it) == text("id") } ?: error("CONFLICT")
@@ -50,7 +55,6 @@ internal object AndroidLocationControl {
             val same = LocationConfigs.normalizeStoredReference(selected) == LocationConfigs.normalizeStoredReference(raw) && state.selectedProfileSourceUrl == source
             return AndroidLocationPlan(null, if (same) null else raw, source, identity(owner, state, raw))
         }
-        check(state.profileSourceMode == ProfileSourceMode.CURRENT_LOCATIONS) { "UNSUPPORTED" }
         if (operation == ControlOperationId.LOCATIONS_DELETE) {
             val deletion = LocationMutationLogic.planDeleteLocation(ui, state.currentLocations.indexOf(target)) as? DeleteLocationDecision.Plan
                 ?: error("NOT_FOUND")
@@ -65,8 +69,9 @@ internal object AndroidLocationControl {
         val decision = LocationMutationLogic.planSaveLocation(ui.copy(locationDraft = requireNotNull(text("input")),
             editingLocationIndex = target?.let(state.currentLocations::indexOf)))
         if (decision is SaveLocationDecision.Duplicate) {
-            val normalized = LocationConfigs.normalizeStoredReference(LocationConfigs.encodeStoredLocation(LocationConfigs.parseLocationInput(requireNotNull(text("input")).trim())))
-            return AndroidLocationPlan(null, null, "", identity(owner, state, normalized))
+            val row = androidLocationRows(ui, strings).indexOfFirst { it.index == decision.existingIndex }
+            if (row < 0) error("CONFLICT")
+            throw AndroidDuplicateLocation(row + 1)
         }
         val plan = decision as? SaveLocationDecision.Plan ?: error("INVALID_ARGUMENT")
         val next = plan.nextLocations.map(LocationConfigs::normalizeStoredReference).distinct()

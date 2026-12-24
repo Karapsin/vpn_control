@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.util.Log
 import com.kardinal.vpncontrol.data.DiagnosticsLogger
 import io.nekohasekai.libbox.InterfaceUpdateListener
@@ -19,7 +20,16 @@ object DefaultNetworkMonitor {
     @Volatile
     private var listener: InterfaceUpdateListener? = null
 
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private val callbacks = UnderlyingNetworkCallbacks<Callback>()
+
+    private class Callback(val physical: Boolean) : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = updatePreferred(this, network)
+        override fun onLost(network: Network) = updatePreferred(this, network, lost = physical)
+        override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) =
+            updatePreferred(this, network)
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: android.net.LinkProperties) =
+            updatePreferred(this, network)
+    }
 
     @Synchronized
     fun start(context: Context) {
@@ -27,35 +37,26 @@ object DefaultNetworkMonitor {
         val manager = context.getSystemService(ConnectivityManager::class.java)
         connectivityManager = manager
         defaultNetwork = preferredNetwork(manager)
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                updatePreferred()
+        // A default callback alone cannot report every underlying loss while
+        // the VPN remains the default. Observe existing physical Internet
+        // networks without requesting or bringing up a cellular connection.
+        for (physical in listOf(false, true)) {
+            runCatching {
+                callbacks.register(Callback(physical)) { callback ->
+                    if (physical) {
+                        val request = NetworkRequest.Builder()
+                            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                            .build()
+                        manager.registerNetworkCallback(request, callback)
+                    } else {
+                        manager.registerDefaultNetworkCallback(callback)
+                    }
+                }
+            }.onFailure { error ->
+                Log.e(TAG, "Failed to register network callback", error)
+                DiagnosticsLogger.append(context, "DefaultNetworkMonitor registration failed", error)
             }
-
-            override fun onLost(network: Network) {
-                updatePreferred()
-            }
-
-            override fun onCapabilitiesChanged(
-                network: Network,
-                networkCapabilities: android.net.NetworkCapabilities,
-            ) {
-                updatePreferred()
-            }
-
-            override fun onLinkPropertiesChanged(
-                network: Network,
-                linkProperties: android.net.LinkProperties,
-            ) {
-                updatePreferred()
-            }
-        }
-        runCatching {
-            manager.registerDefaultNetworkCallback(callback)
-            networkCallback = callback
-        }.onFailure { error ->
-            Log.e(TAG, "Failed to register default network callback", error)
-            DiagnosticsLogger.append(context, "DefaultNetworkMonitor registration failed", error)
         }
         notifyListener(defaultNetwork)
     }
@@ -63,25 +64,21 @@ object DefaultNetworkMonitor {
     @Synchronized
     fun stop() {
         val manager = connectivityManager
-        val callback = networkCallback
-        if (manager != null && callback != null) {
-            runCatching { manager.unregisterNetworkCallback(callback) }
-        }
+        callbacks.retire { manager?.unregisterNetworkCallback(it) }
         connectivityManager = null
-        networkCallback = null
         defaultNetwork = null
         listener = null
     }
 
     fun requireNetwork(): Network {
-        return defaultNetwork
-            ?: connectivityManager?.let(::preferredNetwork)
+        return connectivityManager?.let { preferredNetwork(it) }
             ?: error("android: no default network")
     }
 
+    @Synchronized
     fun setListener(listener: InterfaceUpdateListener?) {
         this.listener = listener
-        notifyListener(defaultNetwork ?: connectivityManager?.let(::preferredNetwork))
+        if (listener != null) connectivityManager?.let { update(preferredNetwork(it)) }
     }
 
     private fun update(network: Network?) {
@@ -89,9 +86,13 @@ object DefaultNetworkMonitor {
         notifyListener(network)
     }
 
-    private fun updatePreferred() {
+    @Synchronized
+    private fun updatePreferred(source: Callback, changed: Network, lost: Boolean = false) {
         val manager = connectivityManager ?: return
-        update(preferredNetwork(manager))
+        if (!callbacks.accepts(source, source.physical, changed, defaultNetwork)) return
+        // Android's default callback reports onLost when a VPN takes over.
+        // Only a physical callback can confirm that the underlay itself left.
+        update(preferredNetwork(manager, if (lost) changed else null))
     }
 
     private fun notifyListener(network: Network?) {
@@ -113,14 +114,10 @@ object DefaultNetworkMonitor {
         listener.updateDefaultInterface(interfaceName, interfaceIndex, isExpensive, isConstrained)
     }
 
-    private fun preferredNetwork(manager: ConnectivityManager): Network? {
-        val active = manager.activeNetwork
-        if (active != null && isUsableUnderlyingNetwork(manager, active)) {
-            return active
+    private fun preferredNetwork(manager: ConnectivityManager, lost: Network? = null): Network? {
+        return preferredUnderlyingNetwork(manager.activeNetwork, defaultNetwork, { manager.allNetworks.filter { it != lost } }) {
+            isUsableUnderlyingNetwork(manager, it)
         }
-        return manager.allNetworks.firstOrNull { network ->
-            isUsableUnderlyingNetwork(manager, network)
-        } ?: active
     }
 
     private fun isUsableUnderlyingNetwork(manager: ConnectivityManager, network: Network): Boolean {
@@ -139,4 +136,40 @@ object DefaultNetworkMonitor {
     }
 
     private const val TAG = "DefaultNetworkMonitor"
+}
+
+internal fun <T : Any> preferredUnderlyingNetwork(
+    active: T?,
+    previous: T?,
+    available: () -> List<T>,
+    usable: (T) -> Boolean,
+): T? {
+    val networks = available()
+    if (active != null && active in networks && usable(active)) return active
+    // Establishing the VPN can make it this UID's default. Picking the
+    // first enumerated network then invents a Wi-Fi to cellular switch
+    // and libbox closes ongoing handshakes. Retain the actual underlay
+    // while it is still available. Never fall back to the tunnel itself.
+    if (previous != null && previous in networks && usable(previous)) return previous
+    return networks.firstOrNull(usable)
+}
+
+/** Accessed under the monitor lock. Android can deliver events after
+ * unregistering a callback, including during the next runtime generation. */
+internal class UnderlyingNetworkCallbacks<C : Any> {
+    private val registered = mutableListOf<C>()
+
+    fun register(callback: C, observe: (C) -> Unit) {
+        observe(callback)
+        registered.add(callback)
+    }
+
+    fun <N : Any> accepts(callback: C, physical: Boolean, changed: N, current: N?): Boolean =
+        registered.any { it === callback } && (!physical || current == null || current == changed)
+
+    fun retire(unregister: (C) -> Unit) {
+        val previous = registered.toList()
+        registered.clear()
+        previous.forEach { runCatching { unregister(it) } }
+    }
 }

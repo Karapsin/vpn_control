@@ -23,37 +23,187 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class AndroidProfileActionsServiceTest {
-    @Test
-    fun saveProfileEmitsPersistableProfileSourceEffect() {
-        val controller = MainController(
-            MainUiState(
-                profileDraft = " https://example.com/sub.txt ",
-                profileTitleDraft = "Example",
-                profileSourceMode = ProfileSourceMode.SUBSCRIPTION,
-                showAddSubscriptionEditor = true,
-            ),
-        )
-        val capturedEffects = mutableListOf<MainControllerEffect>()
-        val service = service(
-            controller = controller,
-            effectSink = AndroidControllerEffectSink { effects -> capturedEffects += effects },
-        )
+    @Test fun guardedProfileRowDeleteDoesNotRemoveAChangedUrlAtTheRenderedId() = fixture { f ->
+        f.cli(ControlOperationId.SUBSCRIPTIONS_UPDATE, "id" to f.id, "source" to f.newUrl)
+        f.project()
+        val before = f.preferencesFile.readBytes()
+        f.service.deleteProfileHistoryEntry(f.url, f.id)
+        assertEquals(f.newUrl, f.saved().subscriptions.singleOrNull()?.url)
+        assertEquals(ControlCode.CONFLICT.wireName, f.statuses.last())
+        assertArrayEquals(before, f.preferencesFile.readBytes())
+        assertTrue(f.requests.isEmpty())
+        f.service.deleteProfileHistoryEntry(f.newUrl, f.id)
+        assertTrue(f.saved().subscriptions.isEmpty())
+        assertEquals(2L, f.requests.single().ifRevision)
+    }
 
-        service.saveProfile()
+    @Test fun guardedProfileRowDeleteCannotAdoptACommitWhileQueued() = fixture { f ->
+        f.queueFrontend = true
+        f.service.deleteProfileHistoryEntry(f.url, f.id)
+        f.cli(ControlOperationId.SUBSCRIPTIONS_UPDATE, "id" to f.id, "source" to f.newUrl)
+        f.project()
+        f.runNext()
+        assertEquals(1L, f.requests.single().ifRevision)
+        assertEquals(ControlCode.CONFLICT, f.results.single().code)
+        assertEquals(f.newUrl, f.saved().subscriptions.single().url)
+    }
 
-        assertEquals("https://example.com/sub.txt", controller.currentState().profileDraft)
-        assertFalse(controller.currentState().showAddSubscriptionEditor)
-        assertEquals(
-            listOf(
-                MainControllerEffect.SaveProfileSource(
-                    value = "https://example.com/sub.txt",
-                    mode = ProfileSourceMode.SUBSCRIPTION,
-                    normalizedName = "Example",
-                    statusMessage = SubscriptionStatusMessages.subscriptionSaved(),
-                ),
-            ),
-            capturedEffects,
-        )
+    @Test fun guardedProfileRowDeleteRetainsUnknownRequestAfterProjectedRemoval() = fixture { f ->
+        f.loseNextResponse = true
+        f.service.deleteProfileHistoryEntry(f.url, f.id)
+        assertEquals(ControlCode.OUTCOME_UNKNOWN.wireName, f.statuses.last())
+        f.project()
+        assertTrue(f.saved().subscriptions.isEmpty())
+        f.service.deleteProfileHistoryEntry(f.url, f.id)
+        assertEquals(2, f.requests.size)
+        assertEquals(f.requests.first(), f.requests.last())
+        assertEquals(f.results.first(), f.results.last())
+        assertEquals(2L, f.storage.configurationSnapshot().revision)
+    }
+
+    @Test fun guardedProfileRowSelectionCannotAdoptAReplacedUrl() = fixture { f ->
+        f.cli(ControlOperationId.SUBSCRIPTIONS_ADD, "source" to "https://other.example.test/sub")
+        f.project()
+        val rendered = f.controller.currentState().subscriptions
+        val active = f.saved().activeSubscriptionId
+        assertNotEquals(f.id, active)
+        f.cli(ControlOperationId.SUBSCRIPTIONS_UPDATE, "id" to f.id, "source" to f.newUrl)
+        f.project()
+        val before = f.preferencesFile.readBytes()
+        f.service.useProfileHistoryEntry(f.id, rendered)
+        assertEquals(active, f.saved().activeSubscriptionId)
+        assertTrue(f.requests.isEmpty())
+        assertEquals(ControlCode.CONFLICT.wireName, f.statuses.last())
+        assertArrayEquals(before, f.preferencesFile.readBytes())
+        f.service.useProfileHistoryEntry(f.id, f.controller.currentState().subscriptions)
+        assertEquals(f.id, f.saved().activeSubscriptionId)
+        assertEquals(3L, f.requests.single().ifRevision)
+    }
+
+    @Test fun guardedProfileRowSelectionAllRequiresTheRenderedMembers() = fixture { f ->
+        f.cli(ControlOperationId.SUBSCRIPTIONS_ADD, "source" to f.newUrl)
+        f.project()
+        val rendered = f.controller.currentState().subscriptions
+        f.cli(ControlOperationId.SUBSCRIPTIONS_ADD, "source" to "https://other.example.test/sub")
+        f.project()
+        val active = f.saved().activeSubscriptionId
+        f.service.useProfileHistoryEntry(ALL_SUBSCRIPTIONS_ID, rendered)
+        assertEquals(active, f.saved().activeSubscriptionId)
+        assertTrue(f.requests.isEmpty())
+        assertEquals(ControlCode.CONFLICT.wireName, f.statuses.last())
+    }
+
+    @Test fun guardedProfileRowRenameRejectsAReplacedUrlAtTheRenderedId() = fixture { f ->
+        f.cli(ControlOperationId.SUBSCRIPTIONS_UPDATE, "id" to f.id, "source" to f.newUrl)
+        f.project()
+        f.service.showProfileHistoryRenameDialog(f.url, f.id)
+        assertFalse(f.controller.currentState().showProfileHistoryRenameDialog)
+        assertEquals(ControlCode.CONFLICT.wireName, f.statuses.last())
+        assertTrue(f.requests.isEmpty())
+    }
+
+    @Test fun guardedProfileRowSameUrlUnderNewIdCannotRetargetRenderedActions() = fixture { f ->
+        val rendered = f.controller.currentState().subscriptions
+        f.cli(ControlOperationId.SUBSCRIPTIONS_DELETE, "id" to f.id)
+        f.cli(ControlOperationId.SUBSCRIPTIONS_ADD, "source" to f.url, "name" to "New")
+        f.project()
+        val replacement = f.saved().subscriptions.single()
+        assertNotEquals(f.id, replacement.id)
+        val before = f.preferencesFile.readBytes()
+        f.service.deleteProfileHistoryEntry(f.url, f.id)
+        f.service.useProfileHistoryEntry(f.id, rendered)
+        f.service.showProfileHistoryRenameDialog(f.url, f.id)
+        assertFalse(f.controller.currentState().showProfileHistoryRenameDialog)
+        assertEquals(List(3) { ControlCode.CONFLICT.wireName }, f.statuses)
+        assertTrue(f.requests.isEmpty())
+        assertArrayEquals(before, f.preferencesFile.readBytes())
+    }
+
+    @Test fun guardedProfileRowAmbiguousRenderedUrlCannotSelectADeletionTarget() = fixture { f ->
+        val original = f.saved().subscriptions.single()
+        f.controller.update { it.copy(subscriptions = listOf(original, original.copy(id = "another-id"))) }
+        f.service.deleteProfileHistoryEntry(f.url, f.id)
+        f.service.deleteProfileHistoryEntry(f.url)
+        assertEquals(List(2) { ControlCode.CONFLICT.wireName }, f.statuses)
+        assertTrue(f.requests.isEmpty())
+        assertEquals(listOf(original), f.saved().subscriptions)
+    }
+
+    @Test fun guardedManualRefreshCannotFollowEditedUrlAtSameId() = fixture { f ->
+        f.queueFrontend = true
+        f.service.refreshSubscriptions(f.id)
+        f.cli(ControlOperationId.SUBSCRIPTIONS_UPDATE, "id" to f.id, "source" to f.newUrl)
+        f.project()
+        val before = f.preferencesFile.readBytes()
+        f.runNext()
+        assertTrue(f.fetched.isEmpty())
+        assertArrayEquals(before, f.preferencesFile.readBytes())
+        assertEquals(ControlCode.CONFLICT.wireName, f.statuses.single())
+        assertEquals(f.newUrl, f.saved().subscriptions.single().url)
+    }
+
+    @Test fun guardedManualRefreshCannotAdoptNewMembersDuringAllRefresh() = fixture { f ->
+        f.cli(ControlOperationId.SUBSCRIPTIONS_ADD, "source" to f.newUrl)
+        f.project()
+        f.queueFrontend = true
+        f.service.refreshSubscriptions("all")
+        f.cli(ControlOperationId.SUBSCRIPTIONS_ADD, "source" to "https://another.example.test/sub")
+        f.runNext()
+        assertTrue(f.fetched.isEmpty())
+        assertTrue(f.saved().subscriptions.all { it.cachedLocations.isEmpty() })
+        assertEquals(ControlCode.CONFLICT.wireName, f.statuses.single())
+    }
+
+    @Test fun guardedManualRefreshRequiresTheSourceActuallyRendered() = fixture { f ->
+        val rendered = f.controller.currentState().subscriptions
+        f.cli(ControlOperationId.SUBSCRIPTIONS_UPDATE, "id" to f.id, "source" to f.newUrl)
+        f.project()
+        f.service.refreshSubscriptions(f.id, rendered)
+        assertTrue(f.fetched.isEmpty())
+        assertEquals(ControlCode.CONFLICT.wireName, f.statuses.single())
+    }
+
+    @Test fun guardedManualRefreshRejectsReplacementEpoch() = fixture { f ->
+        f.service.observe(f.storage.configurationSnapshot().copy(controllerId = "previous-owner"))
+        f.service.refreshSubscriptions(f.id)
+        assertTrue(f.fetched.isEmpty())
+        assertEquals(ControlCode.CONFLICT.wireName, f.statuses.single())
+    }
+
+    @Test fun guardedManualRefreshRetainsExactOwnerReceiptOnLostResponse() = fixture { f ->
+        f.loseNextResponse = true
+        runCatching { f.service.refreshSubscriptions(f.id) }
+        f.project()
+        f.service.refreshSubscriptions(f.id)
+        assertEquals(listOf(f.url), f.fetched)
+        assertEquals(2, f.requests.size)
+        assertEquals(f.requests.first(), f.requests.last())
+        assertEquals(f.results.first(), f.results.last())
+        assertNotNull(f.operationFor(f.requests.first().requestId))
+        assertEquals(1, f.saved().subscriptions.single().cachedLocations.size)
+    }
+
+    @Test fun guardedManualRefreshCanRefreshCurrentSourceAndExposeItsOperation() = fixture { f ->
+        f.service.refreshSubscriptions(f.id)
+        assertEquals(listOf(f.url), f.fetched)
+        val result = f.results.single()
+        assertEquals(ControlCode.OK, result.code)
+        assertEquals(f.operationFor(result.requestId), result.operationId)
+        assertNotNull(result.operationId)
+        assertEquals(1, f.saved().subscriptions.single().cachedLocations.size)
+        assertEquals(SubscriptionRefreshResultLogic.genericSummary(1, emptyList(), 1), f.statuses.single())
+    }
+
+    @Test fun saveProfileCommitsNormalizedInputThroughTheApplicationOwner() = fixture { f ->
+        f.startAdd(" https://example.com/sub.txt ")
+        f.service.onProfileTitleDraftChanged(" Example ")
+        f.service.saveProfile()
+        assertEquals("https://example.com/sub.txt", f.controller.currentState().profileDraft)
+        assertFalse(f.controller.currentState().showAddSubscriptionEditor)
+        assertEquals("Example", f.saved().subscriptions.single { it.url == "https://example.com/sub.txt" }.customName)
+        assertEquals(SubscriptionStatusMessages.subscriptionSaved(), f.statuses.single())
+        assertEquals(ControlOperationId.SUBSCRIPTIONS_ADD, f.requests.single().command.operation)
+        assertEquals(1L, f.requests.single().ifRevision)
     }
 
     @Test
@@ -94,7 +244,156 @@ class AndroidProfileActionsServiceTest {
         service.handleIncomingImportText("not a subscription", ImportPreference.AUTO)
         advanceUntilIdle()
 
-        assertEquals(listOf("bad import"), statuses)
+        assertEquals(listOf(SubscriptionStatusMessages.sharedTextUnsupportedImport()), statuses)
+    }
+
+    @Test fun sourceToggleAndAllUseOwnerGuardsAndKeepTheRememberedSelection() = fixture { f ->
+        f.service.setProfileSourceMode(ProfileSourceMode.CURRENT_LOCATIONS)
+        assertEquals(ProfileSourceMode.CURRENT_LOCATIONS, f.saved().profileSourceMode)
+        assertEquals(f.id, f.saved().activeSubscriptionId)
+        f.project()
+        f.service.setProfileSourceMode(ProfileSourceMode.SUBSCRIPTION)
+        assertEquals(ProfileSourceMode.SUBSCRIPTION, f.saved().profileSourceMode)
+        assertEquals(f.id, f.saved().activeSubscriptionId)
+        assertEquals(f.url, f.saved().profileUrl)
+        f.cli(ControlOperationId.SUBSCRIPTIONS_ADD, "source" to "https://second.example.test/sub")
+        f.project()
+        f.service.useProfileHistoryEntry(ALL_SUBSCRIPTIONS_ID)
+        assertEquals(ALL_SUBSCRIPTIONS_ID, f.saved().activeSubscriptionId)
+        f.project()
+        f.service.useProfileHistoryEntry(f.id)
+        assertEquals(f.id, f.saved().activeSubscriptionId)
+        assertEquals(listOf("current-locations", "subscription", "all", "subscription"),
+            f.requests.map { (it.command.arguments.getValue("source") as ControlValue.Text).value })
+        assertEquals(mapOf("source" to ControlValue.Text("subscription")), f.requests[1].command.arguments)
+        assertEquals(ControlValue.Text(f.id), f.requests.last().command.arguments["subscription-id"])
+        assertEquals(listOf(1L, 2L, 4L, 5L), f.requests.map { it.ifRevision })
+        assertTrue(f.requests.all { it.controllerId == f.ownerId && it.command.operation == ControlOperationId.SOURCE_SET })
+        assertTrue(f.results.all { it.ok && f.operationFor(it.requestId) == it.operationId && it.operationId != null })
+    }
+
+    @Test fun failedSourcePersistenceKeepsVisibleModeAndAddDraft() = fixture { f ->
+        f.startAdd()
+        val bytes = f.preferencesFile.readBytes()
+        f.failPersistence = true
+        runCatching { f.service.setProfileSourceMode(ProfileSourceMode.CURRENT_LOCATIONS) }
+        assertEquals(ProfileSourceMode.SUBSCRIPTION, f.controller.currentState().profileSourceMode)
+        assertTrue(f.controller.currentState().showAddSubscriptionEditor)
+        assertEquals(f.newUrl, f.controller.currentState().profileDraft)
+        assertEquals("Draft", f.controller.currentState().profileTitleDraft)
+        assertArrayEquals(bytes, f.preferencesFile.readBytes())
+        assertEquals(ControlCode.PERSISTENCE_FAILED.wireName, f.statuses.last())
+    }
+
+    @Test fun failedAddPreservesDraftAndBytesAndAnExplicitRetryCanCommitOnce() = fixture { f ->
+        f.startAdd()
+        val bytes = f.preferencesFile.readBytes()
+        f.failPersistence = true
+        runCatching { f.service.saveProfile() }
+        assertTrue(f.controller.currentState().showAddSubscriptionEditor)
+        assertEquals("Draft", f.controller.currentState().profileTitleDraft)
+        assertEquals(f.newUrl, f.controller.currentState().profileDraft)
+        assertArrayEquals(bytes, f.preferencesFile.readBytes())
+        assertEquals(ControlCode.PERSISTENCE_FAILED, f.results.single().code)
+        f.failPersistence = false
+        f.service.saveProfile()
+        assertEquals(2, f.requests.size)
+        assertNotEquals(f.requests.first().requestId, f.requests.last().requestId)
+        assertEquals(listOf(1L, 1L), f.requests.map { it.ifRevision })
+        assertEquals(ControlOperationId.SUBSCRIPTIONS_ADD, f.requests.last().command.operation)
+        assertEquals("Draft", f.saved().subscriptions.single { it.url == f.newUrl }.customName)
+        assertFalse(f.controller.currentState().showAddSubscriptionEditor)
+        assertEquals(2L, f.storage.configurationSnapshot().revision)
+    }
+
+    @Test fun addDraftCannotOverwriteCliRenameOrAdoptANewerRevision() = fixture { f ->
+        f.startAdd(f.url)
+        f.cli(ControlOperationId.SUBSCRIPTIONS_UPDATE, "id" to f.id, "name" to "CLI winner")
+        f.project()
+        f.service.saveProfile()
+        assertEquals("CLI winner", f.saved().subscriptions.single().customName)
+        assertEquals(1L, f.requests.single().ifRevision)
+        assertEquals(ControlCode.CONFLICT, f.results.single().code)
+        assertTrue(f.controller.currentState().showAddSubscriptionEditor)
+        assertEquals("Draft", f.controller.currentState().profileTitleDraft)
+    }
+
+    @Test fun queuedSubscriptionAddNeverSubmitsAnEditedOrClosedDraft() = fixture { f ->
+        f.startAdd()
+        f.queueFrontend = true
+        f.service.saveProfile()
+        f.service.onProfileTitleDraftChanged("Edited")
+        f.runNext()
+        assertEquals(listOf(f.url), f.saved().subscriptions.map { it.url })
+        assertEquals("Edited", f.controller.currentState().profileTitleDraft)
+        f.service.saveProfile()
+        f.service.toggleAddSubscriptionEditor()
+        f.runNext()
+        assertTrue(f.requests.isEmpty())
+        assertEquals(listOf(f.url), f.saved().subscriptions.map { it.url })
+    }
+
+    @Test fun addResponseLossAllowsOnlyAnExactRetryAgainstTheSameOwner() = fixture { f ->
+        f.startAdd()
+        f.loseNextResponse = true
+        f.service.saveProfile()
+        assertTrue(f.controller.currentState().showAddSubscriptionEditor)
+        assertEquals(ControlCode.OUTCOME_UNKNOWN.wireName, f.statuses.last())
+        assertEquals(2L, f.storage.configurationSnapshot().revision)
+        f.project()
+        f.service.onProfileTitleDraftChanged("Different")
+        f.service.saveProfile()
+        assertEquals(1, f.requests.size)
+        f.service.onProfileTitleDraftChanged("Draft")
+        f.service.saveProfile()
+        assertEquals(2, f.requests.size)
+        assertEquals(f.requests.first(), f.requests.last())
+        assertEquals(f.results.first(), f.results.last())
+        assertEquals(2, f.schedules)
+        assertFalse(f.controller.currentState().showAddSubscriptionEditor)
+    }
+
+    @Test fun staleDeleteCannotRemoveARecreatedSubscriptionAtTheSameUrl() = fixture { f ->
+        f.cli(ControlOperationId.SUBSCRIPTIONS_DELETE, "id" to f.id)
+        f.cli(ControlOperationId.SUBSCRIPTIONS_ADD, "source" to f.url, "name" to "New")
+        val replacement = f.saved().subscriptions.single()
+        f.service.deleteProfileHistoryEntry(f.url)
+        assertEquals(listOf(replacement), f.saved().subscriptions)
+        assertEquals(ControlCode.CONFLICT.wireName, f.statuses.last())
+        f.project()
+        f.service.deleteProfileHistoryEntry(f.url)
+        assertTrue(f.saved().subscriptions.isEmpty())
+        assertEquals(ControlOperationId.SUBSCRIPTIONS_DELETE, f.requests.last().command.operation)
+        assertEquals(mapOf("id" to ControlValue.Text(replacement.id)), f.requests.last().command.arguments)
+    }
+
+    @Test fun incomingLocationCreatesAGuardedAddInsteadOfAnUnboundDialog() = fixture { f ->
+        val raw = "socks://127.0.0.1:1080#Imported"
+        f.service.handleIncomingSharedText(raw)
+        assertTrue(f.controller.currentState().showLocationDialog)
+        assertEquals(raw, f.controller.currentState().locationDraft)
+        f.locations.save()
+        assertFalse(f.controller.currentState().showLocationDialog)
+        assertEquals("Imported", LocationConfigs.decodeStoredLocation(f.saved().savedLocations.single()).remarks)
+        assertEquals(listOf(ControlOperationId.SOURCE_SET, ControlOperationId.LOCATIONS_ADD),
+            f.requests.map { it.command.operation })
+        assertEquals(listOf(1L, 2L), f.requests.map { it.ifRevision })
+    }
+
+    @Test fun incomingLocationInEditorKeepsTheOriginalTargetAndGuard() = fixture { f ->
+        val raw = "socks://127.0.0.1:1080#Original"
+        val replacement = "socks://127.0.0.1:1081#Edited"
+        f.cli(ControlOperationId.SOURCE_SET, "source" to "current-locations")
+        f.cli(ControlOperationId.LOCATIONS_ADD, "input" to raw)
+        f.project()
+        f.locations.open(f.saved().savedLocations.single())
+        f.service.handleIncomingImportText(replacement, ImportPreference.LOCATION)
+        assertEquals(0, f.controller.currentState().editingLocationIndex)
+        assertEquals(replacement, f.controller.currentState().locationDraft)
+        f.locations.save()
+        assertEquals("Edited", LocationConfigs.decodeStoredLocation(f.saved().savedLocations.single()).remarks)
+        assertEquals(ControlOperationId.LOCATIONS_UPDATE, f.requests.single().command.operation)
+        assertEquals(3L, f.requests.single().ifRevision)
     }
 
     @Test fun staleRenameCannotOverwriteCliNameCommittedAtSameUrl() = fixture { f ->
@@ -490,9 +789,21 @@ class AndroidProfileActionsServiceTest {
         val ownerId = AndroidConfigurationEpoch.id
         val jobs = AndroidCommandJobs(ownerScope)
         var schedules = 0
+        val fetched = java.util.Collections.synchronizedList(mutableListOf<String>())
+        private val refresh = AndroidSubscriptionRefreshControl(ownerId, storage::configurationSnapshot,
+            { source, _ -> fetched.add(source.url); listOf("socks://127.0.0.1:1080#fresh") },
+            { loads, owner, revision -> storage.commitControlRefresh(loads, owner, revision) { AndroidRuntimeKnowledge.STOPPED } },
+            { false }, { _, _ -> schedules++ })
         private fun owner(id: String) = AndroidSettingsControl(id, ownerScope, storage::configurationSnapshot,
             { _, _, _ -> error("unused settings path") }, { schedules++ }, { false }, mutationJobs = jobs,
-            subscription = storage::commitControlSubscription)
+            subscription = storage::commitControlSubscription,
+            refresh = { refresh },
+            setSource = { arguments, owner, revision ->
+                storage.commitControlSource(arguments, owner, revision) { if (runtimeKnown) false else null }
+            },
+            location = { operation, arguments, owner, revision ->
+                storage.commitControlLocation(operation, arguments, owner, revision) { _, _ -> error("No selection required") }
+            })
         private var control = owner(ownerId)
         val controller = MainController()
         val statuses = mutableListOf<String>()
@@ -515,22 +826,39 @@ class AndroidProfileActionsServiceTest {
         }
         private val repository = AppRepository(storage, BenchmarkOrchestrator(context, storage), scheduler, { false })
         private val effects = AndroidControllerEffectHandler(repository, launchFrontend, {}, {}, launchFrontend)
+        private suspend fun execute(request: ControlRequest): ControlResult {
+            requests += request
+            val result = control.execute(request).also { results += it }
+            afterExecute()
+            if (loseNextResponse) { loseNextResponse = false; throw java.io.IOException("PRIVATE_RESPONSE_LOSS") }
+            return result
+        }
+        val locations = AndroidGuiLocationActions(controller, controller::currentState, launchFrontend,
+            storage::configurationSnapshot, ::execute)
         val service = AndroidProfileActionsService(
             renameDraft = AndroidSubscriptionRenameDraftControl(controller, controller::currentState, launchFrontend,
-                { beforeOpeningSnapshot(); storage.configurationSnapshot() }, { request ->
-                    requests += request
-                    val result = control.execute(request).also { results += it }
-                    afterExecute()
-                    if (loseNextResponse) { loseNextResponse = false; throw java.io.IOException("PRIVATE_RESPONSE_LOSS") }
-                    result
-                }, { statuses += it }),
+                { beforeOpeningSnapshot(); storage.configurationSnapshot() }, ::execute, { statuses += it }),
             controller = controller, stateProvider = controller::currentState, effectSink = effects,
-            launch = launchFrontend, updateStatus = { statuses += it }, launchMutation = launchFrontend,
+            launch = launchFrontend, updateStatus = { statuses += it },
+            snapshot = storage::configurationSnapshot, execute = ::execute, locations = locations,
         )
         init {
             val result = runBlocking { cli(ControlOperationId.SUBSCRIPTIONS_ADD, "source" to url, "name" to "Original") }
             id = (result.data.getValue("id") as ControlValue.Text).value
-            runBlocking { controller.mergePersistedState(saved()) }
+            runBlocking { project() }
+        }
+        val newUrl = "https://added.example.test/sub"
+        fun startAdd(source: String = newUrl) {
+            controller.openProfileTab()
+            service.toggleAddSubscriptionEditor()
+            service.onProfileDraftChanged(source)
+            service.onProfileTitleDraftChanged("Draft")
+        }
+        fun operationFor(requestId: String) = control.operationIdForRequest(requestId)
+        suspend fun project() {
+            val committed = storage.configurationSnapshot()
+            service.observe(committed)
+            controller.mergePersistedState(committed.value)
         }
         fun open() { service.showProfileHistoryRenameDialog(url) }
         suspend fun saved() = storage.configurationSnapshot().value
@@ -579,7 +907,10 @@ class AndroidProfileActionsServiceTest {
             effectSink = effectSink,
             launch = launch,
             updateStatus = updateStatus,
-            sourcePreviewTitle = sourcePreviewTitle,
+            snapshot = { ControlCommitted("test-owner", 0, PersistedState()) },
+            execute = { error("not configured") },
+            locations = AndroidGuiLocationActions(controller, controller::currentState, launch,
+                { error("not configured") }, { error("not configured") }),
             validateProfileSource = validateProfileSource,
             resolveIncomingImport = resolveIncomingImport,
         )

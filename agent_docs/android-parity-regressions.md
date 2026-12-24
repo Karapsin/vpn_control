@@ -1,0 +1,241 @@
+# Android failure and regression ledger
+
+This ledger covers discovery starting at `d1c20de797f8`. Each procedure ID
+refers to the [Android inventory](android-acceptance.md). Retain the original
+failure, unfixed files and test outputs under the private
+`.runtime/android-parity-1224/` directories. The coordinator and product
+indexes use `defect-index.json`. The installer uses `regression-index.json`
+and `regression-selectors.json`. The runtime index uses
+`regression-evidence-5.json`. Each index identifies the matching original,
+failed regression and passing rerun. Some selectors cover several related
+failures. Avoid adding overlapping counts.
+
+The five Android parity Python suites run in release hygiene. Product tests
+run under Android unit tests, shared and desktop tests, or assigned native
+instrumentation. The complete agent test pass includes the Android runner,
+guest, dispatch, artifact, visual and reporting tests. Follow the
+[test matrix](test-matrix.md) and TEST-001 for any new failure. Reopen the
+original operation when its outcome is unknown. Preserve both attempts if a
+verified terminal result permits a new trial.
+
+## Historical operations and process identity
+
+The original API 35 installer operation `0dd55704` reached the check step.
+The lifecycle failure and subsequent readback cannot reconstruct the lost
+reply. Cleanup `7310f227` stopped before release. Neither the absence of the
+original process nor an unchanged base APK establishes a terminal result.
+Preserve the two device holds, associated fixture leases, APKs and journals.
+See the [original custody record](archive/parity/2026-10-14/work-in-progress-through-3944739.md).
+All current emulators use separate deployments and reservations.
+
+The original process identity fixture reproduced four failures and passed
+all 13 checks with the fixed actor projection. Preserve PID, start ticks,
+boot, executable and UID. Retain the existing original actor, collector
+ancestry and historical writer suites. The current `AndroidGuestTests` and
+`AndroidJournalTest` exercise changed paths and generations, unresolved
+claims, the original exception traceback and single-use handles. Use
+`AndroidMcpClaimsTest` to check live request identity, the separate
+source journal and refusal of an incomplete direct set.
+
+## Control, storage, environment and visual checks
+
+The last column identifies the routine test or mandatory native check.
+The counts show failing assertions in the original focused reproduction.
+Both APIs repeated the control and storage procedures. The dedicated Pixel
+6 repeated the visual cases. Instrumentation groups use the assigned debug
+and test pair separately from the nondebuggable public client.
+
+| Case | Failure | Repair | RED | Regression |
+| --- | --- | --- | ---: | --- |
+| D05 | A failed preferences read could hide storage damage and allow writes against defaults. | Preserve original bytes, block dependent operations and show a localized retry warning. | 4 | `AndroidUnavailableSettingsTest` |
+| D05 | The scheduler could crash startup before an unreadable store was reported. | Leave existing work in place while storage is unavailable. | 1 | `AndroidUnavailableSettingsTest` |
+| C02 | An incompatible control request lost its typed refusal or retained its input. | Reject unsupported versions before dispatch and release transfer inputs. | 3 | `AndroidControlReaderTest` |
+| P08 | Clipboard, file and QR export could use an incomplete domain list after a commit. | Read the full committed projection and check its encoded QR size. | 2 | `AndroidRoutingPresentationExportTest` |
+| main-connected | Small white text on the active action measured 4.27 to 1. | Darken the background and require normal text contrast for the caption. | 2 | `ActiveActionContrastTest` |
+| android-vpn-notification | The first network icon, setup notices and notification date varied across captures. | Warm up the demo session, fix the emulator date and restore clock settings after capture. | 4 | `VisualSystemUiTest` |
+| C01 | The probe expected enum order instead of descriptor order. | Compare every ID in the declared registry sequence. | 1 | `PublicRegistryTest` |
+| C02 | The fixture assumed the wrong process exit for no available device. | Require the public exit code and inspect the error stream. | 1 | `DeviceSelectionTest` |
+| D03 | The observer expected an export body on a status query. | Check metadata separately from the retained wait response. | 2 | `RetainedDiagnosticsTest` |
+| D04 | A refreshed timestamp obscured the comparison of equal-length edits. | Exclude only the export timestamp and require the exact changed projection. | 1 | `LegacyCompatibilityTest` |
+| D04 | A previous fixture identity could remain after storage migration. | Require retirement of the original UID before a fresh installation. | 1 | `LegacyCompatibilityTest` |
+| D08 | A revision precondition made a read-only transfer invalid. | Separate inspection context from mutation guards. | 1 | `DocumentInspectionTest` |
+| C04 | A second client could receive BUSY before evaluating its stale revision. | Check the winning admission and separately submit a stale revision after settlement. | 2 | `ConcurrentAdmissionTest` |
+| D01 | An ADB disconnect interrupted a chunk of an already completed routing response. | Recheck the guest and read only the missing immutable chunk after an empty transport failure. | 1 | `InterruptedResponseTest` |
+| C01 | Long expanded classpaths could exhaust the Linux launcher pipe. | Check the expanded configuration against the actual pipe limit and use a short private image path. | 1 | `AppImageTest` |
+| C01 | The host launcher aborted during the JVM preflight. | Test the packager before use and qualify the isolated Temurin build. | 1 | `Builder` / `verify_image` |
+| D01 | A disconnected ADB transport ended a read of a large routing result. | Wait briefly for the same serial and fetch only the exact sealed chunk after an empty transport closure. Validate all frame and result identities. | 2 | `DesktopAndroidDocumentClientTest` |
+| android-vpn-notification | Android shell argument parsing kept the literal quotes around each notification ID. | Defer only the two setup notifications and check that both have left the shade. | 2 | `VisualSystemUiTest` |
+| android-vpn-notification | The status bar used inconsistent cutout insets, and the clock overlapped landscape controls after rotation. | Refresh SystemUI configuration, restore the captured scale and wait for the activity to settle before demo mode. | 2 | `VisualSystemUiTest` |
+| instrumentation | The test key was rejected before reaching atomic storage. | Use a valid local key and run all four publication and rollback checks. | 4 | `AndroidSshCredentialVersionsInstrumentedTest` |
+| instrumentation | Tests checked stale drafts while asynchronous clipboard, picker and QR operations were pending. | Wait for the specific draft or export result before opening the next control. | 7 | `ImportExportActionsInstrumentedTest` |
+| instrumentation | An export callback in the test bridge used an obsolete signature. | Pass the supported action arguments and compile every instrumented selector. | 1 | `MainActivityTestBridge` / `assembleDebugAndroidTest` |
+| instrumentation | The fixture queried ambiguous menu labels and intermediate error states. | Use the actual control semantics and wait for terminal errors. | 3 | `ImportExportMenuVisibilityInstrumentedTest` / `ImportExportErrorInstrumentedTest` |
+| D01 | ADB could exit 255 after printing a bundle and make the next document read fail. | Discard the unacknowledged bundle, recheck the transport and re-read that exact sealed chunk within its deadline. | 1 | `DesktopAndroidDocumentClientTest` |
+| D01 | A retained document witness could accept bytes from a lost connection. | Require a successful transport and reconfirm the guest before reading the same immutable offset. | 1 | `InterruptedResponseTest` |
+| instrumentation | The standalone TLS probe missed the Conscrypt root location on newer Android versions. | Provide the populated Android trust directory to standalone validation and subscription children. | 1 | `SingBoxInstallerTest` |
+| instrumentation | A second transient zygote during guest startup made initial admission fail. | Wait for one unambiguous initial system process before assigning the heap. | 1 | `AdmissionFailures` |
+| environment | An unclassified emulator process persisted for three observations during disposable storage cleanup. | Take fresh complete censuses for up to five seconds and refuse unresolved owners. | 1 | `OwnershipTests` |
+| D01 | A lost ADB response with partial or complete output was rejected even after a verified reconnect. | Discard all bytes from the lost response, validate the reconnect and use only the successful retry. | 1 | `InterruptedResponseTest` |
+| visual | The empty and stopped scenarios had identical histories with the last stop before the last start. | Render an empty history and a separate completed session with consistent counts and times. | 1 | `VisualCaptureInstrumentedTest` |
+| visual | The label used plural wording after a count of one. | Put the count in parentheses after the English label. | 1 | `CatalogCopyRegressionTest` |
+| visual | A completed visual lease appeared unknown when inspected in the directory above its machine-specific job. | Resolve and validate the original admission, machine binding and job root generation before checking restoration. | 1 | `OwnershipTests` |
+| environment | Android 35 reclaimed the idle app despite a completed boot signal. | Wait through the first 75 seconds and require three consecutive normal memory observations before installation. | 1 | `AdmissionFailures` |
+| C04, D01–13 | Offline inspection missed some extra writes, missing history and unconfirmed submissions. | Check the exact action sequence, count ledger snapshots and link provider receipts to uploads and owner histories. | 6 | `ControlHistoryTest` |
+| C01–04, P01–10, R01–16, D01–13, I01–12 | A preparation trace could precede its worker or refer to an unrelated correlation ID. | Bind the original worker, host boot and execution time to the submitted operation and every preparation command. | 3 | `AndroidReadbackTest` |
+| Matrix | Only the parent knew the synthetic requirement, so a fresh CLI process rejected its receipt. | Stage the same test inventory beside the child loader and exercise the public route. | 1 | `EquivalenceMcpRouteTest.test_actual_committed_docs_link_through_public_route` |
+| Build | The workflow JDK check lacked classifications for the APK builder and launcher test. | Require the pinned JDK for the builder and classify the launcher-only import separately. | 1 | `WorkflowJdkOrderTests` |
+
+Independent review changed one command at a time in copies of the raw
+streams. All 34 control and document originals passed. The checker refused
+all 240 altered streams. Separately, it refused 336 installer alterations
+across 24 original cases, 1,032 runtime alterations across 32 cases and
+410 product alterations across 20 cases. All 110 original procedures passed
+the combined review.
+These exercises cover deleted and repeated writes, changed request IDs,
+unexpected actions, incomplete transfers and missing operation histories.
+The checks preserve the original native evidence and issue no new device
+commands.
+
+## Android GUI action and evidence regressions
+
+Each row links the original discovery procedure to a routine test or suite. RED reproduced the failure on the preserved implementation. GREEN reran the affected check on the repair. Related cases share setup and suite counts overlap. The discovery runs used several engineering APKs. Frozen direct and MCP passes remain separate gates.
+
+| Procedure | Original failure and verified correction | Routine regression |
+|---|---|---|
+| P01 | A source switch could bypass the owner or appear saved after rejection. Saved, remembered, explicit and All selections now use the source command and expose committed state. | AndroidProfileActionsServiceTest |
+| P01–02 | A rendered subscription could be replaced before selection or deletion. All could include newly added rows. Recheck the displayed IDs, URLs and opening revision, including duplicate URLs under distinct IDs. Recovery of a pending previous request remains possible. | AndroidProfileActionsServiceTest.guardedProfileRow… |
+| P02–04 | Shared input could replace an edit target. A repeated add or delete could mutate a newer subscription. The original source, revision, edit target and pending request now survive failures. | AndroidProfileActionsServiceTest |
+| P04–05 | Late picker results could submit cancelled input or erase an edited draft. Exports could differ from the CLI snapshot. Bind each result to the opening and capture the same private bytes before launching the picker. | AndroidGuiLocationActionsTest, AndroidLocationExportDocumentTest |
+| P04 | Duplicate errors omitted the row. Read-only edits could reach destructive work. Report the one-based matching row without a name and reject read-only mutations before any stop or write. | AndroidLocationOwnerTest, AndroidLocationDestructiveControlTest |
+| P06–07 | Language or mode appeared changed after failure. Stale edits could adopt revision zero of a new process. Commit only after a matching reply and distinguish an old opening from recovery of an uncertain request. The live-mode fixture now uses the committed projection. | AndroidSettingsActionsServiceTest, AndroidGuardedDraftRepliesTest |
+| P08 | Failed routing commits left a checked switch or blocked retry. Revert the switch, retain unsaved edits and preserve the original revision. | AndroidRoutingDraftControlTest |
+| P09 | Refresh could fetch a replacement URL under the displayed ID. Guard the URL, membership and revision. Only the original request may recover after a lost reply. | AndroidProfileActionsServiceTest, EvidenceTest.test_manual_refresh_proves_changed_url_conflict_retained_draft_and_only_current_fetch |
+| R02 | Delayed VPN and Find Best grants could run changed settings or start twice. Capture the action, owner, mode, revision and activation, consume once on resume and check again at dispatch. Stop uses the active mode. | AndroidConnectionActionsServiceTest, AndroidConnectionPresentationTest |
+| R08–09 | Cancel could interrupt a newer job. Bind each progress dialog and cancellation to its original operation. R08 confirms GUI cancellation of the CLI search. | AndroidGuiCancellationTest |
+| R13–14 | A delayed SSH save or key picker could replace newer input. Keep the opening and request identity without retaining private key bytes. A delayed restart now requires the matching commit and live activation through service admission, including after OFF. | AndroidSettingsActionsServiceTest, AndroidSshDraftControlTest, AndroidConnectionControlTest |
+| P03, P07–08 | Decorative labels obscured QR actions. The keyboard could correct app IDs, domains and DNS endpoints. Use visible labels and verify literal input on the actual Android editor connection. | ImportExportMenuVisibilityInstrumentedTest, LiteralEditorInstrumentedTest |
+
+### Discovery drivers and evidence review
+
+| Procedure | Original failure and verified correction | Routine regression |
+|---|---|---|
+| P01–02, P05, P08 | Below-fold controls, stale coordinates, missing focus, partial URL replacement and picker rotation changed the action or filename. Match enabled native nodes, wait for focus and exact field contents, and verify picker recreation. | scripts.test_android_parity_product.NativeProductTest, EvidenceTest, RecreatedEditorTest |
+| P02, P09, R07 | Large parallel reads lost transport. Concurrent incidental reads could stall Android 10. A stopped receipt could precede actual kernel release. Serialize the large inventory and incidental Android 10 inspections. Require no active interface, VPN service or installer session before reset. | scripts.test_android_parity_product.ResetTest |
+| P01, P04, P09–10 | Missing identity checks, serial clients, incorrect read-only flags and a chooser screenshot could pass incomplete checks. Verify signed APK and guest at entry and exit, TLS owner transitions, overlapping clients, owner-only diagnostics and actual dismissal. | EvidenceTest, NativeProductTest, AndroidInputsTest |
+| P01–10 | An unguarded CLI mutation or altered intermediate operation ledger could escape review. Check every read and match the entire retained history in order. All 410 altered traces across 20 real procedures now fail validation, including the 60 previously accepted. | EvidenceTest.test_unguarded_mutations_cannot_be_counted_as_independent_reads, EvidenceTest.test_every_operation_snapshot_retains_the_same_ordered_terminal_prefix |
+| D06, D11 | Missing CLI requests or changed ownership could leave a plausible rollback or cancellation summary. Confirm both proxy inputs and all 2,600 rows, the initial and cancelled refreshes, the subscription ID, and every terminal owner receipt in order. All 244 modified observations now fail validation, including 196 previously accepted. | DocumentActionProofTest |
+| C02, P02, I07 | Omitting an uninstall, reset guard or predecessor receipt could escape offline review. Reopen the original public controls and OS observations. Require one acknowledged transition and verify its result. | agent_tools.tests.test_android_preparation.PreparationTest |
+| Guest admission, C02 | Unrelated executables or two broadcasts without the installation and removal evidence could qualify. Compare original process generations, SDK executables, image configuration, probe signer, installed bytes, UID, 48 MiB results and removal. All 168 single-command omissions across four real API 29 admissions were rejected. | AndroidLaunchProofTests, AndroidGuestTests |
+| SDK freeze | Changed system images escaped the tooling inventory. Pin both image trees and recheck unchanged generations between hashes. Cover the actual API 35 data directory layout without requiring a separate userdata image. | AndroidImageProofTests |
+| Report | A valid hash could accompany unrelated metadata. Narrow filters overlapped and the medium-width table overflowed. Match evidence location, environment and artifacts, then verify browser layouts from 320 to 900 CSS pixels. | AndroidAcceptanceReportTest |
+| Preparation tests | The original five tests still called the verifier before its guest and package proof parameters were added. Supply independent signed family, installed package, shell and memory observations. Every protected action remains subject to an omission test. | PreparationTest |
+| Report identity | The first limited Linux receipt could hide the full equivalent evidence. Evaluate all exact receipts and report verified equivalence separately. Distinguish workflow run IDs, fixture certificates and production signing verification. | AndroidAcceptanceReportTest.test_linux_credit_requires_full_coverage_independent_of_receipt_order, test_full_report_reopens_inputs_and_drops_paths_operations_and_private_fields |
+
+## Android updates, guest admission and storage
+
+Engineering discovery covered I01–I12 on both APIs. Each I09 ran two upgrades around 41 cancellations. Three product defects, 24 tooling failures and 12 additional guard checks yielded 54 distinct named tests failing before correction and 75 passing afterward. A separate 160 alterations to real observations were accepted before correction and refused afterward. Counts below give failing tests followed by the focused passing set.
+
+| Original scenario | Failure and verified repair | Regression suites | RED → GREEN |
+| --- | --- | --- | --- |
+| I08 replacement | Replacement left an active VPN disconnected. Recovery now requires the exact saved active generation. Both APIs proved authenticated A traffic. I07 kept explicit OFF. | `AndroidUpdateReplacementManifestTest`, `AndroidUpdateReplacementTest` | 1 → 3 |
+| I06 owner loss | Retry launched a second installer. The CLI awaits its token, and operation and task checks resume one original confirmation. | `DesktopAndroidAdbClientTest`, `AndroidUpdateInstallControlTest`, `AndroidInstallReceiptRecoveryTest` | 2 → 5 |
+| I01, I07 dialog | Stale GUI commands could dismiss or install a replacement transfer. Admission and reservation check the displayed generation and session. | `AndroidUpdateOwnerTest`, `AndroidUpdateInstallControlTest` | 2 → 5 |
+| Guest launch | Wrong ADB binding and stranded markers led to explicit localhost binding and rollback of only confirmed new markers. | `AdmissionFailures` | 2 → 2 |
+| API 29 startup | Android ignored the heap flag and PackageManager returned 20. Wait for a new ready zygote and prove 48 MiB in two ordinary UIDs. | `AdmissionFailures` | 2 → 2 |
+| C02 disposal | A transient incomplete process entry blocked disposal. A fresh full census is required. The actor remained unidentified. | `OwnershipTests` | 1 → 2 |
+| I09 networking | Proxy companion rows, different Binder exclusions and stale dynamic reverse aliases required exact row checks, two getters and explicit owned ports. | `ProxyTest`, `Android29Test` | 4 → 4 |
+| I09 and R11 trust cleanup | Missing shell binary and closed restart reply now use a shell builtin and same-guest UID reconciliation without replay. | `Android29Test`, `EvidenceTest` | 2 → 3 |
+| I05, I08, I09 inventories | Mixed active and final sessions, interrupted shell and pull, and stalled Android 10 AppFuse reads required strict parsing, verified compressed transfer and serial reads. | `SessionTest` | 4 → 4 |
+| I03 recreation | Rotation support, auto-rotate, hidden focus and fixed orientation required verified HOME focus, three Activity instances and exact policy and display restoration. | `Android29Test`, `InstallerFocusTest` | 4 → 4 |
+| I05 and I06 recovery | HOME trimmed the task differently on each API. Ordered OS events prove the trim, and terminal proof rejects leftover dialogs. | `InstallerFocusTest` | 3 → 3 |
+| D04 legacy settings | Tuple and JSON readback disagreed. The same two distinct UIDs now validate before and after serialization. | `LegacyCompatibilityTest` | 1 → 1 |
+| D06 storage | Toybox reported `ext3/4`. Recognizing this exact spelling preserved all limits. The repeat restored A with B pending at 1,368,064 bytes available, then replaced 2,600 rows. | `StoragePressureTest` | 1 → 1 |
+| Provisioning guards | Unproven replacements and ambiguous AppOps now require unchanged package, owner, settings and permission proof. | `ProvisionTest`, `SessionTest` | 3 → 3 |
+| Admission guards | Closed Q restart, uncertain reservation writes and changed homes now preserve every uncertain hold. | `AdmissionFailures`, `OwnershipTests`, `DisposalTests` | 3 → 5 |
+| Worker and C02 | Stale actors, SDK overrides, replaced markers and reused transports fail exact generation, assignment and probe checks. | `AndroidGuestTests` | 6 → 9 |
+| Installer evidence | Missing PID, session, signing, traffic, settings or receipts now invalidate recovery proof. | `EvidenceTest` | 3 → 9 plus 12 altered traces |
+| D06 evidence | Missing allocation and readback, incorrect timing, changed transfer or failure receipts now invalidate rollback proof. Both original API traces passed. | `StoragePressureTest` | 1 → 1 plus 6 altered traces |
+| Frozen runner | Different actor attributes, compiler, storage seed, signature or family path could be accepted. The original CLI, SDK, proxy DEX and installed package must agree with the sealed family and observed phase. | `AndroidReadbackTest` | 5 → 5 plus 14 altered traces |
+| Installer history | Missing writes, omitted opening inventories and extra mutations were accepted. The exact owner, request and operation must now agree across GUI, CLI, lost-client and terminal history. All 336 mutation controls were rejected. | `EvidenceTest` | 3 → 3 plus 124 altered traces |
+| Installer boundaries | Unrelated app paths, a different boot or an out-of-band install could pass during observations. Match prepared and final installed bytes and paths to their guest on both sides. | `AndroidReadbackTest` | 1 → 1 plus 4 altered traces |
+
+Python suites are in `scripts.test_android_parity_environment`, `scripts.test_android_parity_installer`, `scripts.test_android_parity`, `agent_tools.tests.test_android_acceptance_guest` and `agent_tools.tests.test_android_acceptance_runner`. The earlier actor identity repair separately reproduced four failing and four passing PID and start-time checks. Historical operations `0dd55704` and `7310f227` remain held without replay. Frozen direct, MCP and visual verdicts require the delivered SHA.
+
+## Android runtime regressions
+
+Each row gives the original failure, repair, regression selector and native repeat. The two cold launcher rows represent one cause on two API levels. Numbers match the private defect-index-5.json records, which include receipt hashes and full run counts. RED lists failed tests over tests run. GREEN gives passed tests in the corresponding focused batch. Some batches overlap.
+
+The role used dedicated emulator processes, a local test peer and independent ordinary Android UIDs. Production acceptance requires the later frozen direct and MCP sweeps.
+
+### Product
+
+| ID and discovery | Before | After | Regression | RED → GREEN | Native repeat |
+|---|---|---|---|---|---|
+| 1. Cold OFF and sticky startup admission | A cold OFF left durable intent and an orphaned config could trigger startup. | Clear intent durably before acknowledging OFF. Restore only an identified saved activation. | `AndroidOffControlTest.offOnColdOwnerClearsReconnectIntentWithoutStartingAService`<br>`AndroidRuntimeCommandsTest.anOrphanedStagingFileCannotAuthorizeAnUnticketedServiceRestart` | 3/16 → 34 | R07-04 |
+| 2. R07-02 crashes the owner | Android retained a detached service record without a scheduled restart. | Let a permitted launcher and package replacement claim the same saved activation at most once. | `AndroidRuntimeRecoveryTest.aLauncherAndReplacementDeliveryMayOnlyRequestOneServiceForTheSameActivation` | 1/7 → 23 | R07-04 |
+| 3. R07-03 and cold launch on 29 | First resume preceded the owner’s foreground observer. | Register lifecycle tracking in Application before any initial launcher resume. | `AndroidColdLauncherInstrumentedTest.firstVisibleLauncherHasForegroundAdmissionWithoutAnEarlierProviderRead` | 1/1 → 1 | cold-owner-green29 and R07-04 |
+| 4. R07-03 and cold launch on 35 | Reproduced the same first-resume defect. | Same Application registration. Repeat the opt-in cold launch on both Android versions. | `AndroidColdLauncherInstrumentedTest` | 1/1 → 1 | cold-owner-green35 and R07-04 |
+| 5. R06-01 explicit VLESS security | Explicit `none` attempted TLS. | Treat `none` like absent security. Preserve TLS and Reality. | `SingBoxOutboundBuilderTest.vlessExplicitNoneUsesTheSameTransportAsOmittedSecurity` | 1/12 → 12 | R06-03 |
+| 6. R07-01 and API 35 full VPN | The kernel link survived closing both app descriptors on gVisor. | Use mixed TCP on API 35. Verify real ingress and kernel retirement. | `SingBoxConfigFactoryParityTest.androidMixedReleasesTheTunnelOnBothApiLevels` | 1/12 → 12 | tun-instrument-4 and R07-04 |
+| 7. API 29 full VPN and tun29-timing-2 | OFF completed before the original interface index vanished. | Wait for that index to retire. Preserve unknown for unmeasurable release. | `AndroidVpnServiceCleanupTest.lingeringKernelLinkKeepsCleanupUnknownWithinTheNativeStopDeadline`<br>`AndroidVpnServiceCleanupTest.missingIdentityAndFailedProbesDoNotProveRelease` | 3/9 → 9 | tun29-default-6-1 |
+| 8. R09-29-01 candidate replacement | A fixed 8 s wait expired despite a 12.88 s release within the original operation budget. | Use the remaining admitted command and caller deadline with time for publication. | `AndroidVpnServiceCleanupTest.retainedVpnReplacementCanObserveLateKernelReleaseWithinItsOwnReceiptDeadline`<br>`AndroidRuntimeCommandsTest.nativeCloseBudgetRequiresAnAdmittedUnexpiredCommandAndLeavesRoomForPublication` | 3/21 → 21 | R09-29-02 |
+| 20. R02-29-02 active OS revocation | A retired TCP reader retained a DOWN tunnel indefinitely. | Use mixed TCP plus a service-only tun-in bypass on older Android while honoring package filters. | `AndroidTunnelApplicationsTest.legacyMixedAddsTheListenerOnlyAfterARealInstalledAssignment`<br>`SingBoxConfigFactoryParityTest.ownerBypassPrecedesUserRulesAndNeverAppliesToManagementOrOtherApps` | 4/17 → 35 | R02-29-03 and R04-29-02 |
+| 21. R14-29-01 relay loss and bootstrap | Validation bypassed the blocked relay and standalone refresh failed unprivileged binding. | Pin country, TCP and HTTP validation to SSH. Use Android socket selection for bootstrap and preserve desktop defaults. | `AndroidSshValidationRouteTest.candidateHttpValidationRequiresThePinnedRelay`<br>`AndroidSshValidationRouteTest.unavailableRelayCannotReachAnOtherwiseOpenCandidateDirectly` | 4/7 → 35 | R14-29-03 and R14-35-03 |
+| 22. R14-29-02 active handshake | VPN becoming default looked like a Wi-Fi loss and interrupted SSH. | Prefer the existing usable physical link until withdrawal or a genuine switch. | `DefaultNetworkMonitorTest.vpnBecomingDefaultDoesNotInterruptAnExistingWifiHandshake` | 2/2 → 2 | R14-29-03 |
+| 23. R12-35-02 cold WorkManager | The new process cancelled the very job that started it. | Use KEEP for startup reconciliation and REPLACE for policy changes and successor scheduling. | `SubscriptionRefreshSchedulerTest.openingTheAppForADueWorkerDoesNotReplaceThatWorker` | 1/12 → 12 | R12-35-03 and R12-29-02 |
+| 30. R14 physical link removal | Capabilities could outlive a withdrawn network when VPN was the app default. | Observe physical losses, retire stale callbacks and require membership in the current network list. | `DefaultNetworkMonitorTest.cachedCapabilitiesCannotAuthorizeAWithdrawnUnderlay` | 1/3 → 5 | R14-29-05 and R14-35-03 |
+
+### Fixture and verifier
+
+Python selectors are in `scripts/test_android_parity_runtime.py`. The SSH credential suite runs on Android.
+
+| ID and discovery | Before | After | Regression | RED → GREEN | Native repeat |
+|---|---|---|---|---|---|
+| 9. SSH credential instrumentation | Four synthetic keys failed validation before storage. | Use a fresh P-256 key per label, encoded as PKCS#8 PEM. | `AndroidSshCredentialVersionsInstrumentedTest (four methods)` | 4/4 → 4 | instrument-recheck3 |
+| 10. API 29 memory-observe-1 | Fresh probe UIDs were in standby without usable networking. | Start both launchers, observe actual networks and read memory independently. | `test_both_launch_before_their_first_network_probe_and_confirm_connectivity`<br>`test_memory_observation_is_independent_of_connectivity` | 3/3 → 3 | memory-observe-4 |
+| 11. R03-01 CLI selection | Short name A failed to resolve. | Pass the observed visible index of the saved profile. | `test_saved_location_is_selected_by_its_observed_visible_index` | 1/1 → 1 | R03-29-01 and early direct R03-03 |
+| 12. R03-02 active label | CLI source prefix differed from the GUI label. | Verify the unprefixed active name on screen. | `test_pending_active_name_is_the_gui_label_without_cli_source_prefix` | 1/2 → 5 | R03-29-01 and early direct R03-03 |
+| 13. R04-01 cached ordinary UID | A cached receiver had no active network. | Require observed connectivity immediately before each socket. | `test_api35_cached_receivers_reacquire_network_before_every_traffic_attempt` | 1/4 → 9 | R04-03 |
+| 14. I08 post-replacement OFF | Owner had stopped before the UID switched from VPN. | Poll the expected transport before one fresh request. | `test_api29_published_off_can_precede_the_default_network_transition` | 1/1 → 10 | I08-29-resolved-1798120378513209992 |
+| 15. R07-01 rotation | The script assumed automatic rotation was disabled. | Preserve and restore the actual policy, including failure paths. | `test_device_with_automatic_rotation_is_restored_even_if_recreation_fails` | 1/1 → 21 | R07-04 |
+| 16. R07-02 detached foreground service | A retained foreground flag looked live after process death. | Verify PID and service owner separately and prove foreground recovery. | `test_system_can_keep_a_dead_foreground_record_without_scheduling_a_restart` | 1/2 → 23 | R07-04 |
+| 17. D06 failed persistence | The verifier rejected a correct failed write receipt. | Accept `PERSISTENCE_FAILED` only with failed phase and exit 1. | `test_failed_persistence_is_a_known_terminal_failure_only` | 1/1 → 22 | D06-29-suite-1798124832704314746 |
+| 18. R08-29-01 all candidates fail | The last unsuccessful candidate was already stopped. | Require unchanged recovery, stopped owner and direct request. | `test_disconnected_candidates_already_stopped_before_recovery_leave_original_state_unchanged` | 1/1 → 26 | R08-29-02 |
+| 24. R10-29-01 second benchmark | New rankings changed B’s visible index. | Resolve B again after each ranking and compare committed IDs. | `test_next_benchmark_resolves_b_again_after_measurement_reorders_the_rows` | 1/1 → 1 | R10-29-02 |
+| 25. R16-29-01 interrupted client | The matcher missed the read-only document status observer. | Scope interruption to the pinned process and exact observation UUID and method. | `test_only_the_exact_public_status_poll_can_be_interrupted` | 1/1 → 28 | R16-29-02 |
+| 26. R02-29-01 OS permission retention | App data reset retained system VPN approval. | Read permission, then remove an existing grant in Settings before the scenario. | `test_clean_app_data_can_retain_system_vpn_consent_across_scenarios` | 1/1 → 28 | R02-29-03 |
+| 27. R02-29-02 revocation proof | The Settings row disappeared before the kernel retired the tunnel. | Verify no service or TUN remains, followed by direct traffic. | `test_forget_does_not_assume_permission_removal_has_released_the_tunnel` | 1/1 → 30 | R02-29-03 |
+| 28. R12-35-01 Android job identity | The job parser missed an API 35 namespace. | Read both scheduler formats and match the exact app service. | `test_workmanager_job_is_scoped_to_the_app_and_android_scheduler_namespace` | 1/1 → 29 | R12-35-03 |
+| 29. R14-29-01 validation leak guard | Benchmark traffic escaped the relay-outage assertion. | Reject validation, subscription or user successes during outage. Recheck rollback separately. | `test_ssh_relay_outage_must_block_benchmark_as_well_as_management_and_user_traffic` | 1/1 → 31 | R14-29-03 |
+| 31. R16-35-01 client detachment | A held response exceeded Android’s 10 s idle read timeout. | Keep one original response moving with progressive bytes until both waiters finish. | `test_disconnected_observer_keeps_the_original_download_moving_until_release` | 1/1 → 33 | R16-35-02 and R16-29-03 |
+| 32. R14-29-05 cold PID read | An empty preflight was counted as an owner replacement. | Verify the empty preflight exit and all three equal live PIDs in time order. | `test_underlay_process_evidence_includes_preflight_before_the_first_start` | 1/1 → 36 | R14-29-05 |
+| 33. R14-35-02 Wi-Fi restoration | The country proxy blocked Android validation of restored Wi-Fi. | Finish physical handoff before installing the temporary country proxy for search. | `test_country_proxy_cannot_block_android_wifi_validation_during_ssh_handoff` | 1/1 → 37 | R14-35-03 |
+
+### Private diagnostic
+
+The private diagnostic reproduced the original shadowing on its preserved script. The shipped driver writes separate `runtime-before.json` and `runtime-after.json` files around all traffic and link samples. `Trace.__init__` requires identical device and artifact records and checks both against the deployment. Routine `AndroidReadbackTest.test_postcheck_reopens_ordinary_guest_identity_and_every_installed_byte_witness` reopens the raw guest and package commands and rejects 14 mutations, including boot, serial, ABI, SDK, heap, UID, package, signer and build changes.
+
+| ID and discovery | Before | After | Regression | RED → GREEN | Native repeat |
+|---|---|---|---|---|---|
+| 19. Private tun29-route-1 diagnostic | A local variable replaced the original deployment proof. | Keep it separate from the link sample and compare both endpoint proofs. | `debug29-traffic-preflight.py` | 1/1 → 1 | tun29-route-2 |
+
+### Evidence notes
+
+The tunnel trials reran `FullVpnLifecycleInstrumentedTest.routesTcpTrafficThroughVpnAndStopsCleanly`. Trial 6 initially used `androidVpnConfigKeepsLegacyTcpAndReleasesTheApi35Tunnel`. Extending mixed TCP to API 29 in trial 20 replaced that selector with the current both-API test above. Trial 30 included a separate mobile handoff discovery in `underlay-29-01`. Both R14 repeats observed a second SSH authentication after Wi-Fi departure, retained the same VPN and owner and restored Wi-Fi.
+
+Private `regression-evidence-5.json` maps each row to the exact original capture, beforeimage, RED and GREEN files. Discovery inputs and operation IDs remain in the custody manifests. Host launcher and guest adbd transport fixes are indexed by their respective owners.
+
+### Tooling qualification
+
+These additional defects affect the acceptance evidence and build inputs. The method counts below aggregate failing subtests once per method. The private logs retain individual failures.
+
+| ID and discovery | Before | After | Regression | RED → GREEN | Repeat |
+|---|---|---|---|---|---|
+| 34. Frozen inputs | Six changes to ordinary APKs, executable paths or manifest hashes passed replay of R01, R06 and R13. | Verify exact signed APKs, source, family paths, SDK and Java tools, OpenSSH executables and protocol peer against the freeze. | `FrozenRuntimeProofTests`<br>`AndroidGuestTests.test_q_memory_proof_requires_the_enrolled_probe_family_and_source`<br>`AndroidGuestTests.test_sdk_inventory_includes_fixture_compiler_and_packager` | 6/6 → 6 | frozen-real-green-2.log |
+| 35. Cold OFF history | R07 discarded the cold OFF owner before reading the terminal operation. | Read the owner ledger before the final cold launch. | `LifecycleTests.test_system_can_keep_a_dead_foreground_record_without_scheduling_a_restart` | 1/1 → 41 | R07-29-02 and R07-35-01 |
+| 36. Owner transcript | Removed or repeated actions, changed requests and partial histories could pass. | Correlate every submission, rejection, async result, native action and owner ledger in order. | `RuntimeTranscriptTests.test_every_admission_has_one_matching_action_and_request`<br>`test_a_clean_successor_never_substitutes_for_the_original_ledger`<br>`test_async_completion_is_bound_to_an_independent_terminal_wait`<br>`test_permission_refusals_leave_no_operation_and_retain_the_original_stream` | 4/4 → 45 | recheck-17c.json and owner-mutations-final.log |
+| 37. Worker and export receipts | A missing initial cold WorkManager receipt on both APIs or a repeated diagnostics export could pass. | Require discovery before status and a distinct terminal operation per export. | `RuntimeTranscriptTests.test_cold_worker_identity_must_come_from_the_first_post_wake_inventory`<br>`test_every_diagnostic_export_has_its_own_owner_receipt` | 2/6 → 47 | R12 and R14 both APIs in recheck-17c.json |
+| 38. Staged fixture builds | The builders consulted the checkout for fixture sources and excluded zipalign and keytool from host tool verification. | Build from staged Android sources and verify storage manifest and tool digests. | `AndroidGuestTests.test_fixture_builders_use_the_staged_sources`<br>`test_frozen_storage_manifest_is_independent_of_a_later_checkout`<br>`test_host_java_and_signing_tools_share_a_jdk_and_ssh_is_pinned`<br>`test_sdk_inventory_includes_fixture_compiler_and_packager` | 4/4 → 4 | staged-real-green/outputs.json, five checked APKs |
+| 39. SDK image fixture | The synthetic SDK omitted newly enrolled build tools. | Add the four exact paths and retain every image replacement assertion. | `AndroidImageProofTests` | 3/3 → 3 | sdk-inventory-green.log |
+
+With the final verifier, all 32 native engineering records passed. All 1,032 altered records failed, including 434 omitted writes, 428 changed requests, 88 partial histories, 30 duplicate and 30 unexpected actions, and 22 missing terminal entries. The independent record is `product/report/runtime-review/mutations-attempts17-1798132053444111597.jsonl`. The selected 115 tests passed in `final-focused-3.log`. These engineering repeats are separate from candidate-specific acceptance.

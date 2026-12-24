@@ -14,6 +14,7 @@ internal data class AndroidInstallSessionReceipt(
     val confirmation: String? = null,
     val signers: Set<String> = emptySet(),
     val createdAt: Long = System.currentTimeMillis(),
+    val task: AndroidInstallTask? = null,
 ) {
     val terminal get() = phase in setOf(AndroidInstallSessionPhase.INSTALLED,
         AndroidInstallSessionPhase.FAILED, AndroidInstallSessionPhase.CANCELLED)
@@ -47,6 +48,20 @@ internal class AndroidInstallSessionLifecycle(
     @Synchronized fun beforeCommit() {
         check(receipt.phase == AndroidInstallSessionPhase.STAGED)
         update(receipt.copy(phase = AndroidInstallSessionPhase.COMMITTING))
+    }
+    /** An explicit retry can redisplay our existing OS dialog even after process loss. */
+    @Synchronized fun dispatchConfirmation(task: AndroidInstallTask?, resume: (AndroidInstallTask) -> Boolean,
+                                            launch: () -> Unit) {
+        check(receipt.phase in setOf(AndroidInstallSessionPhase.AWAITING_CONFIRMATION, AndroidInstallSessionPhase.HANDED_OFF))
+        check(!receipt.confirmation.isNullOrBlank())
+        val previous = receipt.task
+        if (previous == null || !resume(previous)) {
+            // Persist before crossing the process boundary. A crash between these calls
+            // leaves either a recoverable task or an explicit retry with no live task.
+            if (previous != task) update(receipt.copy(task = task))
+            launch()
+        }
+        handedOff()
     }
     @Synchronized fun handedOff() {
         if (receipt.terminal || receipt.phase == AndroidInstallSessionPhase.HANDED_OFF) return

@@ -175,6 +175,7 @@ internal class AndroidRuntimeObserver(
                 },
                 activeLocationName = activeLocationName.takeIf { knowledge == AndroidRuntimeKnowledge.RUNNING },
                 restartRequired = pending,
+                activeMode = mutableState.value.activeMode,
             ),
         )
     }

@@ -41,6 +41,7 @@ PINNED_JDK = {"distribution": "temurin", "java-version": "17"}
 CONTINUATIONS = (None, "${{ !cancelled() }}", "!cancelled()", "${{ always() }}", "always()")
 # Python programs that start Gradle: each runs the wrapper of this project or of a copy of it.
 GRADLE_PYTHON = frozenset((
+    "scripts/android_parity_build.py",
     "scripts/gradle_cache_warm.py",
     "scripts/integration/linux_acceptance_suite.py",
     "scripts/prepare_desktop_update_fixture.py",
@@ -64,6 +65,8 @@ GRADLE_TEXT_ONLY = frozenset((
     "scripts/integration/linux_acceptance_arch.py",
     "scripts/integration/linux_acceptance_rpm_fixture.py",
     "scripts/integration/linux_acceptance_terminal_contract.py",
+    # Imports check_launcher to inspect the packaged CLI configuration.
+    "scripts/test_android_parity.py",
     "scripts/test_ci_failure_discovery.py",
     "scripts/test_desktop_update_fixture.py",
     # Imports the warm task table and asserts the wrapper's name; starts no build.
@@ -416,6 +419,9 @@ class WorkflowJdkOrderTests(unittest.TestCase):
              [("s.yml:sample", "step 1", "scripts/package_linux_desktop.sh")]),
             ("python module", sample("      - run: python3 -m scripts.test_gradle_configuration_cache\n"),
              [("s.yml:sample", "step 1", "scripts/test_gradle_configuration_cache.py")]),
+            ("Android build", sample("      - run: python3 -m scripts.android_parity_build\n"),
+             [("s.yml:sample", "step 1", "scripts/android_parity_build.py")]),
+            ("Android launcher check", sample("      - run: python3 -m unittest scripts.test_android_parity\n"), []),
             ("text-only python", sample("      - run: python3 scripts/test_visual_platform.py\n"), []),
             ("reusable call", "jobs:\n  call:\n    uses: ./.github/workflows/s.yml\n", []),
             ("program after syntax check", sample("      - run: bash -n scripts/package_linux_desktop.sh"

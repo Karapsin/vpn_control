@@ -78,6 +78,8 @@ data class AppUpdateState(
     val message: String = "",
     val preparedAsset: UpdateAsset? = null,
     val installSession: AppInstallSessionStatus? = null,
+    /** A rendered dialog targets this transfer even if a newer one has identical metadata. */
+    val transferGeneration: Long = 0L,
 ) {
     val progress: Float?
         get() = totalBytes.takeIf { it > 0L }?.let { total ->

@@ -33,6 +33,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -118,6 +119,7 @@ import com.kardinal.vpncontrol.data.RoutingRulesTransfer
 import com.kardinal.vpncontrol.data.SingBoxConfigFactory
 import com.kardinal.vpncontrol.model.AppMode
 import com.kardinal.vpncontrol.model.DnsMode
+import com.kardinal.vpncontrol.model.LocationStatusMessages
 import com.kardinal.vpncontrol.model.SettingsStatusMessages
 import com.kardinal.vpncontrol.model.AppLanguage
 import com.kardinal.vpncontrol.model.ProfileSourceMode
@@ -459,27 +461,6 @@ fun VpnControlApp(
         )
     }
 
-    if (state.showLocationMutationBlockedDialog) {
-        AlertDialog(
-            onDismissRequest = onCloseLocationMutationBlockedDialog,
-            title = { Text(appStrings.get(UiText.READ_ONLY_LOCATION_TITLE), color = Color.White) },
-            containerColor = Color(0xFF141F2D),
-            textContentColor = Color.White,
-            text = {
-                Text(
-                    text = appStrings.statusMessage(state.locationMutationBlockedMessage),
-                    modifier = Modifier.testTag("location-mutation-message"),
-                    color = Color(0xFFD3E3EE),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = onCloseLocationMutationBlockedDialog, modifier = Modifier.heightIn(min = 48.dp).testTag("dialog-close")) {
-                    Text(appStrings.get(UiText.OK), color = Color(0xFF9ED6FF))
-                }
-            },
-        )
-    }
-
     if (state.showDnsDialog) {
         var dnsEndpointErrorVisible by remember { mutableStateOf(false) }
         AlertDialog(
@@ -518,6 +499,7 @@ fun VpnControlApp(
                             onDnsChange(it)
                         },
                         modifier = Modifier.fillMaxWidth().testTag("dns-endpoint"),
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                         label = { Text(appStrings.get(UiText.DNS_SECURE_ENDPOINT)) },
                         placeholder = {
                             Text(
@@ -1035,6 +1017,33 @@ fun VpnControlApp(
             dismissButton = {
                 TextButton(onClick = onCloseLocationDialog, modifier = Modifier.heightIn(min = 48.dp).testTag("dialog-cancel")) {
                     Text(appStrings.get(UiText.CANCEL), color = Color(0xFFD3E3EE))
+                }
+            },
+        )
+    }
+
+    if (state.showLocationMutationBlockedDialog) {
+        val title = when (state.locationMutationBlockedMessage) {
+            LocationStatusMessages.subscriptionLocationSaveReadOnly(),
+            LocationStatusMessages.subscriptionLocationDeleteReadOnly(),
+            LocationStatusMessages.importLocationsBlocked() -> UiText.READ_ONLY_LOCATION_TITLE
+            else -> UiText.STATUS
+        }
+        AlertDialog(
+            onDismissRequest = onCloseLocationMutationBlockedDialog,
+            title = { Text(appStrings.get(title), color = Color.White) },
+            containerColor = Color(0xFF141F2D),
+            textContentColor = Color.White,
+            text = {
+                Text(
+                    text = appStrings.statusMessage(state.locationMutationBlockedMessage),
+                    modifier = Modifier.testTag("location-mutation-message"),
+                    color = Color(0xFFD3E3EE),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = onCloseLocationMutationBlockedDialog, modifier = Modifier.heightIn(min = 48.dp).testTag("dialog-close")) {
+                    Text(appStrings.get(UiText.OK), color = Color(0xFF9ED6FF))
                 }
             },
         )
@@ -1591,7 +1600,7 @@ private fun ImportMenuButton(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Filled.QrCodeScanner,
-                        contentDescription = strings.get(UiText.IMPORT),
+                        contentDescription = null,
                     )
                 },
                 onClick = {
@@ -1605,7 +1614,7 @@ private fun ImportMenuButton(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Filled.ContentPaste,
-                        contentDescription = strings.get(UiText.CLIPBOARD),
+                        contentDescription = null,
                     )
                 },
                 onClick = {
@@ -1619,7 +1628,7 @@ private fun ImportMenuButton(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Filled.Description,
-                        contentDescription = strings.get(UiText.FILE),
+                        contentDescription = null,
                     )
                 },
                 onClick = {
@@ -1674,7 +1683,7 @@ private fun ExportMenuButton(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Filled.QrCodeScanner,
-                        contentDescription = strings.get(UiText.EXPORT),
+                        contentDescription = null,
                     )
                 },
                 onClick = {
@@ -1688,7 +1697,7 @@ private fun ExportMenuButton(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Filled.ContentPaste,
-                        contentDescription = strings.get(UiText.CLIPBOARD),
+                        contentDescription = null,
                     )
                 },
                 onClick = {
@@ -1702,7 +1711,7 @@ private fun ExportMenuButton(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Filled.Description,
-                        contentDescription = strings.get(UiText.FILE),
+                        contentDescription = null,
                     )
                 },
                 onClick = {
@@ -1793,16 +1802,8 @@ private fun buildLocationsExportDocument(
     return LocationConfigs.export(state.currentLocations, exportedAt)
 }
 
-private fun buildEditedRoutingRules(state: MainUiState): RoutingRules {
-    return RoutingRules(
-        ignoreRules = state.routingIgnoreRulesDraft,
-        blockQuicUdp443 = state.routingBlockQuicUdp443Draft,
-        proxyPackages = RoutingRules.normalizePackageNames(state.routingProxyPackagesDraft),
-        bypassPackages = emptyList(),
-        directDomainSuffixes = RoutingRules.parseDirectDomainSuffixes(state.routingDirectDomainsDraft),
-        ruleSets = emptyList(),
-    )
-}
+internal fun buildEditedRoutingRules(state: MainUiState): RoutingRules =
+    com.kardinal.vpncontrol.MainDraftLogic.buildEditedRoutingRules(state)
 
 @Composable
 private fun ProxyOnlyInfoCard(state: MainUiState) {
@@ -1993,7 +1994,7 @@ private fun LocationsScreen(
                             clipboard.setText(AnnotatedString(document.content))
                         },
                         onFileClick = onExportLocations,
-                        enabled = !state.isBusy,
+                        enabled = !state.isBusy && state.currentLocations.isNotEmpty(),
                         modifier = Modifier.weight(1f),
                         visualId = "locations-export",
                     )
@@ -2018,7 +2019,7 @@ private fun LocationsScreen(
                         clipboard.setText(AnnotatedString(document.content))
                     },
                     onFileClick = onExportLocations,
-                    enabled = !state.isBusy,
+                    enabled = !state.isBusy && state.currentLocations.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth(),
                     visualId = "locations-export",
                 )

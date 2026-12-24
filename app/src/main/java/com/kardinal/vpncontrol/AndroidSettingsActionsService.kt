@@ -1,8 +1,17 @@
 package com.kardinal.vpncontrol
 
+import com.kardinal.vpncontrol.control.ControlCommitted
 import com.kardinal.vpncontrol.model.AppLanguage
 import com.kardinal.vpncontrol.model.AppMode
 import com.kardinal.vpncontrol.model.ConnectionStatusMessages
+import com.kardinal.vpncontrol.model.ControlCode
+import com.kardinal.vpncontrol.model.ControlCommand
+import com.kardinal.vpncontrol.model.ControlOperationId
+import com.kardinal.vpncontrol.model.ControlRequest
+import com.kardinal.vpncontrol.model.ControlResult
+import com.kardinal.vpncontrol.model.ControlValue
+import com.kardinal.vpncontrol.model.GeneralStatusMessages
+import kotlinx.coroutines.CancellationException
 import com.kardinal.vpncontrol.model.DnsMode
 import com.kardinal.vpncontrol.model.SettingsStatusMessages
 import com.kardinal.vpncontrol.model.SubscriptionRefreshPolicy
@@ -12,10 +21,11 @@ internal class AndroidSettingsActionsService(
     private val effectSink: AndroidControllerEffectSink,
     private val launch: (suspend () -> Unit) -> Unit,
     private val stopConnection: suspend () -> Result<Unit>,
-    private val commitAppMode: suspend (AppMode) -> com.kardinal.vpncontrol.model.ControlResult,
+    private val commitAppMode: suspend (ControlRequest) -> ControlResult,
     private val dnsDraft: AndroidDnsDraftControl,
     private val refreshDraft: AndroidSettingsDraftControl,
     private val validationDraft: AndroidSettingsDraftControl,
+    private val languageDraft: AndroidSettingsDraftControl,
     private val updateStatus: suspend (String) -> Unit,
     private val updateSessionStatsEnabled: suspend (Boolean) -> Unit,
     private val updateLiveTrafficStatsEnabled: suspend (Boolean) -> Unit,
@@ -59,17 +69,35 @@ internal class AndroidSettingsActionsService(
         }
     }
 
+    private var sshGeneration = 0L
+    private var sshRestart: AndroidGuiMutation? = null
+    private var restarting = false
+
     fun toggleHomeSshRouteDialog() {
+        val generation = ++sshGeneration
         if (sshDraft != null) {
-            if (controller.currentState().showHomeSshRouteDialog) {
+            if (controller.currentState().showHomeSshRouteDialog || sshDraft.isOpenOrOpening) {
                 sshDraft.close()
                 controller.update { it.copy(showHomeSshRouteDialog = false, homeSshDraftFailure = null) }
-            } else launch {
-                val settings = sshDraft.open()
-                controller.update { it.copy(showHomeSshRouteDialog = true, homeSshDraftFailure = null,
-                    homeSshEnabledDraft = settings.enabled, homeSshHostDraft = settings.host,
-                    homeSshPortDraft = settings.port.toString(), homeSshUserDraft = settings.user,
-                    homeSshHostKeysDraft = settings.hostKeys.joinToString("\n"), homeSshRelayPortDraft = settings.relayPort.toString()) }
+            } else {
+                val token = sshDraft.beginOpen()
+                launch {
+                    val settings = try {
+                        sshDraft.open(token) ?: return@launch
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        if (generation == sshGeneration) {
+                            sshDraft.close()
+                            updateStatus(ControlCode.UNAVAILABLE.wireName)
+                        }
+                        return@launch
+                    }
+                    controller.update { it.copy(showHomeSshRouteDialog = true, homeSshDraftFailure = null,
+                        homeSshEnabledDraft = settings.enabled, homeSshHostDraft = settings.host,
+                        homeSshPortDraft = settings.port.toString(), homeSshUserDraft = settings.user,
+                        homeSshHostKeysDraft = settings.hostKeys.joinToString("\n"), homeSshRelayPortDraft = settings.relayPort.toString()) }
+                }
             }
             return
         }
@@ -93,6 +121,7 @@ internal class AndroidSettingsActionsService(
     }
 
     fun updateHomeSshDraft(transform: (MainUiState) -> MainUiState) {
+        sshGeneration++
         controller.update { transform(it).copy(homeSshDraftFailure = null) }
     }
 
@@ -102,20 +131,26 @@ internal class AndroidSettingsActionsService(
     }
 
     fun importHomeSshPrivateKey(content: String) {
-        // The owner operation acquires the shared mutation lease itself.
+        val generation = sshGeneration
         launch {
+            if (generation != sshGeneration) return@launch
             val result = try {
                 sshDraft?.importKey(content) ?: (importKey ?: error("UNSUPPORTED"))(content)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
+                if (generation != sshGeneration) return@launch
                 // Provider/IO exceptions can contain private input or sandbox paths.
                 // The draft keeps the original request so explicit retry can recover it.
                 reportHomeSshDraftFailure(SettingsStatusMessages.homeSshPrivateKeyImportFailed("OUTCOME_UNKNOWN"))
                 return@launch
             }
-            if (result.code != com.kardinal.vpncontrol.model.ControlCode.OK) {
+            if (generation != sshGeneration) return@launch
+            if (result.code != ControlCode.OK || !result.final) {
                 reportHomeSshDraftFailure(SettingsStatusMessages.homeSshPrivateKeyImportFailed(result.code.wireName))
                 return@launch
             }
+            sshRestart = sshDraft?.restartProposal(result)
             controller.update { it.copy(showHomeSshRestartDialog = result.restartRequired, homeSshDraftFailure = null,
                 homeSshRestartPending = result.restartRequired) }
             updateStatus(SettingsStatusMessages.homeSshPrivateKeyImported())
@@ -124,16 +159,31 @@ internal class AndroidSettingsActionsService(
 
     fun saveHomeSshRoute() {
         if (sshDraft != null) {
+            val generation = sshGeneration
+            val settings = HomeSshRouteLogic.fromDraft(controller.currentState()).getOrNull()
             launch {
-                val settings = HomeSshRouteLogic.fromDraft(controller.currentState()).getOrNull()
-                if (settings == null) { reportHomeSshDraftFailure(SettingsStatusMessages.homeSshSettingsInvalid()); return@launch }
-                val result = try { sshDraft.save(settings) } catch (_: Exception) {
-                    reportHomeSshDraftFailure(SettingsStatusMessages.homeSshSettingsInvalid("OUTCOME_UNKNOWN")); return@launch
+                if (generation != sshGeneration) return@launch
+                if (settings == null) {
+                    reportHomeSshDraftFailure(SettingsStatusMessages.homeSshSettingsInvalid())
+                    return@launch
                 }
-                if (result.code != com.kardinal.vpncontrol.model.ControlCode.OK) {
+                val result = try {
+                    sshDraft.save(settings)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    if (generation == sshGeneration) {
+                        reportHomeSshDraftFailure(SettingsStatusMessages.homeSshSettingsInvalid("OUTCOME_UNKNOWN"))
+                    }
+                    return@launch
+                }
+                if (generation != sshGeneration) return@launch
+                if (result.code != ControlCode.OK || !result.final) {
                     reportHomeSshDraftFailure(SettingsStatusMessages.homeSshSettingsInvalid(result.code.wireName)); return@launch
                 }
+                sshGeneration++
                 sshDraft.close()
+                sshRestart = sshDraft.restartProposal(result)
                 controller.update { it.copy(showHomeSshRouteDialog = false, homeSshDraftFailure = null,
                     showHomeSshRestartDialog = result.restartRequired, homeSshRestartPending = result.restartRequired) }
                 updateStatus(SettingsStatusMessages.homeSshRouteSaved(result.restartRequired))
@@ -170,11 +220,38 @@ internal class AndroidSettingsActionsService(
     }
 
     fun dismissHomeSshRestartDialog() {
+        sshRestart = null
         controller.update { it.copy(showHomeSshRestartDialog = false) }
     }
 
-    fun markHomeSshRestartApplied() {
-        controller.update { it.copy(showHomeSshRestartDialog = false, homeSshRestartPending = false) }
+    fun restartForHomeSshSettings() {
+        val prompt = sshRestart ?: return
+        launch {
+            if (restarting || prompt !== sshRestart || !controller.currentState().showHomeSshRestartDialog) return@launch
+            restarting = true
+            val result = try {
+                prompt.submit(ControlCommand(ControlOperationId.RESTART))
+            } finally {
+                restarting = false
+            }
+            if (prompt !== sshRestart) return@launch
+            val latest = observed
+            val problem = when {
+                prompt.unresolved -> ControlCode.OUTCOME_UNKNOWN
+                !result.ok -> result.code
+                result.restartRequired || "PENDING_RESTART_STATE_UNAVAILABLE" in result.warnings -> ControlCode.UNAVAILABLE
+                latest != null && (latest.owner != prompt.guard.owner ||
+                    latest.revision > result.configurationRevision) -> ControlCode.CONFLICT
+                else -> null
+            }
+            if (problem != null) {
+                if (problem == ControlCode.CONFLICT || result.ok) dismissHomeSshRestartDialog()
+                updateStatus(SettingsStatusMessages.homeSshSettingsInvalid(problem.wireName))
+                return@launch
+            }
+            sshRestart = null
+            controller.update { it.copy(showHomeSshRestartDialog = false, homeSshRestartPending = false) }
+        }
     }
 
     fun toggleUiSettingsDialog() {
@@ -280,37 +357,86 @@ internal class AndroidSettingsActionsService(
     }
 
     fun toggleLanguageDialog() {
-        controller.toggleLanguageDialog()
+        if (controller.currentState().showLanguageDialog || languageDraft.isOpenOrOpening) {
+            languageDraft.close()
+            controller.update { it.copy(showLanguageDialog = false) }
+            return
+        }
+        val opening = languageDraft.beginOpen()
+        launch {
+            try {
+                languageDraft.open(opening) ?: return@launch
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (languageDraft.isCurrent(opening)) {
+                    languageDraft.close()
+                    updateStatus(ControlCode.UNAVAILABLE.wireName)
+                }
+                return@launch
+            }
+            controller.update { it.copy(showLanguageDialog = true) }
+        }
     }
 
     fun setAppLanguage(language: AppLanguage) {
-        launchMutation { effectSink.handleWithinMutation(controller.setAppLanguage(language)) }
+        val system = language == AppLanguage.SYSTEM
+        val patch = mapOf("language" to ControlValue.Text(if (system) "system" else language.code))
+        val status = GeneralStatusMessages.languageSet(if (system) "" else language.nativeName)
+        saveSettingsDraft(languageDraft, languageDraft.capture(), patch, status) {
+            controller.update { it.copy(showLanguageDialog = false) }
+        }
+    }
+
+    private var observed: AndroidGuiRevision? = null
+    private var modeMutation: AndroidGuiMutation? = null
+    private var modeGeneration = 0L
+
+    fun observe(committed: ControlCommitted<*>) {
+        observed = AndroidGuiRevision(committed)
     }
 
     fun setAppMode(value: AppMode) {
-        // The owner admits and persists this proposal; a live runtime keeps its configuration.
+        val guard = observed
+        val generation = ++modeGeneration
         launch {
+            if (generation != modeGeneration) return@launch
+            if (guard == null) {
+                updateStatus(ControlCode.CONFLICT.wireName)
+                return@launch
+            }
+            // A retry of an uncertain mode change belongs to its original revision,
+            // even if other settings have since been published.
+            val attempt = modeMutation?.takeIf { it.unresolved }
+                ?: AndroidGuiMutation(guard, commitAppMode).also { modeMutation = it }
             val result = try {
-                commitAppMode(value)
+                attempt.submit(ControlCommand(ControlOperationId.SETTINGS_SET, mapOf(
+                    "key" to ControlValue.Text("mode"),
+                    "value" to ControlValue.Text(if (value == AppMode.VPN) "vpn" else "proxy-only"),
+                )))
             } catch (_: OutOfMemoryError) {
-                updateStatus(com.kardinal.vpncontrol.model.ControlCode.UNAVAILABLE.wireName)
-                return@launch
-            } catch (_: Exception) {
-                updateStatus(com.kardinal.vpncontrol.model.ControlCode.OUTCOME_UNKNOWN.wireName)
+                if (generation == modeGeneration) updateStatus(ControlCode.OUTCOME_UNKNOWN.wireName)
                 return@launch
             }
-            val committed = result.ok || result.data["configurationCommitted"] ==
-                com.kardinal.vpncontrol.model.ControlValue.BooleanValue(true)
-            if (committed) controller.update {
-                it.copy(appMode = value, showAppModeDialog = if (result.ok) false else it.showAppModeDialog)
+            if (!attempt.unresolved && modeMutation === attempt) modeMutation = null
+            if (generation != modeGeneration) return@launch
+            if (attempt.unresolved) {
+                updateStatus(ControlCode.OUTCOME_UNKNOWN.wireName)
+                return@launch
             }
+            val current = observed ?: return@launch
+            if (current.owner != attempt.guard.owner || current.revision > result.configurationRevision) return@launch
             if (!result.ok) {
                 updateStatus(result.code.wireName)
                 return@launch
             }
+            // The committed observer owns the displayed mode, including a confirmed
+            // configuration commit with a subsequent runtime inspection failure.
+            controller.update { it.copy(showAppModeDialog = false) }
             updateStatus(com.kardinal.vpncontrol.model.RoutingStatusMessages.connectionModeSet(value))
         }
     }
+
     fun onDnsDraftChanged(value: String) {
         dnsDraft.changed()
         controller.onDnsDraftChanged(value)

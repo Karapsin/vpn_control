@@ -3,6 +3,7 @@ package com.kardinal.vpncontrol.data
 import com.kardinal.vpncontrol.model.SubscriptionStatusMessages
 import com.kardinal.vpncontrol.model.ConnectionStatusMessages
 import android.content.Context
+import com.kardinal.vpncontrol.isUnreadableSettings
 import android.net.VpnService
 import androidx.work.WorkManager
 import androidx.work.CoroutineWorker
@@ -29,7 +30,10 @@ class SubscriptionRefreshWorker(
     private var retainedSession: com.kardinal.vpncontrol.AndroidRetainedRuntimeSession? = null
 
     override suspend fun doWork(): Result {
-        val state = storage.snapshot()
+        val state = try { storage.snapshot() } catch (failure: Exception) {
+            if (failure.isUnreadableSettings()) return Result.retry()
+            throw failure
+        }
         if (state.profileSourceMode != ProfileSourceMode.SUBSCRIPTION || state.subscriptionRefreshPolicy == SubscriptionRefreshPolicy.OFF)
             return Result.success()
         val result = owner.refreshSubscriptions("active", ::afterRefresh)

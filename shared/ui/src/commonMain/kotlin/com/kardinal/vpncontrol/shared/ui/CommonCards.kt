@@ -226,8 +226,8 @@ fun darkButtonColors() = ButtonDefaults.buttonColors(
 
 @Composable
 fun activeVpnButtonColors() = ButtonDefaults.buttonColors(
-    containerColor = Color(0xFF2E8A5E),
-    contentColor = Color.White,
+    containerColor = VpnControlColors.Success,
+    contentColor = VpnControlColors.OnSuccess,
     disabledContainerColor = Color(0x553B7E63),
     disabledContentColor = Color(0xFFB8D1C1),
 )

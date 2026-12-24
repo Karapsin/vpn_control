@@ -9,17 +9,21 @@ import android.content.Intent
 import android.content.pm.PackageManager.NameNotFoundException
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
+import android.net.InetAddresses
 import android.net.IpPrefix
 import android.net.ProxyInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.system.Os
 import android.system.OsConstants
 import android.util.Base64
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.kardinal.vpncontrol.data.DiagnosticsLogger
 import com.kardinal.vpncontrol.AndroidApplicationOwner
+import com.kardinal.vpncontrol.AndroidRuntimeKnowledge
+import com.kardinal.vpncontrol.AndroidRuntimeRecovery
 import com.kardinal.vpncontrol.data.RuntimeFiles
 import com.kardinal.vpncontrol.model.AppMode
 import io.nekohasekai.libbox.BoxService
@@ -51,12 +55,15 @@ class AndroidVpnService : VpnService(), PlatformInterface {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val owner by lazy { AndroidApplicationOwner.get(applicationContext) }
     private val storage get() = owner.storage
+    private val recovery get() = owner.runtimeRecovery
     private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
     private val notifications by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
     private val commandMutex = Mutex()
     private val lifecycleCleanup = AndroidVpnServiceCleanup(serviceScope, commandMutex) { stopVpn(it) }
 
     private var tunInterface: ParcelFileDescriptor? = null
+    private var tunnelLink: AndroidTunnelLink? = null
+    @Volatile private var includeTunnelOwner = false
     private var boxService: BoxService? = null
     private val retainedRefresh = com.kardinal.vpncontrol.AndroidRuntimeRetentionGate()
     private val retentionHost = object : com.kardinal.vpncontrol.AndroidRetainedRuntimeServices.Host {
@@ -73,7 +80,7 @@ class AndroidVpnService : VpnService(), PlatformInterface {
                                     com.kardinal.vpncontrol.AndroidRuntimeAction.START -> startVpn(preparedId = preparedId, commandId = commandId, retainForeground = true).getOrThrow()
                                     com.kardinal.vpncontrol.AndroidRuntimeAction.STOP -> {
                                         check(owner.runtimeCommands.claim(commandId, action, observation = owner.runtimeObserver.state.value)) { "RUNTIME_COMMAND_STALE" }
-                                        stopVpn(stoppedText(currentAppMode()), retainForeground = true)
+                                        stopVpn(stoppedText(currentAppMode()), retainForeground = true, commandId = commandId)
                                         check(owner.runtimeObserver.state.value.knowledge == com.kardinal.vpncontrol.AndroidRuntimeKnowledge.STOPPED) { "RUNTIME_OUTCOME_UNKNOWN" }
                                     }
                                 }
@@ -105,14 +112,17 @@ class AndroidVpnService : VpnService(), PlatformInterface {
                             check(!lifecycleCleanup.finishing) { "RUNTIME_COMMAND_STALE" }
                             check(!retainedRefresh.occupied) { "RUNTIME_COMMAND_STALE" }
                             when (intent?.action) {
+                                null -> restoreRuntime(startId)
+                                ACTION_RESTORE -> restoreRuntime(startId, intent.getLongExtra(EXTRA_RESTORE_SEQUENCE, -1L))
                                 ACTION_STOP -> {
                                     check(commandId == null || owner.runtimeCommands.claim(commandId,
                                         com.kardinal.vpncontrol.AndroidRuntimeAction.STOP, observation = owner.runtimeObserver.state.value)) { "RUNTIME_COMMAND_STALE" }
-                                    stopVpn(stoppedText(currentAppMode()), startId)
+                                    stopVpn(stoppedText(currentAppMode()), startId, commandId = commandId)
                                     check(owner.runtimeObserver.state.value.knowledge ==
                                         com.kardinal.vpncontrol.AndroidRuntimeKnowledge.STOPPED) { "RUNTIME_OUTCOME_UNKNOWN" }
                                 }
-                                else -> startVpn(startId, intent?.getStringExtra(EXTRA_PREPARED_CONNECTION_ID), commandId).getOrThrow()
+                                ACTION_START -> startVpn(startId, intent.getStringExtra(EXTRA_PREPARED_CONNECTION_ID), commandId).getOrThrow()
+                                else -> error("RUNTIME_COMMAND_STALE")
                             }
                         }
                         owner.runtimeCommands.complete(commandId, result)
@@ -144,36 +154,76 @@ class AndroidVpnService : VpnService(), PlatformInterface {
         super.onRevoke()
     }
 
-    private suspend fun startVpn(startId: Int? = null, preparedId: String? = null, commandId: String? = null, retainForeground: Boolean = false): Result<Unit> {
+    private fun idleForRecovery() = !lifecycleCleanup.finishing && !retainedRefresh.occupied &&
+        boxService == null && tunInterface == null && owner.runtimeObserver.state.value.knowledge == AndroidRuntimeKnowledge.STOPPED
+
+    /** Invoked under the same command mutex as an explicit start or OFF. */
+    private suspend fun restoreRuntime(startId: Int, expectedSequence: Long? = null) {
+        try {
+            recovery.recover(owner.commands, ::idleForRecovery, {
+                storage.configurationSnapshot().value.also {
+                    check(expectedSequence == null || it.runtimeStartSequence == expectedSequence)
+                }
+            }) {
+                startVpn(startId = startId, restored = it).getOrThrow()
+            }
+        } catch (error: Exception) {
+            // A damaged or unreadable receipt must never authorize a staged start.
+            DiagnosticsLogger.append(applicationContext, "Runtime recovery failed: ${error.javaClass.simpleName}")
+        } finally {
+            if (idleForRecovery()) {
+                // No native session to stop. A later onDestroy must not overwrite
+                // unreadable storage, or disarm a newer command's reconnect intent.
+                lifecycleCleanup.stopped()
+                if (stopSelfResult(startId)) stopForeground(STOP_FOREGROUND_REMOVE)
+            }
+        }
+    }
+
+    private suspend fun startVpn(
+        startId: Int? = null, preparedId: String? = null, commandId: String? = null,
+        retainForeground: Boolean = false, restored: AndroidRuntimeRecovery.Record? = null,
+    ): Result<Unit> {
         var replacingRuntime = false
         var pendingRuleSet: com.kardinal.vpncontrol.data.AndroidDirectDomainRuleSetStore.Lease? = null
         return try {
             DiagnosticsLogger.append(applicationContext, "AndroidVpnService.startVpn invoked")
-            val configFile = RuntimeFiles.runtimeConfigFile(this)
-            val configContent = configFile.takeIf { it.exists() }?.readText()?.takeIf { it.isNotBlank() }
+            val state = storage.configurationSnapshot().value
+            val configContent = restored?.runtimeJson ?: RuntimeFiles.runtimeConfigFile(this)
+                .takeIf { it.exists() }?.readText()?.takeIf { it.isNotBlank() }
                 ?: error("VPN config missing")
-            val prepared = owner.runtimeCommands.prepareStartWithAssets(commandId, configContent, preparedId, owner.preparedConnections,
-                owner.runtimeObserver.state.value) { config ->
+            fun validate(config: String) {
                 pendingRuleSet = owner.directDomainRuleSets.acquireFromConfig(config)
                 Libbox.checkConfig(config)
-            }?.use { it.configuration }
-            val appMode = prepared?.mode ?: storage.snapshot().appMode
-            val inbounds = org.json.JSONObject(configContent).optJSONArray("inbounds")
+            }
+            val prepared = if (restored != null) {
+                check(idleForRecovery() && state.isVpnRunning)
+                validate(configContent)
+                restored.configuration
+            } else {
+                owner.runtimeCommands.prepareStartWithAssets(commandId, configContent, preparedId,
+                    owner.preparedConnections, owner.runtimeObserver.state.value, ::validate)?.use { it.configuration }
+            }
+            val appMode = prepared?.mode ?: state.appMode
+            val config = org.json.JSONObject(configContent)
+            val inbounds = config.optJSONArray("inbounds")
             val needsTun = inbounds != null && (0 until inbounds.length()).any {
                 inbounds.optJSONObject(it)?.optString("type") == "tun"
             }
             check(!needsTun || prepare(this) == null) { "android: missing vpn permission" }
+            recovery.stage(state.runtimeStartSequence, configContent, prepared)
 
             replacingRuntime = true
             lifecycleCleanup.runtimeWorkStarted()
-            resetRuntimeSession()
+            resetRuntimeSession(commandId)
             check(owner.runtimeObserver.state.value.knowledge ==
                 com.kardinal.vpncontrol.AndroidRuntimeKnowledge.STOPPED) { "RUNTIME_OUTCOME_UNKNOWN" }
             createNotificationChannel()
-            showForegroundNotification(startingText(appMode))
+            showForegroundNotification(appMode, startingText(appMode))
             DefaultNetworkMonitor.start(this)
 
             runCatching { boxService?.close() }
+            includeTunnelOwner = needsTun && tunnelRequiresOwner(config, packageName)
             val startedService = Libbox.newService(configContent, this)
             boxService = startedService
             startedService.start()
@@ -185,7 +235,7 @@ class AndroidVpnService : VpnService(), PlatformInterface {
             pendingRuleSet = null // Ownership transferred to the observed native runtime.
             storage.updateVpnRunning(true)
             storage.updateStatus(startedText(appMode))
-            showForegroundNotification(runningText(appMode))
+            showForegroundNotification(appMode, runningText(appMode))
             Result.success(Unit)
         } catch (error: Throwable) {
             owner.preparedConnections.discard(preparedId)
@@ -193,7 +243,7 @@ class AndroidVpnService : VpnService(), PlatformInterface {
             DiagnosticsLogger.append(applicationContext, "Failed to start VPN", error)
             val appMode = currentAppMode()
             if (replacingRuntime) {
-                runCatching { stopVpn(error.message ?: ConnectionStatusMessages.connectionStartFailed(appMode), startId, retainForeground) }
+                runCatching { stopVpn(error.message ?: ConnectionStatusMessages.connectionStartFailed(appMode), startId, retainForeground, commandId) }
             } else if (owner.runtimeObserver.state.value.knowledge ==
                 com.kardinal.vpncontrol.AndroidRuntimeKnowledge.STOPPED && startId != null) {
                 // A rejected fresh start must not leave an unpromoted service waiting
@@ -206,21 +256,27 @@ class AndroidVpnService : VpnService(), PlatformInterface {
         }
     }
 
-    private fun resetRuntimeSession() {
+    private suspend fun resetRuntimeSession(commandId: String?) {
+        val hadTunnel = tunInterface != null
+        val link = tunnelLink
         val boxClosed = runCatching { boxService?.close() }.isSuccess
         boxService = null
 
         val tunClosed = runCatching { tunInterface?.close() }.isSuccess
         tunInterface = null
+        tunnelLink = null
 
-        owner.runtimeObserver.resetCompleted(boxClosed && tunClosed)
+        owner.runtimeObserver.resetCompleted(confirmNativeClose(boxClosed && tunClosed, hadTunnel, link,
+            owner.runtimeCommands.closeBudgetMillis(commandId), Os::if_nametoindex))
         DefaultNetworkMonitor.stop()
     }
 
-    private suspend fun stopVpn(statusMessage: String?, startId: Int? = null, retainForeground: Boolean = false) {
+    private suspend fun stopVpn(statusMessage: String?, startId: Int? = null, retainForeground: Boolean = false,
+        commandId: String? = null) {
         DiagnosticsLogger.append(applicationContext, "AndroidVpnService.stopVpn invoked: ${statusMessage ?: "no status"}")
-        resetRuntimeSession()
+        resetRuntimeSession(commandId)
         storage.updateVpnRunning(false)
+        recovery.clear()
         owner.pruneDirectDomainRuleSets(storage.snapshot().runtimeConfigJson)
         if (!statusMessage.isNullOrBlank()) {
             storage.updateStatus(statusMessage)
@@ -256,16 +312,21 @@ class AndroidVpnService : VpnService(), PlatformInterface {
             builder.setMetered(false)
         }
 
+        var localAddress: InetAddress? = null
         val inet4Address = options.inet4Address
         while (inet4Address.hasNext()) {
             val address = inet4Address.next()
-            builder.addAddress(address.address(), address.prefix())
+            val ip = InetAddresses.parseNumericAddress(address.address())
+            if (localAddress == null) localAddress = ip
+            builder.addAddress(ip, address.prefix())
         }
 
         val inet6Address = options.inet6Address
         while (inet6Address.hasNext()) {
             val address = inet6Address.next()
-            builder.addAddress(address.address(), address.prefix())
+            val ip = InetAddresses.parseNumericAddress(address.address())
+            if (localAddress == null) localAddress = ip
+            builder.addAddress(ip, address.prefix())
         }
 
         if (options.autoRoute) {
@@ -289,47 +350,31 @@ class AndroidVpnService : VpnService(), PlatformInterface {
                 excludePackages += excludePackage.next()
             }
 
-            val filteredIncludePackages = includePackages
-                .asSequence()
-                .filter { it != packageName }
-                .distinct()
-                .toList()
-
-            if (includePackages.isNotEmpty() && filteredIncludePackages.isEmpty()) {
-                error("android: allowed package list is empty after excluding $packageName")
-            }
-
-            if (filteredIncludePackages.isNotEmpty()) {
-                var allowedPackagesAdded = 0
-                filteredIncludePackages.forEach { pkg ->
+            configureTunnelApplications(
+                packageName, includePackages, excludePackages, includeTunnelOwner,
+                allow = { pkg ->
                     try {
                         builder.addAllowedApplication(pkg)
-                        allowedPackagesAdded += 1
+                        true
                     } catch (error: NameNotFoundException) {
                         Log.w(TAG, "Skipping unknown allowed package", error)
+                        false
                     }
-                }
-                if (allowedPackagesAdded == 0) {
-                    error("android: allowed package list does not contain any installed app after excluding $packageName")
-                }
-                DiagnosticsLogger.append(
-                    applicationContext,
-                    "VPN app traffic bypassed by omitting $packageName from allowed packages",
-                )
-            } else {
-                (linkedSetOf(packageName) + excludePackages)
-                    .forEach { pkg ->
-                        try {
-                            builder.addDisallowedApplication(pkg)
-                        } catch (error: NameNotFoundException) {
-                            Log.w(TAG, "Skipping unknown disallowed package", error)
-                        }
+                },
+                deny = { pkg ->
+                    try {
+                        builder.addDisallowedApplication(pkg)
+                    } catch (error: NameNotFoundException) {
+                        Log.w(TAG, "Skipping unknown disallowed package", error)
                     }
-                DiagnosticsLogger.append(
-                    applicationContext,
-                    "VPN app traffic bypassed by disallowing $packageName",
-                )
-            }
+                },
+            )
+            DiagnosticsLogger.append(
+                applicationContext,
+                if (includeTunnelOwner) "VPN app traffic bypassed by the protected owner rule"
+                else if (includePackages.isNotEmpty()) "VPN app traffic bypassed by omitting $packageName from allowed packages"
+                else "VPN app traffic bypassed by disallowing $packageName",
+            )
         }
 
         if (options.isHTTPProxyEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -344,6 +389,17 @@ class AndroidVpnService : VpnService(), PlatformInterface {
 
         val pfd = builder.establish() ?: error("android: VPN is not prepared or has been revoked")
         tunInterface = pfd
+        // Resolve this activation while its address is bound. Never infer
+        // ownership from a fixed tun name, or from a later default network.
+        tunnelLink = try {
+            localAddress?.let(NetworkInterface::getByInetAddress)?.let { network ->
+                AndroidTunnelLink(network.name, network.index).takeIf {
+                    it.index > 0 && Os.if_nametoindex(it.name) == it.index
+                }
+            }
+        } catch (_: Exception) {
+            null // An unconfirmed release must remain UNKNOWN.
+        }
         return pfd.fd
     }
 
@@ -513,12 +569,18 @@ class AndroidVpnService : VpnService(), PlatformInterface {
         )
     }
 
-    private fun showForegroundNotification(text: String) {
-        promoteForeground(buildNotification(text))
+    private fun showForegroundNotification(mode: AppMode, text: String) {
+        promoteForeground(buildNotification(mode, text))
     }
 
     /** No state/storage I/O belongs before the Android foreground-service deadline. */
     private fun showStartupForegroundNotification() {
+        // A delayed restoration intent can reach a service already running
+        // under a newer command. Do not replace its running indication.
+        owner.runtimeObserver.state.value.activeMode?.let { mode ->
+            showForegroundNotification(mode, runningText(mode))
+            return
+        }
         createNotificationChannel()
         promoteForeground(NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("VPN Control")
@@ -539,9 +601,9 @@ class AndroidVpnService : VpnService(), PlatformInterface {
         }
     }
 
-    private fun buildNotification(text: String): Notification {
+    private fun buildNotification(mode: AppMode, text: String): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(notificationTitle(currentAppMode()))
+            .setContentTitle(notificationTitle(mode))
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
             .setOngoing(true)
@@ -549,7 +611,8 @@ class AndroidVpnService : VpnService(), PlatformInterface {
     }
 
     private fun currentAppMode(): AppMode {
-        return runCatching { runBlocking { storage.snapshot().appMode } }.getOrDefault(AppMode.VPN)
+        return owner.runtimeObserver.state.value.activeMode
+            ?: runCatching { runBlocking { storage.snapshot().appMode } }.getOrDefault(AppMode.VPN)
     }
 
     private fun notificationTitle(appMode: AppMode): String {
@@ -644,7 +707,9 @@ class AndroidVpnService : VpnService(), PlatformInterface {
     companion object {
         const val EXTRA_PREPARED_CONNECTION_ID = "prepared_connection_id"
         const val EXTRA_COMMAND_ID = "runtime_command_id"
+        const val EXTRA_RESTORE_SEQUENCE = "runtime_restore_sequence"
         const val ACTION_START = "com.kardinal.vpncontrol.START"
+        const val ACTION_RESTORE = "com.kardinal.vpncontrol.RESTORE"
         const val ACTION_STOP = "com.kardinal.vpncontrol.STOP"
         private const val CHANNEL_ID = "vpn_control"
         private const val NOTIFICATION_ID = 1001

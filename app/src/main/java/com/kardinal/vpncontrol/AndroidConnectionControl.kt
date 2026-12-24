@@ -15,7 +15,7 @@ internal class AndroidConnectionControl(
     private val interactions: AndroidControlInteractions,
     private val prepare: suspend (PersistedState) -> Result<ProfileSelection>,
     private val validate: (String) -> Unit,
-    private val start: suspend (ProfileSelection, () -> Boolean) -> Result<Unit>,
+    private val start: suspend (ProfileSelection, AndroidRuntimeObservation?, () -> Boolean) -> Result<Unit>,
     private val persist: suspend (ProfileSelection) -> Unit,
     private val pendingRestart: (PersistedState) -> Boolean?,
 ) {
@@ -68,7 +68,12 @@ internal class AndroidConnectionControl(
         return null
     }
 
-    suspend fun execute(request: ControlRequest, operationId: String, awaitingUser: (Boolean) -> Boolean): ControlResult {
+    fun runningActivation() = observation().takeIf { it.knowledge == AndroidRuntimeKnowledge.RUNNING && it.runtimeId != null }
+
+    fun matchesActivation(expected: AndroidRuntimeObservation) = observation() == expected
+
+    suspend fun execute(request: ControlRequest, operationId: String, expectedActivation: AndroidRuntimeObservation? = null,
+        awaitingUser: (Boolean) -> Boolean): ControlResult {
         var metadata: ControlCommitted<PersistedState>? = null
         var initialRevision: Long? = null
         var token: String? = null
@@ -84,7 +89,8 @@ internal class AndroidConnectionControl(
         }
         return try {
             val committed = snapshot().also { metadata = it; initialRevision = it.revision }
-            if (request.controllerId != ownerId || committed.controllerId != ownerId ||
+            fun sameActivation() = expectedActivation == null || matchesActivation(expectedActivation)
+            if (!sameActivation() || request.controllerId != ownerId || committed.controllerId != ownerId ||
                 request.ifRevision != null && request.ifRevision != committed.revision) return result(ControlCode.CONFLICT)
             preflight(request, committed.value)?.let {
                 return result(if (it == ControlCode.UNAVAILABLE) ControlCode.RUNTIME_FAILED else it,
@@ -102,16 +108,19 @@ internal class AndroidConnectionControl(
                 if (!awaitingUser(false)) return result(ControlCode.CANCELLED)
                 if (consent != ControlCode.OK) return result(consent)
             }
-            fun eligible(): Boolean = foregroundReady() && (mode != AppMode.VPN || vpnPrepared())
+            fun eligible(): Boolean = sameActivation() && foregroundReady() && (mode != AppMode.VPN || vpnPrepared())
+            if (!sameActivation()) return result(ControlCode.CONFLICT)
             if (!eligible()) return result(ControlCode.INTERACTION_REQUIRED)
             val selection = prepare(committed.value).getOrElse { return result(ControlCode.INVALID_ARGUMENT) }
             try { validate(selection.runtimeConfigJson) } catch (_: Exception) { return result(ControlCode.INVALID_ARGUMENT) }
+            if (!sameActivation()) return result(ControlCode.CONFLICT)
             // Validation/consent precede all runtime replacement; eligibility is checked
             // again on the main thread at the actual startForegroundService dispatch.
-            val started = start(selection, ::eligible)
+            val started = start(selection, expectedActivation, ::eligible)
             dispatched = (started.exceptionOrNull() as? com.kardinal.vpncontrol.data.VpnCommandException)?.commandDispatched ?: started.isSuccess
             if (started.isFailure) {
                 val error = started.exceptionOrNull()
+                if (!dispatched && !sameActivation()) return result(ControlCode.CONFLICT)
                 return result(if (!dispatched && !eligible()) ControlCode.INTERACTION_REQUIRED else ControlCode.RUNTIME_FAILED,
                     if ((error as? com.kardinal.vpncontrol.data.VpnCommandException)?.outcomeUnknown == true)
                         listOf("RUNTIME_OUTCOME_UNKNOWN") else emptyList())

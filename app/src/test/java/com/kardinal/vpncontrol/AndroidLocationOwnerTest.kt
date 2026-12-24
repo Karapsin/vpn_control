@@ -9,6 +9,52 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AndroidLocationOwnerTest {
+    @Test fun duplicateAddReportsOnlyTheOneBasedVisibleRowAndNeverClaimsSuccess() = runTest {
+        val existing = "socks://127.0.0.1:1080#Zeta"
+        val second = "socks://127.0.0.1:1081#Alpha"
+        val rows = listOf(existing, second).map(LocationConfigs::normalizeStoredReference)
+        val committed = ControlCommitted("owner", 7L, PersistedState(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS,
+            currentLocations = rows, savedLocations = rows))
+        var writes = 0
+        val control = AndroidSettingsControl("owner", backgroundScope, { committed },
+            { _, _, _ -> error("Unexpected settings") }, {}, { false },
+            location = { operation, values, owner, _ ->
+                val plan = AndroidLocationControl.plan(committed.value, operation, values, owner, AppStrings(AppLanguage.ENGLISH))
+                if (plan.locations != null) writes++
+                AndroidSettingsCommit(committed, false, mapOf("id" to ControlValue.Text(plan.id)))
+            })
+        val request = ControlRequest("duplicate", ControlCommand(ControlOperationId.LOCATIONS_ADD,
+            mapOf("input" to ControlValue.Text(existing))), controllerId = "owner", ifRevision = committed.revision)
+        val result = control.execute(request)
+        assertEquals(ControlCode.INVALID_ARGUMENT, result.code)
+        assertEquals(StatusMessageKey.LOCATION_ALREADY_SAVED.name, result.messageKey)
+        assertEquals(listOf("#2"), result.messageArgs)
+        assertEquals(7L, result.configurationRevision)
+        assertTrue(result.data.isEmpty())
+        assertFalse(ControlDocumentCodec.encodeResult(result).contains("Zeta"))
+        assertEquals(result, control.execute(request))
+        assertEquals(0, writes)
+    }
+
+    @Test fun subscriptionSaveIsReadOnlyThroughTheSameOwnerAsManualRows() = runTest {
+        val row = LocationConfigs.normalizeStoredReference("socks://127.0.0.1:1080#Remote")
+        val committed = ControlCommitted("owner", 7L, PersistedState(profileSourceMode = ProfileSourceMode.SUBSCRIPTION,
+            currentLocations = listOf(row)))
+        val control = AndroidSettingsControl("owner", backgroundScope, { committed },
+            { _, _, _ -> error("Unexpected settings") }, {}, { false },
+            location = { operation, values, owner, _ ->
+                AndroidLocationControl.plan(committed.value, operation, values, owner, AppStrings(AppLanguage.ENGLISH))
+                error("Must fail before mutation")
+            })
+        for (operation in listOf(ControlOperationId.LOCATIONS_ADD, ControlOperationId.LOCATIONS_UPDATE)) {
+            val args = mapOf("input" to ControlValue.Text(row)) +
+                if (operation == ControlOperationId.LOCATIONS_UPDATE) mapOf("selector" to ControlValue.Text("1")) else emptyMap()
+            val request = ControlRequest(operation.wireName, ControlCommand(operation, args),
+                controllerId = "owner", ifRevision = committed.revision)
+            assertEquals(ControlCode.READ_ONLY_SOURCE, control.execute(request).code)
+        }
+    }
+
     @Test fun activeASelectionBAndRevertKeepRuntimeUnchangedWithExactRetryAndStaleGuards() = runTest {
         val a = "socks://127.0.0.1:1080#A"
         val b = "socks://127.0.0.1:1081#B"

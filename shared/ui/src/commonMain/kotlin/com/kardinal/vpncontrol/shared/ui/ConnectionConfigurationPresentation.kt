@@ -1,11 +1,17 @@
 package com.kardinal.vpncontrol.shared.ui
 
+import com.kardinal.vpncontrol.model.AppMode
+
 /** Owner-provided runtime facts; the selected location is never an active-name fallback. */
 data class ConnectionConfigurationPresentation(
     val runtimeRunning: Boolean?,
     val activeLocationName: String?,
     val restartRequired: Boolean?,
+    val activeMode: AppMode? = null,
 ) {
+    fun actionMode(configured: AppMode): AppMode =
+        if (runtimeRunning == true) activeMode ?: configured else configured
+
     override fun toString() = "ConnectionConfigurationPresentation(data=<redacted>)"
 }
 

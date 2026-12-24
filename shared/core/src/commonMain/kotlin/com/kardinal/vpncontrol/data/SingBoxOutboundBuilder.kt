@@ -89,7 +89,9 @@ object SingBoxOutboundBuilder {
 
     private fun buildTls(profile: ProxyProfile): JsonObject? {
         val shouldEnable = when (profile.protocol) {
-            ProxyProtocol.VLESS -> profile.security.isNotBlank()
+            // Direct links and saved profiles may retain the explicit VLESS
+            // spelling that JSON subscriptions already normalize to empty.
+            ProxyProtocol.VLESS -> profile.security.isNotBlank() && !profile.security.equals("none", ignoreCase = true)
             ProxyProtocol.TROJAN -> true
             ProxyProtocol.VMESS -> profile.security.isNotBlank()
             ProxyProtocol.SHADOWSOCKS, ProxyProtocol.SOCKS, ProxyProtocol.CUSTOM -> false

@@ -642,14 +642,19 @@ def default(key, index, hints):
 def explore(action, check):
     """Malformed probes, one base request per key set, and single-field changes of each base that the gate admits."""
     if action in {"linux-acceptance-start", "linux-acceptance-status", "linux-acceptance-collect",
-                  "linux-acceptance-sweep-eligibility"}:
+                  "linux-acceptance-sweep-eligibility", "android-acceptance-start", "android-acceptance-status",
+                  "android-acceptance-collect", "android-acceptance-sweep-eligibility"}:
         run = '51a251f7-453f-4258-8c05-22108e803ac0'
         build = 'd9938539-e328-4d7d-aa3e-766b2739b3d3'
-        if action == "linux-acceptance-start":
+        if action == "android-acceptance-start":
+            base = dict(schemaVersion=1, caseId="R08", api=35, buildId=build,
+                        roleId='7ea198c2-39df-48fd-9578-e1d4d3b436b9',
+                        deploymentId='6b1d9878-2f50-454b-8113-7c918839ff66', correlationId=run)
+        elif action == "linux-acceptance-start":
             base = dict(schemaVersion=1, caseId="C04", role="ubuntu", buildId=build,
                         deploymentId='6b1d9878-2f50-454b-8113-7c918839ff66', correlationId=run)
         else:
-            base = dict(buildId=build) if action == "linux-acceptance-sweep-eligibility" else dict(correlationId=run)
+            base = dict(buildId=build) if action.endswith("-sweep-eligibility") else dict(correlationId=run)
         check(base)
         for key in base:
             for value in POOL:

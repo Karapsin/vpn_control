@@ -1,8 +1,26 @@
-# Linux GUI/CLI parity execution brief
+# Android GUI/CLI parity execution brief
 
 ## Current route and completion boundary
 
-Linux is active. Start with [current custody](work-in-progress.md) and
+Android is active on isolated local API 35 and API 29 x86_64 emulators.
+Read [current custody](work-in-progress.md), [contracts](contracts.md),
+[command ownership](cli.md), [the 55 Android procedures](android-acceptance.md)
+and [native checks](smoke-android.md).
+Reconcile historical operations only from their own durable evidence.
+Admit new device identities and verify nondebuggable release-derived APKs,
+their signer, installed bytes and the packaged host CLI before use.
+
+Prove each procedure directly in discovery before adding its MCP route.
+Keep the direct and real MCP evidence sweeps separate on frozen inputs.
+Require both routes for every procedure, constrained-heap and cold readback,
+independent VPN traffic and installer verification, and review of every
+Android scene on the delivered SHA. Record Android document coverage as
+limited. Check affected Linux behavior and receipt validity. Never change the
+host or gateway VPN, upgrade the runtime, publish a release or merge to main.
+
+## Previous Linux execution brief (historical)
+
+Linux was active. Start with [historical custody](work-in-progress.md) and
 [Linux procedures](linux-acceptance.md). Recheck MCP startup, dispatch policy,
 matrix, exact source and the five required workflows. Use fresh isolated guests
 on the Arch build host. Preserve closed sessions and unresolved operations.

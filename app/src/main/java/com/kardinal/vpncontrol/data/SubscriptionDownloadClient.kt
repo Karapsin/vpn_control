@@ -186,24 +186,27 @@ class SubscriptionDownloadClient(
 /** Typed so private diagnostics can retain an HTTP status without parsing exception text. */
 internal class SubscriptionHttpStatusException(val statusCode: Int) : IOException()
 
-private class AndroidHomeSshBootstrapProxy(
+internal fun androidSshBootstrapConfig(options: HomeSshRouteRuntimeOptions, port: Int) =
+    // This standalone process has no VpnService.protect callback or permission
+    // to bind an interface. Android routes the owner's own sockets underneath
+    // the VPN. The final outbound still requires the pinned SSH relay.
+    HomeSshRouteConfigBuilder.buildBootstrapProxyConfig(options, port, autoDetectInterface = false)
+
+internal class AndroidHomeSshBootstrapProxy(
     private val context: Context,
 ) {
     suspend fun <T> useProxy(
         options: HomeSshRouteRuntimeOptions,
         block: suspend (Int) -> T,
     ): T = withContext(Dispatchers.IO) {
-        val port = java.net.ServerSocket(0).use { it.localPort }
-        val configFile = java.io.File.createTempFile("home-ssh-bootstrap-", ".json", context.cacheDir)
+        val port = java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1")).use { it.localPort }
         val binary = SingBoxInstaller.resolveBinary(context)
+        val configFile = java.io.File.createTempFile("home-ssh-bootstrap-", ".json", context.cacheDir)
         var process: Process? = null
         try {
-            configFile.writeText(HomeSshRouteConfigBuilder.buildBootstrapProxyConfig(options, port).toString())
-            process = ProcessBuilder(binary.absolutePath, "run", "-c", configFile.absolutePath)
-                .redirectOutput(java.io.File("/dev/null"))
-                .redirectError(java.io.File("/dev/null"))
-                .start()
-            require(waitForPort(port)) { "SSH relay did not become ready" }
+            configFile.writeText(androidSshBootstrapConfig(options, port).toString())
+            process = SingBoxInstaller.process(binary, configFile).start()
+            require(waitForPort(port) && process.isAlive) { "SSH relay did not become ready" }
             block(port)
         } finally {
             process?.destroy()

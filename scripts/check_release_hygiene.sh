@@ -102,6 +102,11 @@ run_check python3 scripts/test_android_update_fixture.py
 run_check python3 scripts/test_android_native_fixture_build_type.py
 run_check python3 -m unittest scripts.test_android_benchmark_fixture
 run_check python3 -m unittest scripts.test_android_public_control_fixture
+run_check python3 -m unittest scripts.test_android_parity
+run_check python3 -m unittest scripts.test_android_parity_product
+run_check python3 -m unittest scripts.test_android_parity_runtime
+run_check python3 -m unittest scripts.test_android_parity_installer
+run_check python3 -m unittest scripts.test_android_parity_environment
 run_check python3 scripts/test_android_fixture_preflight.py
 run_check python3 scripts/test_android_fixture_transport.py
 run_check python3 scripts/test_android_fixture_trust.py

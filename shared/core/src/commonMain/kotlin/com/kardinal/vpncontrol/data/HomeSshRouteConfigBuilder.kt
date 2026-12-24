@@ -62,6 +62,7 @@ object HomeSshRouteConfigBuilder {
     fun buildBootstrapProxyConfig(
         options: HomeSshRouteRuntimeOptions,
         listenPort: Int,
+        autoDetectInterface: Boolean = true,
     ): JsonObject {
         require(listenPort in 1..65535) { "Management proxy port must be between 1 and 65535" }
         return buildJsonObject {
@@ -109,7 +110,7 @@ object HomeSshRouteConfigBuilder {
             put(
                 "route",
                 buildJsonObject {
-                    put("auto_detect_interface", true)
+                    put("auto_detect_interface", autoDetectInterface)
                     put("final", HOME_EGRESS_TAG)
                 },
             )

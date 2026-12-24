@@ -51,7 +51,7 @@ class AndroidFindBestControlTest {
             {}, { true }, mutationJobs = jobs, findBest = { control })
         val accepted = owner.execute(request())
         entered.await()
-        assertTrue(owner.findBestActive.value)
+        assertEquals(accepted.operationId, owner.findBestOperationId.value)
         assertEquals(ControlCode.ACCEPTED, accepted.code)
         assertEquals(accepted.operationId, owner.execute(request()).operationId)
         assertEquals(ControlCode.BUSY, owner.execute(request().copy(requestId = "other")).code)
@@ -66,7 +66,7 @@ class AndroidFindBestControlTest {
         assertEquals(1, runtime.recoveries); assertEquals(1, runtime.releases)
         assertEquals(1, finished)
         assertFalse(jobs.busy.value)
-        assertFalse(owner.findBestActive.value)
+        assertNull(owner.findBestOperationId.value)
     }
 
     @Test fun successfulVerificationCommitsOnceAndDoesNotRollback() = runTest {

@@ -78,6 +78,8 @@
   "UPDATE_FAILED": "The update could not be completed.",
   "UPDATE_INSTALL_WARNING": "The current VPN or proxy stays connected until installation begins. Installing briefly disconnects it.",
   "UPDATE_INSTALL": "Install update",
+  "SAVED_SETTINGS_UNREADABLE": "无法读取已保存的设置。设置未更改。",
+  "READ_SETTINGS_AGAIN": "重试",
   "UPDATE_RETRY": "Retry",
   "UPDATE_RELEASE_NOTES": "Release notes",
   "SAVE": "保存",

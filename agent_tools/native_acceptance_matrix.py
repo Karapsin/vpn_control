@@ -268,6 +268,15 @@ def _observation(root: Path | str, value: Mapping[str, Any], requirements: Mappi
             linux.validate_observation(Path(root).resolve(strict=True), normalized)
         except (ImportError, OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError) as error:
             raise NativeAcceptanceMatrixError("Linux acceptance needs verified direct and MCP evidence") from error
+    android_shared = (normalized["requirementId"] == "document-persistence-transfer"
+                      and normalized["evidenceScope"] == "limited" and "android" in platforms)
+    if normalized["result"] == "passed" and (android_shared or normalized["requirementId"] == "android-visual"
+                                             or normalized["requirementId"].startswith("android-api")):
+        try:
+            from agent_tools import android_acceptance_matrix as android
+            android.validate_observation(Path(root).resolve(strict=True), normalized)
+        except (ImportError, OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError, AssertionError) as error:
+            raise NativeAcceptanceMatrixError("Android acceptance requires verified procedure or visual evidence") from error
     _windows_route_rule(root, normalized)
     return normalized
 

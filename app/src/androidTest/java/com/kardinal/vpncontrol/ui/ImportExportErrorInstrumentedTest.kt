@@ -3,7 +3,9 @@ package com.kardinal.vpncontrol.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kardinal.vpncontrol.MainActivityTestBridge
 import com.kardinal.vpncontrol.data.ImportPreference
+import com.kardinal.vpncontrol.model.LocationStatusMessages
 import com.kardinal.vpncontrol.model.ProfileSourceMode
+import com.kardinal.vpncontrol.model.RoutingStatusMessages
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -12,8 +14,8 @@ import org.junit.runner.RunWith
 class ImportExportErrorInstrumentedTest : ImportExportUiTestBase() {
     @Test
     fun emptyClipboardImportShowsStatusMessage() {
+        selectMode(ProfileSourceMode.CURRENT_LOCATIONS)
         runOnUiThread {
-            viewModel.setProfileSourceMode(ProfileSourceMode.CURRENT_LOCATIONS)
             viewModel.openLocationsTab()
             viewModel.showAddLocationDialog()
             MainActivityTestBridge.setClipboardOverride("   ")
@@ -26,10 +28,13 @@ class ImportExportErrorInstrumentedTest : ImportExportUiTestBase() {
 
     @Test
     fun blankQrImportShowsCanceledStatus() {
+        selectMode(ProfileSourceMode.CURRENT_LOCATIONS)
         runOnUiThread {
-            viewModel.setProfileSourceMode(ProfileSourceMode.CURRENT_LOCATIONS)
             viewModel.openLocationsTab()
             viewModel.showAddLocationDialog()
+        }
+        waitUntil { viewModel.uiState.value.showLocationDialog }
+        runOnUiThread {
             MainActivityTestBridge.invokeLocationQrImport(composeRule.activity, "   ")
         }
 
@@ -39,14 +44,20 @@ class ImportExportErrorInstrumentedTest : ImportExportUiTestBase() {
 
     @Test
     fun emptyLocationsFileImportShowsError() {
+        selectMode(ProfileSourceMode.CURRENT_LOCATIONS)
         runOnUiThread {
-            viewModel.setProfileSourceMode(ProfileSourceMode.CURRENT_LOCATIONS)
             viewModel.openLocationsTab()
-            viewModel.importLocations("   ")
+            viewModel.beginImportLocations {
+                viewModel.locationsInput.read { "   ".byteInputStream() }
+            }
         }
 
-        waitUntil { hasLoggedMessage("Locations import is empty") }
-        assertTrue(hasLoggedMessage("Locations import is empty"))
+        waitUntil {
+            val state = viewModel.uiState.value
+            state.showLocationMutationBlockedDialog &&
+                state.locationMutationBlockedMessage == LocationStatusMessages.invalidLocationConfig()
+        }
+        waitForText("Invalid location config")
     }
 
     @Test
@@ -56,8 +67,8 @@ class ImportExportErrorInstrumentedTest : ImportExportUiTestBase() {
             viewModel.importRoutingRules("""{"unexpected":true}""")
         }
 
-        waitUntil { hasLoggedMessage("Routing rules JSON format is not recognized") }
-        assertTrue(hasLoggedMessage("Routing rules JSON format is not recognized"))
+        waitUntil { viewModel.uiState.value.routingDraftFailure == RoutingStatusMessages.routingRulesImportFailed() }
+        waitForText("Failed to import routing rules")
     }
 
     private fun hasLoggedMessage(message: String): Boolean {

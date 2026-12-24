@@ -12,6 +12,99 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AndroidRoutingDraftControlTest {
+    @Test fun homeIgnoreSwitchDoesNotRequireAPreviouslyOpenedRoutingEditor() = runTest {
+        Fixture(testScheduler).use { fixture ->
+            val controller = MainController(MainUiState(currentScreen = AppScreen.MAIN))
+            val service = AndroidRoutingActionsService(controller, controller::currentState,
+                AndroidControllerEffectSink {}, fixture.jobs::launch, fixture.jobs::setBusy,
+                { error("Unexpected legacy writer") }, {}, fixture.draft(), { fixture.committed }) { request ->
+                    fixture.requests += request
+                    fixture.control.execute(request)
+                }
+            service.observe(fixture.committed)
+            val requested = !fixture.committed.value.routingRules.ignoreRules
+            service.onRoutingIgnoreRulesDraftChanged(requested)
+            runCurrent()
+            assertEquals(requested, fixture.committed.value.routingRules.ignoreRules)
+            assertEquals(1, fixture.commits)
+            assertEquals(ControlOperationId.ROUTING_SET, fixture.requests.single().command.operation)
+            assertEquals(0L, fixture.requests.single().ifRevision)
+            assertFalse(fixture.jobs.busy.value)
+        }
+    }
+
+    @Test fun homeIgnoreFailureDoesNotLeaveAnOptimisticCheckedState() = runTest {
+        Fixture(testScheduler).use { fixture ->
+            val controller = MainController(MainUiState(currentScreen = AppScreen.MAIN))
+            val statuses = mutableListOf<String>()
+            val service = AndroidRoutingActionsService(controller, controller::currentState,
+                AndroidControllerEffectSink {}, fixture.jobs::launch, fixture.jobs::setBusy,
+                { error("Unexpected legacy writer") }, { statuses += it }, fixture.draft(), { fixture.committed }) { request ->
+                    fixture.requests += request
+                    fixture.control.execute(request)
+                }
+            service.observe(fixture.committed)
+            fixture.persistenceFailure = true
+            val old = fixture.committed.value.routingRules.ignoreRules
+            service.onRoutingIgnoreRulesDraftChanged(!old)
+            runCurrent()
+            assertEquals(old, controller.currentState().routingIgnoreRulesDraft)
+            assertEquals(old, fixture.committed.value.routingRules.ignoreRules)
+            assertEquals(listOf(RoutingStatusMessages.routingRulesSaveFailed()), statuses)
+        }
+    }
+
+    @Test fun retryButtonLetsTheOwnerAcquireItsMutationLeaseAfterAutosaveFailure() = runTest {
+        Fixture(testScheduler).use { fixture ->
+            val controller = MainController(MainUiState(currentScreen = AppScreen.ROUTING_RULES))
+            val service = AndroidRoutingActionsService(controller, controller::currentState,
+                AndroidControllerEffectSink {}, fixture.jobs::launch, fixture.jobs::setBusy,
+                { error("Legacy writer cannot own the retry") }, {}, fixture.draft(), { fixture.committed })
+            service.observe(fixture.committed)
+            assertTrue(service.openEditor())
+            fixture.persistenceFailure = true
+            service.onRoutingDirectDomainSuffixesDraftChanged(listOf("editing.example"))
+            runCurrent()
+            assertTrue(controller.currentState().routingDraftRetryAvailable)
+            assertEquals(1, fixture.commits)
+            fixture.persistenceFailure = false
+            service.saveRoutingRules()
+            runCurrent()
+            assertEquals("Explicit retry must enter production owner admission", 2, fixture.commits)
+            assertEquals(listOf("editing.example"), fixture.committed.value.routingRules.directDomainSuffixes)
+            assertFalse(fixture.jobs.busy.value)
+            assertFalse(controller.currentState().routingDraftRetryAvailable)
+        }
+    }
+
+    @Test fun olderAutosaveCompletionDoesNotOverwriteANewerDraftOrItsFeedback() = runTest {
+        Fixture(testScheduler).use { fixture ->
+            val controller = MainController(MainUiState(currentScreen = AppScreen.ROUTING_RULES))
+            val messages = mutableListOf<String>()
+            val service = AndroidRoutingActionsService(controller, controller::currentState,
+                AndroidControllerEffectSink {}, fixture.jobs::launch, fixture.jobs::setBusy,
+                { error("Unexpected legacy writer") }, { messages += it }, fixture.draft(), { fixture.committed })
+            service.observe(fixture.committed)
+            assertTrue(service.openEditor())
+            val gate = CompletableDeferred<Unit>()
+            fixture.commitGate = gate
+            service.onRoutingDirectDomainSuffixesDraftChanged(listOf("old.example"))
+            runCurrent()
+            assertEquals(1, fixture.commits)
+            service.onRoutingDirectDomainSuffixesDraftChanged(listOf("new.example"))
+            runCurrent()
+            gate.complete(Unit)
+            runCurrent()
+            assertEquals(listOf("new.example"), controller.currentState().routingDirectDomainSuffixesDraft)
+            assertTrue(controller.currentState().routingDraftRetryAvailable)
+            assertEquals(listOf(RoutingStatusMessages.routingRulesSaveFailed()), messages)
+            service.saveRoutingRules()
+            runCurrent()
+            assertEquals(listOf("new.example"), fixture.committed.value.routingRules.directDomainSuffixes)
+            assertEquals(listOf(0L, 1L), fixture.requests.map { it.ifRevision })
+        }
+    }
+
     private val input = "{\"direct_domain_suffixes\":[\" *.Example.COM. \",\"example.com\"]}"
 
     @Test fun resourceFailureWithUnknownCommitWarningKeepsTheOriginalAttempt() = runTest {
@@ -221,7 +314,15 @@ class AndroidRoutingDraftControlTest {
         var commitGate: CompletableDeferred<Unit>? = null
         val requests = mutableListOf<ControlRequest>()
         val control = AndroidSettingsControl("owner", scope, { committed },
-            { _, _, _ -> error("not settings") }, {}, { false }, mutationJobs = jobs,
+            { _, _, _ -> error("not settings") }, {}, { false }, mutationJobs = jobs, busy = { jobs.busy.value },
+            routing = { operation, arguments, epoch, revision ->
+                commits++
+                if (persistenceFailure) throw java.io.IOException("private persistence failure")
+                check(epoch == committed.controllerId && revision == committed.revision) { "CONFLICT" }
+                val rules = AndroidRoutingControl.plan(committed.value, operation, arguments, emptyList())
+                committed = committed.copy(revision = committed.revision + 1, value = committed.value.copy(routingRules = rules))
+                AndroidSettingsCommit(committed, false)
+            },
             routingImport = { prepared, epoch, revision ->
                 commits++
                 commitGate?.await()

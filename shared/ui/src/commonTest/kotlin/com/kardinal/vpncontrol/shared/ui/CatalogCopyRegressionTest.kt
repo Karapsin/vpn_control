@@ -15,6 +15,14 @@ import kotlin.test.assertTrue
  */
 class CatalogCopyRegressionTest {
     @Test
+    fun assignedVpnAppCountWorksForOneOrManyApps() {
+        val strings = AppStrings(AppLanguage.ENGLISH)
+        for (count in listOf(0, 1, 2)) {
+            assertEquals("Assigned VPN apps ($count)", strings.format(UiText.VPN_APPS_ASSIGNED, count))
+        }
+    }
+
+    @Test
     fun modeChangeWarningSaysTheSessionContinuesUntilARestart() {
         val warning = AppStrings(AppLanguage.ENGLISH).get(UiText.APP_MODE_DESKTOP_CHANGE_WARNING)
         assertFalse(warning.contains("stops the current session"), warning)

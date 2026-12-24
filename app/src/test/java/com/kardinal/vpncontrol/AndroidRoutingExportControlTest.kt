@@ -11,6 +11,28 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AndroidRoutingExportControlTest {
+    @Test fun locationsPickerRetainsOneCapturedDocumentWithoutPrivateResponseMetadata() = runTest {
+        val fixture = Fixture(testScheduler)
+        var current = "private saved locations 🌐"
+        val original = current
+        val export = fixture.control(ControlOperationId.LOCATIONS_EXPORT) { request ->
+            assertEquals(ControlOperationId.LOCATIONS_EXPORT, request.command.operation)
+            AndroidControlDocumentResponse(ControlResult("owner", request.requestId, ControlCode.OK, 7,
+                data = mapOf("content" to ControlValue.Text(current))))
+        }
+        val prepared = export.prepare()
+        assertEquals(ControlCode.OK, prepared.result.code)
+        assertTrue(prepared.result.data.isEmpty())
+        assertTrue(prepared.fileName!!.startsWith("vpn-control-locations-"))
+        current = "changed content"
+        assertEquals(prepared, export.prepare())
+        val output = StringWriter()
+        assertEquals(prepared.result, export.write({ output }, { error("Fresh output must be kept") }))
+        assertEquals(original, output.toString())
+        assertEquals(1, fixture.reads)
+        assertEquals(1, fixture.closed)
+    }
+
     @Test fun preparedExportPinsExactOwnerBytesAndCanBeReusedAcrossPickerRecreation() = runTest {
         val fixture = Fixture(testScheduler)
         val export = fixture.control()
@@ -182,7 +204,8 @@ class AndroidRoutingExportControlTest {
                 RoutingRulesTransfer.writeExport(captured, "2026-09-07T00:00:00Z", it)
             }
         }
-        fun control(read: suspend (ControlRequest) -> AndroidControlDocumentResponse = ::response) = AndroidRoutingExportControl(
+        fun control(operation: ControlOperationId = ControlOperationId.ROUTING_EXPORT,
+                    read: suspend (ControlRequest) -> AndroidControlDocumentResponse = ::response) = AndroidDocumentExportControl(
             "owner", { request -> reads++; read(request) }, {
                 opened++
                 AndroidControlInputSpool(object : ControlTransferSpool {
@@ -192,6 +215,6 @@ class AndroidRoutingExportControlTest {
                     override fun sha256() = error("unused")
                     override fun erase() { closed++; if (closeFailure) throw java.io.IOException("cleanup") }
                 })
-            }, dispatcher)
+            }, dispatcher, operation)
     }
 }

@@ -236,12 +236,18 @@ internal class AndroidPackageInstallSessions private constructor(private val con
                 { validateSession(item, it) }, ::commitExistingSession,
                 { ready -> withTimeout(30_000) { changed.first { ready() } }; Unit }).prepare()
         }
-        override fun dispatch(launcher: (Intent) -> Unit) {
+        override fun dispatch(launcher: AndroidInstallLauncher) {
             val confirmation = checkNotNull(preparedConfirmation) { "INSTALL_CONFIRMATION_UNAVAILABLE" }
-            // The protected interaction Activity launches this exact immutable OS capability.
-            launcher(Intent().putExtra(INSTALL_CONFIRMATION, confirmation.intentSender))
-            launched = true
-            item.handedOff()
+            item.dispatchConfirmation(launcher.task(), { previous ->
+                val filter = Intent.parseUri(checkNotNull(item.snapshot().confirmation), Intent.URI_INTENT_SCHEME)
+                check(filter.identifier == item.snapshot().id)
+                val installer = checkNotNull(filter.component?.packageName ?: filter.`package`)
+                launcher.resume(previous, installer).also { launched = it }
+            }) {
+                // The protected interaction Activity launches this exact immutable OS capability.
+                launcher(Intent().putExtra(INSTALL_CONFIRMATION, confirmation.intentSender))
+                launched = true
+            }
         }
         override fun release(handedOff: Boolean) {
             if (!item.canAbandon()) return
@@ -401,6 +407,9 @@ internal class AndroidPackageInstallSessions private constructor(private val con
             put("byteCount", value.byteCount); put("phase", value.phase.name)
             put("createdAt", value.createdAt)
             put("confirmation", value.confirmation ?: JSONObject.NULL)
+            value.task?.let { task ->
+                put("task", JSONObject().put("id", task.id).put("operationId", task.operationId))
+            }
             put("signers", org.json.JSONArray(value.signers.sorted()))
         }
         private fun decode(value: JSONObject): AndroidInstallSessionReceipt {
@@ -411,7 +420,10 @@ internal class AndroidPackageInstallSessions private constructor(private val con
                 value.getString("version"), value.getInt("build"), value.getString("sha256"),
                 value.getLong("byteCount"), AndroidInstallSessionPhase.valueOf(value.getString("phase")),
                 if (value.isNull("confirmation")) null else value.getString("confirmation"),
-                (0 until signers.length()).map { signers.getString(it) }.toSet(), value.optLong("createdAt", 0))
+                (0 until signers.length()).map { signers.getString(it) }.toSet(), value.optLong("createdAt", 0),
+                if (!value.has("task")) null else value.getJSONObject("task").let {
+                    AndroidInstallTask(it.get("id") as Int, it.get("operationId") as String)
+                })
         }
     }
 }

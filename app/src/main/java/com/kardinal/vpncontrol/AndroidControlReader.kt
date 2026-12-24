@@ -83,12 +83,19 @@ internal class AndroidControlReader(
             }
         } catch (_: OutOfMemoryError) { throw AndroidControlDocumentResourceFailure() }
         catch (error: ControlProtocolException) {
-            if (error.code == ControlCode.INVALID_ARGUMENT) return result(transferId, ControlCode.INVALID_ARGUMENT)
-            throw AndroidControlDocumentResourceFailure()
+            return rejectDocument(transferId, error)
         } catch (_: java.nio.charset.CharacterCodingException) { return result(transferId, ControlCode.INVALID_ARGUMENT) }
         catch (_: java.io.IOException) { throw AndroidControlDocumentResourceFailure() }
         return readDecodedDocument(request, exportContent)
     }
+
+    // Never trust a request ID from an undecodable document. Only a protocol
+    // refusal is safe to report as terminal if the input or its spool failed.
+    private fun rejectDocument(transferId: String, error: ControlProtocolException): ControlResult =
+        when (error.code) {
+            ControlCode.INVALID_ARGUMENT, ControlCode.INCOMPATIBLE_PROTOCOL -> result(transferId, error.code)
+            else -> throw AndroidControlDocumentResourceFailure()
+        }
 
     private suspend fun readExternalDocument(input: java.io.InputStream, transferId: String,
         exportContent: ((((Appendable) -> Unit)) -> Unit)?): ControlResult {
@@ -101,8 +108,7 @@ internal class AndroidControlReader(
                     ControlDocumentCodec.decodeRequestWithExternalInput(ControlCharacterSource(reader::read), external)
                 }
             } catch (error: ControlProtocolException) {
-                if (error.code == ControlCode.INVALID_ARGUMENT) return result(transferId, ControlCode.INVALID_ARGUMENT)
-                throw AndroidControlDocumentResourceFailure()
+                return rejectDocument(transferId, error)
             } catch (_: java.nio.charset.CharacterCodingException) { return result(transferId, ControlCode.INVALID_ARGUMENT) }
             catch (_: java.io.IOException) { throw AndroidControlDocumentResourceFailure() }
             external.seal()
@@ -146,7 +152,10 @@ internal class AndroidControlReader(
             val text = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
             if (document) ControlDocumentCodec.decodeRequest(text) else ControlProtocolCodec.decodeRequest(text)
-        }.getOrElse { return encode(result(transferId, ControlCode.INVALID_ARGUMENT)) }
+        }.getOrElse { error ->
+            val incompatible = error is ControlProtocolException && error.code == ControlCode.INCOMPATIBLE_PROTOCOL
+            return encode(result(transferId, if (incompatible) ControlCode.INCOMPATIBLE_PROTOCOL else ControlCode.INVALID_ARGUMENT))
+        }
         // Once decoding succeeds, even timeout/IO/oversize failures retain the request identity.
         return try {
             val response = encodeResponse(withTimeout(readTimeoutMillis) { read(request) })
@@ -172,11 +181,17 @@ internal class AndroidControlReader(
             return result(request.requestId, ControlCode.INVALID_ARGUMENT)
         }
         val command = request.command
-        val committed = committedSnapshot?.invoke()
+        var unreadable = false
+        val committed = try { committedSnapshot?.invoke() } catch (failure: Exception) {
+            if (!failure.isUnreadableSettings()) throw failure
+            unreadable = true
+            null
+        }
         var pending = committed?.value?.let(pendingRestart)
         var observedStatus: AndroidControlStatus? = null
         fun response(code: ControlCode, data: Map<String, ControlValue> = emptyMap()) =
             result(request.requestId, code, data, committed?.revision, pending, observedStatus?.authoritative == true)
+                .let { if (unreadable) it.copy(warnings = it.warnings + UNREADABLE_SETTINGS_WARNING) else it }
         if (command.operation == ControlOperationId.CAPABILITIES) {
             if (command.arguments.isNotEmpty()) return response(ControlCode.INVALID_ARGUMENT)
             return response(ControlCode.OK, mapOf(
@@ -197,7 +212,15 @@ internal class AndroidControlReader(
                 }),
             ))
         }
-        val persisted = committed?.value ?: snapshot()
+        if (command.operation == ControlOperationId.SETTINGS_LANGUAGES) {
+            if (command.arguments.isNotEmpty()) return response(ControlCode.INVALID_ARGUMENT)
+            return response(ControlCode.OK, ControlReadLogic.languages())
+        }
+        if (unreadable) return unavailableSettings(controllerId, request.requestId)
+        val persisted = committed?.value ?: try { snapshot() } catch (failure: Exception) {
+            if (!failure.isUnreadableSettings()) throw failure
+            return unavailableSettings(controllerId, request.requestId)
+        }
         observedStatus = statusSnapshot?.invoke(persisted)
         pending = if (observedStatus != null) observedStatus.pending else pendingRestart(persisted)
         if (command.operation == ControlOperationId.LOGS) {

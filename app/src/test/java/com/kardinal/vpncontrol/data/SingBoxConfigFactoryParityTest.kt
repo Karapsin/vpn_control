@@ -139,16 +139,58 @@ class SingBoxConfigFactoryParityTest {
     }
 
     @Test
-    fun androidVpnConfigUsesGvisorTcpStackForUnprivilegedVpnService() {
-        val inbound = parseConfig(
+    fun androidMixedReleasesTheTunnelOnBothApiLevels() {
+        fun inbound(api: Int) = parseConfig(
             SingBoxConfigFactory.buildTunConfig(
                 profile = socksProfile(),
                 dns = DnsSettings(),
                 routingRules = RoutingRules(ignoreRules = true),
+                sdkInt = api,
             ),
         ).getValue("inbounds").jsonArray.single().jsonObject
 
-        assertEquals("gvisor", inbound.getValue("stack").jsonPrimitive.content)
+        val legacy = inbound(29)
+        assertEquals("mixed", legacy.getValue("stack").jsonPrimitive.content)
+        assertEquals(legacy, inbound(34))
+        val current = inbound(35)
+        assertEquals("mixed", current.getValue("stack").jsonPrimitive.content)
+        assertEquals(current, inbound(36))
+        assertEquals(legacy, current)
+    }
+
+    @Test
+    fun ownerBypassPrecedesUserRulesAndNeverAppliesToManagementOrOtherApps() {
+        val owner = com.kardinal.vpncontrol.BuildConfig.APPLICATION_ID
+        for (api in listOf(29, 34, 35, 36)) {
+            val raw = SingBoxConfigFactory.buildTunConfig(
+                profile = socksProfile(),
+                dns = DnsSettings(),
+                routingRules = RoutingRules(ignoreRules = false, proxyPackages = listOf("org.example.browser")),
+                activeVerificationPort = 2081,
+                homeRoute = homeOptions(),
+                sdkInt = api,
+            )
+            val rules = parseConfig(raw).getValue("route").jsonObject.getValue("rules").jsonArray.map { it.jsonObject }
+            val appRules = rules.filter { "package_name" in it }
+            assertEquals(if (api < 35) 1 else 0, appRules.size)
+            val config = org.json.JSONObject(raw)
+            assertEquals(api < 35, com.kardinal.vpncontrol.vpn.tunnelRequiresOwner(config, owner))
+            assertFalse(com.kardinal.vpncontrol.vpn.tunnelRequiresOwner(config, "org.example.other"))
+            if (api < 35) {
+                val first = rules.first()
+                assertEquals(owner, first.string("package_name"))
+                assertEquals("tun-in", first.string("inbound"))
+                assertEquals("route", first.string("action"))
+                assertEquals("direct", first.string("outbound"))
+                val firstRule = config.getJSONObject("route").getJSONArray("rules").getJSONObject(0)
+                firstRule.put("network", "tcp")
+                assertFalse(com.kardinal.vpncontrol.vpn.tunnelRequiresOwner(config, owner))
+            }
+            assertEquals("proxy", rules.first {
+                it["inbound"]?.jsonPrimitive?.content == "active-verify-in" && "outbound" in it
+            }.string("outbound"))
+            assertEquals(HomeSshRouteConfigBuilder.HOME_EGRESS_TAG, rules.first { "ip_cidr" in it }.string("outbound"))
+        }
     }
 
     @Test

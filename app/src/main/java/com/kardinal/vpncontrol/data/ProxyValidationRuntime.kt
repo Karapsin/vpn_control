@@ -58,12 +58,20 @@ data class ValidationRuntimeSettings(
     val refreshTimeoutMillis: Long = 240_000L,
 )
 
+internal fun candidateValidationConfig(
+    profile: ProxyProfile,
+    httpPort: Int,
+    dnsSettings: DnsSettings,
+    homeRoute: HomeSshRouteRuntimeOptions?,
+) = SingBoxConfigFactory.buildProxyValidationConfig(profile, httpPort, dnsSettings, homeRoute)
+
 class ProxyValidationRuntime(
     private val context: Context,
     private val browserUserAgent: String,
     private val genericSecondaryBlockedMarkers: List<String>,
     private val chatGptBlockedMarkers: List<String>,
     private val candidateCountryResolver: CandidateCountryResolver = NoopCandidateCountryResolver,
+    private val bootstrapProxyPort: Int? = null,
     private val reportStage: (String) -> Unit = { stage ->
         DiagnosticsLogger.append(context, "benchmark_validation=$stage")
     },
@@ -90,11 +98,14 @@ class ProxyValidationRuntime(
             var resolvedServerAddress: String? = null
             val connectMillis = withTimeout(settings.prefilterTimeoutMillis) {
                 val startedAt = System.nanoTime()
-                Socket().use { socket ->
-                    socket.connect(
-                        InetSocketAddress(profile.server, profile.serverPort),
-                        settings.prefilterConnectTimeoutMillis,
-                    )
+                val port = bootstrapProxyPort
+                val target = if (port == null) InetSocketAddress(profile.server, profile.serverPort)
+                    else InetSocketAddress.createUnresolved(profile.server, profile.serverPort)
+                val connection = if (port == null) Socket()
+                    else Socket(Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", port)))
+                connection.use { socket ->
+                    socket.soTimeout = settings.prefilterConnectTimeoutMillis
+                    socket.connect(target, settings.prefilterConnectTimeoutMillis)
                     resolvedServerAddress = socket.inetAddress?.hostAddress
                 }
                 (System.nanoTime() - startedAt) / 1_000_000.0
@@ -134,19 +145,17 @@ class ProxyValidationRuntime(
         dnsSettings: DnsSettings,
         benchmarkUrls: BenchmarkUrls,
         settings: ValidationRuntimeSettings,
+        homeRoute: HomeSshRouteRuntimeOptions?,
     ): ProfileBenchmark = withContext(Dispatchers.IO) {
         val profile = candidate.profile
         val httpPort = settings.baseHttpPort + idx
-        val configFile = createProxyConfig(profile, httpPort, dnsSettings)
         val binary = SingBoxInstaller.resolveBinary(context)
+        val configFile = createProxyConfig(profile, httpPort, dnsSettings, homeRoute)
         var process: Process? = null
 
         try {
             val benchmark = withTimeoutOrNull(settings.profileTimeoutMillis) {
-                process = ProcessBuilder(binary.absolutePath, "run", "-c", configFile.absolutePath)
-                    .redirectOutput(File("/dev/null"))
-                    .redirectError(File("/dev/null"))
-                .start()
+                process = SingBoxInstaller.process(binary, configFile).start()
 
                 if (!waitForPort("127.0.0.1", httpPort, settings.portWaitMillis)) {
                     val readinessStage = validationReadinessStage(process)
@@ -173,9 +182,15 @@ class ProxyValidationRuntime(
         }
     }
 
-    private fun createProxyConfig(profile: ProxyProfile, httpPort: Int, dnsSettings: DnsSettings): File {
+    private fun createProxyConfig(
+        profile: ProxyProfile,
+        httpPort: Int,
+        dnsSettings: DnsSettings,
+        homeRoute: HomeSshRouteRuntimeOptions?,
+    ): File {
+        val json = candidateValidationConfig(profile, httpPort, dnsSettings, homeRoute)
         val temp = File.createTempFile("vpn_proxy", ".json", context.cacheDir)
-        temp.writeText(SingBoxConfigFactory.buildProxyValidationConfig(profile, httpPort, dnsSettings))
+        temp.writeText(json)
         return temp
     }
 

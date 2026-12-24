@@ -10,6 +10,189 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AndroidConnectionActionsServiceTest {
+    @Test fun deferredConsentNativeClaimCannotReplaceAnotherActivation() = AndroidGuiOwnerActionFixture().use { f ->
+        val service = f.connectionService()
+        service.toggleVpn { true }
+        f.beforeNativeClaim = { f.observer.started(Any(), AppMode.PROXY_ONLY, "new-live-runtime") }
+        service.onConsentResult(granted = true, prepared = true)
+        assertEquals(0, f.starts)
+        assertEquals(0, f.persists)
+        assertEquals(AppMode.PROXY_ONLY, f.observer.state.value.activeMode)
+        assertFalse(f.results.single().ok)
+    }
+
+    @Test fun deferredConsentGrantDispatchesOnceWhenTheRecreatedHostIsResumed() = AndroidGuiOwnerActionFixture().use { f ->
+        val service = f.connectionService()
+        service.toggleVpn { true }
+        f.foreground = false
+        service.onConsentResult(granted = true, prepared = true, resumed = false)
+        assertTrue(f.requests.isEmpty())
+        f.foreground = true
+        service.onHostResumed(prepared = true)
+        service.onHostResumed(prepared = true)
+        service.onConsentResult(granted = true, prepared = true)
+        assertEquals(1, f.operations().size)
+        assertEquals(1, f.starts)
+        assertEquals(0, f.stops)
+    }
+
+    @Test fun deferredConsentGrantCannotSurviveRevocationBeforeResume() = AndroidGuiOwnerActionFixture().use { f ->
+        val service = f.connectionService()
+        service.toggleVpn { true }
+        service.onConsentResult(granted = true, prepared = true, resumed = false)
+        service.onHostResumed(prepared = false)
+        service.onHostResumed(prepared = true)
+        assertTrue(f.requests.isEmpty())
+        assertEquals(0, f.starts)
+    }
+
+    @Test fun deferredConsentNeverRebindsAfterExternalMutationWhilePaused() = AndroidGuiOwnerActionFixture().use { f ->
+        val service = f.connectionService()
+        service.toggleVpn { true }
+        service.onConsentResult(granted = true, prepared = true, resumed = false)
+        f.changeMode(AppMode.PROXY_ONLY)
+        service.onHostResumed(prepared = true)
+        assertEquals(0, f.starts)
+        assertTrue(f.operations().isEmpty())
+    }
+
+    @Test fun guardedConsentConnectCannotFollowAChangedMode() = AndroidGuiOwnerActionFixture().use { f ->
+        val service = f.connectionService()
+        service.toggleVpn { true }
+        assertTrue(f.operations().isEmpty())
+        f.changeMode(AppMode.PROXY_ONLY)
+        service.observe(f.snapshot(), f.observer.state.value)
+        service.onConsentResult(granted = true, prepared = true)
+        assertEquals(0, f.starts)
+        assertTrue(f.operations().isEmpty())
+        assertEquals(AppMode.PROXY_ONLY, f.snapshot().value.appMode)
+    }
+
+    @Test fun guardedConsentFindBestCannotUseAChangedConfiguration() = AndroidGuiOwnerActionFixture().use { f ->
+        val service = f.connectionService()
+        service.findBest { true }
+        f.changeMode(AppMode.PROXY_ONLY)
+        f.changeMode(AppMode.VPN)
+        service.onConsentResult(granted = true, prepared = true)
+        assertEquals(0, f.searches)
+        assertTrue(f.operations().isEmpty())
+    }
+
+    @Test fun guardedConsentCannotRebindAtRevisionZero() = AndroidGuiOwnerActionFixture().use { f ->
+        val service = f.connectionService()
+        assertEquals(0L, f.snapshot().revision)
+        service.observe(f.snapshot().copy(controllerId = "previous-owner"), f.observer.state.value)
+        service.toggleVpn { true }
+        service.observe(f.snapshot(), f.observer.state.value)
+        service.onConsentResult(granted = true, prepared = true)
+        assertEquals(0, f.starts)
+        assertTrue(f.operations().isEmpty())
+    }
+
+    @Test fun guardedConsentNeverConvertsConnectToOffForANewerRuntime() = AndroidGuiOwnerActionFixture().use { f ->
+        val service = f.connectionService()
+        service.toggleVpn { true }
+        f.observer.started(Any(), AppMode.VPN, "cli-on")
+        val replacement = f.observer.state.value
+        service.observe(f.snapshot(), replacement)
+        service.onConsentResult(granted = true, prepared = true)
+        assertEquals(0, f.stops)
+        assertEquals(replacement, f.observer.state.value)
+        assertTrue(f.operations().isEmpty())
+    }
+
+    @Test fun guardedConsentCannotReconnectAfterAnInterveningOnAndOff() = AndroidGuiOwnerActionFixture().use { f ->
+        val service = f.connectionService()
+        service.toggleVpn { true }
+        f.observer.started(Any(), AppMode.VPN, "other")
+        f.observer.resetCompleted(true)
+        service.onConsentResult(granted = true, prepared = true)
+        assertEquals(0, f.starts)
+        assertTrue(f.operations().isEmpty())
+    }
+
+    @Test fun guardedConsentDeniedOrUnpreparedResultConsumesTheOpening() {
+        for ((granted, prepared) in listOf(false to true, true to false, false to false)) {
+            AndroidGuiOwnerActionFixture().use { f ->
+                val service = f.connectionService()
+                service.toggleVpn { true }
+                service.onConsentResult(granted, prepared)
+                service.onConsentResult(granted = true, prepared = true)
+                assertEquals(0, f.starts)
+                assertTrue(f.operations().isEmpty())
+            }
+        }
+    }
+
+    @Test fun guardedConsentPreservesFirstGestureAndIgnoresRepeatedGrant() = AndroidGuiOwnerActionFixture().use { f ->
+        val service = f.connectionService()
+        var prompts = 0
+        service.toggleVpn { prompts++; true }
+        service.findBest { prompts++; true }
+        service.onConsentResult(granted = true, prepared = true)
+        service.onConsentResult(granted = true, prepared = true)
+        assertEquals(1, prompts)
+        assertEquals(1, f.starts)
+        assertEquals(0, f.searches)
+        assertEquals(1, f.operations().size)
+    }
+
+    @Test fun guardedConsentStopProxyWithStagedVpnNeverLaunchesConsent() = AndroidGuiOwnerActionFixture().use { f ->
+        f.observer.started(Any(), AppMode.PROXY_ONLY, "proxy")
+        f.vpnPrepared = false
+        var prompts = 0
+        f.connectionService().toggleVpn { prompts++; true }
+        assertEquals(0, prompts)
+        assertEquals(1, f.stops)
+        assertEquals(ControlOperationId.OFF, f.requests.single().command.operation)
+        assertEquals(MainCommandLogic.stoppedConnectionStatus(AppMode.PROXY_ONLY), f.statuses.single())
+    }
+
+    @Test fun guardedConsentStopDoesNotStartWhenItsCoroutineResumesAfterExternalOff() = runTest {
+        AndroidGuiOwnerActionFixture(running = true).use { f ->
+            f.frontendLaunch = { block -> f.frontendJobs += launch { block() } }
+            f.connectionService().toggleVpn()
+            f.observer.resetCompleted(true)
+            runCurrent()
+            assertEquals(0, f.starts)
+            assertTrue(f.operations().isEmpty())
+        }
+    }
+
+    @Test fun guardedConsentRetainsOneFindBestOperation() = AndroidGuiOwnerActionFixture().use { f ->
+        val service = f.connectionService()
+        service.findBest { true }
+        assertTrue(f.operations().isEmpty())
+        service.onConsentResult(granted = true, prepared = true)
+        service.onConsentResult(granted = true, prepared = true)
+        assertEquals(1, f.searches)
+        assertEquals(ControlOperationId.FIND_BEST, f.requests.single().command.operation)
+        assertEquals(1, f.operations().size)
+        assertEquals(BenchmarkStatusMessages.locationSearchFailed(), f.statuses.single())
+    }
+
+    @Test fun guardedConsentOffRechecksActivationInsideMutationLease() = AndroidGuiOwnerActionFixture(running = true).use { f ->
+        f.duringConnectionAdmission = { f.observer.started(Any(), AppMode.VPN, "replacement") }
+        f.connectionService().toggleVpn()
+        assertEquals(0, f.stops)
+        assertEquals(ControlCode.CONFLICT, f.results.single().code)
+        assertEquals(AndroidRuntimeKnowledge.RUNNING, f.observer.state.value.knowledge)
+    }
+
+    @Test fun guardedConsentOnRechecksActivationInsideMutationLease() = AndroidGuiOwnerActionFixture().use { f ->
+        f.duringConnectionAdmission = { f.observer.started(Any(), AppMode.VPN, "replacement") }
+        f.connectionService().toggleVpn()
+        assertEquals(ControlCode.CONFLICT, f.results.single().code)
+        assertEquals(0, f.starts)
+    }
+
+    @Test fun guardedConsentFindBestRechecksActivationInsideMutationLease() = AndroidGuiOwnerActionFixture().use { f ->
+        f.duringConnectionAdmission = { f.observer.started(Any(), AppMode.VPN, "replacement") }
+        f.connectionService().findBest { false }
+        assertEquals(0, f.searches)
+        assertEquals(ControlCode.CONFLICT, f.results.single().code)
+    }
+
     @Test fun onVpnPermissionGrantedUpdatesControllerState() = AndroidGuiOwnerActionFixture().use { f ->
         f.controller.update { it.copy(hasVpnPermission = false) }
         f.connectionService().onVpnPermissionGranted()

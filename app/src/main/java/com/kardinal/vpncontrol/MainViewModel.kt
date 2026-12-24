@@ -6,16 +6,22 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.kardinal.vpncontrol.data.DiagnosticsLogger
 import com.kardinal.vpncontrol.data.ImportPreference
-import com.kardinal.vpncontrol.data.LocationsExportDocument
 import com.kardinal.vpncontrol.data.RoutingRulesExportDocument
 import com.kardinal.vpncontrol.model.AppMode
+import com.kardinal.vpncontrol.model.ControlCode
+import com.kardinal.vpncontrol.model.ControlOperationId
+import com.kardinal.vpncontrol.model.LocationStatusMessages
+import com.kardinal.vpncontrol.model.SettingsStatusMessages
+import com.kardinal.vpncontrol.model.SubscriptionStatusMessages
 import com.kardinal.vpncontrol.model.AppLanguage
 import com.kardinal.vpncontrol.model.ProfileSourceMode
 import com.kardinal.vpncontrol.model.RoutingRuleSetAction
 import com.kardinal.vpncontrol.model.RoutingRuleSetFormat
 import com.kardinal.vpncontrol.model.RoutingRuleSetSourceType
 import com.kardinal.vpncontrol.model.SubscriptionRefreshPolicy
+import com.kardinal.vpncontrol.model.SubscriptionSource
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -32,7 +38,16 @@ class MainViewModel internal constructor(
     private val controller = MainController()
     private val _uiState = controller.mutableState
     val uiState: StateFlow<MainUiState> = controller.state
+    internal val findBestOperationId = owner.settingsControl.findBestOperationId
     internal val runtimeObservation = owner.runtimeObserver.state
+    private val settingsObservation = AndroidSettingsObservation()
+    internal val settingsAvailability = settingsObservation.availability
+    private var rescheduleOnRecovery = false
+    internal fun retrySettings() {
+        if (settingsAvailability.value != AndroidSettingsAvailability.UNREADABLE) return
+        rescheduleOnRecovery = true
+        settingsObservation.retry()
+    }
     private val mutableLocationVisualState = kotlinx.coroutines.flow.MutableStateFlow(AndroidLocationVisualState())
     val locationVisualState: kotlinx.coroutines.flow.StateFlow<AndroidLocationVisualState> = mutableLocationVisualState
     private val installedAppsActions = AndroidInstalledAppsActionsService(
@@ -49,6 +64,8 @@ class MainViewModel internal constructor(
         importRoutingRules = { routingActions.importRoutingRulesWithinMutation(it) },
         launchMutation = ::launchMutationOrReportBusy,
     )
+    private val guiLocations = AndroidGuiLocationActions(controller, { _uiState.value }, commands::launch,
+        owner.storage::configurationSnapshot, owner.settingsControl::execute)
     private val profileActions = AndroidProfileActionsService(
         renameDraft = AndroidSubscriptionRenameDraftControl(
             controller, { _uiState.value }, commands::launch,
@@ -61,7 +78,9 @@ class MainViewModel internal constructor(
         effectSink = controllerEffectHandler,
         launch = commands::launch,
         updateStatus = repository::updateStatus,
-        launchMutation = ::launchMutationOrReportBusy,
+        snapshot = owner.storage::configurationSnapshot,
+        execute = owner.settingsControl::execute,
+        locations = guiLocations,
     )
     private val connectionLifecycle = AndroidConnectionLifecycleService(
         stateProvider = { _uiState.value },
@@ -83,12 +102,11 @@ class MainViewModel internal constructor(
         observation = { owner.runtimeObserver.state.value },
         launch = commands::launch,
         snapshot = owner.storage::configurationSnapshot,
-        execute = owner.settingsControl::execute,
+        execute = owner.settingsControl::executeGuiConnection,
         updateStatus = repository::updateStatus,
     )
     private val locationActions = AndroidLocationActionsService(
-        guarded = AndroidGuiLocationActions(controller, { _uiState.value }, commands::launch,
-            owner.storage::configurationSnapshot, owner.settingsControl::execute),
+        guarded = guiLocations,
         controller = controller,
         stateProvider = { _uiState.value },
         launch = commands::launch,
@@ -120,8 +138,10 @@ class MainViewModel internal constructor(
             { AndroidControlInputSpool(AndroidControlTransferSpool.create(appContext.cacheDir.toPath())) },
             owner.settingsControl::admitRoutingDocument, owner.settingsControl::operationIdForRequest),
         committedSnapshot = owner.storage::configurationSnapshot,
+        execute = owner.settingsControl::execute,
     )
-    private val sshDraft = AndroidSshDraftControl(owner.storage::configurationSnapshot, owner.settingsControl::execute)
+    private val sshDraft = AndroidSshDraftControl(owner.storage::configurationSnapshot,
+        owner.settingsControl::prepareConfirmedRestart, owner.settingsControl::execute)
     private val settingsActions = AndroidSettingsActionsService(
         controller = controller,
         effectSink = controllerEffectHandler,
@@ -130,16 +150,8 @@ class MainViewModel internal constructor(
         dnsDraft = AndroidDnsDraftControl(owner.storage::configurationSnapshot, owner.settingsControl::execute),
         refreshDraft = AndroidSettingsDraftControl(owner.storage::configurationSnapshot, owner.settingsControl::execute),
         validationDraft = AndroidSettingsDraftControl(owner.storage::configurationSnapshot, owner.settingsControl::execute),
-        commitAppMode = { mode ->
-            val captured = owner.storage.configurationSnapshot()
-            owner.settingsControl.execute(com.kardinal.vpncontrol.model.ControlRequest(
-                java.util.UUID.randomUUID().toString(), com.kardinal.vpncontrol.model.ControlCommand(
-                    com.kardinal.vpncontrol.model.ControlOperationId.SETTINGS_SET,
-                    mapOf("key" to com.kardinal.vpncontrol.model.ControlValue.Text("mode"),
-                        "value" to com.kardinal.vpncontrol.model.ControlValue.Text(
-                            if (mode == AppMode.VPN) "vpn" else "proxy-only"))),
-                controllerId = captured.controllerId, ifRevision = captured.revision))
-        },
+        languageDraft = AndroidSettingsDraftControl(owner.storage::configurationSnapshot, owner.settingsControl::execute),
+        commitAppMode = owner.settingsControl::execute,
         updateStatus = repository::updateStatus,
         updateSessionStatsEnabled = repository::updateSessionStatsEnabled,
         updateLiveTrafficStatsEnabled = repository::updateLiveTrafficStatsEnabled,
@@ -161,22 +173,42 @@ class MainViewModel internal constructor(
         shareReport = diagnosticsExporter::shareCompletedReport,
     )
     private val updateActions = owner.updateActions
-    private val routingExport = AndroidRoutingExportControl(com.kardinal.vpncontrol.data.AndroidConfigurationEpoch.id,
+    private fun exportControl(operation: ControlOperationId) = AndroidDocumentExportControl(
+        com.kardinal.vpncontrol.data.AndroidConfigurationEpoch.id,
         { request ->
             val bytes = com.kardinal.vpncontrol.control.ControlDocumentCodec.encodeRequest(request).toByteArray(Charsets.UTF_8)
             owner.controlReader.documentResponse(java.io.ByteArrayInputStream(bytes), request.requestId)
-        }, { AndroidControlInputSpool(AndroidControlTransferSpool.create(appContext.cacheDir.toPath())) })
+        }, { AndroidControlInputSpool(AndroidControlTransferSpool.create(appContext.cacheDir.toPath())) },
+        operation = operation,
+    )
+    private val routingExport = exportControl(ControlOperationId.ROUTING_EXPORT)
+    private val locationsExport = exportControl(ControlOperationId.LOCATIONS_EXPORT)
+
+    // Launchers are Activity-owned. The ViewModel keeps their original purpose
+    // while the system picker is on top, without persisting private input.
+    private fun textPicker() = AndroidTextPicker({ task -> viewModelScope.launch { task() } }, ::postStatus)
+    internal val qrInput = textPicker()
+    internal val draftInput = textPicker()
+    internal val locationsInput = textPicker()
+    internal val keyInput = textPicker()
 
     init {
-        owner.settingsControl.findBestActive.onEach { active ->
-            _uiState.value = _uiState.value.copy(isRefreshing = active)
-        }.launchIn(viewModelScope)
-        owner.committedConfiguration.combine(runtimeObservation) { committed, observation -> committed to observation }.onEach { (committed, observation) ->
+        settingsObservation.observe(owner.committedConfiguration.combine(runtimeObservation) { committed, observation ->
+            committed to observation
+        }).onEach { (committed, observation) ->
             val persisted = committed.value
+            profileActions.observe(committed)
             routingActions.observe(committed)
+            settingsActions.observe(committed)
+            connectionActions.observe(committed, observation)
             controller.mergePersistedState(persisted)
             _uiState.value = observation.applyKnownState(_uiState.value)
             mutableLocationVisualState.value = owner.runtimeObserver.locationVisualState(persisted)
+            settingsObservation.projected()
+            if (rescheduleOnRecovery) {
+                rescheduleOnRecovery = false
+                commands.launch { repository.syncSubscriptionRefreshScheduling() }
+            }
         }.launchIn(viewModelScope)
 
         commands.busy.onEach { busy ->
@@ -218,26 +250,22 @@ class MainViewModel internal constructor(
     }
 
     fun importHomeSshPrivateKey(content: String) = settingsActions.importHomeSshPrivateKey(content)
-    fun beginHomeSshKeyPicker(launchPicker: () -> Unit) { commands.launch {
-        sshDraft.beginKeyPicker()
-        launchPicker()
-    } }
+    fun beginHomeSshKeyPicker(launchPicker: () -> Unit) {
+        val token = sshDraft.reservePicker()
+        commands.launch {
+            if (!sshDraft.beginKeyPicker(token)) return@launch
+            keyInput.begin(::importHomeSshPrivateKey, ::cancelHomeSshKeyPicker,
+                SettingsStatusMessages.homeSshPrivateKeyImportFailed(ControlCode.UNAVAILABLE.wireName))
+            launchPicker()
+        }
+    }
     fun cancelHomeSshKeyPicker() = sshDraft.cancelKeyPicker()
 
     fun saveHomeSshRoute() = settingsActions.saveHomeSshRoute()
 
     fun dismissHomeSshRestartDialog() = settingsActions.dismissHomeSshRestartDialog()
 
-    fun restartForHomeSshSettings() {
-        commands.launch {
-            val current = owner.storage.configurationSnapshot()
-            val result = owner.settingsControl.execute(com.kardinal.vpncontrol.model.ControlRequest(java.util.UUID.randomUUID().toString(),
-                com.kardinal.vpncontrol.model.ControlCommand(com.kardinal.vpncontrol.model.ControlOperationId.RESTART),
-                controllerId = current.controllerId, ifRevision = current.revision))
-            if (result.code == com.kardinal.vpncontrol.model.ControlCode.OK) settingsActions.markHomeSshRestartApplied()
-            else repository.updateStatus(com.kardinal.vpncontrol.model.SettingsStatusMessages.homeSshSettingsInvalid(result.code.wireName))
-        }
-    }
+    fun restartForHomeSshSettings() = settingsActions.restartForHomeSshSettings()
 
     fun toggleUiSettingsDialog() {
         settingsActions.toggleUiSettingsDialog()
@@ -287,15 +315,12 @@ class MainViewModel internal constructor(
         settingsActions.setAppLanguage(language)
     }
 
-    fun checkAndDownloadUpdate() {
-        owner.checkAndDownloadUpdate()
-    }
+    fun checkAndDownloadUpdate(rendered: AppUpdateState) = owner.checkAndDownloadUpdate(rendered)
 
-    fun dismissOrCancelUpdate() {
-        owner.dismissOrCancelUpdate()
-    }
+    fun dismissOrCancelUpdate(rendered: AppUpdateState) = owner.dismissOrCancelUpdate(rendered)
 
-    fun installUpdate(launch: (android.content.Intent) -> Unit) = owner.installUpdate(launch)
+    fun installUpdate(rendered: AppUpdateState, launch: (android.content.Intent) -> Unit) =
+        owner.installUpdate(rendered, launch)
 
     fun openRoutingRules() {
         if (!routingActions.openEditor()) return
@@ -339,12 +364,29 @@ class MainViewModel internal constructor(
         profileActions.pasteSubscriptionDraft(raw)
     }
 
+    internal fun beginQrInput(preference: ImportPreference) {
+        qrInput.begin({ consumeIncoming(it, preference) }, {
+            if (preference == ImportPreference.ROUTING_RULES) cancelImportRoutingRules()
+            postStatus("QR scan canceled")
+        }, SubscriptionStatusMessages.sharedTextUnsupportedImport())
+    }
+
+    internal fun beginDraftInput(preference: ImportPreference) {
+        draftInput.begin({ consumeIncoming(it, preference) }, { postStatus("Import canceled") },
+            SubscriptionStatusMessages.sharedTextUnsupportedImport())
+    }
+
+    private fun consumeIncoming(raw: String, preference: ImportPreference) {
+        if (preference == ImportPreference.SUBSCRIPTION) pasteSubscriptionDraft(raw)
+        else handleIncomingImportText(raw, preference)
+    }
+
     fun toggleAddSubscriptionEditor() {
         profileActions.toggleAddSubscriptionEditor()
     }
 
-    fun showProfileHistoryRenameDialog(source: String) {
-        profileActions.showProfileHistoryRenameDialog(source)
+    fun showProfileHistoryRenameDialog(source: String, renderedId: String?) {
+        profileActions.showProfileHistoryRenameDialog(source, renderedId)
     }
 
     fun closeProfileHistoryRenameDialog() {
@@ -515,10 +557,6 @@ class MainViewModel internal constructor(
         routingActions.clearAllVisibleDirectApps()
     }
 
-    fun onVpnPermissionGranted() {
-        connectionActions.onVpnPermissionGranted()
-    }
-
     fun saveProfile() {
         profileActions.saveProfile()
     }
@@ -527,17 +565,8 @@ class MainViewModel internal constructor(
         profileActions.clearProfileSource()
     }
 
-    fun refreshActiveSubscriptionCache() {
-        owner.refreshSubscriptionsFromGui("active")
-    }
-
-    fun refreshSubscriptionCache(subscriptionId: String) {
-        owner.refreshSubscriptionsFromGui(subscriptionId)
-    }
-
-    fun refreshAllSubscriptionsCaches() {
-        owner.refreshSubscriptionsFromGui("all")
-    }
+    fun refreshSubscriptionCache(subscriptionId: String, rendered: List<SubscriptionSource>) =
+        profileActions.refreshSubscriptions(subscriptionId, rendered)
 
     fun handleIncomingSharedText(raw: String) {
         profileActions.handleIncomingSharedText(raw)
@@ -548,12 +577,12 @@ class MainViewModel internal constructor(
         profileActions.handleIncomingImportText(raw, preference)
     }
 
-    fun useProfileHistoryEntry(subscriptionId: String) {
-        profileActions.useProfileHistoryEntry(subscriptionId)
+    fun useProfileHistoryEntry(subscriptionId: String, rendered: List<SubscriptionSource>) {
+        profileActions.useProfileHistoryEntry(subscriptionId, rendered)
     }
 
-    fun deleteProfileHistoryEntry(source: String) {
-        profileActions.deleteProfileHistoryEntry(source)
+    fun deleteProfileHistoryEntry(source: String, renderedId: String?) {
+        profileActions.deleteProfileHistoryEntry(source, renderedId)
     }
 
     fun saveProfileHistoryRename() {
@@ -601,36 +630,62 @@ class MainViewModel internal constructor(
     fun buildRoutingRulesExport(): RoutingRulesExportDocument {
         return routingActions.buildRoutingRulesExport()
     }
-    fun prepareRoutingRulesExport(openPicker: (String) -> Unit) {
-        commands.launch {
-            val prepared = routingExport.prepare()
-            if (prepared.result.code == com.kardinal.vpncontrol.model.ControlCode.OK && prepared.fileName != null) {
-                try { openPicker(prepared.fileName) }
-                catch (_: Exception) { routingExport.close(); repository.updateStatus(com.kardinal.vpncontrol.model.ControlCode.UNAVAILABLE.wireName) }
+    fun prepareRoutingRulesExport(openPicker: (String) -> Unit) = prepareExport(routingExport, openPicker)
+    fun prepareLocationsExport(openPicker: (String) -> Unit) = prepareExport(locationsExport, openPicker)
+
+    private fun prepareExport(export: AndroidDocumentExportControl, openPicker: (String) -> Unit) {
+        viewModelScope.launch {
+            val prepared = export.prepare()
+            if (prepared.result.code == ControlCode.OK && prepared.fileName != null) {
+                try {
+                    openPicker(prepared.fileName)
+                } catch (_: Exception) {
+                    export.close()
+                    repository.updateStatus(ControlCode.UNAVAILABLE.wireName)
+                }
+            } else if (export === locationsExport && prepared.result.code == ControlCode.NOT_FOUND) {
+                repository.updateStatus(LocationStatusMessages.noLocationsToExport())
             } else repository.updateStatus(prepared.result.code.wireName)
         }
     }
-    fun cancelRoutingRulesExport() { routingExport.close() }
-    fun writeRoutingRulesExport(openWriter: () -> java.io.Writer, discardFailedDestination: () -> Boolean) {
+
+    fun cancelRoutingRulesExport() = routingExport.close()
+    fun cancelLocationsExport() = locationsExport.close()
+
+    fun writeRoutingRulesExport(openWriter: () -> java.io.Writer, discardFailedDestination: () -> Boolean) =
+        writeExport(routingExport, openWriter, discardFailedDestination, "Routing rules exported")
+
+    fun writeLocationsExport(openWriter: () -> java.io.Writer, discardFailedDestination: () -> Boolean) =
+        writeExport(locationsExport, openWriter, discardFailedDestination, "Locations exported")
+
+    private fun writeExport(
+        export: AndroidDocumentExportControl,
+        openWriter: () -> java.io.Writer,
+        discardFailedDestination: () -> Boolean,
+        success: String,
+    ) {
         commands.launch {
-            val result = routingExport.write(openWriter, discardFailedDestination)
-            repository.updateStatus(if (result.code == com.kardinal.vpncontrol.model.ControlCode.OK) "Routing rules exported" else result.code.wireName)
+            val result = export.write(openWriter, discardFailedDestination)
+            repository.updateStatus(if (result.code == ControlCode.OK) success else result.code.wireName)
         }
     }
 
     override fun onCleared() {
         routingExport.close()
+        locationsExport.close()
         super.onCleared()
-    }
-
-    fun buildLocationsExport(): LocationsExportDocument {
-        return locationActions.buildLocationsExport()
     }
 
     fun importLocations(raw: String) {
         locationActions.importLocations(raw)
     }
-    fun beginImportLocations(openPicker: () -> Unit) = locationActions.beginImportLocations(openPicker)
+    fun beginImportLocations(openPicker: () -> Unit) = locationActions.beginImportLocations {
+        locationsInput.begin(::importLocations, {
+            cancelImportLocations()
+            postStatus("Locations import canceled")
+        }, LocationStatusMessages.importLocationsFailed())
+        openPicker()
+    }
     fun cancelImportLocations() = locationActions.cancelImportLocations()
 
     fun importRoutingRules(raw: String) {
@@ -644,17 +699,19 @@ class MainViewModel internal constructor(
         settingsActions.postStatus(message)
     }
 
-    fun cancelActiveOperation() {
-        owner.cancelActiveOperationFromGui()
-    }
+    internal fun prepareGuiCancellation(renderedFindBestId: String?) =
+        owner.settingsControl.prepareGuiCancellation(renderedFindBestId, repository::updateStatus)
 
-    fun refresh() {
-        owner.findBestFromGui()
-    }
+    fun cancelActiveOperation() = prepareGuiCancellation(findBestOperationId.value).invoke()
 
-    fun toggleVpn() {
-        connectionActions.toggleVpn()
-    }
+    fun refresh(requestConsent: () -> Boolean) = connectionActions.findBest(requestConsent)
+
+    fun toggleVpn(requestConsent: () -> Boolean) = connectionActions.toggleVpn(requestConsent)
+
+    fun onVpnConsentResult(granted: Boolean, prepared: Boolean, resumed: Boolean) =
+        connectionActions.onConsentResult(granted, prepared, resumed)
+
+    fun onVpnHostResumed(prepared: Boolean) = connectionActions.onHostResumed(prepared)
 
     fun exportDiagnostics() {
         diagnosticsActions.exportDiagnostics()

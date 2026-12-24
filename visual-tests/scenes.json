@@ -35,6 +35,7 @@
     {"id":"main-permission-required","platforms":["android"],"required_elements":["tab-main","connect","vpn-permission-required"]},
     {"id":"main-busy-progress","platforms":["android"],"required_elements":["blocking-progress","cancel-operation"]},
     {"id":"main-subscription-mismatch","platforms":["android","linux","windows","macos"],"required_elements":["subscription-mismatch","connect"]},
+    {"id":"main-settings-unreadable","platforms":["android"],"required_elements":["settings-unreadable","settings-retry"]},
     {"id":"main-settings-menu","platforms":["android"],"required_elements":["settings-dns","settings-ssh","settings-mode","settings-rules","settings-refresh","settings-validation","settings-language","settings-update"]},
     {"id":"main-settings-menu-desktop","platforms":["linux","windows","macos"],"required_elements":["settings-dns","settings-ssh","settings-start-login","settings-mode","settings-rules","settings-refresh","settings-validation","settings-language","settings-update"]},
 

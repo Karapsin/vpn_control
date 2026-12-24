@@ -31,9 +31,10 @@ internal class AndroidFindBestControl(
     fun cancel(id: String) { cancelInteraction(id); probes[id]?.cancel() }
 
     suspend fun execute(request: ControlRequest, id: String, progress: (Long, Long) -> Unit,
-        awaitingUser: (Boolean) -> Boolean, canRun: () -> Boolean, beginCommit: () -> Boolean): ControlResult {
+        awaitingUser: (Boolean) -> Boolean, canRun: () -> Boolean, beginCommit: () -> Boolean,
+        sameActivation: () -> Boolean = { true }): ControlResult {
         var cleanupFailed = false
-        val result = try { executeWithInteraction(request, id, progress, awaitingUser, canRun, beginCommit) }
+        val result = try { executeWithInteraction(request, id, progress, awaitingUser, canRun, beginCommit, sameActivation) }
         finally {
             try { finishInteraction(id) }
             catch (_: Exception) { cleanupFailed = true }
@@ -43,7 +44,8 @@ internal class AndroidFindBestControl(
     }
 
     private suspend fun executeWithInteraction(request: ControlRequest, id: String, progress: (Long, Long) -> Unit,
-        awaitingUser: (Boolean) -> Boolean, canRun: () -> Boolean, beginCommit: () -> Boolean): ControlResult {
+        awaitingUser: (Boolean) -> Boolean, canRun: () -> Boolean, beginCommit: () -> Boolean,
+        sameActivation: () -> Boolean): ControlResult {
         var metadata = snapshot()
         fun result(code: ControlCode, warnings: List<String> = emptyList(), committed: Boolean? = false): ControlResult {
             val restart = pending(metadata.value)
@@ -52,7 +54,7 @@ internal class AndroidFindBestControl(
                 data = mapOf("committed" to (committed?.let(ControlValue::BooleanValue) ?: ControlValue.Null)),
                 warnings = warnings + if (restart == null) listOf("PENDING_RESTART_STATE_UNAVAILABLE") else emptyList())
         }
-        if (request.controllerId != ownerId || metadata.controllerId != ownerId ||
+        if (!sameActivation() || request.controllerId != ownerId || metadata.controllerId != ownerId ||
             request.ifRevision != null && request.ifRevision != metadata.revision) return result(ControlCode.CONFLICT)
         if (!canRun()) return result(ControlCode.CANCELLED)
         val permission = prepareInteraction(request, id, metadata.value, awaitingUser)
@@ -111,7 +113,20 @@ internal class AndroidFindBestControl(
                     ensureActive()
                     check(canRun()) { "CANCELLED" }
                     // Capture actual A before planning. Pending B is never a recovery target.
-                    runtime = openRuntime(metadata.value)
+                    if (!sameActivation()) {
+                        code = ControlCode.CONFLICT
+                        return@async
+                    }
+                    val opened = openRuntime(metadata.value)
+                    // Retaining a service can suspend. A different activation cannot
+                    // become this search's recovery target while it is suspended.
+                    if (!sameActivation()) {
+                        code = ControlCode.CONFLICT
+                        if (withContext(NonCancellable) { opened.release() }.isFailure)
+                            warnings += "RUNTIME_SERVICE_RELEASE_FAILED"
+                        return@async
+                    }
+                    runtime = opened
                     val prepared = ConnectionOrchestrationLogic.findBestProfileWithRetries(
                         retryCount = metadata.value.validationSettings.retryCount,
                         onRetryStatus = {}, action = { plan(metadata.value) }).getOrThrow()

@@ -14,6 +14,30 @@ import kotlinx.serialization.json.jsonPrimitive
 
 class SingBoxOutboundBuilderTest {
     @Test
+    fun vlessExplicitNoneUsesTheSameTransportAsOmittedSecurity() {
+        val link = "vless://00000000-0000-0000-0000-000000000001@10.0.2.2:18085?encryption=none&type=tcp"
+        fun outbound(suffix: String) = SingBoxOutboundBuilder.buildOutbound(
+            ProxyParser.parseVlessLink("$link$suffix#vless"),
+        )
+        val plain = outbound("")
+        assertFalse("tls" in plain)
+        for (value in listOf("none", "None", "NONE")) {
+            assertEquals(plain, outbound("&security=$value"))
+        }
+    }
+
+    @Test
+    fun nonEmptyVlessSecurityDoesNotFallBackToAnUnprotectedTransport() {
+        val link = "vless://00000000-0000-0000-0000-000000000001@example.com:443?type=tcp&security="
+        for (value in listOf("tls", "reality", "future-mode", "none-extra")) {
+            val tls = SingBoxOutboundBuilder.buildOutbound(ProxyParser.parseVlessLink(link + value))
+                .objectValue("tls")
+            assertTrue(tls.boolean("enabled"))
+            assertEquals(value == "reality", "reality" in tls)
+        }
+    }
+
+    @Test
     fun vlessRealityWebsocketIncludesTlsAndTransportWithoutNetworkFilter() {
         val outbound = SingBoxOutboundBuilder.buildOutbound(
             profile = profile(

@@ -4,6 +4,7 @@ import copy
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -87,14 +88,22 @@ class EquivalenceMcpRouteTest(unittest.TestCase):
                    "targetSourceSHA": fixture.head(), "reviewerAttestation": "reviewed docs-only change"}
         request_path = Path(fixture.temp.name) / "request.json"
         request_path.write_text(json.dumps(request)); request_path.chmod(0o600)
-        # Exercise fresh import, public action registration, inputs-file parsing,
-        # and JSON serialization, rather than mocking the CLI dispatcher.
+        # The fresh loader reads requirements beside its source. Give it the
+        # same synthetic inventory as the parent without patching dispatch.
+        child = Path(fixture.temp.name) / "agent_tools"
+        child.mkdir()
+        for source in matrix.REQUIREMENTS_PATH.parent.iterdir():
+            if source.suffix in {".py", ".json"} and source.is_file():
+                shutil.copyfile(source, child / source.name)
+        (child / matrix.REQUIREMENTS_PATH.name).write_text(json.dumps({
+            "schemaVersion": 1, "requirements": list(matrix.load_requirements().values())
+        }), encoding="utf-8")
         program = ("import sys; from pathlib import Path; from agent_tools import mcp_server as s; "
                    "s.REPO_ROOT=Path(sys.argv[1]); "
                    "raise SystemExit(s.main(['vm-workflow','matrix-equivalence-record',"
                    "'--inputs-file',sys.argv[2]]))")
         completed = subprocess.run([sys.executable, "-c", program, str(fixture.root), str(request_path)],
-                                   cwd=server.REPO_ROOT, capture_output=True, text=True, timeout=30)
+                                   cwd=fixture.temp.name, capture_output=True, text=True, timeout=30)
         self.assertEqual(0, completed.returncode, completed.stderr)
         result = json.loads(completed.stdout)
         self.assertTrue(result["ok"]); self.assertFalse(result["currentChecksCompleted"])

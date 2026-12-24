@@ -8,12 +8,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** A single frontend export capability, fully prepared privately before the system file picker. */
-internal class AndroidRoutingExportControl(
+internal class AndroidDocumentExportControl(
     private val controllerId: String,
     private val read: suspend (ControlRequest) -> AndroidControlDocumentResponse,
     private val inputSpool: () -> AndroidControlInputSpool,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val operation: ControlOperationId = ControlOperationId.ROUTING_EXPORT,
 ) : AutoCloseable {
+    init {
+        require(operation == ControlOperationId.ROUTING_EXPORT || operation == ControlOperationId.LOCATIONS_EXPORT)
+    }
+
     data class Prepared(val result: ControlResult, val fileName: String? = null)
     private class Pending(val result: ControlResult, val name: String, val input: AndroidControlInputSpool)
     private var pending: Pending? = null
@@ -26,7 +31,7 @@ internal class AndroidRoutingExportControl(
         if (preparing) return Prepared(failure(ControlCode.BUSY))
         preparing = true
         val current = generation
-        val request = ControlRequest(UUID.randomUUID().toString(), ControlCommand(ControlOperationId.ROUTING_EXPORT),
+        val request = ControlRequest(UUID.randomUUID().toString(), ControlCommand(operation),
             controllerId = controllerId)
         var input: AndroidControlInputSpool? = null
         try {
@@ -43,8 +48,10 @@ internal class AndroidRoutingExportControl(
             if (current != generation) return Prepared(failure(ControlCode.CANCELLED, request.requestId))
             if (response.result.code != ControlCode.OK || !response.result.final) return Prepared(response.result)
             if (input == null) return Prepared(failure(ControlCode.OUTCOME_UNKNOWN, request.requestId))
-            val name = "vpn-control-routing-rules-${java.time.Instant.now().toString().replace(':', '-')}.json"
-            val ready = Pending(response.result, name, requireNotNull(input))
+            val kind = if (operation == ControlOperationId.LOCATIONS_EXPORT) "locations" else "routing-rules"
+            val name = "vpn-control-$kind-${java.time.Instant.now().toString().replace(':', '-')}.json"
+            val metadata = response.result.copy(data = response.result.data - "content")
+            val ready = Pending(metadata, name, requireNotNull(input))
             pending = ready
             outputClaimed = false
             input = null

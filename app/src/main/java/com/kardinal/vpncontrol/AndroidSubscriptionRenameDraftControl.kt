@@ -27,9 +27,8 @@ internal class AndroidSubscriptionRenameDraftControl(
     private var editGeneration = 0L
     private var opening: Opening? = null
 
-    fun open(source: String) {
+    fun open(source: String, renderedId: String? = state().subscriptions.singleOrNull { it.url == source.trim() }?.id) {
         val url = source.trim()
-        val renderedId = state().subscriptions.singleOrNull { it.url == url }?.id
         opening = null
         val token = ++generation
         val editToken = editGeneration

@@ -7,6 +7,104 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AndroidGuiLocationActionsTest {
+    @Test fun queuedSaveCannotWriteEditsFromBeforeCloseOrReopen() = runBlocking {
+        val controller = MainController(MainUiState(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS))
+        val committed = ControlCommitted("owner", 9L, PersistedState(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS))
+        val work = ArrayDeque<suspend () -> Unit>()
+        val requests = mutableListOf<ControlRequest>()
+        val frontend = AndroidGuiLocationActions(controller, controller::currentState, { work.addLast(it) }, { committed }) { request ->
+            requests += request
+            ControlResult("owner", request.requestId, ControlCode.OK, 10)
+        }
+        frontend.open()
+        work.removeFirst()()
+        controller.onLocationDraftChanged("socks://127.0.0.1:1080#Old")
+        frontend.save()
+        controller.onLocationDraftChanged("socks://127.0.0.1:1081#Edited")
+        work.removeFirst()()
+        assertTrue(requests.isEmpty())
+        assertTrue(controller.currentState().showLocationDialog)
+        frontend.save()
+        frontend.close()
+        controller.closeLocationDialog()
+        work.removeFirst()()
+        assertTrue(requests.isEmpty())
+        assertFalse(controller.currentState().showLocationDialog)
+    }
+
+    @Test fun completionCannotEraseInputEditedWhileTheOwnerWasCommitting() = runBlocking {
+        val controller = MainController(MainUiState(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS))
+        val committed = ControlCommitted("owner", 9L, PersistedState(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS))
+        val work = ArrayDeque<suspend () -> Unit>()
+        val updated = "socks://127.0.0.1:1081#New"
+        val frontend = AndroidGuiLocationActions(controller, controller::currentState, { work.addLast(it) }, { committed }) { request ->
+            controller.onLocationDraftChanged(updated)
+            ControlResult("owner", request.requestId, ControlCode.OK, 10)
+        }
+        frontend.open()
+        work.removeFirst()()
+        controller.onLocationDraftChanged("socks://127.0.0.1:1080#Old")
+        frontend.save()
+        work.removeFirst()()
+        assertTrue(controller.currentState().showLocationDialog)
+        assertEquals(updated, controller.currentState().locationDraft)
+    }
+
+    @Test fun changedInputCannotReplaceAnUnresolvedLocationRequestAndDefiniteFailureCanRetry() = runBlocking {
+        val controller = MainController(MainUiState(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS))
+        val committed = ControlCommitted("owner", 9L, PersistedState(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS))
+        val work = ArrayDeque<suspend () -> Unit>()
+        val requests = mutableListOf<ControlRequest>()
+        var response = ControlCode.OUTCOME_UNKNOWN
+        val frontend = AndroidGuiLocationActions(controller, controller::currentState, { work.addLast(it) }, { committed }) { request ->
+            requests += request
+            ControlResult("owner", request.requestId, response, 9L, final = response != ControlCode.OUTCOME_UNKNOWN)
+        }
+        suspend fun save(raw: String) {
+            controller.onLocationDraftChanged(raw)
+            frontend.save()
+            while (work.isNotEmpty()) work.removeFirst()()
+        }
+        val original = "socks://127.0.0.1:1080#Old"
+        frontend.open()
+        work.removeFirst()()
+        save(original)
+        save("socks://127.0.0.1:1081#Changed")
+        assertEquals(1, requests.size)
+        response = ControlCode.PERSISTENCE_FAILED
+        save(original)
+        assertEquals(2, requests.size)
+        assertEquals(requests.first(), requests.last())
+        response = ControlCode.OK
+        save(original)
+        assertEquals(3, requests.size)
+        assertNotEquals(requests.first().requestId, requests.last().requestId)
+        assertEquals(9L, requests.last().ifRevision)
+        assertFalse(controller.currentState().showLocationDialog)
+    }
+
+    @Test fun canceledImportAndSupersededLaunchCannotOpenOrSubmitLate() = runBlocking {
+        val controller = MainController(MainUiState(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS))
+        val committed = ControlCommitted("owner", 9L, PersistedState(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS))
+        val work = ArrayDeque<suspend () -> Unit>()
+        var pickers = 0
+        var writes = 0
+        val frontend = AndroidGuiLocationActions(controller, controller::currentState, { work.addLast(it) }, { committed }) { request ->
+            writes++
+            ControlResult("owner", request.requestId, ControlCode.OK, 10)
+        }
+        frontend.beginImport { pickers++ }
+        frontend.cancelImport()
+        work.removeFirst()()
+        assertEquals(0, pickers)
+        frontend.beginImport { pickers++ }
+        work.removeFirst()()
+        frontend.import("private file")
+        frontend.cancelImport()
+        work.removeFirst()()
+        assertEquals(0, writes)
+    }
+
     @Test fun oldRenderedSourceNeverRetargetsSameRawLocationAfterSubscriptionSwitch() = runBlocking {
         val raw = "socks://127.0.0.1:1080#Same"
         val rendered = MainUiState(profileSourceMode = ProfileSourceMode.SUBSCRIPTION, activeSubscriptionId = "A", profileUrl = "https://a.invalid", currentLocations = listOf(raw))

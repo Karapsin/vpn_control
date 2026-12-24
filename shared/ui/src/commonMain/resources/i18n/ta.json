@@ -78,6 +78,8 @@
   "UPDATE_FAILED": "The update could not be completed.",
   "UPDATE_INSTALL_WARNING": "The current VPN or proxy stays connected until installation begins. Installing briefly disconnects it.",
   "UPDATE_INSTALL": "Install update",
+  "SAVED_SETTINGS_UNREADABLE": "சேமித்த அமைப்புகளைப் படிக்க முடியவில்லை. அவை மாற்றப்படவில்லை.",
+  "READ_SETTINGS_AGAIN": "மீண்டும் முயலவும்",
   "UPDATE_RETRY": "Retry",
   "UPDATE_RELEASE_NOTES": "Release notes",
   "SAVE": "சேமி",

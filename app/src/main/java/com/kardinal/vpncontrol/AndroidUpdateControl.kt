@@ -79,17 +79,34 @@ internal class AndroidUpdateControl(
     fun checkedStatus(): AndroidUpdateCheck? = checked
     @Synchronized fun busy(): Boolean = active != null || cancelling || installation != null || recoveredInstallation != null
     @Synchronized fun generation(): Long = generation
+    @Synchronized fun targetMatches(expected: Long?): Boolean = expected == null || expected == generation
+    @Synchronized fun installationMatches(expected: Long?, rendered: AppUpdateState?): Boolean =
+        targetMatches(expected) && (rendered == null || rendered == published &&
+            (rendered.phase == AppUpdatePhase.READY || rendered.installSession?.resumable == true))
+    @Synchronized fun checkedForDownload(rendered: AppUpdateState): AppUpdateState? =
+        // A successful check consumes exactly one generation. Any intervening owner invalidates this continuation.
+        published.takeIf { generation == rendered.transferGeneration + 1 && it.transferGeneration == generation &&
+            it.phase == AppUpdatePhase.IDLE && checked?.asset != null }
+    @Synchronized fun updateDialog(expected: Long, transform: (AppUpdateState) -> AppUpdateState): Boolean {
+        if (!targetMatches(expected)) return false
+        update(transform)
+        return true
+    }
     @Synchronized fun inspection(state: () -> AppUpdateState) = AndroidControlUpdateInspection.read(state(), checked) +
         (verificationFailure?.let { mapOf("verificationFailure" to ControlValue.Text(it.name)) } ?: emptyMap())
-    @Synchronized private fun update(transform: (AppUpdateState) -> AppUpdateState) = emit { transform(it).also { next -> published = next } }
+    @Synchronized private fun update(transform: (AppUpdateState) -> AppUpdateState) = emit {
+        val next = transform(it)
+        published = if (next.transferGeneration == generation) next else next.copy(transferGeneration = generation)
+        published
+    }
     @Synchronized private fun outcome(code: ControlCode) = AndroidUpdateOutcome(code, inspection { published })
     fun progress(downloaded: Long, total: Long) = update { it.copy(downloadedBytes = downloaded, totalBytes = total) }
 
     suspend fun execute(operation: ControlOperationId, expectedGeneration: Long? = null): AndroidUpdateOutcome = when (operation) {
         ControlOperationId.UPDATES_CHECK -> checkOutcome(expectedGeneration)
         ControlOperationId.UPDATES_DOWNLOAD -> downloadOutcome(expectedGeneration)
-        ControlOperationId.UPDATES_CANCEL -> cancelOutcome(false)
-        ControlOperationId.UPDATES_DISMISS -> cancelOutcome(true)
+        ControlOperationId.UPDATES_CANCEL -> cancelOutcome(false, expectedGeneration)
+        ControlOperationId.UPDATES_DISMISS -> cancelOutcome(true, expectedGeneration)
         else -> outcome(ControlCode.UNSUPPORTED)
     }
 
@@ -140,8 +157,9 @@ internal class AndroidUpdateControl(
     private suspend fun runOwned(expectedGeneration: Long?, action: suspend () -> AndroidUpdateOutcome): AndroidUpdateOutcome {
         val ready = CompletableDeferred<Unit>()
         val transfer = synchronized(this) {
-            if (expectedGeneration != null && expectedGeneration != generation) return outcome(ControlCode.CANCELLED)
+            if (!targetMatches(expectedGeneration)) return outcome(ControlCode.CANCELLED)
             if (busy()) return outcome(ControlCode.BUSY)
+            generation++
             verificationFailure = null
             Transfer().also { active = it }
         }
@@ -160,7 +178,7 @@ internal class AndroidUpdateControl(
                 transfer.result.complete(outcome(if (cancelled) ControlCode.CANCELLED else ControlCode.RUNTIME_FAILED))
             }
         } } catch (error: Throwable) {
-            synchronized(this) { if (active === transfer) active = null }
+            synchronized(this) { release(transfer) }
             transfer.job.completeExceptionally(error)
             return AndroidUpdateOutcome(ControlCode.RUNTIME_FAILED, emptyMap())
         }
@@ -169,7 +187,7 @@ internal class AndroidUpdateControl(
             synchronized(this) {
                 if (!transfer.result.isCompleted) transfer.result.complete(AndroidUpdateOutcome(
                     if (error is CancellationException) ControlCode.CANCELLED else ControlCode.RUNTIME_FAILED, emptyMap()))
-                if (active === transfer) active = null
+                release(transfer)
             }
         }
         ready.complete(Unit)
@@ -177,6 +195,13 @@ internal class AndroidUpdateControl(
         val result = transfer.result.await()
         job.join()
         return result
+    }
+
+    private fun release(transfer: Transfer) {
+        if (active !== transfer) return
+        active = null
+        // A failed launch or missing checked asset may finish without a phase change.
+        if (!cancelling && published.transferGeneration != generation) update { it }
     }
 
     /** Prevents a new transfer until the cancelled worker and cleanup actually finish. */
@@ -187,8 +212,13 @@ internal class AndroidUpdateControl(
         generation++
         return Cancellation(active?.job, dismiss).also { cancellation = it }
     }
-    private suspend fun cancelOutcome(dismiss: Boolean): AndroidUpdateOutcome =
-        reserveCancellation(dismiss)?.let { finishCancellation(it) } ?: outcome(ControlCode.BUSY)
+    private suspend fun cancelOutcome(dismiss: Boolean, expected: Long? = null): AndroidUpdateOutcome {
+        val ticket = synchronized(this) {
+            if (!targetMatches(expected)) return outcome(ControlCode.CANCELLED)
+            reserveCancellation(dismiss) ?: return outcome(ControlCode.BUSY)
+        }
+        return finishCancellation(ticket)
+    }
 
     suspend fun finishCancellation(ticket: Cancellation): AndroidUpdateOutcome {
         check(synchronized(this) { cancellation === ticket })
@@ -206,6 +236,14 @@ internal class AndroidUpdateControl(
             }
             outcome(ControlCode.OK)
         } catch (_: Exception) { outcome(ControlCode.RUNTIME_FAILED) }
-        finally { synchronized(this) { if (cancellation === ticket) { cancellation = null; cancelling = false } } }
+        finally {
+            synchronized(this) {
+                if (cancellation === ticket) {
+                    cancellation = null
+                    cancelling = false
+                    if (published.transferGeneration != generation) update { it }
+                }
+            }
+        }
     }
 }

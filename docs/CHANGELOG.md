@@ -13,6 +13,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Wait for a stable Ubuntu file picker before testing imports and exports during a focus change.
 - Explain why subscription locations are read-only and how to delete saved locations on desktop.
 - Explain read-only edits and imports, empty exports and duplicate saved locations on desktop.
+- Keep Android GUI and CLI actions in sync, preserve unreadable settings, and recover VPN connections and updates after app restarts.
 
 ## 2.3.14 - 2026-12-23
 

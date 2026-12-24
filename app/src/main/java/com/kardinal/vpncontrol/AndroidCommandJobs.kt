@@ -82,8 +82,10 @@ class AndroidCommandJobs(
         return job
     }
 
-    fun cancelActive() {
+    internal fun prepareCancellation(): () -> Unit {
         val job = synchronized(this) { activeBusyJob.takeIf { activeCancellable } }
-        job?.cancel(CancellationException("Cancelled by user"))
+        return { job?.cancel(CancellationException("Cancelled by user")) }
     }
+
+    fun cancelActive() = prepareCancellation().invoke()
 }

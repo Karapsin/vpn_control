@@ -1,6 +1,7 @@
 package com.kardinal.vpncontrol
 
 import com.kardinal.vpncontrol.control.*
+import com.kardinal.vpncontrol.data.AndroidDuplicateLocation
 import com.kardinal.vpncontrol.data.AndroidSettingsCommit
 import com.kardinal.vpncontrol.model.*
 import java.security.MessageDigest
@@ -45,8 +46,8 @@ internal class AndroidSettingsControl(
 ) {
     private val ledger = ControlOperationLedger(controllerId)
     private val waiting = mutableMapOf<String, CompletableDeferred<ControlResult>>()
-    private val mutableFindBestActive = kotlinx.coroutines.flow.MutableStateFlow(false)
-    val findBestActive: kotlinx.coroutines.flow.StateFlow<Boolean> = mutableFindBestActive
+    private val mutableFindBestId = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val findBestOperationId: kotlinx.coroutines.flow.StateFlow<String?> = mutableFindBestId
 
     init {
         retainedResults?.let { retained ->
@@ -68,13 +69,70 @@ internal class AndroidSettingsControl(
     internal fun activeBenchmarkOperationId(): String? = synchronized(ledger) {
         ledger.list(now()).firstOrNull { it.operation == ControlOperationId.LOCATIONS_BENCHMARK && !it.phase.terminal }?.id
     }
-    internal fun activeFindBestOperationId(): String? = synchronized(ledger) {
-        ledger.list(now()).firstOrNull { it.operation == ControlOperationId.FIND_BEST && !it.phase.terminal }?.id
+
+    /** A delayed click belongs to the displayed search or tracked job, even if another command has begun. */
+    internal fun prepareGuiCancellation(renderedFindBestId: String?, updateStatus: suspend (String) -> Unit): () -> Unit {
+        if (renderedFindBestId == null) return requireNotNull(mutationJobs).prepareCancellation()
+        return {
+            scope.launch {
+                if (findBestOperationId.value != renderedFindBestId) return@launch
+                val committed = try {
+                    snapshot()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    updateStatus(ControlCode.UNAVAILABLE.wireName)
+                    return@launch
+                }
+                if (committed.controllerId != controllerId || findBestOperationId.value != renderedFindBestId) return@launch
+                val result = execute(ControlRequest(UUID.randomUUID().toString(),
+                    ControlCommand(ControlOperationId.OPERATIONS_CANCEL,
+                        mapOf("id" to ControlValue.Text(renderedFindBestId))),
+                    controllerId = controllerId, ifRevision = committed.revision))
+                if (result.code != ControlCode.OK) updateStatus(result.code.wireName)
+            }
+        }
     }
 
     suspend fun execute(request: ControlRequest): ControlResult = execute(request, null)
 
-    internal suspend fun execute(request: ControlRequest, refreshContinuation: AndroidRefreshContinuation?): ControlResult {
+    internal suspend fun executeGuiUpdate(request: ControlRequest, rendered: AppUpdateState): ControlResult {
+        if (request.command.operation !in AndroidUpdateControl.operations &&
+            request.command.operation != ControlOperationId.UPDATES_INSTALL) return rejected(request, ControlCode.INVALID_ARGUMENT)
+        return execute(request, null, null, rendered)
+    }
+
+    /** A GUI action targets exactly the activation displayed before any Android consent UI. */
+    internal suspend fun executeGuiConnection(request: ControlRequest, expected: AndroidRuntimeObservation): ControlResult {
+        val valid = when (request.command.operation) {
+            ControlOperationId.ON -> expected.knowledge == AndroidRuntimeKnowledge.STOPPED
+            ControlOperationId.OFF -> expected.knowledge == AndroidRuntimeKnowledge.RUNNING
+            ControlOperationId.FIND_BEST -> expected.knowledge != AndroidRuntimeKnowledge.UNKNOWN
+            else -> false
+        }
+        if (!valid || request.ifRevision == null || request.interactive)
+            return rejected(request, ControlCode.INVALID_ARGUMENT)
+        return execute(request, null, expected)
+    }
+
+    /** A GUI confirmation concerns the current activation, even when OFF leaves the revision unchanged. */
+    internal fun prepareConfirmedRestart(): suspend (ControlRequest) -> ControlResult {
+        val activation = connection?.runningActivation()
+        return { request ->
+            when {
+                request.command.operation != ControlOperationId.RESTART || request.ifRevision == null ->
+                    rejected(request, ControlCode.INVALID_ARGUMENT)
+                activation == null -> rejected(request, ControlCode.CONFLICT)
+                else -> execute(request, null, activation)
+            }
+        }
+    }
+
+    internal suspend fun execute(request: ControlRequest, refreshContinuation: AndroidRefreshContinuation?): ControlResult =
+        execute(request, refreshContinuation, null)
+
+    private suspend fun execute(request: ControlRequest, refreshContinuation: AndroidRefreshContinuation?,
+        expectedActivation: AndroidRuntimeObservation?, renderedUpdate: AppUpdateState? = null): ControlResult {
         if (request.command.operation == ControlOperationId.ROUTING_IMPORT && routingImport != null)
             return admitRoutingImport(request).await()
         if (request.controllerId != controllerId) return rejected(request, ControlCode.CONFLICT)
@@ -142,9 +200,17 @@ internal class AndroidSettingsControl(
         val fingerprint = androidControlRequestFingerprint(patch, request.ifRevision, request.interactive, refreshContinuation != null)
         val existing = synchronized(ledger) { ledger.forRequest(request.requestId, now()) != null }
         if (!existing) {
-            val current = runCatching { snapshot() }.getOrNull()
-            if (current == null) return rejected(request, ControlCode.UNAVAILABLE)
+            val current = try { snapshot() }
+            catch (failure: CancellationException) { throw failure }
+            catch (failure: Exception) {
+                if (failure.isUnreadableSettings()) return unavailableSettings(controllerId, request.requestId)
+                return rejected(request, ControlCode.UNAVAILABLE)
+            }
             if ((isUpdate || isRefresh || isBenchmark || isFindBest) && request.ifRevision != null && request.ifRevision != current.revision) return rejected(request, ControlCode.CONFLICT)
+            if (expectedActivation != null && (current.controllerId != controllerId || request.ifRevision != current.revision ||
+                    connection?.matchesActivation(expectedActivation) != true)) return rejected(request, ControlCode.CONFLICT)
+            if (renderedUpdate != null && updates?.invoke()?.targetMatches(renderedUpdate.transferGeneration) != true)
+                return rejected(request, ControlCode.CANCELLED)
             if (isInstall && !request.interactive) return rejected(request, ControlCode.INTERACTION_REQUIRED)
             if (isConnection) connection?.preflight(request, current.value)?.let { return rejected(request, it) }
             else if (!isDiagnostics && !isUpdate && !isRefresh && if (isOff) off?.available() != true else pendingRestart(current.value) == null)
@@ -173,8 +239,8 @@ internal class AndroidSettingsControl(
                     ?: CompletableDeferred(requireNotNull(admission.operation.result))
                 is ControlOperationAdmission.Started -> {
                     val operation = admission.operation
-                    if (isFindBest) mutableFindBestActive.value = true
-                    val updateGeneration = if (isUpdate) updates?.invoke()?.generation() else null
+                    if (isFindBest) mutableFindBestId.value = operation.id
+                    val updateGeneration = if (isUpdate) renderedUpdate?.transferGeneration ?: updates?.invoke()?.generation() else null
                     val result = CompletableDeferred<ControlResult>()
                     waiting[operation.id] = result
                     val job = scope.launch(start = CoroutineStart.LAZY) {
@@ -184,6 +250,7 @@ internal class AndroidSettingsControl(
                         }
                         val completed = androidControlResourceBoundary(controllerId, request.requestId, operation.id) {
                             if (isFindBest) requireNotNull(findBest).invoke().execute(request, operation.id,
+                                sameActivation = { expectedActivation == null || connection?.matchesActivation(expectedActivation) == true },
                                 progress = { done, total -> synchronized(ledger) {
                                     val current = ledger.get(operation.id, now())
                                     if (current != null && !current.phase.terminal) ledger.advance(operation.id, current.phase, now(), done, total)
@@ -220,11 +287,11 @@ internal class AndroidSettingsControl(
                             canFetch = { synchronized(ledger) { ledger.get(operation.id, now())?.phase != ControlOperationPhase.CANCELLING } },
                             continuation = refreshContinuation)
                             else if (isDiagnostics) performDiagnostics(request, operation.id)
-                            else if (isInstall) performInstall(request, operation.id)
+                            else if (isInstall) performInstall(request, operation.id, updateGeneration, renderedUpdate)
                             else if (isLocationRemoval) requireNotNull(locationRemoval).execute(request, operation.id)
                             else if (isUpdate) performUpdate(request, operation.id, updateGeneration)
-                            else if (isOff) requireNotNull(off).execute(request, operation.id)
-                            else if (isConnection) requireNotNull(connection).execute(request, operation.id) { awaiting ->
+                            else if (isOff) requireNotNull(off).execute(request, operation.id, expectedActivation)
+                            else if (isConnection) requireNotNull(connection).execute(request, operation.id, expectedActivation) { awaiting ->
                                 synchronized(ledger) {
                                     if (ledger.get(operation.id, now())?.phase == ControlOperationPhase.CANCELLING) false
                                     else {
@@ -251,7 +318,7 @@ internal class AndroidSettingsControl(
                                     warnings = listOf("CONFIGURATION_REVISION_UNAVAILABLE"),
                                 ).also { ledger.complete(operation.id, it, now()) }
                         }
-                        if (isFindBest) mutableFindBestActive.value = false
+                        if (isFindBest) mutableFindBestId.compareAndSet(operation.id, null)
                         if (lease != null) mutationJobs?.releaseMutation(lease)
                         synchronized(ledger) { waiting.remove(operation.id) }
                         result.complete(terminal)
@@ -310,7 +377,12 @@ internal class AndroidSettingsControl(
         val revision = request.ifRevision
         val existing = synchronized(ledger) { ledger.forRequest(requestId, now()) != null }
         if (!existing) {
-            val current = try { snapshot() } catch (_: Exception) { return reject(ControlCode.UNAVAILABLE) }
+            val current = try { snapshot() }
+            catch (failure: CancellationException) { throw failure }
+            catch (failure: Exception) {
+                if (failure.isUnreadableSettings()) return CompletableDeferred(unavailableSettings(controllerId, requestId))
+                return reject(ControlCode.UNAVAILABLE)
+            }
             if (revision != null && revision != current.revision) return reject(ControlCode.CONFLICT)
             if (pendingRestart(current.value) == null) return reject(ControlCode.UNAVAILABLE)
             payload.reuseMatchingTokens(current.value.routingRules)
@@ -528,11 +600,12 @@ internal class AndroidSettingsControl(
         return completion?.await() ?: rejected(request, requireNotNull(rejection))
     }
 
-    private suspend fun performInstall(request: ControlRequest, operationId: String): ControlResult {
+    private suspend fun performInstall(request: ControlRequest, operationId: String, generation: Long?,
+        rendered: AppUpdateState?): ControlResult {
         val current = runCatching { snapshot() }.getOrNull() ?: return rejected(request, ControlCode.RUNTIME_FAILED).copy(operationId = operationId)
         if (request.ifRevision != null && request.ifRevision != current.revision)
             return rejected(request, ControlCode.CONFLICT).copy(operationId = operationId)
-        val outcome = requireNotNull(updateInstall).invoke().execute(operationId) { awaiting ->
+        val outcome = requireNotNull(updateInstall).invoke().execute(operationId, generation, rendered) { awaiting ->
             synchronized(ledger) {
                 if (ledger.get(operationId, now())?.phase == ControlOperationPhase.CANCELLING) false
                 else {
@@ -621,13 +694,19 @@ internal class AndroidSettingsControl(
                 "NOT_FOUND" -> ControlCode.NOT_FOUND
                 "AMBIGUOUS_LOCATION" -> ControlCode.AMBIGUOUS_LOCATION
                 "INVALID_ARGUMENT" -> ControlCode.INVALID_ARGUMENT
+                "READ_ONLY_SOURCE" -> ControlCode.READ_ONLY_SOURCE
                 "UNSUPPORTED" -> ControlCode.UNSUPPORTED
                 "RUNTIME_STATE_UNKNOWN" -> ControlCode.RUNTIME_FAILED
                 else -> ControlCode.PERSISTENCE_FAILED
             }
             val metadata = durable?.committed ?: runCatching { snapshot() }.getOrNull()
             val pending = metadata?.value?.let(pendingRestart)
+            val duplicate = (error as? AndroidDuplicateLocation)?.takeIf {
+                code == ControlCode.INVALID_ARGUMENT && request.command.operation == ControlOperationId.LOCATIONS_ADD
+            }
             ControlResult(controllerId, request.requestId, code, metadata?.revision ?: 0, operationId = operationId,
+                messageKey = duplicate?.let { StatusMessageKey.LOCATION_ALREADY_SAVED.name },
+                messageArgs = duplicate?.let { listOf("#${it.number}") }.orEmpty(),
                 restartRequired = pending ?: false,
                 data = if (durable != null) mapOf("configurationCommitted" to ControlValue.BooleanValue(true)) else emptyMap(),
                 warnings = if (durable != null) listOf("CONFIGURATION_COMMITTED", "SCHEDULING_FAILED_OR_UNKNOWN") +

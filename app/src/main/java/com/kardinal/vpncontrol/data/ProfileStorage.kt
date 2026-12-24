@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -41,7 +40,6 @@ import com.kardinal.vpncontrol.shared.storageapi.RepositoryStateStore
 import com.kardinal.vpncontrol.shared.storageapi.RuntimeConfigStore
 import com.kardinal.vpncontrol.shared.storageapi.SearchStateStore
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.MapSerializer
@@ -49,7 +47,6 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.IOException
 import java.io.File
 import java.util.UUID
 
@@ -379,13 +376,6 @@ class ProfileStorage(
     }
 
     override val state: Flow<PersistedState> = configurationStore.state.map { it.value }
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(mapState(emptyPreferences()))
-            } else {
-                throw exception
-            }
-        }
 
     override suspend fun ensureSubscriptionHwid(): String {
         var resolved = ""

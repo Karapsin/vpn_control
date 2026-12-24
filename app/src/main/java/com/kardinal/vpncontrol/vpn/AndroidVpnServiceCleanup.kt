@@ -1,11 +1,43 @@
 package com.kardinal.vpncontrol.vpn
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+
+internal data class AndroidTunnelLink(val name: String, val index: Int)
+
+/** A native reader can retain the kernel link after both application descriptors close. */
+internal suspend fun confirmNativeClose(
+    closed: Boolean,
+    hadTunnel: Boolean,
+    tunnel: AndroidTunnelLink?,
+    timeoutMillis: Long = 8_000L,
+    indexOf: (String) -> Int,
+): Boolean {
+    if (!closed || !hadTunnel) return closed
+    if (tunnel == null || tunnel.index <= 0 || tunnel.name.isBlank()) return false
+    // A reused name belongs to another interface.
+    return withTimeoutOrNull(timeoutMillis) {
+        var index: Int
+        do {
+            index = try {
+                indexOf(tunnel.name)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return@withTimeoutOrNull false
+            }
+            if (index == tunnel.index) delay(50L)
+        } while (index == tunnel.index)
+        index >= 0
+    } ?: false
+}
 
 /** Serializes final service cleanup with an already admitted native command. */
 internal class AndroidVpnServiceCleanup(

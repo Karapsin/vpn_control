@@ -78,6 +78,8 @@
   "UPDATE_FAILED": "The update could not be completed.",
   "UPDATE_INSTALL_WARNING": "The current VPN or proxy stays connected until installation begins. Installing briefly disconnects it.",
   "UPDATE_INSTALL": "Install update",
+  "SAVED_SETTINGS_UNREADABLE": "Cilësimet e ruajtura nuk mund të lexoheshin. Ato mbetën të pandryshuara.",
+  "READ_SETTINGS_AGAIN": "Provo përsëri",
   "UPDATE_RETRY": "Retry",
   "UPDATE_RELEASE_NOTES": "Release notes",
   "SAVE": "Ruaj",

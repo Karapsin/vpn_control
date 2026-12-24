@@ -144,6 +144,7 @@ class DesktopAndroidAdbClientTest {
         val argv = Files.readString(root.resolve("argv"))
         assertEquals(1, argv.lineSequence().count { it.contains("\tam\tstart\t") })
         assertTrue(argv.contains("com.kardinal.vpncontrol/.AndroidControlInteractionActivity"))
+        assertFalse(argv.contains("\t-i\t"))
         assertFalse(argv.contains("keyevent") || argv.contains("run-as") || argv.contains("\tgrant\t"))
         val last = ControlProtocolCodec.decodeRequest(Files.readString(root.resolve("request")))
         assertEquals(ControlOperationId.OPERATIONS_STATUS, last.command.operation)
@@ -166,6 +167,9 @@ class DesktopAndroidAdbClientTest {
         assertEquals(1, argv.count { it.contains("\tam\tstart\t") })
         assertEquals(2, argv.count { it.contains("\tinteraction\t") })
         assertEquals("22a658de-80b4-45e9-b72e-8a1907baf861", result.operationId)
+        val launch = argv.single { it.contains("\tam\tstart\t") }.split('\t')
+        assertTrue(launch.windowed(2).any { it == listOf("-i", result.operationId) },
+            "A retry must identify the existing installer task after its original process is gone")
     }
 
     @Test fun interactiveFindBestPollsDelayedConsentForSynchronousAndAsynchronousRequests() {

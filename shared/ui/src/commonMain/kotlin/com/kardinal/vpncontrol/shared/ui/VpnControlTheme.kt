@@ -23,7 +23,7 @@ object VpnControlColors {
     val TextMuted = Color(0xFF94A9B8)
 
     // Semantic colors are the only non-blue hues in the application palette.
-    val Success = Color(0xFF2E8A5E)
+    val Success = Color(0xFF2B8058)
     val Warning = Color(0xFFFFC857)
     val Error = Color(0xFFFF6B6B)
     val OnSuccess = Color(0xFFFFFFFF)

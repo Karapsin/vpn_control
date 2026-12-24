@@ -1,5 +1,6 @@
 package com.kardinal.vpncontrol
 
+import androidx.lifecycle.ViewModelProvider
 import com.kardinal.vpncontrol.data.ImportPreference
 
 object MainActivityTestBridge {
@@ -24,31 +25,29 @@ object MainActivityTestBridge {
         preference: ImportPreference,
         raw: String,
     ) {
-        activity.invokePrivate("handleImportedFileContent", raw, preference)
+        val model = activity.ownerViewModel()
+        model.beginDraftInput(preference)
+        model.draftInput.read { raw.byteInputStream() }
     }
 
-    fun invokeSubscriptionQrImport(activity: MainActivity, raw: String) {
-        activity.setQrImportMode("SUBSCRIPTION")
-        activity.invokePrivate("handleQrImportResult", raw)
-    }
+    fun invokeSubscriptionQrImport(activity: MainActivity, raw: String) =
+        scan(activity, ImportPreference.SUBSCRIPTION, raw)
 
-    fun invokeLocationQrImport(activity: MainActivity, raw: String) {
-        activity.setQrImportMode("LOCATION")
-        activity.invokePrivate("handleQrImportResult", raw)
-    }
+    fun invokeLocationQrImport(activity: MainActivity, raw: String) =
+        scan(activity, ImportPreference.LOCATION, raw)
 
     fun invokeRoutingRulesQrImport(activity: MainActivity, raw: String) {
-        activity.setQrImportMode("ROUTING_RULES")
-        activity.invokePrivate("handleQrImportResult", raw)
+        activity.ownerViewModel().beginImportRoutingRules { scan(activity, ImportPreference.ROUTING_RULES, raw) }
     }
 
-    private fun MainActivity.setQrImportMode(name: String) {
-        val field = MainActivity::class.java.getDeclaredField("pendingQrImportMode")
-        field.isAccessible = true
-        val constants = requireNotNull(field.type.enumConstants)
-        val value = constants.first { (it as Enum<*>).name == name }
-        field.set(this, value)
+    private fun scan(activity: MainActivity, preference: ImportPreference, raw: String) {
+        ImportTestHooks.qrContentsOverride = raw
+        try { activity.invokePrivate("launchQrScanner", preference) }
+        finally { ImportTestHooks.qrContentsOverride = null }
     }
+
+    private fun MainActivity.ownerViewModel() =
+        ViewModelProvider(this, MainViewModel.factory(applicationContext))[MainViewModel::class.java]
 
     private fun MainActivity.invokePrivate(name: String, vararg args: Any) {
         val argTypes = args.map { it.javaClass }.toTypedArray()

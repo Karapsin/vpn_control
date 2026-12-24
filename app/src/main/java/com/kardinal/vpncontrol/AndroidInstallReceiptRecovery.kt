@@ -38,6 +38,11 @@ internal object AndroidInstallReceiptRecovery {
         require(digest.matches(receipt.sha256) && receipt.signers.isNotEmpty() && receipt.signers.all(digest::matches))
         if (receipt.phase in setOf(AndroidInstallSessionPhase.AWAITING_CONFIRMATION, AndroidInstallSessionPhase.HANDED_OFF))
             require(!receipt.confirmation.isNullOrBlank())
+        if (receipt.task != null) {
+            require(!receipt.confirmation.isNullOrBlank())
+            require(receipt.phase !in setOf(AndroidInstallSessionPhase.PREPARING,
+                AndroidInstallSessionPhase.STAGED, AndroidInstallSessionPhase.COMMITTING))
+        }
     }
 
     /**

@@ -7,6 +7,11 @@ import com.kardinal.vpncontrol.model.RoutingRuleSetAction
 import com.kardinal.vpncontrol.model.RoutingRuleSetFormat
 import com.kardinal.vpncontrol.model.RoutingRuleSetSourceType
 import com.kardinal.vpncontrol.model.ControlCode
+import com.kardinal.vpncontrol.model.ControlCommand
+import com.kardinal.vpncontrol.model.ControlOperationId
+import com.kardinal.vpncontrol.model.ControlRequest
+import com.kardinal.vpncontrol.model.ControlResult
+import com.kardinal.vpncontrol.model.ControlValue
 import com.kardinal.vpncontrol.model.RoutingStatusMessages
 
 internal class AndroidRoutingActionsService(
@@ -19,7 +24,10 @@ internal class AndroidRoutingActionsService(
     private val updateStatus: suspend (String) -> Unit,
     private val guarded: AndroidRoutingDraftControl? = null,
     private val committedSnapshot: (suspend () -> com.kardinal.vpncontrol.control.ControlCommitted<com.kardinal.vpncontrol.model.PersistedState>)? = null,
+    private val execute: (suspend (ControlRequest) -> ControlResult)? = null,
 ) {
+    private var observed: AndroidGuiRevision? = null
+    private var homeSelection: AndroidGuiMutation? = null
     private var feedbackGeneration = 0L
 
     private fun clearFeedback(): Long {
@@ -35,6 +43,7 @@ internal class AndroidRoutingActionsService(
     }
 
     fun observe(committed: com.kardinal.vpncontrol.control.ControlCommitted<com.kardinal.vpncontrol.model.PersistedState>) {
+        observed = AndroidGuiRevision(committed)
         guarded?.observe(committed)
     }
     fun openEditor(): Boolean {
@@ -61,11 +70,43 @@ internal class AndroidRoutingActionsService(
     fun importRoutingReader(openReader: () -> java.io.Reader) {
         val owner = guarded ?: return
         val generation = feedbackGeneration
-        launch { report(owner.importDocument(openReader), imported = true, generation = generation) }
+        launch {
+            if (generation != feedbackGeneration) return@launch
+            report(owner.importDocument(openReader), imported = true, generation = generation)
+        }
     }
     fun onRoutingIgnoreRulesDraftChanged(enabled: Boolean) {
+        if (guarded != null && stateProvider().currentScreen != AppScreen.ROUTING_RULES) {
+            changeHomeIgnoreRules(enabled)
+            return
+        }
         controller.onRoutingIgnoreRulesDraftChanged(enabled)
         persistEditedRoutingRules()
+    }
+
+    /** The home switch changes a single committed key, independently of routing editor drafts. */
+    private fun changeHomeIgnoreRules(enabled: Boolean) {
+        val guard = observed
+        val generation = clearFeedback()
+        launch {
+            if (generation != feedbackGeneration) return@launch
+            if (guard == null || execute == null) {
+                updateStatus(RoutingStatusMessages.routingRulesStaleDraft())
+                return@launch
+            }
+            val selected = homeSelection?.takeIf { it.unresolved } ?: AndroidGuiMutation(guard, execute)
+                .also { homeSelection = it }
+            val result = selected.submit(ControlCommand(ControlOperationId.ROUTING_SET, mapOf(
+                "key" to ControlValue.Text("ignore-rules"), "value" to ControlValue.Text(enabled.toString()))))
+            if (!selected.unresolved && homeSelection === selected) homeSelection = null
+            if (generation != feedbackGeneration) return@launch
+            updateStatus(when {
+                selected.unresolved -> RoutingStatusMessages.routingRulesOutcomeUnknown()
+                result.code == ControlCode.CONFLICT -> RoutingStatusMessages.routingRulesStaleDraft()
+                result.code != ControlCode.OK -> RoutingStatusMessages.routingRulesSaveFailed()
+                else -> RoutingRulesStatusLogic.saved(stateProvider().isVpnRunning, stateProvider().appMode)
+            })
+        }
     }
 
     fun onRoutingBlockQuicUdp443DraftChanged(enabled: Boolean) {
@@ -170,9 +211,9 @@ internal class AndroidRoutingActionsService(
         val rules = MainDraftLogic.buildEditedRoutingRules(stateProvider())
         launch {
             guarded?.let { owner ->
-                if (showBusy) setBusy(true)
-                try { report(owner.save(rules), imported = false, generation = generation) }
-                finally { if (showBusy) setBusy(false) }
+                if (generation != feedbackGeneration) return@launch
+                // The application owner acquires and releases the mutation lease for every save.
+                report(owner.save(rules), imported = false, generation = generation)
                 return@launch
             }
             if (showBusy) {
@@ -249,6 +290,7 @@ internal class AndroidRoutingActionsService(
     }
 
     private suspend fun report(outcome: AndroidRoutingDraftControl.Outcome, imported: Boolean, generation: Long) {
+        if (generation != feedbackGeneration) return
         val result = outcome.result
         if (outcome.applyToDraft) {
             // Replace the indexed draft with the exact new immutable storage view.
@@ -257,6 +299,7 @@ internal class AndroidRoutingActionsService(
             val committed = try { committedSnapshot?.invoke() }
                 catch (_: Exception) { null }
                 catch (_: OutOfMemoryError) { null }
+            if (generation != feedbackGeneration) return
             if (committed?.controllerId == result.controllerId && committed?.revision == result.configurationRevision) {
                 controller.applyImportedRoutingRules(requireNotNull(committed).value.routingRules)
             }

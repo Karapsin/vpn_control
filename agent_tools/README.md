@@ -435,6 +435,15 @@ entire set through `vm_workflow`. The local `linux_acceptance_sweep.py`
 entry point handles freeze, eligibility and direct work. The four
 `linux-acceptance-*` actions in `vm_workflow` require a live MCP session.
 
+The [Android procedure inventory and execution guide](../agent_docs/android-acceptance.md)
+covers API 35 and API 29. The local `android_acceptance_sweep` module admits
+frozen builds, runs the 110 direct cases and verifies the direct results.
+Use a fresh MCP connection to `vm_workflow` for the four
+`android-acceptance-*` actions. The server records the original request and
+published source independently for each of the 110 new operations. Recover a
+lost reply through the original correlation ID. Never pass device names,
+paths, executable text or a route override to the server.
+
 ### Fixed Linux engineering source context
 
 [Full procedure](../agent_docs/tools/visual-and-platform-evidence.md#fixed-linux-engineering-source-context).

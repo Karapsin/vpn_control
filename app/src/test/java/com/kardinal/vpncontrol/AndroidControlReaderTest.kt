@@ -7,6 +7,40 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AndroidControlReaderTest {
+    private fun incompatibleBytes() = ControlProtocolCodec.encodeRequest(request(ControlOperationId.STATUS))
+        .replace("\"schemaVersion\":$CONTROL_SCHEMA_VERSION", "\"schemaVersion\":999").toByteArray()
+
+    private fun assertIncompatible(result: ControlResult) {
+        assertEquals(ControlCode.INCOMPATIBLE_PROTOCOL, result.code)
+        assertEquals("transfer", result.requestId)
+        assertEquals("owner", result.controllerId)
+        assertTrue(result.data.isEmpty())
+        assertNull(result.operationId)
+    }
+
+    @Test fun incompatibleLegacyRequestIsRejectedBeforeDispatch() = runTest {
+        val reader = AndroidControlReader("owner", { error("Invalid requests must not read settings") })
+        val response = reader.execute(incompatibleBytes(), "transfer")
+        assertIncompatible(ControlProtocolCodec.decodeResult(response.decodeToString()))
+    }
+
+    @Test fun incompatibleDocumentRetainsTypedFailureAndTransferId() = runTest {
+        val reader = AndroidControlReader("owner", { error("Invalid requests must not read settings") })
+        assertIncompatible(reader.documentResult(incompatibleBytes().inputStream(), "transfer"))
+    }
+
+    @Test fun incompatibleSpoolDocumentRetainsTypedFailureAndReleasesInput() = runTest {
+        val directory = java.nio.file.Files.createTempDirectory("control-version")
+        try {
+            val reader = AndroidControlReader("owner", { error("Invalid requests must not read settings") },
+                inputSpool = { AndroidControlInputSpool(AndroidControlTransferSpool.create(directory)) })
+            val response = reader.documentResponse(incompatibleBytes().inputStream(), "transfer")
+            assertIncompatible(response.result)
+            assertEquals(0L, java.nio.file.Files.list(directory).use { it.count() })
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
+
     @Test fun configurationReadUsesCapturedOwnerRuntimeKnowledgeForEnvelopeWarnings() = runTest {
         var observations = 0
         val state = PersistedState()

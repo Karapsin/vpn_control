@@ -52,10 +52,12 @@ Use the smallest row that covers the change. If a patch crosses rows, run the un
 | `developer-release-checklist.md` | Local developer release prerequisites, checks, outputs, and failure modes. |
 | `desktop-smoke-testing.md` | Linux/Windows desktop manual smoke checklist. |
 | `smoke-android.md` | Android instrumentation commands and manual protocol smoke checklist. |
+| [Android procedures](android-acceptance.md) | API 29 and 35 commands, native action coverage, evidence and frozen execution. |
+| [Android regression ledger](android-parity-regressions.md) | Discovery failures, causal tests and native repeats. |
 | `macos-release.md` | macOS signing and notarization setup. |
 | `visual-regression.md` | Agent-owned scene capture, local VM/hosted fallback, baseline, review, receipt, and release-gate operations. |
 | `work-in-progress.md` | Current intentional multi-bucket work: owners, verified checkpoint, next actions and remaining gates. |
-| `parity-solo-plan.md` | Linux parity and previous Windows execution history. |
+| `parity-solo-plan.md` | Android parity and previous Linux and Windows execution history. |
 | [Linux procedures](linux-acceptance.md) | CLI, runtime, desktop and visual inventory. |
 | [Installation](linux-install-cases.md) | DEB, RPM and Arch procedures. |
 | [Lifecycle and documents](linux-owner-document-cases.md) | Owner, tray, reboot and document procedures. |

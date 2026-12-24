@@ -235,8 +235,15 @@ GUI imports use the same guarded operation as ADB. Routine results contain prese
 not key bytes or file paths. Android SSH status resolves only the captured committed
 key version. Update status reads the same immutable state as its GUI, without starting
 a check/download; unknown availability/compatibility and failed-check verdicts remain
-explicitly null. Version-pinned native SSH loading still requires isolated device
-verification.
+explicitly null. R13 and R14 exercise native SSH loading, replacement, relay
+failure and recovery on each assigned emulator.
+
+An unreadable saved settings file stays intact. The GUI shows a localized warning
+and a Retry action. The CLI reports `SAVED_SETTINGS_UNREADABLE` and
+`CONFIGURATION_REVISION_UNAVAILABLE`. Capabilities and operation history remain
+available. Status and settings reads and dependent changes fail with
+`PERSISTENCE_FAILED` until the store can be read again. Retrying the read
+leaves the existing controller and saved bytes in place.
 
 Without `--json`, Android responses use a readable result summary with owner,
 request, revision, completion, operation, pending restart, warnings and nested data.
@@ -259,8 +266,8 @@ routing set/import and apps list/set/add/remove/select-all/clear share GUI domai
 normalization and visible-app search semantics. Bulk app changes preserve assignments
 outside the filtered catalog; explicit unknown package targets return NOT_FOUND.
 Imported routing assignments retain the GUI import behavior for uninstalled apps.
-These commands have focused regressions; native release verification of this latest
-subscription/routing batch remains outstanding.
+P01–P03, P06–P09 and the D procedures cover the public commands and the
+corresponding saved and rendered state on both API levels.
 
 Android location add/update/select now use the same guarded owner path as GUI
 editing/selection. Selectors resolve against localized visible order; GUI drafts
@@ -272,9 +279,8 @@ Definite failed clicks may capture fresh state on the next explicit click, while
 unknown-outcome retries retain their request identity. Location delete/import use
 the same owner operation path: they capture the active runtime, stop it only when
 the removed configuration is active, commit under the captured revision, and
-restore that exact runtime after a failed commit. Their focused regressions cover
-the guarded stop, commit and recovery paths; native Android acceptance evidence
-for this path remains separate.
+restore that exact runtime after a failed commit. D06 verifies the actual route
+through an independent application before and after a failed write.
 
 Android update check/download/cancel/dismiss now share application-owned commands
 between GUI and ADB. Check fetches only a manifest; download uses its captured
@@ -286,8 +292,8 @@ before asynchronous waiting, so a later transfer cannot be cancelled by mistake.
 Terminal code/data are captured before releasing the transfer and survive later
 dismissal. `updates install --interactive` uses the same owner operation and
 protected OS handoff as the GUI. Its result distinguishes acknowledged installer
-dispatch from confirmed installation; native Android installer acceptance evidence
-remains outstanding.
+dispatch from confirmed installation. I01–I12 independently check OS sessions,
+package bytes, installer receipts and application state.
 
 JSON writes now also cover source/location selection, subscription add/update/delete,
 location add/update/delete/import, routing set/import, SSH-key import and update
@@ -565,8 +571,8 @@ in focused services with existing `VpnManager`, storage and WorkManager owners.
 Current implementation has `AndroidApplicationOwner` for the shared dependency
 graph, update state and `AndroidCommandJobs` lifetime/tracked admission. GUI
 factories and refresh workers reuse it, while GUI drafts/navigation stay local.
-Focused actions still capture frontend state and some writes bypass tracked
-admission. Protected provider reads now use strict committed metadata. Settings
+Rendered actions capture their controller, revision and target. Navigation and
+unsaved edits stay local. Protected provider reads use committed metadata. Settings
 SET/APPLY use application-owned jobs, atomic epoch/revision guards, bounded retry
 deduplication and confirmed refresh scheduling. ADB binds an omitted settings
 owner to the authenticated transfer-creation response, never replaces an explicit
@@ -582,21 +588,19 @@ unsafe mid-commit cancellation. Controller-effect settings/source/subscription
 writes now execute as sequential awaited batches under that admission, with mode
 stop-to-save retaining its original lease. The six legacy statistics/logging/test
 preference setters are dormant, not reachable Android GUI controls, and remain
-outside configuration revision identity. Direct repository APIs still permit
-unguarded calls, but the current reachable configuration caller audit found no
-additional bypass. Optimistic frontend state on persistence failure remains to be
-hardened, and callback-level admission regressions are still required.
-Routing save/import and SSH settings/key-import also
-use non-cancellable admission; rejected attempts report BUSY through the existing
-status path. Credential-file/settings crash/rollback atomicity is separate work.
+outside configuration revision identity. Keep direct repository helpers behind
+the owner. Configuration callbacks await the authoritative result before changing
+the displayed committed state. Routing and SSH mutations share admission.
+The committed SSH key version selects immutable private bytes. A rejected
+write preserves the original credential and settings.
 
 Prepared runtime descriptors have expiring one-use handoffs tied to actual
 generated configuration. Unknown legacy/mismatched handoffs and mutable SSH
 credentials do not claim a known active configuration. Application initialization
 can establish STOPPED because all native service construction is in the same
 process and follows owner creation. Standalone observers remain unknown by
-default. Other provider actions, consent interaction and complete GUI admission
-remain unfinished. Instrumentation is compiled but still needs device execution.
+default. The application owner also retains pending interaction and update state
+through activity recreation.
 
 The runtime adapter now correlates start/stop acknowledgments by application-owned
 command IDs, action and generated-config digest. Native action plus required
@@ -614,16 +618,11 @@ now share that admission and validate configuration before replacement. The prot
 interaction Activity uses expiring owner-bound tokens, resumed/unlocked foreground
 checks and normal VPN consent; denial/revocation never starts a runtime. ADB explicitly
 launches the Activity then polls the original operation status/wait without replay.
-Unit/compilation/fake-ADB checks pass. Disconnected non-debuggable API29/35 shell
-and unauthorized-caller checks pass; actual consent grant/FGS/traffic evidence
-remains open. STATUS now projects actual runtime and opaque selected/active IDs,
-with explicit unavailable state when runtime/prepared inputs are unknown. This
-STATUS addition postdates the tested release APK and needs a new native run.
-Provider operation list and safe consent-wait cancellation are now implemented;
-listing explicitly excludes existing GUI/worker jobs. Cancellation competes with
-approval before preparation and waits for token/lease cleanup; native and persistence
-effects remain uncancellable. GUI/worker ledger migration and immutable known SSH
-descriptors remain open.
+STATUS projects actual runtime and opaque selected and active IDs. Unknown
+runtime and prepared inputs are reported explicitly. Operation history includes
+accepted owner commands from the GUI, ADB and scheduled refresh. Consent-wait
+cancellation competes with approval before preparation and waits for token and
+lease cleanup. Native transitions and persistence remain uncancellable.
 
 Add exported `${applicationId}.control` provider protected by
 `android.permission.DUMP` plus explicit Binder shell/app UID checks on every call
@@ -641,18 +640,17 @@ restrictions, process recreation, and disconnected ADB explicitly. Desktop-only
 serve/gui/quit operations remain unsupported instead of simulating an Android
 background daemon.
 
-## Android Location Removal Native-Acceptance Gap
+## Android location removal
 
 DELETE/IMPORT use the guarded destructive-action executor shared by GUI and ADB.
 It captures owner, revision and the actual runtime before planning; stops only a
 removed active configuration; commits under that captured revision; and restores
 only the captured runtime if the commit fails. The implementation has focused
 regressions for deletion/import planning, stop failure, stale runtime, commit
-failure and exact recovery. Native Android acceptance still needs to exercise this
-public path on a disposable device without treating a unit regression as evidence
-of a successful device-side stop or restore.
+failure and exact recovery. D06 binds a failed operation to its original
+revision and configuration, actual runtime, saved location list and route probes.
 
-## Android Installer Native-Acceptance Gap
+## Android installation
 
 `updates install --interactive` pins and revalidates a verified private APK, enters
 the owner ledger, and uses a protected interaction token for unknown-sources
@@ -662,11 +660,10 @@ surface. The result records acknowledged installer dispatch separately from
 installation confirmation; owner death or a disconnected client never becomes
 installation success or authorizes replay.
 
-The remaining work is native acceptance: exercise the public ADB/interactive path
-on a disposable device across permission denial/grant, locked or unfocused activity,
-recreation, cancellation versus dispatch, changed artifacts and installer outcomes.
-This evidence must confirm the truthful handoff semantics and must not treat a
-verified download or installer launch as installed success.
+I01–I12 cover permission denial and grant, loss of focus, activity recreation,
+client or owner loss, cancellation, changed artifacts and sequential upgrades.
+Only the matching installed bytes and package identity, observed with a fresh
+process and independently read state, can establish a successful replacement.
 
 ## Large-Content Transfer
 
@@ -751,6 +748,12 @@ default private spool has native Windows/macOS proof; adversarial temporary-pare
 ancestry/replacement still needs an explicit fail-closed/pinning audit before broad
 adapter use. Domain parsers still materialize Strings independently of spool IO.
 
+After ADB loses an immutable result chunk, the client discards the interrupted
+chunk even if the printed bundle looks complete. One bounded reconnect may read
+the same offset from the original result. The final size, digest and envelope
+identity must match before publishing the destination. This recovery never
+resubmits the operation.
+
 Android document-response loss preserves the controller authenticated at transfer
 creation and the original request identity. A new read-only provider method,
 `document-result-status`, returns the input transfer `id` and `state`; a published
@@ -790,10 +793,10 @@ commit cancellation, partial and all-source failures, captured route drift,
 pending-B versus active-A removal, and scheduling/recovery results. See
 `AndroidSubscriptionRefreshControlTest` and `AndroidSettingsControl`.
 
-This is not native Android acceptance evidence. Public ADB/provider execution,
-WorkManager process recreation, real VPN/proxy recovery, and device-side cancellation
-still require disposable-device coverage; retain those limits in
-[work-in-progress.md](work-in-progress.md).
+The [Android procedures](android-acceptance.md) specify the required native
+checks. R12 observes WorkManager firing on a connected owner and again after
+process loss. The running work schedules a successor without cancelling itself.
+R16 tracks detached clients and the final owner result independently.
 
 ## Validation And Handoff
 

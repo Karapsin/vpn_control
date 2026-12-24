@@ -1,6 +1,5 @@
 package com.kardinal.vpncontrol
 
-import com.kardinal.vpncontrol.model.SubscriptionStatusMessages
 import com.kardinal.vpncontrol.model.RoutingStatusMessages
 import com.kardinal.vpncontrol.model.LocationStatusMessages
 import android.content.Intent
@@ -20,43 +19,44 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.kardinal.vpncontrol.data.ImportPreference
-import com.kardinal.vpncontrol.model.AppMode
 import com.kardinal.vpncontrol.shared.ui.VpnControlTheme
 import com.kardinal.vpncontrol.shared.ui.LocalStatsClock
 import com.kardinal.vpncontrol.shared.ui.StatsClock
 import com.kardinal.vpncontrol.ui.LocalVisualExportTimestamp
+import com.kardinal.vpncontrol.ui.SettingsUnavailable
 import com.kardinal.vpncontrol.ui.VpnControlApp
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private const val VISUAL_EXPORT_TIMESTAMP = "2023-11-14T22:13:20Z"
 
 class MainActivity : ComponentActivity() {
-    private enum class QrImportMode {
-        SUBSCRIPTION,
-        LOCATION,
-        ROUTING_RULES,
-    }
-
     private val viewModel: MainViewModel by viewModels {
         MainViewModel.factory(applicationContext)
     }
     private var visualStateOverride by mutableStateOf<AndroidVisualCaptureFrame?>(null)
+    private var visualSettingsUnavailable by mutableStateOf(false)
     private var visualStateRevision by mutableIntStateOf(0)
-    private var pendingLocationsExport: String? = null
-    private var pendingVpnPermissionAction: (() -> Unit)? = null
-    private var pendingQrImportMode: QrImportMode = QrImportMode.LOCATION
-    private var pendingFileImportPreference: ImportPreference = ImportPreference.LOCATION
+    private var checkedLaunchRecovery = false
     private val vpnPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
-    ) {
-        if (VpnService.prepare(this) == null) {
-            viewModel.onVpnPermissionGranted()
-            pendingVpnPermissionAction?.invoke()
-        }
-        pendingVpnPermissionAction = null
+    ) { result ->
+        viewModel.onVpnConsentResult(result.resultCode == RESULT_OK, vpnPrepared(),
+            lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
     }
+
+    private fun launchVpnConsent(): Boolean {
+        val intent = VpnService.prepare(this) ?: return false
+        vpnPermissionLauncher.launch(intent)
+        return true
+    }
+
+    private fun vpnPrepared() = runCatching { VpnService.prepare(this) == null }.getOrDefault(false)
+
     private val exportRoutingRulesLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
@@ -93,74 +93,42 @@ class MainActivity : ComponentActivity() {
     private val exportLocationsLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
-        val content = pendingLocationsExport
-        pendingLocationsExport = null
-        if (uri == null || content == null) {
+        if (uri == null) {
+            viewModel.cancelLocationsExport()
             viewModel.postStatus(LocationStatusMessages.locationsExportCanceled())
             return@registerForActivityResult
         }
 
-        runCatching {
-            contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
-                writer.write(content)
-            } ?: error("Could not open export destination")
-        }.onSuccess {
-            viewModel.postStatus("Locations exported")
-        }.onFailure { error ->
-            viewModel.postStatus(error.message ?: LocationStatusMessages.locationsExportFailed())
-        }
+        val resolver = applicationContext.contentResolver
+        viewModel.writeLocationsExport(
+            { resolver.openOutputStream(uri, "w")?.bufferedWriter(Charsets.UTF_8)
+                ?: throw java.io.IOException("Export destination unavailable") },
+            { android.provider.DocumentsContract.deleteDocument(resolver, uri) },
+        )
     }
     private val importLocationsLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) {
-            viewModel.cancelImportLocations()
-            viewModel.postStatus("Locations import canceled")
-            return@registerForActivityResult
-        }
-
-        runCatching {
-            contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
-                reader.readText()
-            } ?: error("Could not open selected locations file")
-        }.onSuccess { raw ->
-            viewModel.importLocations(raw)
-        }.onFailure { error ->
-            viewModel.postStatus(error.message ?: LocationStatusMessages.importLocationsFailed())
-        }
-    }
+    ) { uri -> receiveDocument(viewModel.locationsInput, uri) }
     private val genericImportFileLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) {
-            viewModel.postStatus("Import canceled")
-            return@registerForActivityResult
-        }
-
-        runCatching {
-            contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
-                reader.readText()
-            } ?: error("Could not open selected file")
-        }.onSuccess { raw ->
-            handleImportedFileContent(raw, pendingFileImportPreference)
-        }.onFailure { error ->
-            viewModel.postStatus(error.message ?: SubscriptionStatusMessages.sharedTextUnsupportedImport())
-        }
-    }
+    ) { uri -> receiveDocument(viewModel.draftInput, uri) }
     private val importHomeSshPrivateKeyLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) { viewModel.cancelHomeSshKeyPicker(); return@registerForActivityResult }
-        runCatching {
-            contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                ?: error("Could not open selected SSH private key")
-        }.onSuccess(viewModel::importHomeSshPrivateKey)
-            .onFailure { error -> viewModel.postStatus(error.message ?: "SSH private key import failed") }
+    ) { uri -> receiveDocument(viewModel.keyInput, uri) }
+
+    private fun receiveDocument(input: AndroidTextPicker, uri: android.net.Uri?) {
+        if (uri == null) {
+            input.cancel()
+            return
+        }
+        val resolver = applicationContext.contentResolver
+        input.read { resolver.openInputStream(uri) }
     }
+
     private val qrScanLauncher = registerForActivityResult(
         ScanContract(),
     ) { result ->
-        handleQrImportResult(result.contents.orEmpty())
+        viewModel.qrInput.scanned(result.contents.orEmpty())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -173,8 +141,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state = viewModel.uiState.collectAsStateWithLifecycle()
             val locationVisualState = viewModel.locationVisualState.collectAsStateWithLifecycle()
-            val renderedState = visualStateOverride?.state ?: state.value
+            val searchId = viewModel.findBestOperationId.collectAsStateWithLifecycle().value
+            val renderedState = visualStateOverride?.state ?: state.value.let {
+                if (searchId == null) it else it.copy(isRefreshing = true)
+            }
+            val availability by viewModel.settingsAvailability.collectAsStateWithLifecycle()
             VpnControlTheme {
+                if (visualSettingsUnavailable || visualStateOverride == null && availability != AndroidSettingsAvailability.READY) {
+                    SettingsUnavailable(loading = !visualSettingsUnavailable && availability == AndroidSettingsAvailability.LOADING,
+                        retry = viewModel::retrySettings)
+                    return@VpnControlTheme
+                }
                 key(visualStateRevision) {
                 CompositionLocalProvider(
                     LocalStatsClock provides if (visualStateOverride == null) {
@@ -194,17 +171,21 @@ class MainActivity : ComponentActivity() {
                 onSaveProfile = viewModel::saveProfile,
                 onClearProfileSource = viewModel::clearProfileSource,
                 onToggleAddSubscriptionEditor = viewModel::toggleAddSubscriptionEditor,
-                onRefreshSubscription = viewModel::refreshSubscriptionCache,
-                onRefreshAllSubscriptions = viewModel::refreshAllSubscriptionsCaches,
-                onUseProfileHistoryEntry = viewModel::useProfileHistoryEntry,
-                onShowProfileHistoryRenameDialog = viewModel::showProfileHistoryRenameDialog,
-                onDeleteProfileHistoryEntry = viewModel::deleteProfileHistoryEntry,
+                onRefreshSubscription = { id -> viewModel.refreshSubscriptionCache(id, renderedState.subscriptions) },
+                onRefreshAllSubscriptions = { viewModel.refreshSubscriptionCache("all", renderedState.subscriptions) },
+                onUseProfileHistoryEntry = { id -> viewModel.useProfileHistoryEntry(id, renderedState.subscriptions) },
+                onShowProfileHistoryRenameDialog = { source ->
+                    viewModel.showProfileHistoryRenameDialog(source, renderedState.subscriptions.singleOrNull { it.url == source.trim() }?.id)
+                },
+                onDeleteProfileHistoryEntry = { source ->
+                    viewModel.deleteProfileHistoryEntry(source, renderedState.subscriptions.singleOrNull { it.url == source.trim() }?.id)
+                },
                 onCloseProfileHistoryRenameDialog = viewModel::closeProfileHistoryRenameDialog,
                 onProfileHistoryRenameUrlChange = viewModel::onProfileHistoryRenameUrlDraftChanged,
                 onProfileHistoryRenameDraftChange = viewModel::onProfileHistoryRenameDraftChanged,
                 onSaveProfileHistoryRename = viewModel::saveProfileHistoryRename,
                 onCloseLocationMutationBlockedDialog = viewModel::closeLocationMutationBlockedDialog,
-                onScanSubscriptionQr = { launchQrScanner(QrImportMode.SUBSCRIPTION) },
+                onScanSubscriptionQr = { launchQrScanner(ImportPreference.SUBSCRIPTION) },
                 onImportSubscriptionFromClipboard = { pasteSubscriptionFromClipboard() },
                 onImportSubscriptionFromFile = {
                     launchImportFilePicker(ImportPreference.SUBSCRIPTION)
@@ -244,10 +225,10 @@ class MainActivity : ComponentActivity() {
                 onSaveValidationSettings = viewModel::saveValidationSettings,
                 onToggleLanguageDialog = viewModel::toggleLanguageDialog,
                 onAppLanguageChange = viewModel::setAppLanguage,
-                onCheckAndDownloadUpdate = viewModel::checkAndDownloadUpdate,
-                onDismissOrCancelUpdate = viewModel::dismissOrCancelUpdate,
+                onCheckAndDownloadUpdate = { viewModel.checkAndDownloadUpdate(renderedState.appUpdate) },
+                onDismissOrCancelUpdate = { viewModel.dismissOrCancelUpdate(renderedState.appUpdate) },
                 onInstallUpdate = {
-                    viewModel.installUpdate(::startActivity)
+                    viewModel.installUpdate(renderedState.appUpdate, ::startActivity)
                 },
                 onOpenUpdateReleaseNotes = { url ->
                     startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
@@ -261,16 +242,14 @@ class MainActivity : ComponentActivity() {
                 onOpenStatsTab = viewModel::openStatsTab,
                 onShowAddLocation = viewModel::showAddLocationDialog,
                 onExportLocations = {
-                    val document = viewModel.buildLocationsExport()
-                    pendingLocationsExport = document.content
-                    exportLocationsLauncher.launch(document.fileName)
+                    viewModel.prepareLocationsExport(exportLocationsLauncher::launch)
                 },
                 onImportLocations = {
                     viewModel.beginImportLocations {
                         importLocationsLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                     }
                 },
-                onScanLocationQr = { launchQrScanner(QrImportMode.LOCATION) },
+                onScanLocationQr = { launchQrScanner(ImportPreference.LOCATION) },
                 onImportLocationFromClipboard = { importClipboardAs(ImportPreference.LOCATION) },
                 onImportLocationFromFile = {
                     launchImportFilePicker(ImportPreference.LOCATION)
@@ -279,19 +258,7 @@ class MainActivity : ComponentActivity() {
                 onDeleteLocation = viewModel::deleteLocation,
                 onBenchmarkLocation = viewModel::benchmarkLocation,
                 onSelectLocation = viewModel::selectLocation,
-                onToggleSelectedLocationVpn = {
-                    if (state.value.appMode == AppMode.VPN) {
-                        val prepareIntent = VpnService.prepare(this)
-                        if (prepareIntent != null) {
-                            pendingVpnPermissionAction = { viewModel.toggleVpn() }
-                            vpnPermissionLauncher.launch(prepareIntent)
-                        } else {
-                            viewModel.toggleVpn()
-                        }
-                    } else {
-                        viewModel.toggleVpn()
-                    }
-                },
+                onToggleSelectedLocationVpn = { viewModel.toggleVpn(::launchVpnConsent) },
                 onCloseLocationDialog = viewModel::closeLocationDialog,
                 onLocationDraftChange = viewModel::onLocationDraftChanged,
                 onSaveLocation = viewModel::saveLocation,
@@ -321,40 +288,16 @@ class MainActivity : ComponentActivity() {
                 onExportRoutingRules = {
                     viewModel.prepareRoutingRulesExport(exportRoutingRulesLauncher::launch)
                 },
-                onScanRoutingRulesQr = { viewModel.beginImportRoutingRules { launchQrScanner(QrImportMode.ROUTING_RULES) } },
+                onScanRoutingRulesQr = { viewModel.beginImportRoutingRules { launchQrScanner(ImportPreference.ROUTING_RULES) } },
                 onImportRoutingRulesFromClipboard = { importClipboardAs(ImportPreference.ROUTING_RULES) },
                 onImportRoutingRules = {
                     viewModel.beginImportRoutingRules {
                         importRoutingRulesLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                     }
                 },
-                onToggleVpn = {
-                    if (state.value.appMode == AppMode.VPN) {
-                        val prepareIntent = VpnService.prepare(this)
-                        if (prepareIntent != null) {
-                            pendingVpnPermissionAction = { viewModel.toggleVpn() }
-                            vpnPermissionLauncher.launch(prepareIntent)
-                        } else {
-                            viewModel.toggleVpn()
-                        }
-                    } else {
-                        viewModel.toggleVpn()
-                    }
-                },
-                onRefresh = {
-                    if (state.value.appMode == AppMode.VPN) {
-                        val prepareIntent = VpnService.prepare(this)
-                        if (prepareIntent != null) {
-                            pendingVpnPermissionAction = { viewModel.refresh() }
-                            vpnPermissionLauncher.launch(prepareIntent)
-                        } else {
-                            viewModel.refresh()
-                        }
-                    } else {
-                        viewModel.refresh()
-                    }
-                },
-                onCancelBusyAction = viewModel::cancelActiveOperation,
+                onToggleVpn = { viewModel.toggleVpn(::launchVpnConsent) },
+                onRefresh = { viewModel.refresh(::launchVpnConsent) },
+                onCancelBusyAction = viewModel.prepareGuiCancellation(searchId),
                 onExportDiagnostics = viewModel::exportDiagnostics,
                 )
                 }
@@ -366,8 +309,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Installs deterministic in-memory presentation state for debug visual capture only. */
-    internal fun replaceStateForVisualCapture(state: MainUiState) {
+    internal fun replaceStateForVisualCapture(state: MainUiState, settingsUnavailable: Boolean = false) {
         check(BuildConfig.DEBUG) { "Visual state injection is available only in debug builds" }
+        visualSettingsUnavailable = settingsUnavailable
         visualStateOverride = androidVisualCaptureFrame(state)
         visualStateRevision += 1
     }
@@ -388,10 +332,27 @@ class MainActivity : ComponentActivity() {
         handleIncomingIntent(intent)
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (VpnService.prepare(this) == null) {
-            viewModel.onVpnPermissionGranted()
+    override fun onPostResume() {
+        super.onPostResume()
+        viewModel.onVpnHostResumed(vpnPrepared())
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus || checkedLaunchRecovery || visualStateOverride != null || visualSettingsUnavailable) return
+        if (intent.action != null && intent.action != Intent.ACTION_MAIN) return
+        checkedLaunchRecovery = true
+        lifecycleScope.launch {
+            // Android may keep a dead service record without scheduling
+            // START_STICKY after a crash. Only a visible launcher visit can
+            // request that confirmed activation if the OS did not restore it.
+            if (viewModel.settingsAvailability.first { it != AndroidSettingsAvailability.LOADING } !=
+                AndroidSettingsAvailability.READY) return@launch
+            requestAndroidRecovery(applicationContext) { owner ->
+                !isFinishing && !isDestroyed && hasWindowFocus() && owner.foreground.ready() &&
+                    visualStateOverride == null && !visualSettingsUnavailable &&
+                    viewModel.settingsAvailability.value == AndroidSettingsAvailability.READY
+            }
         }
     }
 
@@ -407,10 +368,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun launchQrScanner(mode: QrImportMode) {
-        pendingQrImportMode = mode
+    private fun launchQrScanner(mode: ImportPreference) {
+        viewModel.beginQrInput(mode)
         ImportTestHooks.qrContentsOverride?.let { override ->
-            handleQrImportResult(override)
+            viewModel.qrInput.scanned(override)
             return
         }
         qrScanLauncher.launch(
@@ -442,27 +403,6 @@ class MainActivity : ComponentActivity() {
         viewModel.pasteSubscriptionDraft(text)
     }
 
-    private fun handleQrImportResult(rawContents: String) {
-        val contents = rawContents.trim()
-        if (contents.isBlank()) {
-            if (pendingQrImportMode == QrImportMode.ROUTING_RULES) viewModel.cancelImportRoutingRules()
-            viewModel.postStatus("QR scan canceled")
-            return
-        }
-        when (pendingQrImportMode) {
-            QrImportMode.SUBSCRIPTION -> viewModel.pasteSubscriptionDraft(contents)
-            QrImportMode.LOCATION -> viewModel.handleIncomingImportText(contents, ImportPreference.LOCATION)
-            QrImportMode.ROUTING_RULES -> viewModel.importRoutingRules(contents)
-        }
-    }
-
-    private fun handleImportedFileContent(raw: String, preference: ImportPreference) {
-        when (preference) {
-            ImportPreference.SUBSCRIPTION -> viewModel.pasteSubscriptionDraft(raw)
-            else -> viewModel.handleIncomingImportText(raw, preference)
-        }
-    }
-
     private fun readClipboardText(): String {
         ImportTestHooks.clipboardTextOverride?.let { override ->
             return override.trim()
@@ -477,7 +417,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchImportFilePicker(preference: ImportPreference) {
-        pendingFileImportPreference = preference
+        viewModel.beginDraftInput(preference)
         genericImportFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
     }
 }

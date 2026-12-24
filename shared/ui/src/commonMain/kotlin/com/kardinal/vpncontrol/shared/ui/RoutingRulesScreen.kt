@@ -197,6 +197,7 @@ fun RoutingRulesScreen(
                             onValueChange = onAppSearchChange,
                             modifier = Modifier.fillMaxWidth().testTag("app-search"),
                             label = { Text(strings.get(UiText.SEARCH_APPS_OR_PACKAGES)) },
+                            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                             singleLine = true,
                             colors = routingTextFieldColors(),
                         )
@@ -611,7 +612,7 @@ private fun DirectDomainInputChip(
         singleLine = true,
         textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
         cursorBrush = SolidColor(Color(0xFF9ED6FF)),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onCommit() }),
         decorationBox = { innerTextField ->
             Row(

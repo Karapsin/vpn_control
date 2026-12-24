@@ -35,8 +35,23 @@ internal class DesktopAndroidAdbClient(
         var selected: String? = null
         var transfer: String? = null
         var sent = false
-        fun invoke(args: List<String>, input: ByteArray = byteArrayOf(), cleanup: Boolean = false): String {
-            val response = execute(args, input, if (cleanup) 2000 else minOf(30_000L, remaining()))
+        fun invoke(
+            args: List<String>, input: ByteArray = byteArrayOf(), cleanup: Boolean = false,
+            immutableChunk: Boolean = false,
+        ): String {
+            fun call() = execute(args, input, if (cleanup) 2000 else minOf(30_000L, remaining()))
+            val first = call()
+            // adbd can disconnect after writing the Bundle but before sending its exit status.
+            // Discard that frame. Only read a sealed result at the same serial, transfer and byte
+            // range. The document client still checks output ID, offset, digest, owner and request.
+            val lostRead = immutableChunk && first.exitCode == 255 && first.stderr.isEmpty() &&
+                (first.stdout.isEmpty() || first.stdout.toString(Charsets.US_ASCII).startsWith("Result: Bundle[{"))
+            val response = if (lostRead) {
+                val wait = execute(listOf("-s", requireNotNull(selected), "wait-for-device"), byteArrayOf(),
+                    minOf(5_000L, remaining()))
+                if (wait.exitCode != 0 || wait.stdout.isNotEmpty() || wait.stderr.isNotEmpty()) fail(ControlCode.OUTCOME_UNKNOWN)
+                call()
+            } else first
             val error = strictUtf8(response.stderr)
             if (response.exitCode != 0 || error.isNotBlank()) {
                 if ("SecurityException" in error || "PERMISSION_DENIED" in error) fail(ControlCode.PERMISSION_DENIED)
@@ -49,7 +64,8 @@ internal class DesktopAndroidAdbClient(
             return strictUtf8(response.stdout)
         }
         fun content(vararg args: String, input: ByteArray = byteArrayOf(), cleanup: Boolean = false): String =
-            invoke(listOf("-s", requireNotNull(selected), "shell", "-T", "content") + args, input, cleanup)
+            invoke(listOf("-s", requireNotNull(selected), "shell", "-T", "content") + args, input, cleanup,
+                immutableChunk = args.getOrNull(3) == "--method" && args.getOrNull(4) == "document-read")
         try {
             // Serial is passed to the local adb option, never interpolated in a remote command.
             val deviceResult = execute(listOf("devices"), byteArrayOf(), minOf(30_000L, remaining()))
@@ -123,9 +139,14 @@ internal class DesktopAndroidAdbClient(
                                 val token = interaction["token"] ?: fail(ControlCode.INCOMPATIBLE_PROTOCOL)
                                 if (interaction.keys != setOf("state", "token") || !OPAQUE.matches(token) ||
                                     !Regex("[A-Za-z0-9_-]{1,128}").matches(boundOwner)) fail(ControlCode.INCOMPATIBLE_PROTOCOL)
-                                val startedActivity = invoke(listOf("-s", requireNotNull(selected), "shell", "-T", "am", "start", "-W",
-                                    "-n", "com.kardinal.vpncontrol/.AndroidControlInteractionActivity", "--es", "token", token,
-                                    "--es", "controllerId", boundOwner))
+                                val startedActivity = invoke(buildList {
+                                    addAll(listOf("-s", requireNotNull(selected), "shell", "-T", "am", "start", "-W",
+                                        "-n", "com.kardinal.vpncontrol/.AndroidControlInteractionActivity"))
+                                    // Android retains identifiers in task metadata while stripping extras.
+                                    // The public operation identifies this installer task, never the token.
+                                    if (request.command.operation == ControlOperationId.UPDATES_INSTALL) addAll(listOf("-i", operation))
+                                    addAll(listOf("--es", "token", token, "--es", "controllerId", boundOwner))
+                                })
                                 if (!Regex("(?m)^Status: ok\\r?$").containsMatchIn(startedActivity)) fail(ControlCode.OUTCOME_UNKNOWN)
                                 launchedInteraction = true
                             }

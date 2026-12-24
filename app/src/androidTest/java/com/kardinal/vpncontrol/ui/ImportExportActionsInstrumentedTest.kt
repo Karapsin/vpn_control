@@ -48,8 +48,8 @@ class ImportExportActionsInstrumentedTest : ImportExportUiTestBase() {
     @Test
     fun addLocationClipboardImportPopulatesLocationDraft() {
         val payload = "socks://testuser:testpass@127.0.0.1:1080#Clipboard Socks"
+        selectMode(ProfileSourceMode.CURRENT_LOCATIONS)
         runOnUiThread {
-            viewModel.setProfileSourceMode(ProfileSourceMode.CURRENT_LOCATIONS)
             viewModel.openLocationsTab()
             viewModel.showAddLocationDialog()
             MainActivityTestBridge.setClipboardOverride(payload)
@@ -71,10 +71,13 @@ class ImportExportActionsInstrumentedTest : ImportExportUiTestBase() {
     @Test
     fun addLocationQrImportPopulatesLocationDraft() {
         val payload = "socks://testuser:testpass@127.0.0.1:1080#QR Socks"
+        selectMode(ProfileSourceMode.CURRENT_LOCATIONS)
         runOnUiThread {
-            viewModel.setProfileSourceMode(ProfileSourceMode.CURRENT_LOCATIONS)
             viewModel.openLocationsTab()
             viewModel.showAddLocationDialog()
+        }
+        waitUntil { viewModel.uiState.value.showLocationDialog }
+        runOnUiThread {
             MainActivityTestBridge.invokeLocationQrImport(composeRule.activity, payload)
         }
 
@@ -90,10 +93,13 @@ class ImportExportActionsInstrumentedTest : ImportExportUiTestBase() {
     @Test
     fun addLocationFileImportPopulatesLocationDraft() {
         val payload = "socks://testuser:testpass@127.0.0.1:1080#File Socks"
+        selectMode(ProfileSourceMode.CURRENT_LOCATIONS)
         runOnUiThread {
-            viewModel.setProfileSourceMode(ProfileSourceMode.CURRENT_LOCATIONS)
             viewModel.openLocationsTab()
             viewModel.showAddLocationDialog()
+        }
+        waitUntil { viewModel.uiState.value.showLocationDialog }
+        runOnUiThread {
             MainActivityTestBridge.invokeImportFile(composeRule.activity, ImportPreference.LOCATION, payload)
         }
 
@@ -131,13 +137,13 @@ class ImportExportActionsInstrumentedTest : ImportExportUiTestBase() {
             val state = viewModel.uiState.value
             state.routingIgnoreRulesDraft &&
                 state.routingProxyPackagesDraft.contains("com.example.app") &&
-                state.routingDirectDomainsDraft == "example.com"
+                state.routingDirectDomainSuffixesDraft == listOf("example.com") && state.routingRules.directDomainSuffixes == listOf("example.com")
         }
 
         val state = viewModel.uiState.value
         assertTrue(state.routingIgnoreRulesDraft)
         assertTrue(state.routingProxyPackagesDraft.contains("com.example.app"))
-        assertTrue(state.routingDirectDomainsDraft == "example.com")
+        assertTrue(state.routingDirectDomainSuffixesDraft == listOf("example.com") && state.routingRules.directDomainSuffixes == listOf("example.com"))
     }
 
     @Test
@@ -161,13 +167,13 @@ class ImportExportActionsInstrumentedTest : ImportExportUiTestBase() {
             val state = viewModel.uiState.value
             !state.routingIgnoreRulesDraft &&
                 state.routingProxyPackagesDraft.contains("com.example.qr") &&
-                state.routingDirectDomainsDraft == "qr.example"
+                state.routingDirectDomainSuffixesDraft == listOf("qr.example") && state.routingRules.directDomainSuffixes == listOf("qr.example")
         }
 
         val state = viewModel.uiState.value
         assertTrue(!state.routingIgnoreRulesDraft)
         assertTrue(state.routingProxyPackagesDraft.contains("com.example.qr"))
-        assertTrue(state.routingDirectDomainsDraft == "qr.example")
+        assertTrue(state.routingDirectDomainSuffixesDraft == listOf("qr.example") && state.routingRules.directDomainSuffixes == listOf("qr.example"))
     }
 
     @Test
@@ -191,13 +197,13 @@ class ImportExportActionsInstrumentedTest : ImportExportUiTestBase() {
             val state = viewModel.uiState.value
             state.routingIgnoreRulesDraft &&
                 state.routingProxyPackagesDraft.contains("com.example.file") &&
-                state.routingDirectDomainsDraft == "file.example"
+                state.routingDirectDomainSuffixesDraft == listOf("file.example") && state.routingRules.directDomainSuffixes == listOf("file.example")
         }
 
         val state = viewModel.uiState.value
         assertTrue(state.routingIgnoreRulesDraft)
         assertTrue(state.routingProxyPackagesDraft.contains("com.example.file"))
-        assertTrue(state.routingDirectDomainsDraft == "file.example")
+        assertTrue(state.routingDirectDomainSuffixesDraft == listOf("file.example") && state.routingRules.directDomainSuffixes == listOf("file.example"))
     }
 
     @Test
@@ -208,8 +214,12 @@ class ImportExportActionsInstrumentedTest : ImportExportUiTestBase() {
         }
 
         waitForText("Direct Domains")
+        waitUntil {
+            val state = viewModel.uiState.value
+            !state.isBusy && state.routingRules.directDomainSuffixes == listOf("example.com")
+        }
         clickText("Export")
-        clickTag("export-menu-clipboard")
+        clickTag("export-clipboard")
         waitUntil {
             readClipboardText().contains("vpn_control_routing_rules")
         }
@@ -222,15 +232,15 @@ class ImportExportActionsInstrumentedTest : ImportExportUiTestBase() {
     fun locationsClipboardExportWritesJsonToClipboard() {
         val stored = listOf("socks://export:pass@127.0.0.1:1080#Export Location")
         val payload = LocationConfigs.export(stored).content
+        selectMode(ProfileSourceMode.CURRENT_LOCATIONS)
         runOnUiThread {
-            viewModel.setProfileSourceMode(ProfileSourceMode.CURRENT_LOCATIONS)
             viewModel.openLocationsTab()
-            viewModel.importLocations(payload)
+            viewModel.beginImportLocations { viewModel.locationsInput.read { payload.byteInputStream() } }
         }
 
-        waitUntil { viewModel.uiState.value.currentLocations.isNotEmpty() }
+        waitUntil { viewModel.uiState.value.currentLocations.any { it.contains("Export Location") } }
         clickText("Export")
-        clickTag("export-menu-clipboard")
+        clickTag("export-clipboard")
         waitUntil {
             readClipboardText().contains("vpn_control_locations")
         }
@@ -247,8 +257,12 @@ class ImportExportActionsInstrumentedTest : ImportExportUiTestBase() {
         }
 
         waitForText("Direct Domains")
+        waitUntil {
+            val state = viewModel.uiState.value
+            !state.isBusy && state.routingRules.directDomainSuffixes == listOf("small.example")
+        }
         clickText("Export")
-        clickTag("export-menu-qr")
+        clickTag("export-qr")
         waitForText("Rules Export")
         assertTextExists("Rules Export")
     }
@@ -264,8 +278,12 @@ class ImportExportActionsInstrumentedTest : ImportExportUiTestBase() {
         }
 
         waitForText("Direct Domains")
+        waitUntil {
+            val state = viewModel.uiState.value
+            !state.isBusy && state.routingRules.directDomainSuffixes == oversizedDomains.lines()
+        }
         clickText("Export")
-        clickTag("export-menu-qr")
+        clickTag("export-qr")
         waitForText("QR Export Too Large")
         assertTextExists("QR Export Too Large")
     }
@@ -289,16 +307,25 @@ class ImportExportActionsInstrumentedTest : ImportExportUiTestBase() {
     fun locationsFileExportContainsExpectedJsonShape() {
         val stored = listOf("socks://shape:pass@127.0.0.1:1080#Shape Location")
         val payload = LocationConfigs.export(stored).content
+        selectMode(ProfileSourceMode.CURRENT_LOCATIONS)
         runOnUiThread {
-            viewModel.setProfileSourceMode(ProfileSourceMode.CURRENT_LOCATIONS)
             viewModel.openLocationsTab()
-            viewModel.importLocations(payload)
+            viewModel.beginImportLocations { viewModel.locationsInput.read { payload.byteInputStream() } }
         }
-
-        waitUntil { viewModel.uiState.value.currentLocations.isNotEmpty() }
-        val document = viewModel.buildLocationsExport()
-        assertTrue(document.content.contains("\"type\": \"vpn_control_locations\""))
-        assertTrue(document.content.contains("\"locations\""))
-        assertTrue(document.content.contains("Shape Location"))
+        waitUntil { viewModel.uiState.value.currentLocations.any { it.contains("Shape Location") } }
+        val output = object : java.io.StringWriter() {
+            val delivered = java.util.concurrent.atomic.AtomicBoolean()
+            override fun close() { super.close(); delivered.set(true) }
+        }
+        runOnUiThread {
+            viewModel.prepareLocationsExport {
+                viewModel.writeLocationsExport({ output }, { throw AssertionError("Unexpected document cleanup") })
+            }
+        }
+        waitUntil { output.delivered.get() }
+        val document = output.toString()
+        assertTrue(document.contains("\"type\": \"vpn_control_locations\""))
+        assertTrue(document.contains("\"locations\""))
+        assertTrue(document.contains("Shape Location"))
     }
 }

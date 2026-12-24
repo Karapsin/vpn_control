@@ -31,14 +31,20 @@ internal class SubscriptionRefreshScheduler(
     private val scheduling = Mutex()
 
     override suspend fun sync(state: PersistedState) {
-        scheduling.withLock { schedule(latestState?.invoke() ?: state) }
+        scheduling.withLock { schedule(latestState?.invoke() ?: state, ExistingWorkPolicy.REPLACE) }
+    }
+
+    override suspend fun reconcile(state: PersistedState) {
+        // The worker may itself have created this application owner. Replacing
+        // its unique work here cancels it before doWork can reach the source.
+        scheduling.withLock { schedule(latestState?.invoke() ?: state, ExistingWorkPolicy.KEEP) }
     }
 
     override suspend fun scheduleNext(state: PersistedState) {
-        scheduling.withLock { schedule(latestState?.invoke() ?: state) }
+        sync(state)
     }
 
-    private suspend fun schedule(state: PersistedState) {
+    private suspend fun schedule(state: PersistedState, policy: ExistingWorkPolicy) {
         val intervalMinutes = state.subscriptionRefreshPolicy
             .effectiveIntervalMinutes(state.subscriptionRefreshCustomHours)
         val refreshAll = isAllSubscriptionsGroupActive(state.activeSubscriptionId, state.subscriptions)
@@ -63,11 +69,11 @@ internal class SubscriptionRefreshScheduler(
 
         workOperations.enqueueUniqueRefresh(
             workName = WORK_NAME,
-            policy = ExistingWorkPolicy.REPLACE,
+            policy = policy,
             intervalMinutes = intervalMinutes,
         ).await()
         diagnosticsLogger(
-            "Subscription refresh scheduled: policy=${state.subscriptionRefreshPolicy} refreshAll=$refreshAll intervalMinutes=$intervalMinutes workPolicy=${ExistingWorkPolicy.REPLACE}",
+            "Subscription refresh scheduled: policy=${state.subscriptionRefreshPolicy} refreshAll=$refreshAll intervalMinutes=$intervalMinutes workPolicy=$policy",
         )
     }
 

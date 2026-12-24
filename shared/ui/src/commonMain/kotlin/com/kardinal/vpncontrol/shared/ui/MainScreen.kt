@@ -48,6 +48,7 @@ fun MainScreen(
     connectionConfiguration: ConnectionConfigurationPresentation? = null,
 ) {
     val activeMode = state.profileSourceMode
+    val actionMode = connectionConfiguration?.actionMode(state.appMode) ?: state.appMode
     val strings = LocalAppStrings.current
 
     Scaffold(
@@ -109,12 +110,12 @@ fun MainScreen(
                 MainActionButton(
                     icon = powerIcon,
                     label = when {
-                        state.appMode == AppMode.PROXY_ONLY && state.isVpnRunning -> strings.get(UiText.STOP_PROXY)
-                        state.appMode == AppMode.PROXY_ONLY -> strings.get(UiText.START_PROXY)
+                        actionMode == AppMode.PROXY_ONLY && state.isVpnRunning -> strings.get(UiText.STOP_PROXY)
+                        actionMode == AppMode.PROXY_ONLY -> strings.get(UiText.START_PROXY)
                         state.isVpnRunning -> strings.get(UiText.DISCONNECT)
                         else -> strings.get(UiText.CONNECT)
                     },
-                    sublabel = when (state.appMode) {
+                    sublabel = when (actionMode) {
                         AppMode.VPN -> if (state.hasVpnPermission) {
                             strings.get(UiText.VPN_CONNECT_DESCRIPTION)
                         } else {
@@ -126,12 +127,12 @@ fun MainScreen(
                     enabled = !state.isBusy,
                     colors = if (state.isVpnRunning) activeVpnButtonColors() else darkButtonColors(),
                     visualId = when {
-                        state.appMode == AppMode.PROXY_ONLY && state.isVpnRunning -> "stop-proxy"
-                        state.appMode == AppMode.PROXY_ONLY -> "start-proxy"
+                        actionMode == AppMode.PROXY_ONLY && state.isVpnRunning -> "stop-proxy"
+                        actionMode == AppMode.PROXY_ONLY -> "start-proxy"
                         state.isVpnRunning -> "disconnect"
                         else -> "connect"
                     },
-                    sublabelVisualId = if (!state.hasVpnPermission && state.appMode == AppMode.VPN) {
+                    sublabelVisualId = if (!state.hasVpnPermission && actionMode == AppMode.VPN) {
                         "vpn-permission-required"
                     } else {
                         null

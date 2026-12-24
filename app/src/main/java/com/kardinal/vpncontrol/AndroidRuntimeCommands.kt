@@ -14,18 +14,28 @@ internal class AndroidRuntimeCommands(
 ) {
     internal class Ticket internal constructor(
         val id: String, val action: AndroidRuntimeAction, internal val digest: ByteArray?, internal val expiresAt: Long,
-        internal val expectedObservation: AndroidRuntimeObservation?,
+        internal val expectedObservation: AndroidRuntimeObservation?, internal val closeDeadline: Long,
     ) {
         internal val completion = CompletableDeferred<Result<Unit>>()
         internal var claimed = false
     }
     private val pending = mutableMapOf<String, Ticket>()
 
-    @Synchronized fun register(action: AndroidRuntimeAction, config: String? = null, expectedObservation: AndroidRuntimeObservation? = null): Ticket {
+    @Synchronized fun register(action: AndroidRuntimeAction, config: String? = null,
+        expectedObservation: AndroidRuntimeObservation? = null, timeoutMillis: Long = 10_000L): Ticket {
         prune()
         check(pending.size < 128) { "RUNTIME_COMMAND_CAPACITY" }
-        return Ticket(UUID.randomUUID().toString(), action, config?.let(::digest), clockMillis() + retentionMillis, expectedObservation)
+        val now = clockMillis()
+        return Ticket(UUID.randomUUID().toString(), action, config?.let(::digest), now + retentionMillis,
+            expectedObservation, now + minOf(retentionMillis, timeoutMillis) - 2_000L)
             .also { pending[it.id] = it }
+    }
+
+    /** Keep two seconds for persistence and callback, within both the caller and receipt deadlines. */
+    @Synchronized fun closeBudgetMillis(id: String?): Long {
+        if (id == null) return 8_000L // Service lifecycle cleanup has no waiting caller.
+        val ticket = pending[id]?.takeIf { it.claimed } ?: return 0L
+        return (ticket.closeDeadline - clockMillis()).coerceIn(0L, 90_000L)
     }
 
     @Synchronized fun claim(id: String, action: AndroidRuntimeAction, config: String? = null, observation: AndroidRuntimeObservation? = null): Boolean {
@@ -60,7 +70,9 @@ internal class AndroidRuntimeCommands(
 
     fun prepareStartWithAssets(id: String?, config: String, preparedId: String?, preparations: AndroidPreparedConnections,
         observation: AndroidRuntimeObservation? = null, validate: (String) -> Unit = {}): AndroidPreparedRuntime? {
-        check(id == null || claim(id, AndroidRuntimeAction.START, config, observation)) { "RUNTIME_COMMAND_STALE" }
+        // A null START_STICKY delivery uses the last confirmed runtime's
+        // recovery record. The staging file is never sufficient authority.
+        check(id != null && claim(id, AndroidRuntimeAction.START, config, observation)) { "RUNTIME_COMMAND_STALE" }
         val prepared = preparations.consumePrepared(preparedId, config)
         try {
             check(preparedId == null || prepared != null) { "RUNTIME_PREPARATION_STALE" }

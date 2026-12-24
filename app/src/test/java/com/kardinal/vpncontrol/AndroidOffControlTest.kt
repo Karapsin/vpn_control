@@ -11,6 +11,32 @@ import org.junit.Test
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AndroidOffControlTest {
+    @Test fun offOnColdOwnerClearsReconnectIntentWithoutStartingAService() = runTest {
+        val fixture = Fixture(AndroidCommandJobs(backgroundScope))
+        val result = fixture.control.execute(request())
+        assertFalse(fixture.committed.value.isVpnRunning)
+        assertEquals(ControlCode.OK, result.code)
+        assertEquals(0, fixture.stops)
+        assertEquals(1, fixture.intentWrites)
+        assertEquals(result, fixture.control.execute(request()))
+        assertEquals(ControlCode.OK, fixture.control.execute(request("again")).code)
+        assertEquals(1, fixture.intentWrites)
+    }
+
+    @Test fun coldOwnerCannotAcknowledgeAnOffIntentThatFailedPersistence() = runTest {
+        val fixture = Fixture(AndroidCommandJobs(backgroundScope))
+        fixture.writeFails = true
+        val result = fixture.control.execute(request())
+        assertEquals(ControlCode.PERSISTENCE_FAILED, result.code)
+        assertTrue(fixture.committed.value.isVpnRunning)
+        assertEquals(0, fixture.stops)
+        fixture.writeFails = false
+        assertEquals(result, fixture.control.execute(request()))
+        assertEquals(1, fixture.intentWrites)
+        assertEquals(ControlCode.OK, fixture.control.execute(request("retry")).code)
+        assertFalse(fixture.committed.value.isVpnRunning)
+    }
+
     @Test fun stoppedOffIsIdempotentWithoutDispatchDespiteStalePersistedRunningFlag() = runTest {
         val fixture = Fixture(AndroidCommandJobs(backgroundScope))
         val reader = AndroidControlReader("owner", { fixture.committed.value }, settingsWrite = fixture.control::execute)
@@ -86,10 +112,21 @@ class AndroidOffControlTest {
 
     private class Fixture(jobs: AndroidCommandJobs) {
         val observer = AndroidRuntimeObserver(initiallyStopped = true)
-        val committed = ControlCommitted("owner", 4L, PersistedState(isVpnRunning = true))
+        var committed = ControlCommitted("owner", 4L, PersistedState(isVpnRunning = true))
         var stops = 0
+        var intentWrites = 0
+        var writeFails = false
         var stopBody: suspend () -> Result<Unit> = { observer.resetCompleted(true); Result.success(Unit) }
-        val off = AndroidOffControl("owner", { committed }, { observer.state.value }, { stops++; stopBody() }, observer::pendingRestart)
+        val off = AndroidOffControl("owner", { committed }, { observer.state.value }, {
+            if (observer.state.value.knowledge == AndroidRuntimeKnowledge.STOPPED) runCatching {
+                intentWrites++
+                if (writeFails) throw java.io.IOException()
+                committed = committed.copy(value = committed.value.copy(isVpnRunning = false))
+            } else {
+                stops++
+                stopBody()
+            }
+        }, observer::pendingRestart)
         val control = AndroidSettingsControl("owner", jobs.scope, { committed },
             commit = { _, _, _ -> error("OFF must not commit settings") }, schedule = {},
             pendingRestart = observer::pendingRestart, mutationJobs = jobs, busy = { jobs.busy.value }, off = off)

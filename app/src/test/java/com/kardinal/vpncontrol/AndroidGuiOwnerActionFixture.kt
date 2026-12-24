@@ -61,6 +61,9 @@ internal class AndroidGuiOwnerActionFixture(running: Boolean = false) : Closeabl
     var nativeGate: CompletableDeferred<Unit>? = null
     var reportGate: CompletableDeferred<Unit>? = null
     var beforeExecute: suspend () -> Unit = {}
+    var duringConnectionAdmission: () -> Unit = {}
+    var beforeNativeClaim: () -> Unit = {}
+    var searches = 0
     var busy = false
     val report = "OWNER-SANITIZED-REPORT-✓"
     init { if (running) observer.started(Any(), AppMode.VPN, "inert-live-A",
@@ -83,9 +86,16 @@ internal class AndroidGuiOwnerActionFixture(running: Boolean = false) : Closeabl
         }
     }
 
-    suspend fun start(selection: ProfileSelection, eligible: () -> Boolean): Result<Unit> {
-        val ticket = runtimeCommands.register(AndroidRuntimeAction.START, selection.runtimeConfigJson)
-        check(runtimeCommands.claim(ticket.id, AndroidRuntimeAction.START, selection.runtimeConfigJson))
+    suspend fun start(selection: ProfileSelection, eligible: () -> Boolean) = startPinned(selection, null, eligible)
+
+    suspend fun startPinned(selection: ProfileSelection, expected: AndroidRuntimeObservation?,
+        eligible: () -> Boolean): Result<Unit> {
+        val ticket = runtimeCommands.register(AndroidRuntimeAction.START, selection.runtimeConfigJson, expected)
+        beforeNativeClaim()
+        if (!runtimeCommands.claim(ticket.id, AndroidRuntimeAction.START, selection.runtimeConfigJson, observer.state.value)) {
+            runtimeCommands.complete(ticket.id, Result.failure(IllegalStateException("RUNTIME_COMMAND_STALE")))
+            return runtimeCommands.await(ticket, 10_000)
+        }
         starts++
         nativeGate?.await()
         val outcome = nativeFailure?.let { Result.failure<Unit>(it) } ?: if (!eligible())
@@ -98,9 +108,9 @@ internal class AndroidGuiOwnerActionFixture(running: Boolean = false) : Closeabl
         runtimeCommands.complete(ticket.id, outcome)
         return runtimeCommands.await(ticket, 10_000)
     }
-    suspend fun stop(): Result<Unit> {
-        val ticket = runtimeCommands.register(AndroidRuntimeAction.STOP)
-        check(runtimeCommands.claim(ticket.id, AndroidRuntimeAction.STOP))
+    suspend fun stop(expected: AndroidRuntimeObservation? = null): Result<Unit> {
+        val ticket = runtimeCommands.register(AndroidRuntimeAction.STOP, expectedObservation = expected)
+        check(runtimeCommands.claim(ticket.id, AndroidRuntimeAction.STOP, observation = observer.state.value))
         stops++
         nativeGate?.await()
         val outcome = nativeFailure?.let { Result.failure<Unit>(it) } ?: Result.success(Unit).also { observer.resetCompleted(true) }
@@ -122,20 +132,33 @@ internal class AndroidGuiOwnerActionFixture(running: Boolean = false) : Closeabl
         if (shareThrows) throw java.io.IOException("PRIVATE thrown sharing failure")
         return if (shareFailure) Result.failure(java.io.IOException("PRIVATE sharing failure")) else Result.success("presentation")
     }
-    val connection = AndroidConnectionControl("owner", configuration::snapshot, { observer.state.value },
-        { foreground }, { vpnPrepared }, interactions, { Result.success(selection()) }, {}, ::start, ::persist, observer::pendingRestart)
+    private suspend fun admittedSnapshot(): ControlCommitted<PersistedState> {
+        check(jobs.busy.value)
+        return configuration.snapshot().also { duringConnectionAdmission() }
+    }
+    val connection = AndroidConnectionControl("owner", ::admittedSnapshot, { observer.state.value },
+        { foreground }, { vpnPrepared }, interactions, { Result.success(selection()) }, {}, ::startPinned, ::persist, observer::pendingRestart)
+    private val search = AndroidFindBestControl("owner", ::admittedSnapshot, observer::pendingRestart,
+        connection::prepareFindBest, {
+            searches++
+            throw IllegalStateException("Fixture has no eligible candidates")
+        }, { error("plan") }, { _, _ -> error("probe") }, { error("verify") },
+        { _, _, _, _ -> error("commit") }, connection::cancelConsentWait)
     val owner = AndroidSettingsControl("owner", scope, configuration::snapshot,
         { _, _, _ -> error("No settings write is expected") }, {}, observer::pendingRestart,
         mutationJobs = jobs, busy = { jobs.busy.value },
-        off = AndroidOffControl("owner", configuration::snapshot, { observer.state.value }, ::stop, observer::pendingRestart),
-        connection = connection, diagnosticsExport = ::collectReport)
+        off = AndroidOffControl("owner", ::admittedSnapshot, { observer.state.value }, ::stop, observer::pendingRestart),
+        connection = connection, findBest = { search }, diagnosticsExport = ::collectReport)
 
-    suspend fun execute(request: ControlRequest): ControlResult {
+    suspend fun execute(request: ControlRequest): ControlResult = execute(request, null)
+
+    private suspend fun execute(request: ControlRequest, expected: AndroidRuntimeObservation?): ControlResult {
         // Production wire codecs ensure assertions concern the actual typed envelope.
         val decoded = ControlDocumentCodec.decodeRequest(ControlDocumentCodec.encodeRequest(request))
         requests += decoded
         beforeExecute().also { beforeExecute = {} }
-        val result = ControlDocumentCodec.decodeResult(ControlDocumentCodec.encodeResult(owner.execute(decoded)))
+        val response = if (expected == null) owner.execute(decoded) else owner.executeGuiConnection(decoded, expected)
+        val result = ControlDocumentCodec.decodeResult(ControlDocumentCodec.encodeResult(response))
         results += result
         if (loseResponse) { loseResponse = false; throw java.io.IOException("PRIVATE lost owner response") }
         return result
@@ -160,14 +183,14 @@ internal class AndroidGuiOwnerActionFixture(running: Boolean = false) : Closeabl
     // The RED runner substitutes only these constructor bindings. The authentic
     // unfixed service and lifecycle bodies remain byte equal to the beforeimages.
     fun connectionService() = AndroidConnectionActionsService(controller, { observer.state.value }, ::launch,
-        configuration::snapshot, ::execute, { statuses += it })
+        configuration::snapshot, ::execute, { statuses += it }).also { it.observe(snapshot(), observer.state.value) }
     fun diagnosticsService() = AndroidDiagnosticsActionsService(::launch, { busy = it }, { statuses += it },
         configuration::snapshot, ::execute, ::shareReport)
 
     fun legacyLifecycle() = AndroidConnectionLifecycleService({ controller.currentState() }, controller::update,
         { busy = it }, { statuses += it }, { configuration.snapshot().value }, { _, _ -> },
         { Result.success(selection()) }, ::persist, { Result.success(selection()) },
-        { start(it) { true } }, ::stop)
+        { start(it) { true } }, { stop() })
     suspend fun legacyDiagnosticsExport(): Result<String> = runCatching {
         shareReport(collectReport(configuration.snapshot().value)).getOrThrow()
     }

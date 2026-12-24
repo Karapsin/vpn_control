@@ -13,6 +13,60 @@ import org.junit.Test
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AndroidConnectionControlTest {
+    private fun Fixture.confirmSshRestart(): AndroidGuiMutation {
+        val draft = AndroidSshDraftControl({ state }, control::prepareConfirmedRestart, control::execute)
+        return requireNotNull(draft.restartProposal(ControlResult(state.controllerId, "settings-save",
+            ControlCode.OK, state.revision, restartRequired = true)))
+    }
+
+    @Test fun confirmedSshRestartAfterDeliberateOffNeverReconnects() = runTest {
+        val f = Fixture(AndroidCommandJobs(backgroundScope))
+        f.observer.started(Any(), AppMode.VPN, "original")
+        val confirmation = f.confirmSshRestart()
+        f.observer.resetCompleted(true)
+        val result = confirmation.submit(ControlCommand(ControlOperationId.RESTART))
+        assertEquals(ControlCode.CONFLICT, result.code)
+        assertEquals(AndroidRuntimeKnowledge.STOPPED, f.observer.state.value.knowledge)
+        assertEquals(0, f.preparations)
+        assertEquals(0, f.starts)
+    }
+
+    @Test fun confirmedSshRestartNeverReplacesADifferentActivationOfTheSameConfiguration() = runTest {
+        val f = Fixture(AndroidCommandJobs(backgroundScope))
+        f.observer.started(Any(), AppMode.VPN, "same-config")
+        val confirmation = f.confirmSshRestart()
+        f.observer.started(Any(), AppMode.VPN, "same-config")
+        val replacement = f.observer.state.value
+        val result = confirmation.submit(ControlCommand(ControlOperationId.RESTART))
+        assertEquals(ControlCode.CONFLICT, result.code)
+        assertEquals(replacement, f.observer.state.value)
+        assertEquals(0, f.starts)
+    }
+
+    @Test fun confirmedSshRestartRevalidatesActivationBetweenValidationAndDispatch() = runTest {
+        val f = Fixture(AndroidCommandJobs(backgroundScope))
+        f.observer.started(Any(), AppMode.VPN, "original")
+        val confirmation = f.confirmSshRestart()
+        f.afterValidation = { f.observer.resetCompleted(true) }
+        assertEquals(ControlCode.CONFLICT, confirmation.submit(ControlCommand(ControlOperationId.RESTART)).code)
+        assertEquals(1, f.preparations)
+        assertEquals(0, f.starts)
+        assertEquals(0, f.persists)
+    }
+
+    @Test fun confirmedSshRestartRetainsSuccessfulReceiptAfterItsOwnRuntimeReplacement() = runTest {
+        val f = Fixture(AndroidCommandJobs(backgroundScope))
+        f.observer.started(Any(), AppMode.VPN, "original")
+        val confirmation = f.confirmSshRestart()
+        val command = ControlCommand(ControlOperationId.RESTART)
+        val result = confirmation.submit(command)
+        assertEquals(ControlCode.OK, result.code)
+        assertNotNull(result.operationId)
+        assertEquals(result, confirmation.submit(command))
+        assertEquals(1, f.starts)
+        assertEquals(1, f.persists)
+    }
+
     @Test fun findBestGrantKeepsForegroundCapabilityDuringPlanning() = runTest {
         val f = Fixture(AndroidCommandJobs(backgroundScope))
         f.foreground = false
@@ -322,7 +376,7 @@ class AndroidConnectionControlTest {
             { foreground }, { prepared }, interactions,
             prepare = { preparations++; Result.success(selection()) },
             validate = { if (invalidConfig) error("invalid"); afterValidation() },
-            start = { selection, eligible ->
+            start = { selection, _, eligible ->
                 starts++; startGate?.await()
                 if (!eligible()) Result.failure(IllegalStateException("not eligible"))
                 else if (startFailure != null) Result.failure(requireNotNull(startFailure)) else {

@@ -1,5 +1,6 @@
 package com.kardinal.vpncontrol.data
 
+import com.kardinal.vpncontrol.BuildConfig
 import com.kardinal.vpncontrol.model.ProxyProfile
 import com.kardinal.vpncontrol.model.RoutingRules
 import com.kardinal.vpncontrol.model.DnsSettings
@@ -9,8 +10,10 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -25,6 +28,7 @@ object SingBoxConfigFactory {
         activeVerificationPort: Int? = null,
         homeRoute: HomeSshRouteRuntimeOptions? = null,
         localDirectDomainRuleSetPath: String? = null,
+        sdkInt: Int = android.os.Build.VERSION.SDK_INT,
     ): String {
         val validatedHomeRoute = homeRoute?.validated()
         val directOutboundTag = validatedHomeRoute?.let { HomeSshRouteConfigBuilder.HOME_EGRESS_TAG } ?: "direct"
@@ -32,6 +36,16 @@ object SingBoxConfigFactory {
             dnsSettings = dns,
             routingRules = routingRules,
             leadingRouteRules = buildList {
+                // On older Android the mixed stack's local TCP listener needs
+                // membership in this VPN. Bypass only the owning package on
+                // the tunnel. Explicit management/validation inbounds still
+                // use the selected route, including any SSH detour.
+                if (sdkInt in 29..34) add(buildJsonObject {
+                    put("inbound", "tun-in")
+                    put("package_name", BuildConfig.APPLICATION_ID)
+                    put("action", "route")
+                    put("outbound", "direct")
+                })
                 add(SingBoxRouteDnsBuilder.sniffRouteRule())
                 if (activeVerificationPort != null) {
                     add(SingBoxRouteDnsBuilder.sniffRouteRule(inboundTag = "active-verify-in"))
@@ -54,7 +68,9 @@ object SingBoxConfigFactory {
             .put("mtu", 1400)
             .put("auto_route", true)
             .put("strict_route", true)
-            .put("stack", "gvisor")
+            // The bundled gVisor TCP reader can keep the kernel link alive
+            // after OFF or permission revocation. Mixed retains gVisor UDP.
+            .put("stack", "mixed")
 
         if (!routingRules.ignoreRules && routingRules.proxyPackages.isNotEmpty()) {
             tunInbound.put(

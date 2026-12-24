@@ -1,5 +1,6 @@
 package com.kardinal.vpncontrol.data
 
+import com.kardinal.vpncontrol.isUnreadableSettings
 import com.kardinal.vpncontrol.model.DnsSettings
 import com.kardinal.vpncontrol.model.PersistedState
 import com.kardinal.vpncontrol.model.AppMode
@@ -118,7 +119,14 @@ class AppRepository(
     }
 
     suspend fun syncSubscriptionRefreshScheduling() {
-        subscriptionRefreshScheduler.sync(storage.snapshot())
+        val state = try {
+            storage.snapshot()
+        } catch (failure: Exception) {
+            if (!failure.isUnreadableSettings()) throw failure
+            // Keep existing work until a successful read can establish the user's policy.
+            return
+        }
+        subscriptionRefreshScheduler.reconcile(state)
     }
 
     suspend fun refreshActiveSubscriptionCache(): Result<SubscriptionRefreshBatchResult> {

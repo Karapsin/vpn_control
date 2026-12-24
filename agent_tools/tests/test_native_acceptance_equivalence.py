@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 from agent_tools import native_acceptance_matrix as matrix
+from agent_tools.tests import acceptance_matrix_fixture as fixture
 from agent_tools import native_acceptance_overview as overview
 from agent_tools import native_artifact_registry as registry
 from agent_tools import native_artifact_reuse as reuse
@@ -17,10 +18,11 @@ from agent_tools import native_artifact_reuse as reuse
 
 class EquivalenceRepository:
     """A real Git repository with a frozen set, a registered package and a passed full-native record of its first commit."""
-    requirement = "android-api29-native-cli"
+    requirement = fixture.REQUIREMENT
     layout: dict[str, str] = {}
 
     def setUp(self) -> None:
+        fixture.install(self)
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / "repo"; self.root.mkdir()
         self.git("init", "-q"); self.git("config", "user.email", "test@example.org"); self.git("config", "user.name", "Test")

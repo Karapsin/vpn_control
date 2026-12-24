@@ -1,12 +1,28 @@
 package com.kardinal.vpncontrol.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kardinal.vpncontrol.model.ProfileSourceMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ImportExportMenuVisibilityInstrumentedTest : ImportExportUiTestBase() {
+    private fun assertMenuLabels(menu: String) {
+        for (label in listOf("QR", "Clipboard", "File")) {
+            val item = composeRule.onNodeWithTag("$menu-${label.lowercase()}").fetchSemanticsNode().config
+            assertEquals(listOf(label), item[SemanticsProperties.Text].map { it.text })
+            assertNull(
+                "An icon must not replace or repeat the $label action",
+                item.getOrNull(SemanticsProperties.ContentDescription),
+            )
+        }
+    }
+
     @Test
     fun profileEditorImportMenuShowsQrClipboardAndFile() {
         runOnUiThread {
@@ -16,19 +32,17 @@ class ImportExportMenuVisibilityInstrumentedTest : ImportExportUiTestBase() {
             }
         }
 
-        waitForText("Add a new subscription")
+        waitForText("Add new subscription")
         assertTextExists("Import")
         clickText("Import")
 
-        assertTextExists("QR")
-        assertTextExists("Clipboard")
-        assertTextExists("File")
+        assertMenuLabels("import")
     }
 
     @Test
     fun locationsTabShowsOnlyExportInSubscriptionMode() {
+        selectMode(ProfileSourceMode.SUBSCRIPTION)
         runOnUiThread {
-            viewModel.setProfileSourceMode(ProfileSourceMode.SUBSCRIPTION)
             viewModel.openLocationsTab()
         }
 
@@ -39,8 +53,8 @@ class ImportExportMenuVisibilityInstrumentedTest : ImportExportUiTestBase() {
 
     @Test
     fun addLocationDialogImportMenuShowsQrClipboardAndFileInSavedMode() {
+        selectMode(ProfileSourceMode.CURRENT_LOCATIONS)
         runOnUiThread {
-            viewModel.setProfileSourceMode(ProfileSourceMode.CURRENT_LOCATIONS)
             viewModel.openLocationsTab()
             viewModel.showAddLocationDialog()
         }
@@ -49,9 +63,7 @@ class ImportExportMenuVisibilityInstrumentedTest : ImportExportUiTestBase() {
         assertTextExists("Import")
         clickText("Import")
 
-        assertTextExists("QR")
-        assertTextExists("Clipboard")
-        assertTextExists("File")
+        assertMenuLabels("import")
     }
 
     @Test
@@ -63,9 +75,7 @@ class ImportExportMenuVisibilityInstrumentedTest : ImportExportUiTestBase() {
         waitForText("Direct Domains")
         assertTextExists("Import")
         clickText("Import")
-        assertTextExists("QR")
-        assertTextExists("Clipboard")
-        assertTextExists("File")
+        assertMenuLabels("import")
     }
 
     @Test
@@ -77,8 +87,6 @@ class ImportExportMenuVisibilityInstrumentedTest : ImportExportUiTestBase() {
         waitForText("Direct Domains")
         assertTextExists("Export")
         clickText("Export")
-        assertTextExists("QR")
-        assertTextExists("Clipboard")
-        assertTextExists("File")
+        assertMenuLabels("export")
     }
 }

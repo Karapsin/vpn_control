@@ -49,8 +49,9 @@ internal class AndroidApplicationOwner(context: Context) {
     val runtimeObserver = AndroidRuntimeObserver(initiallyStopped = true)
     val preparedConnections = AndroidPreparedConnections()
     val runtimeCommands = AndroidRuntimeCommands()
+    val runtimeRecovery by lazy { AndroidRuntimeRecovery(appContext.noBackupFilesDir) }
     val retainedRuntimeServices = AndroidRetainedRuntimeServices()
-    val foreground = AndroidForegroundState(appContext as android.app.Application)
+    val foreground = (appContext as VpnControlApplication).foreground
     val interactions = AndroidControlInteractions(com.kardinal.vpncontrol.data.AndroidConfigurationEpoch.id)
     val connectionControl = AndroidConnectionControl(
         com.kardinal.vpncontrol.data.AndroidConfigurationEpoch.id, storage::configurationSnapshot,
@@ -62,7 +63,16 @@ internal class AndroidApplicationOwner(context: Context) {
     val committedConfiguration get() = storage.committedConfiguration
     private val offControl = AndroidOffControl(
         com.kardinal.vpncontrol.data.AndroidConfigurationEpoch.id, storage::configurationSnapshot,
-        { runtimeObserver.state.value }, vpnManager::stopForControl, runtimeObserver::pendingRestart,
+        { runtimeObserver.state.value }, { observed ->
+            when (observed.knowledge) {
+                AndroidRuntimeKnowledge.STOPPED -> runCatching {
+                    storage.updateVpnRunning(false)
+                    runtimeRecovery.clear()
+                }
+                AndroidRuntimeKnowledge.RUNNING -> vpnManager.stopPinnedForControl(observed)
+                AndroidRuntimeKnowledge.UNKNOWN -> Result.failure(AndroidRuntimeOutcomeUnknownException())
+            }
+        }, runtimeObserver::pendingRestart,
     )
     val settingsControl = AndroidSettingsControl(
         com.kardinal.vpncontrol.data.AndroidConfigurationEpoch.id, commands.scope,
@@ -135,19 +145,6 @@ internal class AndroidApplicationOwner(context: Context) {
             AndroidFailureTrace.format("find-best", failure)) },
     ) }
 
-    fun findBestFromGui() { commands.launch {
-        val captured = storage.configurationSnapshot()
-        val result = settingsControl.execute(com.kardinal.vpncontrol.model.ControlRequest(java.util.UUID.randomUUID().toString(),
-            com.kardinal.vpncontrol.model.ControlCommand(com.kardinal.vpncontrol.model.ControlOperationId.FIND_BEST),
-            controllerId = captured.controllerId, ifRevision = captured.revision))
-        storage.updateStatus(if (result.code == com.kardinal.vpncontrol.model.ControlCode.CANCELLED)
-            com.kardinal.vpncontrol.model.BenchmarkStatusMessages.locationSearchCancelled()
-            else if (result.code != com.kardinal.vpncontrol.model.ControlCode.OK)
-                com.kardinal.vpncontrol.model.BenchmarkStatusMessages.locationSearchFailed()
-            else com.kardinal.vpncontrol.ConnectionOrchestrationLogic.refreshSelectionStartedMessage(
-                captured.value.appMode, storage.configurationSnapshot().value.selectedProfileName))
-    } }
-
     fun benchmarkLocation(target: AndroidRenderedLocationTarget) {
         commands.launch {
             val captured = storage.configurationSnapshot()
@@ -214,37 +211,42 @@ internal class AndroidApplicationOwner(context: Context) {
         launch = commands::launch,
     )
 
-    fun checkAndDownloadUpdate() {
+    fun checkAndDownloadUpdate(rendered: AppUpdateState) {
         commands.launch {
-            updateActions.showDialog()
-            val checked = updateCommand(com.kardinal.vpncontrol.model.ControlOperationId.UPDATES_CHECK)
-            if (checked.code == com.kardinal.vpncontrol.model.ControlCode.OK && updateActions.control.checkedStatus()?.asset != null)
-                updateCommand(com.kardinal.vpncontrol.model.ControlOperationId.UPDATES_DOWNLOAD)
+            if (!updateActions.showDialog(rendered)) return@launch
+            val checked = updateCommand(com.kardinal.vpncontrol.model.ControlOperationId.UPDATES_CHECK, rendered)
+            if (checked.code == com.kardinal.vpncontrol.model.ControlCode.OK)
+                updateActions.control.checkedForDownload(rendered)?.let {
+                    updateCommand(com.kardinal.vpncontrol.model.ControlOperationId.UPDATES_DOWNLOAD, it)
+                }
         }
     }
 
-    fun dismissOrCancelUpdate() { commands.launch { updateCommand(com.kardinal.vpncontrol.model.ControlOperationId.UPDATES_DISMISS) } }
+    fun dismissOrCancelUpdate(rendered: AppUpdateState) {
+        commands.launch { updateCommand(com.kardinal.vpncontrol.model.ControlOperationId.UPDATES_DISMISS, rendered) }
+    }
 
     val updateInstall by lazy { AndroidUpdateInstallControl(updateActions.control, interactions,
         recover = updateActions::recoverInstallation, pin = updateActions::pinInstallation) }
 
-    fun installUpdate(launch: (android.content.Intent) -> Unit) {
+    fun installUpdate(rendered: AppUpdateState, launch: (android.content.Intent) -> Unit) {
         commands.launch {
             val committed = storage.configurationSnapshot()
-            val result = settingsControl.execute(com.kardinal.vpncontrol.model.ControlRequest(java.util.UUID.randomUUID().toString(),
+            val result = settingsControl.executeGuiUpdate(com.kardinal.vpncontrol.model.ControlRequest(java.util.UUID.randomUUID().toString(),
                 com.kardinal.vpncontrol.model.ControlCommand(com.kardinal.vpncontrol.model.ControlOperationId.UPDATES_INSTALL),
-                controllerId = committed.controllerId, ifRevision = committed.revision, interactive = true))
-            if (result.final) { updateActions.showInstallResult(result); return@launch }
+                controllerId = committed.controllerId, ifRevision = committed.revision, interactive = true), rendered)
+            if (result.final) { updateActions.showInstallResult(result, rendered); return@launch }
             val operation = result.operationId ?: return@launch
             while (!result.final && interactions.tokenFor(operation) == null) {
                 val status = settingsControl.execute(com.kardinal.vpncontrol.model.ControlRequest(java.util.UUID.randomUUID().toString(),
                     com.kardinal.vpncontrol.model.ControlCommand(com.kardinal.vpncontrol.model.ControlOperationId.OPERATIONS_STATUS,
                         mapOf("id" to com.kardinal.vpncontrol.model.ControlValue.Text(operation))), controllerId = committed.controllerId))
-                if (status.final) { updateActions.showInstallResult(status); return@launch }
+                if (status.final) { updateActions.showInstallResult(status, rendered); return@launch }
                 kotlinx.coroutines.delay(25)
             }
             interactions.tokenFor(operation)?.let { token ->
                 runCatching { launch(android.content.Intent(appContext, AndroidControlInteractionActivity::class.java)
+                    .setIdentifier(operation)
                     .putExtra("token", token).putExtra("controllerId", committed.controllerId)) }
                     .onFailure { updateInstall.cancel(operation) }
             }
@@ -252,7 +254,7 @@ internal class AndroidApplicationOwner(context: Context) {
                 val status = settingsControl.execute(com.kardinal.vpncontrol.model.ControlRequest(java.util.UUID.randomUUID().toString(),
                     com.kardinal.vpncontrol.model.ControlCommand(com.kardinal.vpncontrol.model.ControlOperationId.OPERATIONS_STATUS,
                         mapOf("id" to com.kardinal.vpncontrol.model.ControlValue.Text(operation))), controllerId = committed.controllerId))
-                if (status.final) { updateActions.showInstallResult(status); break }
+                if (status.final) { updateActions.showInstallResult(status, rendered); break }
                 kotlinx.coroutines.delay(100)
             }
         }
@@ -273,46 +275,12 @@ internal class AndroidApplicationOwner(context: Context) {
             controllerId = committed.controllerId, ifRevision = committed.revision), continuation)
     }
 
-    fun refreshSubscriptionsFromGui(target: String) { commands.launch {
-        val result = refreshSubscriptions(target)
-        val refreshed = (result.data["refreshedCount"] as? com.kardinal.vpncontrol.model.ControlValue.IntegerValue)?.value?.toInt() ?: 0
-        val rows = (result.data["subscriptions"] as? com.kardinal.vpncontrol.model.ControlValue.ArrayValue)?.values.orEmpty()
-            .mapNotNull { (it as? com.kardinal.vpncontrol.model.ControlValue.ObjectValue)?.values }
-        val subscriptions = storage.snapshot().subscriptions
-        val failedRows = rows.filter { it["code"] != com.kardinal.vpncontrol.model.ControlValue.Text(com.kardinal.vpncontrol.model.ControlCode.OK.wireName) }
-        val failedSources = failedRows.mapNotNull { row -> subscriptions.firstOrNull { row["id"] == com.kardinal.vpncontrol.model.ControlValue.Text(it.id) } }
-        val failedNames = failedSources.map { SubscriptionSourceLogic.safeSourceLabelFor(subscriptions, it.url) }
-        fun reason(value: com.kardinal.vpncontrol.model.ControlValue?) =
-            (value as? com.kardinal.vpncontrol.model.ControlValue.Text)?.value?.let { wire ->
-                com.kardinal.vpncontrol.model.SubscriptionRefreshFailureReason.entries.firstOrNull { it.wireName == wire }
-            }
-        val singleFailureReason = reason(failedRows.singleOrNull()?.get("failureReason"))
-        val operationFailureReason = reason(result.data["failureReason"])
-        val summary = if (result.data["committed"] == com.kardinal.vpncontrol.model.ControlValue.BooleanValue(true)) {
-            if (refreshed == 0 && failedNames.size == 1 && singleFailureReason != null) {
-                androidRefreshFailureStatus(subscriptions, failedSources.single(), singleFailureReason)
-            } else SubscriptionRefreshResultLogic.genericSummary(refreshed, failedNames, rows.size)
-        } else if (operationFailureReason != null) {
-            com.kardinal.vpncontrol.model.SubscriptionStatusMessages.refreshFailure(operationFailureReason, result.code.wireName)
-        } else result.code.wireName
-        repository.updateStatus(summary)
-    } }
-
-    fun cancelActiveOperationFromGui() { commands.launch {
-        val target = settingsControl.activeFindBestOperationId() ?: settingsControl.activeRefreshOperationId() ?: settingsControl.activeBenchmarkOperationId()
-        if (target == null) { commands.cancelActive(); return@launch }
+    private suspend fun updateCommand(operation: com.kardinal.vpncontrol.model.ControlOperationId,
+        rendered: AppUpdateState): com.kardinal.vpncontrol.model.ControlResult {
         val committed = storage.configurationSnapshot()
-        val result = settingsControl.execute(com.kardinal.vpncontrol.model.ControlRequest(java.util.UUID.randomUUID().toString(),
-            com.kardinal.vpncontrol.model.ControlCommand(com.kardinal.vpncontrol.model.ControlOperationId.OPERATIONS_CANCEL,
-                mapOf("id" to com.kardinal.vpncontrol.model.ControlValue.Text(target))),
-            controllerId = committed.controllerId, ifRevision = committed.revision))
-        if (result.code != com.kardinal.vpncontrol.model.ControlCode.OK) repository.updateStatus(result.code.wireName)
-    } }
-
-    private suspend fun updateCommand(operation: com.kardinal.vpncontrol.model.ControlOperationId): com.kardinal.vpncontrol.model.ControlResult {
-        val committed = storage.configurationSnapshot()
-        return settingsControl.execute(com.kardinal.vpncontrol.model.ControlRequest(java.util.UUID.randomUUID().toString(),
-            com.kardinal.vpncontrol.model.ControlCommand(operation), controllerId = committed.controllerId, ifRevision = committed.revision))
+        return settingsControl.executeGuiUpdate(com.kardinal.vpncontrol.model.ControlRequest(java.util.UUID.randomUUID().toString(),
+            com.kardinal.vpncontrol.model.ControlCommand(operation), controllerId = committed.controllerId, ifRevision = committed.revision),
+            rendered)
     }
 
     init {

@@ -24,13 +24,219 @@ import kotlinx.coroutines.launch
 import org.junit.Test
 
 class AndroidSettingsActionsServiceTest {
+    @Test fun failedLanguageCommitDoesNotChangePresentationOrDismissTheDialog() = ModeFixture().use { f ->
+        val before = f.committed
+        f.service.toggleLanguageDialog()
+        f.failPersistence = true
+        runCatching { f.service.setAppLanguage(AppLanguage.ENGLISH) }
+        assertEquals(before, f.committed)
+        assertEquals(before.value.appLanguage, f.controller.currentState().appLanguage)
+        assertTrue(f.controller.currentState().showLanguageDialog)
+        assertEquals(listOf(ControlCode.PERSISTENCE_FAILED.wireName), f.statuses)
+        assertEquals(0, f.writes)
+        assertEquals(0, f.stopCalls)
+    }
+
+    @Test fun languageSelectionUsesTheOpeningRevisionAndCanCommitAfterReopening() = ModeFixture().use { f ->
+        f.service.toggleLanguageDialog()
+        f.committed = f.committed.copy(revision = 1)
+        f.service.setAppLanguage(AppLanguage.ENGLISH)
+        assertTrue(f.controller.currentState().showLanguageDialog)
+        assertEquals(0L, f.requests.single().ifRevision)
+        assertEquals(ControlCode.CONFLICT, f.result?.code)
+        assertEquals(0, f.writes)
+        f.service.toggleLanguageDialog()
+        f.service.toggleLanguageDialog()
+        f.service.setAppLanguage(AppLanguage.ENGLISH)
+        assertEquals(1L, f.requests.last().ifRevision)
+        assertEquals(ControlCode.OK, f.result?.code)
+        assertEquals(AppLanguage.ENGLISH, f.committed.value.appLanguage)
+        assertEquals(1, f.writes)
+        assertFalse(f.controller.currentState().showLanguageDialog)
+        assertEquals(0, f.stopCalls)
+    }
+
+    @Test fun guardedSshRestartCannotApplyAHostCommittedAfterTheConfirmation() {
+        val f = SshRestartFixture()
+        f.offerRestart()
+        f.defer = true
+        f.actions.restartForHomeSshSettings()
+        f.replaceConfiguration()
+        f.drain()
+        assertEquals(5L, f.restarts.single().ifRevision)
+        assertEquals(0, f.started)
+        assertTrue(f.controller.currentState().homeSshRestartPending)
+        assertEquals(SettingsStatusMessages.homeSshSettingsInvalid("CONFLICT"), f.statuses.last())
+    }
+
+    @Test fun guardedSshRestartPinsTheSuccessfulKeyReplyAcrossEqualRevisionOwnerReplacement() {
+        val f = SshRestartFixture()
+        f.offerRestart(importKey = true)
+        f.replaceConfiguration(newOwner = true)
+        f.actions.restartForHomeSshSettings()
+        assertEquals("owner", f.restarts.single().controllerId)
+        assertEquals(5L, f.restarts.single().ifRevision)
+        assertEquals(0, f.started)
+        assertTrue(f.controller.currentState().homeSshRestartPending)
+    }
+
+    @Test fun guardedSshRestartCannotSubmitADismissedConfirmation() {
+        val f = SshRestartFixture()
+        f.offerRestart()
+        f.defer = true
+        f.actions.restartForHomeSshSettings()
+        f.actions.dismissHomeSshRestartDialog()
+        f.drain()
+        assertTrue(f.restarts.isEmpty())
+        assertTrue(f.controller.currentState().homeSshRestartPending)
+    }
+
+    @Test fun guardedSshRestartRetriesOnlyTheOriginalRequestAfterAnUncertainReply() {
+        val f = SshRestartFixture()
+        f.offerRestart()
+        f.reply = { it.copy(code = ControlCode.TIMEOUT, final = false) }
+        f.actions.restartForHomeSshSettings()
+        assertTrue(f.controller.currentState().showHomeSshRestartDialog)
+        f.reply = { it }
+        f.actions.restartForHomeSshSettings()
+        assertEquals(f.restarts.first(), f.restarts.last())
+        assertFalse(f.controller.currentState().homeSshRestartPending)
+        assertFalse(f.controller.currentState().showHomeSshRestartDialog)
+        f.actions.restartForHomeSshSettings()
+        assertEquals(2, f.restarts.size)
+        assertEquals(1, f.started)
+    }
+
+    @Test fun guardedSshRestartIgnoresAnUncorrelatedSuccess() {
+        val f = SshRestartFixture()
+        f.offerRestart()
+        f.reply = { it.copy(requestId = "another-request") }
+        f.actions.restartForHomeSshSettings()
+        assertTrue(f.controller.currentState().showHomeSshRestartDialog)
+        assertTrue(f.controller.currentState().homeSshRestartPending)
+        assertEquals(SettingsStatusMessages.homeSshSettingsInvalid("OUTCOME_UNKNOWN"), f.statuses.last())
+    }
+
+    @Test fun guardedSshRestartCompletionCannotDismissANewerConfirmation() {
+        val f = SshRestartFixture()
+        f.offerRestart()
+        f.reply = { result -> f.offerRestart(); result }
+        f.actions.restartForHomeSshSettings()
+        assertTrue(f.controller.currentState().showHomeSshRestartDialog)
+        assertTrue(f.controller.currentState().homeSshRestartPending)
+        f.reply = { it }
+        f.actions.restartForHomeSshSettings()
+        assertEquals(listOf(5L, 6L), f.restarts.map { it.ifRevision })
+        assertFalse(f.controller.currentState().homeSshRestartPending)
+    }
+
+    private inner class SshRestartFixture {
+        val controller = MainController(MainUiState(isVpnRunning = true))
+        private var committed = ControlCommitted("owner", 4L, PersistedState())
+        val restarts = mutableListOf<ControlRequest>()
+        val statuses = mutableListOf<String>()
+        private val accepted = mutableSetOf<String>()
+        val started get() = accepted.size
+        var reply: (ControlResult) -> ControlResult = { it }
+        var defer = false
+        private val queued = mutableListOf<suspend () -> Unit>()
+        private val draft = AndroidSshDraftControl({ committed }, { ::execute }, ::execute)
+        val actions = service(controller, sshDraft = draft, updateStatus = { statuses += it },
+            launchSettings = { action -> if (defer) queued += action else runBlocking { action() } })
+
+        fun drain() = runBlocking { while (queued.isNotEmpty()) queued.removeAt(0).invoke() }
+
+        fun offerRestart(importKey: Boolean = false) {
+            actions.toggleHomeSshRouteDialog()
+            if (importKey) {
+                runBlocking { assertTrue(draft.beginKeyPicker()) }
+                actions.importHomeSshPrivateKey("inert-test-key")
+            } else {
+                actions.updateHomeSshDraft { it.copy(homeSshHostDraft = "approved.example") }
+                actions.saveHomeSshRoute()
+            }
+            assertTrue(controller.currentState().showHomeSshRestartDialog)
+        }
+
+        fun replaceConfiguration(newOwner: Boolean = false) {
+            committed = if (newOwner) committed.copy(controllerId = "replacement")
+            else committed.copy(revision = committed.revision + 1, value = committed.value.copy(
+                homeSshRouteSettings = HomeSshRouteSettings(host = "elsewhere.example")))
+            actions.observe(committed)
+        }
+
+        // The application-owned endpoint admits only matching guards and deduplicates request IDs.
+        private suspend fun execute(request: ControlRequest): ControlResult {
+            val restart = request.command.operation == ControlOperationId.RESTART
+            if (restart) restarts += request
+            if (request.controllerId != committed.controllerId || request.ifRevision != committed.revision) {
+                return ControlResult(committed.controllerId, request.requestId, ControlCode.CONFLICT, committed.revision)
+            }
+            if (restart) {
+                accepted += request.requestId
+                return reply(ControlResult("owner", request.requestId, ControlCode.OK, committed.revision))
+            }
+            committed = committed.copy(revision = committed.revision + 1)
+            actions.observe(committed)
+            return ControlResult("owner", request.requestId, ControlCode.OK, committed.revision, restartRequired = true)
+        }
+    }
+
+    @Test fun sshSaveCompletionCannotDiscardAReopenedOrEditedDialog() {
+        for (reopen in listOf(false, true)) {
+            val controller = MainController()
+            val statuses = mutableListOf<String>()
+            lateinit var service: AndroidSettingsActionsService
+            val sshDraft = AndroidSshDraftControl({ ControlCommitted("owner", 4L, PersistedState()) }) { request ->
+                if (reopen) {
+                    service.toggleHomeSshRouteDialog()
+                    service.toggleHomeSshRouteDialog()
+                }
+                service.updateHomeSshDraft { it.copy(homeSshHostDraft = "changed.example") }
+                ControlResult("owner", request.requestId, ControlCode.OK, 5L)
+            }
+            service = service(controller, sshDraft = sshDraft, updateStatus = { statuses += it })
+            service.toggleHomeSshRouteDialog()
+            service.updateHomeSshDraft { it.copy(homeSshHostDraft = "before.example") }
+            service.saveHomeSshRoute()
+            assertTrue(controller.currentState().showHomeSshRouteDialog)
+            assertEquals("changed.example", controller.currentState().homeSshHostDraft)
+            assertTrue(statuses.isEmpty())
+        }
+    }
+
+    @Test fun sshSaveWithLostResponseRefusesDifferentInputAndRecoversOriginalRequest() {
+        val controller = MainController()
+        val requests = mutableListOf<ControlRequest>()
+        val statuses = mutableListOf<String>()
+        val draft = AndroidSshDraftControl({ ControlCommitted("owner", 4L, PersistedState()) }) { request ->
+            requests += request
+            if (requests.size == 1) throw java.io.IOException("PRIVATE_FAILURE")
+            ControlResult("owner", request.requestId, ControlCode.OK, 5L)
+        }
+        val service = service(controller, sshDraft = draft, updateStatus = { statuses += it })
+        service.toggleHomeSshRouteDialog()
+        service.updateHomeSshDraft { it.copy(homeSshHostDraft = "original.example") }
+        service.saveHomeSshRoute()
+        service.updateHomeSshDraft { it.copy(homeSshHostDraft = "changed.example") }
+        service.saveHomeSshRoute()
+        assertEquals(1, requests.size)
+        assertTrue(controller.currentState().showHomeSshRouteDialog)
+        service.updateHomeSshDraft { it.copy(homeSshHostDraft = "original.example") }
+        service.saveHomeSshRoute()
+        assertEquals(2, requests.size)
+        assertEquals(requests.first(), requests.last())
+        assertFalse(controller.currentState().showHomeSshRouteDialog)
+        assertFalse(statuses.any { it.contains("PRIVATE") })
+    }
+
     @Test fun staleSshSaveKeepsVisibleTypedFailureWithUnsavedInput() {
         val controller = MainController()
         val statuses = mutableListOf<String>()
         val requests = mutableListOf<com.kardinal.vpncontrol.model.ControlRequest>()
         val draft = AndroidSshDraftControl({ com.kardinal.vpncontrol.control.ControlCommitted("owner", 4,
             com.kardinal.vpncontrol.model.PersistedState(homeSshRouteSettings =
-                com.kardinal.vpncontrol.model.HomeSshRouteSettings(host = "committed-host"))) }, { request ->
+                com.kardinal.vpncontrol.model.HomeSshRouteSettings(host = "committed-host"))) }, execute = { request ->
             requests += request
             com.kardinal.vpncontrol.model.ControlResult(controllerId = "owner", requestId = request.requestId,
                 code = com.kardinal.vpncontrol.model.ControlCode.CONFLICT, configurationRevision = 5)
@@ -150,6 +356,72 @@ class AndroidSettingsActionsServiceTest {
             listOf(SettingsStatusMessages.uiSettingVisibilityChanged(UiSettingsStatusItem.SESSION_STATS, true)),
             statuses,
         )
+    }
+
+    @Test fun guardedModeClickCannotRebaseToACommitObservedAfterLaunchWasQueued() = ModeFixture().use { f ->
+        f.deferLaunch = true
+        f.service.setAppMode(AppMode.PROXY_ONLY)
+        f.committed = f.committed.copy(revision = 1, value = f.committed.value.copy(appLanguage = AppLanguage.ENGLISH))
+        f.project()
+        f.drain()
+        assertEquals(0L, f.requests.single().ifRevision)
+        assertEquals(ControlCode.CONFLICT, f.result!!.code)
+        assertEquals(AppMode.VPN, f.committed.value.appMode)
+        assertEquals(0, f.writes)
+        assertTrue(f.controller.currentState().showAppModeDialog)
+    }
+
+    @Test fun guardedModeCompletionCannotOverwriteANewerOwnerProjection() = ModeFixture().use { f ->
+        f.afterMode = { reply ->
+            f.committed = f.committed.copy(revision = 2, value = f.committed.value.copy(appMode = AppMode.VPN))
+            f.project()
+            reply
+        }
+        f.service.setAppMode(AppMode.PROXY_ONLY)
+        assertEquals(1, f.writes)
+        assertEquals(AppMode.VPN, f.controller.currentState().appMode)
+        assertTrue(f.controller.currentState().showAppModeDialog)
+        assertTrue(f.statuses.isEmpty())
+    }
+
+    @Test fun guardedModeUncertaintySurvivesUnrelatedObservationsAndRetriesOnlyTheOriginalIntent() =
+        ModeFixture().use { f ->
+            f.afterMode = { reply -> reply.copy(code = ControlCode.TIMEOUT, final = false) }
+            f.service.setAppMode(AppMode.PROXY_ONLY)
+            val first = f.requests.single()
+            assertEquals(1, f.writes)
+            f.committed = f.committed.copy(revision = 2, value = f.committed.value.copy(appLanguage = AppLanguage.ENGLISH))
+            f.project()
+            f.afterMode = { it }
+            f.service.setAppMode(AppMode.VPN)
+            assertEquals(listOf(first), f.requests)
+            assertEquals(ControlCode.OUTCOME_UNKNOWN.wireName, f.statuses.last())
+            f.service.setAppMode(AppMode.PROXY_ONLY)
+            assertEquals(listOf(first, first), f.requests)
+            assertEquals(1, f.writes)
+            f.service.setAppMode(AppMode.VPN)
+            assertEquals(2L, f.requests.last().ifRevision)
+            assertEquals(AppMode.VPN, f.committed.value.appMode)
+            assertEquals(2, f.writes)
+        }
+
+    @Test fun guardedModeDoesNotTrustUncorrelatedSuccess() = ModeFixture().use { f ->
+        f.afterMode = { it.copy(requestId = "different") }
+        f.service.setAppMode(AppMode.PROXY_ONLY)
+        assertTrue(f.controller.currentState().showAppModeDialog)
+        assertEquals(listOf(ControlCode.OUTCOME_UNKNOWN.wireName), f.statuses)
+        assertEquals(1, f.writes)
+    }
+
+    @Test fun guardedModeSupersedesAnEarlierQueuedClickBeforeDispatch() = ModeFixture().use { f ->
+        f.deferLaunch = true
+        f.service.setAppMode(AppMode.PROXY_ONLY)
+        f.service.setAppMode(AppMode.VPN)
+        f.drain()
+        assertEquals(1, f.requests.size)
+        assertEquals(ControlValue.Text("vpn"), f.requests.single().command.arguments["value"])
+        assertEquals(AppMode.VPN, f.committed.value.appMode)
+        assertEquals(0, f.writes)
     }
 
     @Test fun stoppedModePersistsThroughTypedOwner() = ModeFixture(running = false).use { f ->
@@ -931,7 +1203,7 @@ class AndroidSettingsActionsServiceTest {
             frontendLaunch { try { block() } catch (error: Exception) { frontendFailures += error } finally { completion.complete(Unit) } }
         }, stopConnection = { error("Policy save must not stop runtime") }, commitAppMode = { error("Not a mode fixture") },
             dnsDraft = AndroidDnsDraftControl({ error("Not a DNS fixture") }, { error("Not a DNS fixture") }),
-            refreshDraft = draftPort(), validationDraft = draftPort(), updateStatus = { statuses += it },
+            refreshDraft = draftPort(), validationDraft = draftPort(), languageDraft = draftPort(), updateStatus = { statuses += it },
             updateSessionStatsEnabled = {}, updateLiveTrafficStatsEnabled = {}, updateProfileTotalsEnabled = {},
             updateLatencyHistoryEnabled = {}, updateConnectionLogEnabled = {}, updateConnectionTestToolsEnabled = {})
         suspend fun openAwaited() {
@@ -1085,6 +1357,7 @@ class AndroidSettingsActionsServiceTest {
             stopConnection = { stopCalls++; observer.resetCompleted(true); Result.success(Unit) },
             refreshDraft = AndroidSettingsDraftControl({ error("Not a refresh fixture") }, { error("Not a refresh fixture") }),
             validationDraft = AndroidSettingsDraftControl({ error("Not a validation fixture") }, { error("Not a validation fixture") }),
+            languageDraft = AndroidSettingsDraftControl({ error("Not a language fixture") }, { error("Not a language fixture") }),
             commitAppMode = { error("Not a mode fixture") }, dnsDraft = dnsDraft,
             updateStatus = { statuses += it }, updateSessionStatsEnabled = {},
             updateLiveTrafficStatsEnabled = {}, updateProfileTotalsEnabled = {}, updateLatencyHistoryEnabled = {},
@@ -1131,6 +1404,15 @@ class AndroidSettingsActionsServiceTest {
         var failPersistence = false
         var pendingUnknownAfterCommit = false
         var beforeExecute: () -> Unit = {}
+        var afterMode: (ControlResult) -> ControlResult = { it }
+        var deferLaunch = false
+        private val pending = mutableListOf<suspend () -> Unit>()
+        fun drain() = runBlocking { while (pending.isNotEmpty()) pending.removeAt(0).invoke() }
+        fun project() {
+            service.observe(committed)
+            controller.mergePersistedState(committed.value)
+            controller.update(observer.state.value::applyKnownState)
+        }
         val statuses = mutableListOf<String>()
         val requests = mutableListOf<ControlRequest>()
         var result: ControlResult? = null
@@ -1157,28 +1439,37 @@ class AndroidSettingsActionsServiceTest {
         val service = AndroidSettingsActionsService(controller,
             effectSink = AndroidControllerEffectSink { effects ->
                 // This is the preserved legacy adapter's real UpdateAppMode persistence boundary for RED.
-                effects.forEach { if (it is MainControllerEffect.UpdateAppMode) {
+                effects.forEach { if (it is MainControllerEffect.UpdateAppLanguage) {
+                    if (failPersistence) throw java.io.IOException("inert persistence refusal")
+                    committed = committed.copy(revision = committed.revision + 1,
+                        value = committed.value.copy(appLanguage = it.language)); writes++
+                } else if (it is MainControllerEffect.UpdateAppMode) {
                     if (failPersistence) throw java.io.IOException("inert persistence refusal")
                     committed = committed.copy(revision = committed.revision + 1,
                         value = committed.value.copy(appMode = it.mode)); writes++
                 } }
-            }, launch = { runBlocking { it() } },
+            }, launch = { action -> if (deferLaunch) pending += action else runBlocking { action() } },
             stopConnection = { stopCalls++; observer.resetCompleted(true); Result.success(Unit) },
             refreshDraft = AndroidSettingsDraftControl({ error("Not a refresh fixture") }, { error("Not a refresh fixture") }),
             validationDraft = AndroidSettingsDraftControl({ error("Not a validation fixture") }, { error("Not a validation fixture") }),
-            dnsDraft = AndroidDnsDraftControl({ error("Not a DNS fixture") }, { error("Not a DNS fixture") }),
-            commitAppMode = { mode ->
-                val captured = committed
-                val request = ControlRequest(java.util.UUID.randomUUID().toString(),
-                    ControlCommand(ControlOperationId.SETTINGS_SET, mapOf("key" to ControlValue.Text("mode"),
-                        "value" to ControlValue.Text(if (mode == AppMode.VPN) "vpn" else "proxy-only"))),
-                    controllerId = captured.controllerId, ifRevision = captured.revision)
+            languageDraft = AndroidSettingsDraftControl({ committed }, { request ->
                 requests += request
                 beforeExecute()
                 owner.execute(request).also { result = it }
+            }),
+            dnsDraft = AndroidDnsDraftControl({ error("Not a DNS fixture") }, { error("Not a DNS fixture") }),
+            commitAppMode = { request ->
+                requests += request
+                beforeExecute()
+                val previous = committed
+                owner.execute(request).also {
+                    result = it
+                    if (committed != previous) project()
+                }.let(afterMode)
             }, updateStatus = { statuses += it }, updateSessionStatsEnabled = {},
             updateLiveTrafficStatsEnabled = {}, updateProfileTotalsEnabled = {}, updateLatencyHistoryEnabled = {},
             updateConnectionLogEnabled = {}, updateConnectionTestToolsEnabled = {})
+        init { service.observe(committed) }
         override fun close() { scope.cancel() }
     }
 
@@ -1193,15 +1484,17 @@ class AndroidSettingsActionsServiceTest {
         homeSshPendingRestart: suspend () -> Boolean? = { null },
         importKey: (suspend (String) -> com.kardinal.vpncontrol.model.ControlResult)? = null,
         sshDraft: AndroidSshDraftControl? = null,
+        launchSettings: (suspend () -> Unit) -> Unit = { action -> runBlocking { action() } },
     ): AndroidSettingsActionsService {
         return AndroidSettingsActionsService(
             controller = controller,
             effectSink = effectSink,
-            launch = { block -> runBlocking { block() } },
+            launch = launchSettings,
             stopConnection = stopConnection,
             commitAppMode = { error("Mode owner must be configured explicitly in this test") },
             refreshDraft = AndroidSettingsDraftControl({ error("Not a refresh fixture") }, { error("Not a refresh fixture") }),
             validationDraft = AndroidSettingsDraftControl({ error("Not a validation fixture") }, { error("Not a validation fixture") }),
+            languageDraft = AndroidSettingsDraftControl({ error("Not a language fixture") }, { error("Not a language fixture") }),
             dnsDraft = AndroidDnsDraftControl({ error("DNS owner must be configured explicitly in this test") },
                 { error("DNS owner must be configured explicitly in this test") }),
             updateStatus = updateStatus,

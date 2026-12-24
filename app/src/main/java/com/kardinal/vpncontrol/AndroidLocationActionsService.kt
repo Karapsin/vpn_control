@@ -63,6 +63,7 @@ internal class AndroidLocationActionsService(
     }
 
     fun onLocationDraftChanged(value: String) {
+        guarded?.changed()
         controller.onLocationDraftChanged(value)
     }
 

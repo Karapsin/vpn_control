@@ -83,6 +83,7 @@ internal class AndroidLocationDestructiveControl(
         "NOT_FOUND" -> ControlCode.NOT_FOUND
         "AMBIGUOUS_LOCATION" -> ControlCode.AMBIGUOUS_LOCATION
         "INVALID_ARGUMENT" -> ControlCode.INVALID_ARGUMENT
+        "READ_ONLY_SOURCE" -> ControlCode.READ_ONLY_SOURCE
         "UNSUPPORTED" -> ControlCode.UNSUPPORTED
         "RUNTIME_COMMAND_STALE", "RUNTIME_STATE_UNKNOWN" -> ControlCode.RUNTIME_FAILED
         else -> ControlCode.PERSISTENCE_FAILED

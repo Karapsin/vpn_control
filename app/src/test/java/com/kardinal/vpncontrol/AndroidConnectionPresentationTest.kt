@@ -11,6 +11,21 @@ class AndroidConnectionPresentationTest {
     private fun state(location: String) = PersistedState(selectedProfileRawLink = location, currentLocations = listOf(location))
     private fun prepared(state: PersistedState) = ControlRuntimeConfiguration.committed(MainUiStateProjector.committedState(state))
 
+    @Test fun guardedConsentStopButtonUsesActualRuntimeUntilOff() {
+        for (active in AppMode.entries) {
+            val configured = AppMode.entries.single { it != active }
+            val observer = AndroidRuntimeObserver()
+            val original = state(actual).copy(appMode = active)
+            val staged = original.copy(appMode = configured)
+            observer.started(Any(), active, "actual", prepared(original))
+            fun button() = requireNotNull(observer.locationVisualState(staged).connectionConfiguration)
+                .actionMode(configured)
+            assertEquals(active, button())
+            observer.resetCompleted(true)
+            assertEquals(configured, button())
+        }
+    }
+
     @Test fun runningNameComesFromCapturedLocationAfterSelectionAndCachedLocationRemoval() {
         val observer = AndroidRuntimeObserver()
         val original = state(actual)

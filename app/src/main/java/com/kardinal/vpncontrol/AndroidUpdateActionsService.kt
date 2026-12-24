@@ -50,12 +50,16 @@ internal class AndroidUpdateActionsService(
 
     init { AndroidPackageInstallSessions.get(context).observe(control::installSessionChanged) }
 
-    fun showDialog() { updateAppState { it.copy(showDialog = true) } }
+    fun showDialog(rendered: AppUpdateState) =
+        control.updateDialog(rendered.transferGeneration) { it.copy(showDialog = true) }
 
-    fun showInstallResult(result: com.kardinal.vpncontrol.model.ControlResult) {
-        if (result.final && result.code != com.kardinal.vpncontrol.model.ControlCode.OK)
-            updateAppState { androidInstallFailureFeedback(it, result.code,
-                (result.data["installReceiptId"] as? com.kardinal.vpncontrol.model.ControlValue.Text)?.value) }
+    fun showInstallResult(result: com.kardinal.vpncontrol.model.ControlResult, rendered: AppUpdateState) {
+        if (!result.final || result.code == com.kardinal.vpncontrol.model.ControlCode.OK) return
+        val receipt = (result.data["installReceiptId"] as? com.kardinal.vpncontrol.model.ControlValue.Text)?.value
+        control.updateDialog(rendered.transferGeneration) {
+            if (it.installSession != rendered.installSession && (receipt == null || receipt != it.installSession?.receiptId)) it
+            else androidInstallFailureFeedback(it, result.code, receipt)
+        }
     }
 
     fun recoverInstallation() = AndroidPackageInstallSessions.get(context).recover()

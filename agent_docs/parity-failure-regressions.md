@@ -7,6 +7,13 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Android GUI, CLI, runtime and installer (2026-12-24)
+
+The [Android regression ledger](android-parity-regressions.md) maps product
+and infrastructure failures to their reproductions, regression suites and
+native repeats. The [Android procedures](android-acceptance.md) identify the
+applicable product entry points, transport, evidence and recovery checks.
+
 ## Linux desktop, documents and tray (2026-12-22)
 
 Ubuntu discovery started on `adbeaea4b291`. Private evidence below is relative to

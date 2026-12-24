@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-/** A loopback-only, no-egress SOCKS5 fixture owned by the VPN application's excluded UID. */
+/** A loopback-only, no-egress SOCKS5 fixture owned by the VPN application. */
 final class AndroidSocksHttpFixture implements Closeable {
     private static final String TAG = "AndroidSocksFixture";
     private final byte[] responseToken;

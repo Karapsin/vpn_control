@@ -81,16 +81,11 @@ class AndroidControlInteractionActivity : ComponentActivity() {
                     installDispatching = true
                     lifecycleScope.launch {
                         try {
-                            owner.updateInstall.dispatch(id, attached) { intent ->
+                            owner.updateInstall.dispatch(id, attached, AndroidInstallActivityLauncher(this@AndroidControlInteractionActivity) {
                                 check(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) && hasWindowFocus() &&
                                     !getSystemService(KeyguardManager::class.java).isDeviceLocked && owner.foreground.ready())
                                 check(packageManager.canRequestPackageInstalls())
-                                @Suppress("DEPRECATION")
-                                val sender = intent.getParcelableExtra<android.content.IntentSender>(
-                                    AndroidPackageInstallSessions.INSTALL_CONFIRMATION)
-                                if (sender != null) startIntentSender(sender, null, 0, 0, 0)
-                                else startActivity(intent)
-                            }
+                            })
                         } finally { installDispatching = false }
                     }
                 }

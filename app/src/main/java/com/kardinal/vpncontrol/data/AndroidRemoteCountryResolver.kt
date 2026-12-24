@@ -1,5 +1,7 @@
 package com.kardinal.vpncontrol.data
 
+import java.net.InetSocketAddress
+import java.net.Proxy
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
@@ -11,8 +13,12 @@ import okhttp3.Request
 class AndroidRemoteCountryResolver(
     private val baseUrl: String = "https://ipapi.co",
     timeoutMillis: Long = 1_500L,
+    proxyPort: Int? = null,
 ) : UserCountryResolver, CandidateCountryResolver {
-    private val client = OkHttpClient.Builder()
+    internal val client = OkHttpClient.Builder()
+        .apply {
+            if (proxyPort != null) proxy(Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", proxyPort)))
+        }
         .connectTimeout(timeoutMillis, TimeUnit.MILLISECONDS)
         .readTimeout(timeoutMillis, TimeUnit.MILLISECONDS)
         .callTimeout(timeoutMillis, TimeUnit.MILLISECONDS)

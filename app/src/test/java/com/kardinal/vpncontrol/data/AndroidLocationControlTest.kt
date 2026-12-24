@@ -22,13 +22,13 @@ class AndroidLocationControlTest {
         assertEquals("CONFLICT", runCatching { plan(ControlOperationId.LOCATIONS_SELECT, values = arrayOf("id" to AndroidLocationControl.identity("old", state, a))) }.exceptionOrNull()?.message)
     }
     @Test fun savedEditsCanonicalizeMergeAndNeverMutateSubscriptionRows() {
-        val duplicate = plan(ControlOperationId.LOCATIONS_ADD, values = arrayOf("input" to a))
-        assertNull(duplicate.locations)
+        val duplicate = runCatching { plan(ControlOperationId.LOCATIONS_ADD, values = arrayOf("input" to a)) }
+        assertEquals(2, (duplicate.exceptionOrNull() as AndroidDuplicateLocation).number)
         val updated = plan(ControlOperationId.LOCATIONS_UPDATE, values = arrayOf("id" to AndroidLocationControl.identity("owner", state, a), "input" to b))
         assertEquals(listOf(b), updated.locations)
         for (operation in listOf(ControlOperationId.LOCATIONS_ADD, ControlOperationId.LOCATIONS_UPDATE)) {
             val args = mapOf("input" to ControlValue.Text(a)) + if (operation == ControlOperationId.LOCATIONS_UPDATE) mapOf("selector" to ControlValue.Text("2")) else emptyMap()
-            assertEquals("UNSUPPORTED", runCatching { AndroidLocationControl.plan(state.copy(profileSourceMode = ProfileSourceMode.SUBSCRIPTION), operation, args, "owner", AppStrings(AppLanguage.ENGLISH)) }.exceptionOrNull()?.message)
+            assertEquals("READ_ONLY_SOURCE", runCatching { AndroidLocationControl.plan(state.copy(profileSourceMode = ProfileSourceMode.SUBSCRIPTION), operation, args, "owner", AppStrings(AppLanguage.ENGLISH)) }.exceptionOrNull()?.message)
         }
     }
     @Test fun selectingSamePendingIdentityIsNoOpButSwitchingBackToActivePreparesIt() {
@@ -58,7 +58,7 @@ class AndroidLocationControlTest {
         val imported = plan(ControlOperationId.LOCATIONS_IMPORT, pending, "input" to a)
         assertEquals(listOf(a), imported.locations)
         assertNull(imported.selected)
-        assertEquals("UNSUPPORTED", runCatching {
+        assertEquals("READ_ONLY_SOURCE", runCatching {
             plan(ControlOperationId.LOCATIONS_IMPORT, pending.copy(profileSourceMode = ProfileSourceMode.SUBSCRIPTION), "input" to a)
         }.exceptionOrNull()?.message)
     }

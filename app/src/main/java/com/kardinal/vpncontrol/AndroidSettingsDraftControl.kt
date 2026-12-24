@@ -64,11 +64,12 @@ internal class AndroidSettingsDraftControl(
         val request = attempt.request ?: return ControlResult(null, UUID.randomUUID().toString(),
             ControlCode.CONFLICT, 0, warnings = listOf("CONFIGURATION_REVISION_UNAVAILABLE"))
         // Closing the frontend never cancels or replays the owner's accepted request.
+        val recovering = unresolvedRequest == request
         unresolvedRequest = request
         // A thrown response leaves this exact request unresolved. Explicit unchanged retry
         // recovers the owner's retained result; changed input never creates a new identity.
-        val result = execute(request)
-        if (unresolvedRequest == request && result.code != ControlCode.OUTCOME_UNKNOWN) unresolvedRequest = null
+        val result = execute(request).correlatedGuiReply(request, recovering)
+        if (unresolvedRequest == request && !result.isUnresolvedGuiReply()) unresolvedRequest = null
         return result
     }
 

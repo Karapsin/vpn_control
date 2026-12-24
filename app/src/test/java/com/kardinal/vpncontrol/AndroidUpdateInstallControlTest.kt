@@ -11,6 +11,23 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AndroidUpdateInstallControlTest {
+    @Test fun staleReadyDialogCannotResumeADifferentSessionDiscoveredDuringRecovery() = runTest {
+        val f = Fixture(backgroundScope)
+        f.prepare()
+        val rendered = f.state
+        val recovered = AppInstallSessionStatus("another-receipt", AppInstallSessionPhase.COMMITTING, "2.2.0", true)
+        val install = AndroidUpdateInstallControl(f.engine, f.interactions, recover = {
+            f.engine.installSessionChanged(recovered)
+            null
+        }, pin = { f.pins++; error("No replacement session") })
+        val result = install.execute("stale", rendered.transferGeneration, rendered) { error("No stale interaction") }
+        assertEquals(ControlCode.CANCELLED, result.code)
+        assertEquals(0, f.pins)
+        assertEquals(recovered, f.state.installSession)
+        assertNull(f.interactions.tokenFor("stale"))
+        assertFalse(f.engine.busy())
+    }
+
     @Test fun coldCommittingReceiptOffersGuiResumeAndRecommitsOnlyItsOriginalSession() = runTest {
         val f = Fixture(backgroundScope)
         val initial = AndroidInstallSessionReceipt(
@@ -49,7 +66,7 @@ class AndroidUpdateInstallControlTest {
                 override suspend fun verify() { assertEquals(initial.sessionId, lifecycle.snapshot().sessionId) }
                 override suspend fun prepareDispatch() { recovery.prepare() }
                 override fun snapshot() = AndroidUpdateInstallControl.PinnedState(androidInstallSessionStatus(lifecycle.snapshot()))
-                override fun dispatch(launcher: (android.content.Intent) -> Unit) { launches++; lifecycle.handedOff() }
+                override fun dispatch(launcher: AndroidInstallLauncher) { launches++; lifecycle.handedOff() }
                 override fun release(handedOff: Boolean) { retained = !lifecycle.canAbandon() }
             }
         }, pin = { newSessions++; error("Recovery must not create another session") })
@@ -84,7 +101,7 @@ class AndroidUpdateInstallControlTest {
                 override val version = "2.2.0"
                 override suspend fun verify() {}
                 override suspend fun prepareDispatch() { preparations++ }
-                override fun dispatch(launcher: (android.content.Intent) -> Unit) { error("foreign session") }
+                override fun dispatch(launcher: AndroidInstallLauncher) { error("foreign session") }
                 override fun release(handedOff: Boolean) {}
             }
         }, pin = { error("No new session") })
@@ -108,7 +125,7 @@ class AndroidUpdateInstallControlTest {
                 override val version = "2.2.0"
                 override suspend fun verify() {}
                 override fun handedOff() = launched
-                override fun dispatch(launcher: (android.content.Intent) -> Unit) {
+                override fun dispatch(launcher: AndroidInstallLauncher) {
                     launched = true
                     error("Receipt fsync failed after OS acknowledgement")
                 }
@@ -123,6 +140,32 @@ class AndroidUpdateInstallControlTest {
         val result = work.await()
         assertEquals(ControlCode.OK, result.code)
         assertEquals(ControlValue.BooleanValue(true), result.data["installerStarted"])
+    }
+
+    @Test fun foreignTaskOperationCannotPrepareOrDispatchConfirmation() = runTest {
+        val f = Fixture(backgroundScope)
+        val operation = "6556c958-99ef-45d9-b9e2-510f40faaf92"
+        var preparations = 0
+        val install = AndroidUpdateInstallControl(f.engine, f.interactions, recover = {
+            object : AndroidUpdateInstallControl.Pinned {
+                override val version = "2.2.0"
+                override suspend fun verify() {}
+                override suspend fun prepareDispatch() { preparations++ }
+                override fun dispatch(launcher: AndroidInstallLauncher) {}
+                override fun release(handedOff: Boolean) { assertFalse(handedOff) }
+            }
+        }, pin = { error("Unexpected new session") })
+        val work = async { install.execute(operation) { true } }
+        runCurrent()
+        val token = requireNotNull(f.interactions.tokenFor(operation))
+        val session = requireNotNull(f.interactions.attach(token, "owner", null))
+        val stale = object : AndroidInstallLauncher {
+            override fun task() = AndroidInstallTask(76, "22c911b8-36f9-41ce-8361-283b71610ff7")
+            override fun invoke(intent: android.content.Intent) = error("Foreign operation")
+        }
+        assertFalse(install.dispatch(token, session, stale))
+        assertEquals(0, preparations)
+        assertEquals(ControlCode.RUNTIME_FAILED, work.await().code)
     }
     @Test fun installReceiptDoesNotOverwriteNewerCheckedAvailabilityAndSurvivesDismiss() = runTest {
         val f = Fixture(backgroundScope)
@@ -142,7 +185,7 @@ class AndroidUpdateInstallControlTest {
         val recovered = object : AndroidUpdateInstallControl.Pinned {
             override val version = "2.2.0"
             override suspend fun verify() {}
-            override fun dispatch(launcher: (android.content.Intent) -> Unit) {}
+            override fun dispatch(launcher: AndroidInstallLauncher) {}
             override fun release(handedOff: Boolean) { abandoned = !handedOff }
         }
         val install = AndroidUpdateInstallControl(f.engine, f.interactions, recover = { recovered },
@@ -186,7 +229,7 @@ class AndroidUpdateInstallControlTest {
                             AppInstallSessionPhase.FAILED, AppInstallSessionPhase.CANCELLED -> ControlValue.BooleanValue(false)
                             else -> ControlValue.Null
                         }))
-                    override fun dispatch(launcher: (android.content.Intent) -> Unit) { error("No confirmation") }
+                    override fun dispatch(launcher: AndroidInstallLauncher) { error("No confirmation") }
                     override fun release(handedOff: Boolean) {}
                 }
             })
@@ -225,7 +268,7 @@ class AndroidUpdateInstallControlTest {
                 override val version = "2.2.0"
                 override suspend fun verify() { entered.complete(Unit); resume.await() }
                 override suspend fun prepareDispatch() { preparations++ }
-                override fun dispatch(launcher: (android.content.Intent) -> Unit) { error("Cancelled") }
+                override fun dispatch(launcher: AndroidInstallLauncher) { error("Cancelled") }
                 override fun release(handedOff: Boolean) {}
             }
         }, pin = { error("No new session") })
@@ -251,7 +294,7 @@ class AndroidUpdateInstallControlTest {
                 override val version = "2.2.0"
                 override suspend fun verify() {}
                 override suspend fun prepareDispatch() { committed = true; error("INSTALL_OUTCOME_UNKNOWN") }
-                override fun dispatch(launcher: (android.content.Intent) -> Unit) { error("No confirmation") }
+                override fun dispatch(launcher: AndroidInstallLauncher) { error("No confirmation") }
                 override fun release(handedOff: Boolean) { abandoned = !committed }
                 override fun snapshot() = AndroidUpdateInstallControl.PinnedState(
                     AppInstallSessionStatus("receipt", AppInstallSessionPhase.COMMITTING, version, false),
@@ -287,7 +330,7 @@ class AndroidUpdateInstallControlTest {
             object : AndroidUpdateInstallControl.Pinned {
                 override val version = "2.2.0"
                 override suspend fun verify() { check(!invalid) }
-                override fun dispatch(launcher: (android.content.Intent) -> Unit) { launches++ }
+                override fun dispatch(launcher: AndroidInstallLauncher) { launches++ }
                 override fun release(handedOff: Boolean) { released = handedOff }
             }
         }

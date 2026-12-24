@@ -20,8 +20,9 @@ class VpnManager(
         rememberProfile: Boolean = true,
     ): Result<Unit> = startAndAwait(selection, rememberProfile, 15_000L, null)
 
-    internal suspend fun startForControl(selection: ProfileSelection, eligible: () -> Boolean): Result<Unit> =
-        startAndAwait(selection, true, 300_000L, eligible)
+    internal suspend fun startForControl(selection: ProfileSelection,
+        expected: com.kardinal.vpncontrol.AndroidRuntimeObservation?, eligible: () -> Boolean): Result<Unit> =
+        startAndAwait(selection, true, 300_000L, eligible, expected)
 
     internal suspend fun startRetained(selection: ProfileSelection, session: com.kardinal.vpncontrol.AndroidRetainedRuntimeSession,
         expected: com.kardinal.vpncontrol.AndroidRuntimeObservation): Result<Unit> =
@@ -83,7 +84,8 @@ class VpnManager(
             val prepared = com.kardinal.vpncontrol.AndroidApplicationOwner.get(context).preparedConnections
             val preparedId = prepared.dispatch(selection)
             val commands = com.kardinal.vpncontrol.AndroidApplicationOwner.get(context).runtimeCommands
-            val ticket = commands.register(com.kardinal.vpncontrol.AndroidRuntimeAction.START, selection.runtimeConfigJson, expectedObservation)
+            val ticket = commands.register(com.kardinal.vpncontrol.AndroidRuntimeAction.START,
+                selection.runtimeConfigJson, expectedObservation, timeoutMillis)
             val intent = Intent(context, AndroidVpnService::class.java).apply {
                 action = AndroidVpnService.ACTION_START
                 putExtra(AndroidVpnService.EXTRA_PREPARED_CONNECTION_ID, preparedId)
@@ -121,8 +123,6 @@ class VpnManager(
 
     // Provider wait cancellation never cancels this owner operation. Keep admission
     // while waiting for actual cleanup, up to the bounded native receipt retention.
-    internal suspend fun stopForControl(): Result<Unit> = stopAndAwait(300_000L)
-
     internal suspend fun stopPinnedForControl(expected: com.kardinal.vpncontrol.AndroidRuntimeObservation): Result<Unit> = stopAndAwait(300_000L, expected)
 
     private suspend fun stopAndAwait(timeoutMillis: Long, expected: com.kardinal.vpncontrol.AndroidRuntimeObservation? = null,
@@ -130,7 +130,8 @@ class VpnManager(
         runCatching {
             val initialState = storage.snapshot()
             val commands = com.kardinal.vpncontrol.AndroidApplicationOwner.get(context).runtimeCommands
-            val ticket = commands.register(com.kardinal.vpncontrol.AndroidRuntimeAction.STOP, expectedObservation = expected)
+            val ticket = commands.register(com.kardinal.vpncontrol.AndroidRuntimeAction.STOP,
+                expectedObservation = expected, timeoutMillis = timeoutMillis)
             val intent = Intent(context, AndroidVpnService::class.java).apply {
                 action = AndroidVpnService.ACTION_STOP
                 putExtra(AndroidVpnService.EXTRA_COMMAND_ID, ticket.id)

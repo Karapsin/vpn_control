@@ -84,6 +84,14 @@ class VisualCaptureInstrumentedTest {
         val scenes = manifest.getJSONArray("scenes").objects()
             .filter { "android" in it.getJSONArray("platforms").strings() }
             .filter { requested.isEmpty() || it.getString("id") in requested }
+        val systemUi = VisualSystemUi(instrumentation::shell, SystemClock::elapsedRealtime, System::currentTimeMillis) { scale ->
+            compose.waitUntil(timeoutMillis = 5_000L) {
+                instrumentation.targetContext.resources.configuration.fontScale == scale
+            }
+            device.waitForIdle(2_000L)
+            compose.waitForIdle()
+        }
+        systemUi.start { freezeSystemUi(instrumentation) }
         var configuredFontScale = 1.0f
         var configuredLandscape = false
         try {
@@ -110,7 +118,7 @@ class VisualCaptureInstrumentedTest {
                 val visualState = androidVisualState(sceneId)
                 requireVisualFixtureContract(sceneId, visualState)
                 compose.activityRule.scenario.onActivity { activity ->
-                    activity.replaceStateForVisualCapture(visualState)
+                    activity.replaceStateForVisualCapture(visualState, settingsUnavailable = sceneId == "main-settings-unreadable")
                 }
                 compose.waitForIdle()
 
@@ -132,7 +140,7 @@ class VisualCaptureInstrumentedTest {
                     instrumentation.shell(
                         "cp ${output.path}/$sceneId.geometry.json $remoteOutput/$sceneId.geometry.json",
                     )
-                } else {
+                } else systemUi.capture(notification = sceneId == "android-vpn-notification") {
                     openNativeScene(sceneId, instrumentation, device)
                     waitForNativeSurface(sceneId, device)
                     device.waitForIdle(3_000L)
@@ -172,6 +180,17 @@ class VisualCaptureInstrumentedTest {
     @Test
     fun emptyLocationsFixtureHasNoStaleSelection() {
         requireVisualFixtureContract("locations-empty", androidVisualState("locations-empty"))
+    }
+
+    @Test
+    fun emptyAndStoppedStatisticsHaveDistinctConsistentHistories() {
+        val empty = androidVisualState("stats-empty")
+        check(!empty.isVpnRunning && empty.sessionStartedAtEpochMillis == 0L && empty.sessionStoppedAtEpochMillis == 0L)
+        check(empty.successfulStarts == 0 && empty.successfulStops == 0 && empty.connectionLog.isEmpty())
+        val stopped = androidVisualState("stats-stopped")
+        check(!stopped.isVpnRunning && stopped.sessionStartedAtEpochMillis > 0L)
+        check(stopped.sessionStoppedAtEpochMillis > stopped.sessionStartedAtEpochMillis)
+        check(stopped.successfulStops > 0 && stopped.successfulStarts == stopped.successfulStops)
     }
 
     @Test
@@ -491,9 +510,8 @@ class VisualCaptureInstrumentedTest {
                     .put("text", isText)
                     .put("label", label)
                     .apply {
-                        if (id in setOf("connect", "disconnect", "start-proxy", "stop-proxy")) {
-                            put("large_text", true)
-                        }
+                        // Connection buttons pair a large title with a normal-size caption
+                        // in the same colors. The stricter threshold applies to both.
                         val allowed = visualOverlapExceptions(id)
                         if (allowed.isNotEmpty()) put("allow_overlap_with", JSONArray(allowed))
                         if (isText) {
@@ -680,8 +698,18 @@ private fun androidVisualState(sceneId: String): MainUiState {
         )
         "routing-search-results" -> state.copy(routingAppSearch = "browser")
         "routing-error" -> state.copy(routingDirectDomainsDraft = List(180) { "domain-$it.example" }.joinToString("\n"))
+        "stats-empty" -> state.copy(
+            sessionStartedAtEpochMillis = 0L,
+            sessionStoppedAtEpochMillis = 0L,
+            successfulStarts = 0,
+            successfulStops = 0,
+        )
         "stats-active" -> state.copy(isVpnRunning = true, sessionStatsEnabled = true, liveTrafficStatsEnabled = true)
-        "stats-stopped" -> state.copy(sessionStatsEnabled = true)
+        "stats-stopped" -> state.copy(
+            sessionStatsEnabled = true,
+            sessionStoppedAtEpochMillis = state.sessionStartedAtEpochMillis + 600_000L,
+            successfulStops = state.successfulStarts,
+        )
         "stats-profile-totals" -> state.copy(profileTotalsEnabled = true)
         "stats-latency" -> state.copy(latencyHistoryEnabled = true)
         "stats-connection-log" -> state.copy(

@@ -59,13 +59,18 @@ class BenchmarkOrchestrator(
         stateProvider = storage::snapshot,
     )
     private val homeSshCredentialStore = AndroidHomeSshCredentialStore(context)
-    private val validationRuntime = ProxyValidationRuntime(
-        context = context,
-        browserUserAgent = browserUserAgent,
-        genericSecondaryBlockedMarkers = genericSecondaryBlockedMarkers,
-        chatGptBlockedMarkers = chatGptBlockedMarkers,
-        candidateCountryResolver = countryResolver,
-    )
+    private val validationRuntime = validationRuntime(countryResolver)
+
+    private fun validationRuntime(countries: CandidateCountryResolver, bootstrapProxyPort: Int? = null) =
+        ProxyValidationRuntime(
+            context = context,
+            browserUserAgent = browserUserAgent,
+            genericSecondaryBlockedMarkers = genericSecondaryBlockedMarkers,
+            chatGptBlockedMarkers = chatGptBlockedMarkers,
+            candidateCountryResolver = countries,
+            bootstrapProxyPort = bootstrapProxyPort,
+        )
+
     private val activeConnectionVerifier = AndroidActiveConnectionVerifier(
         browserUserAgent = browserUserAgent,
         genericSecondaryBlockedMarkers = genericSecondaryBlockedMarkers,
@@ -90,9 +95,6 @@ class BenchmarkOrchestrator(
                 withTimeout(settings.refreshTimeoutMillis) {
                     val state = captured ?: storage.snapshot()
                     val validationSettings = state.validationSettings.normalized()
-                    val benchmarkUrls = BenchmarkUrls(
-                        test = validationSettings.testUrl,
-                    )
                     val dnsSettings = state.dnsSettings
                     when (state.profileSourceMode) {
                         ProfileSourceMode.SUBSCRIPTION -> {
@@ -116,9 +118,7 @@ class BenchmarkOrchestrator(
 
                             val attemptPlan = evaluateProfilesForSelection(
                                 profiles = loadedProfiles,
-                                validationSettings = validationSettings,
-                                dnsSettings = dnsSettings,
-                                benchmarkUrls = benchmarkUrls,
+                                state = state,
                                 sourceKey = if (allSubscriptionsMode) {
                                     "ALL_SUBSCRIPTIONS"
                                 } else {
@@ -170,9 +170,7 @@ class BenchmarkOrchestrator(
                             require(profiles.isNotEmpty()) { "No saved locations available" }
                             val attemptPlan = evaluateProfilesForSelection(
                                 profiles = profiles,
-                                validationSettings = validationSettings,
-                                dnsSettings = dnsSettings,
-                                benchmarkUrls = benchmarkUrls,
+                                state = state,
                                 sourceKey = "SAVED_LOCATIONS",
                             )
                             if (persist) storage.updateLocationBenchmarkDetails(attemptPlan.locationBenchmarkDetails)
@@ -230,6 +228,7 @@ class BenchmarkOrchestrator(
             benchmarkPreflightCandidate(
                 candidate = attempt.preflight,
                 idx = attemptIndex,
+                homeRoute = homeRoute(state),
                 dnsSettings = dnsSettings,
                 benchmarkUrls = benchmarkUrls,
             )
@@ -305,7 +304,8 @@ class BenchmarkOrchestrator(
                 }
 
                 if (persist) storage.updateStatus(BenchmarkStatusMessages.checkingTcpSpeed(profile.remarks))
-                val preflight = validationRuntime.preflightProfile(profile, settings)
+                val home = homeRoute(state)
+                val preflight = withPreflight(home) { _, runtime -> runtime.preflightProfile(profile, settings) }
                 val updatedDetails = state.locationBenchmarkDetails.toMutableMap()
 
                 val benchmark = if (preflight.connectMillis == null) {
@@ -315,6 +315,7 @@ class BenchmarkOrchestrator(
                     benchmarkPreflightCandidate(
                         candidate = preflight,
                         idx = 0,
+                        homeRoute = home,
                         dnsSettings = dnsSettings,
                         benchmarkUrls = benchmarkUrls,
                     )
@@ -410,18 +411,31 @@ class BenchmarkOrchestrator(
         }
     }
 
+    /** Keep country and TCP probes behind the same relay as validation. Never
+     * fall back to the direct probe on missing credentials or startup failure. */
+    private suspend fun <T> withPreflight(
+        home: HomeSshRouteRuntimeOptions?,
+        block: suspend (UserCountryResolver, ProxyValidationRuntime) -> T,
+    ): T {
+        if (home == null) return block(countryResolver, validationRuntime)
+        return AndroidHomeSshBootstrapProxy(context).useProxy(home) { port ->
+            val countries = AndroidRemoteCountryResolver(proxyPort = port)
+            block(countries, validationRuntime(countries, port))
+        }
+    }
+
     private suspend fun evaluateProfilesForSelection(
         profiles: List<ProxyProfile>,
-        validationSettings: com.kardinal.vpncontrol.model.BenchmarkValidationSettings,
-        dnsSettings: DnsSettings,
-        benchmarkUrls: BenchmarkUrls,
+        state: PersistedState,
         sourceKey: String,
     ): BestCandidateAttemptPlan {
         val benchmarkableProfiles = profiles.filterNot { it.protocol == ProxyProtocol.CUSTOM }
         storage.updateStatus(BenchmarkStatusMessages.detectingCountry())
-        val userCountry = countryResolver.resolveUserCountryCode()
-        storage.updateStatus(BenchmarkStatusMessages.checkingLocationSource(profiles.size, sourceKey))
-        val preflightResults = validationRuntime.preflightProfiles(benchmarkableProfiles, settings)
+        val (userCountry, preflightResults) = withPreflight(homeRoute(state)) { countries, runtime ->
+            val country = countries.resolveUserCountryCode()
+            storage.updateStatus(BenchmarkStatusMessages.checkingLocationSource(profiles.size, sourceKey))
+            country to runtime.preflightProfiles(benchmarkableProfiles, settings)
+        }
         val plan = BenchmarkSearchLogic.planActiveVerificationAttempts(
             profiles = profiles,
             preflightResults = preflightResults,
@@ -490,13 +504,8 @@ class BenchmarkOrchestrator(
         }
     }
 
-    private fun buildRuntimeConfig(
-        profile: ProxyProfile,
-        state: PersistedState,
-        dnsSettings: DnsSettings,
-        activeVerificationPort: Int? = null,
-    ): BuiltRuntimeConfig {
-        val homeRoute = state.homeSshRouteSettings
+    private fun homeRoute(state: PersistedState): HomeSshRouteRuntimeOptions? =
+        state.homeSshRouteSettings
             .takeIf { it.enabled }
             ?.let { settings ->
                 HomeSshRouteRuntimeOptions(
@@ -505,6 +514,14 @@ class BenchmarkOrchestrator(
                         ?: error("SSH Routing private key is missing"),
                 ).validated()
             }
+
+    private fun buildRuntimeConfig(
+        profile: ProxyProfile,
+        state: PersistedState,
+        dnsSettings: DnsSettings,
+        activeVerificationPort: Int? = null,
+    ): BuiltRuntimeConfig {
+        val homeRoute = homeRoute(state)
         if (profile.protocol == ProxyProtocol.CUSTOM) {
             require(profile.customConfigJson.isNotBlank()) { "Custom config is empty" }
             val json = SingBoxCustomConfigTransformer.transform(
@@ -558,6 +575,7 @@ class BenchmarkOrchestrator(
     private suspend fun validateInBatchesUntilSuccess(
         candidates: List<PreflightResult>,
         batchSize: Int,
+        homeRoute: HomeSshRouteRuntimeOptions?,
         dnsSettings: DnsSettings,
         benchmarkUrls: BenchmarkUrls,
         isWinner: (ProfileBenchmark) -> Boolean,
@@ -578,6 +596,7 @@ class BenchmarkOrchestrator(
                         benchmarkPreflightCandidate(
                             candidate = candidate,
                             idx = (start - 1) + offset,
+                            homeRoute = homeRoute,
                             dnsSettings = dnsSettings,
                             benchmarkUrls = benchmarkUrls,
                         )
@@ -602,12 +621,14 @@ class BenchmarkOrchestrator(
     private suspend fun benchmarkPreflightCandidate(
         candidate: PreflightResult,
         idx: Int,
+        homeRoute: HomeSshRouteRuntimeOptions?,
         dnsSettings: DnsSettings,
         benchmarkUrls: BenchmarkUrls,
     ): ProfileBenchmark {
         return validationRuntime.benchmarkCandidate(
             candidate = candidate,
             idx = idx,
+            homeRoute = homeRoute,
             dnsSettings = dnsSettings,
             benchmarkUrls = benchmarkUrls,
             settings = settings,

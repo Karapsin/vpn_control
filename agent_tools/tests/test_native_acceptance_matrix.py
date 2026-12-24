@@ -5,13 +5,17 @@ import tempfile
 import unittest
 
 from agent_tools import native_acceptance_matrix as matrix
+from agent_tools.tests import acceptance_matrix_fixture as fixture
 from agent_tools import native_artifact_registry as registry
 
 
 class NativeAcceptanceMatrixTest(unittest.TestCase):
     SHA = "a" * 40
-    REQUIREMENT = "android-api29-native-cli"
+    REQUIREMENT = fixture.REQUIREMENT
     SCENARIOS = ["api29-nondebuggable-build", "authorized-adb-cli", "unauthorized-caller", "consent-denial", "consent-grant", "on-off-runtime", "process-lifecycle", "documents-positive", "documents-negative"]
+
+    def setUp(self):
+        fixture.install(self)
 
     def artifact(self, root, source=SHA, platform="android", name="artifact"):
         path = root / name; path.write_bytes((name + source).encode())

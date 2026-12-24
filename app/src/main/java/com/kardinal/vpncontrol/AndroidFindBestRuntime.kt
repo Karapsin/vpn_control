@@ -16,7 +16,7 @@ internal class AndroidFindBestRuntime private constructor(
     override suspend fun start(selection: ProfileSelection): Result<Unit> {
         if (observer.state.value != expected) return Result.failure(IllegalStateException("RUNTIME_CHANGED"))
         val result = retained?.let { manager.startRetained(selection, it, expected) }
-            ?: manager.startForControl(selection, eligible)
+            ?: manager.startForControl(selection, expected, eligible)
         expected = observer.state.value
         if (result.isSuccess && retained == null) {
             retained = services.acquire(expected)

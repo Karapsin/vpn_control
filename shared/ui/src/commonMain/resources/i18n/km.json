@@ -78,6 +78,8 @@
   "UPDATE_FAILED": "The update could not be completed.",
   "UPDATE_INSTALL_WARNING": "The current VPN or proxy stays connected until installation begins. Installing briefly disconnects it.",
   "UPDATE_INSTALL": "Install update",
+  "SAVED_SETTINGS_UNREADABLE": "មិនអាចអានការកំណត់ដែលបានរក្សាទុកបានទេ។ ការកំណត់ទាំងនោះមិនត្រូវបានផ្លាស់ប្ដូរទេ។",
+  "READ_SETTINGS_AGAIN": "ព្យាយាមម្ដងទៀត",
   "UPDATE_RETRY": "Retry",
   "UPDATE_RELEASE_NOTES": "Release notes",
   "SAVE": "រក្សាទុក",

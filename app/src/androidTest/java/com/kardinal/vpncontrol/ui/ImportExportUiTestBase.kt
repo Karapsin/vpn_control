@@ -10,6 +10,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.kardinal.vpncontrol.MainActivityTestBridge
 import com.kardinal.vpncontrol.MainActivity
 import com.kardinal.vpncontrol.MainViewModel
+import com.kardinal.vpncontrol.AndroidSettingsAvailability
+import com.kardinal.vpncontrol.model.ProfileSourceMode
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -27,6 +29,7 @@ abstract class ImportExportUiTestBase {
             composeRule.activity,
             MainViewModel.factory(composeRule.activity.applicationContext),
         )[MainViewModel::class.java]
+        waitUntil { viewModel.settingsAvailability.value == AndroidSettingsAvailability.READY }
         runOnUiThread {
             MainActivityTestBridge.clearImportOverrides()
         }
@@ -36,6 +39,13 @@ abstract class ImportExportUiTestBase {
     fun tearDownBase() {
         runOnUiThread {
             MainActivityTestBridge.clearImportOverrides()
+        }
+    }
+
+    protected fun selectMode(mode: ProfileSourceMode) {
+        if (viewModel.uiState.value.profileSourceMode != mode) {
+            runOnUiThread { viewModel.setProfileSourceMode(mode) }
+            waitUntil { viewModel.uiState.value.profileSourceMode == mode && !viewModel.uiState.value.isBusy }
         }
     }
 

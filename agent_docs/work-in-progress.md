@@ -1,4 +1,46 @@
-# Linux GUI/CLI parity ledger
+# Android GUI/CLI parity ledger
+
+## Android admission on 2026-12-24
+
+The starting checkout and origin/dev matched
+`d1c20de797f8b046807cab7d0a10043d01035dbc` (2.3.14). The startup matrix
+reported seven open Android requirements. The shared document requirement
+needs separate Android evidence. The [execution brief](parity-solo-plan.md)
+describes the current boundaries. Preserve all Linux and Windows records below.
+
+The coordinator owns integration, local toolchains, emulator admission, the
+inventory, visual review, documentation and delivery. Product owns Android
+GUI callbacks and application actions. Runtime owns VPN, refresh, probes and
+traffic. Installer owns historical custody, process identity and update
+recovery. This work spans Android, shared decisions and catalogs as needed,
+native tooling, tests and reviewed baselines. Keep private evidence under
+`.runtime/android-parity-1224/` in the corresponding owner directory.
+The [55 procedures](android-acceptance.md) run on both API levels, first
+directly and then again using MCP. Discovery uses independent runtime,
+product, storage and installer guests. The API 29 guests report a 48 MiB
+growth limit from two ordinary application UIDs. A separate Pixel 6/API 35
+deployment handles visual checks. The unreadable-settings screen adds one
+Compose scene, bringing the Android inventory to 75. Track original evidence,
+identities, failures and stage counts under the private coordinator ledger.
+Discovery results cannot close a matrix row.
+
+Keep the original installer `0dd55704`, cleanup
+`7310f227`, both leases and all related evidence untouched. Do not reuse
+those identities or infer terminal results from elapsed time.
+
+## Android discovery on 2026-12-24
+
+All 55 procedures passed in discovery on both API levels, including three
+signed versions in the installer sequence, the 56,000-domain cold read,
+independent VPN ingress and the full scheduled refresh interval. Both
+ordinary test applications measured a 48 MiB maximum on API 29. The
+[regression ledger](android-parity-regressions.md) and private per-role
+indexes retain the original failures and the tests that reproduced them.
+Recheck every case directly and through MCP on separate deployments of
+the published source. Keep the 17 Android document clauses limited in the
+shared matrix. The visual receipt requires the final Git LFS pointers.
+
+## Previous Linux GUI/CLI parity ledger
 
 ## Linux admission on 2026-12-22
 

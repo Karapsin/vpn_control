@@ -8,6 +8,9 @@ import java.io.File
 import java.util.Locale
 
 class VpnControlApplication : Application() {
+    // The first Compose frame can create the command owner after the first
+    // onActivityResumed callback. Register the observer before any activity.
+    internal val foreground = AndroidForegroundState(this)
     internal val controlOwner: AndroidApplicationOwner by lazy { AndroidApplicationOwner(this) }
 
     override fun onCreate() {

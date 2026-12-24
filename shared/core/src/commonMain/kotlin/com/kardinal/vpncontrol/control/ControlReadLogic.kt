@@ -9,6 +9,13 @@ object ControlReadLogic {
     val operations = setOf(ControlOperationId.STATS, ControlOperationId.LOGS,
         ControlOperationId.SOURCE_SHOW, ControlOperationId.SETTINGS_LANGUAGES)
 
+    fun languages() = mapOf("languages" to ControlValue.ArrayValue(AppLanguage.entries.map {
+        ControlValue.ObjectValue(mapOf(
+            "code" to ControlValue.Text(if (it == AppLanguage.SYSTEM) "system" else it.code),
+            "name" to ControlValue.Text(it.nativeName),
+        ))
+    }))
+
     fun read(state: MainUiState, command: ControlCommand, nowMillis: Long): Result<Map<String, ControlValue>> = runCatching {
         require(command.operation in operations)
         val arguments = command.arguments
@@ -45,12 +52,7 @@ object ControlReadLogic {
                 "subscriptionId" to if (state.profileSourceMode == ProfileSourceMode.SUBSCRIPTION)
                     ControlValue.Text(state.activeSubscriptionId) else ControlValue.Null,
             )
-            ControlOperationId.SETTINGS_LANGUAGES -> mapOf("languages" to ControlValue.ArrayValue(AppLanguage.entries.map {
-                ControlValue.ObjectValue(mapOf(
-                    "code" to ControlValue.Text(if (it == AppLanguage.SYSTEM) "system" else it.code),
-                    "name" to ControlValue.Text(it.nativeName),
-                ))
-            }))
+            ControlOperationId.SETTINGS_LANGUAGES -> languages()
             else -> error("Unsupported read operation")
         }
     }

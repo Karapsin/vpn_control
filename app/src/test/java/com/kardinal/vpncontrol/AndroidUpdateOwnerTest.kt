@@ -10,6 +10,104 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AndroidUpdateOwnerTest {
+    @Test fun dialogCommandsUseTheRenderedGenerationBeforeTheFirstSuspension() = runTest {
+        val f = UpdateDialog(backgroundScope)
+        f.ready()
+        val rendered = f.ui
+        val owner = f.owner()
+        assertEquals(ControlCode.OK, owner.execute(f.request(ControlOperationId.UPDATES_DOWNLOAD)).code)
+        val replacement = f.ui
+        assertEquals(rendered.preparedAsset, replacement.preparedAsset)
+        assertNotEquals(rendered.transferGeneration, replacement.transferGeneration)
+        for (action in AndroidUpdateControl.operations + ControlOperationId.UPDATES_INSTALL) {
+            val result = owner.executeGuiUpdate(f.request(action).copy(requestId = "gui-${action.name}"), rendered)
+            assertEquals(ControlCode.CANCELLED, result.code)
+            assertNull(result.operationId)
+        }
+        assertFalse(f.updates.updateDialog(rendered.transferGeneration) { error("No stale feedback") })
+        assertEquals(replacement, f.ui)
+        assertEquals(0, f.recoveries)
+        assertEquals(0, f.pins)
+        assertEquals(0, f.cleanups)
+    }
+
+    @Test fun onlyTheOriginalCheckCanContinueItsDownloadAndProgressKeepsItsCancelTarget() = runTest {
+        val f = UpdateDialog(backgroundScope)
+        val rendered = f.ui
+        val owner = f.owner()
+        assertEquals(ControlCode.OK, owner.executeGuiUpdate(f.request(ControlOperationId.UPDATES_CHECK), rendered).code)
+        val checked = requireNotNull(f.updates.checkedForDownload(rendered))
+        f.updates.check().getOrThrow()
+        assertNull(f.updates.checkedForDownload(rendered))
+        assertEquals(ControlCode.CANCELLED, owner.executeGuiUpdate(f.request(ControlOperationId.UPDATES_DOWNLOAD), checked).code)
+        f.updates.downloadChecked().getOrThrow()
+        val current = f.ui
+        f.updates.progress(7, 10)
+        assertEquals(current.transferGeneration, f.ui.transferGeneration)
+        assertEquals(ControlCode.OK, owner.executeGuiUpdate(f.request(ControlOperationId.UPDATES_DISMISS), current).code)
+        assertFalse(f.ui.showDialog)
+        assertEquals(1, f.cleanups)
+    }
+
+    @Test fun oldDialogCannotDismissReplacementDownloadEvenWhenTheAssetIsIdentical() = runTest {
+        val f = UpdateDialog(backgroundScope)
+        f.ready()
+        val rendered = f.updates.generation()
+        f.ready()
+        val replacement = f.updates.preparedFile
+        val result = f.updates.execute(ControlOperationId.UPDATES_DISMISS, rendered)
+        assertEquals(ControlCode.CANCELLED, result.code)
+        assertSame(replacement, f.updates.preparedFile)
+        assertEquals(AppUpdatePhase.READY, f.ui.phase)
+        assertEquals(0, f.cleanups)
+    }
+
+    @Test fun queuedInstallCannotPinAReplacementBetweenAdmissionAndDispatch() = runTest {
+        val f = UpdateDialog(backgroundScope)
+        f.ready()
+        val admitted = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        var snapshots = 0
+        val owner = f.owner {
+            // Admission and its ACCEPTED metadata precede the scheduled worker's read.
+            if (++snapshots == 3) { admitted.complete(Unit); resume.await() }
+        }
+        val request = f.request(ControlOperationId.UPDATES_INSTALL)
+        assertEquals(ControlCode.ACCEPTED, owner.execute(request).code)
+        admitted.await()
+        f.ready()
+        resume.complete(Unit)
+        runCurrent()
+        assertEquals(0, f.recoveries)
+        assertEquals(0, f.pins)
+        assertEquals(ControlCode.CANCELLED, owner.execute(request).code)
+        assertEquals(AppUpdatePhase.READY, f.ui.phase)
+    }
+
+    private class UpdateDialog(private val scope: CoroutineScope) {
+        var ui = AppUpdateState(showDialog = true)
+        var pins = 0
+        var recoveries = 0
+        var cleanups = 0
+        private val asset = UpdateAsset(UpdatePlatform.ANDROID, "arm64-v8a", UpdatePackageType.APK, "2.2.0",
+            "update.apk", "https://github.com/synthetic/update.apk", "a".repeat(64), 10)
+        val updates = AndroidUpdateControl({ work -> scope.launch { work() } }, "1.0.0", 10,
+            { UpdateManifest(1, 20, "v2.2.0", "https://github.com/synthetic", listOf(asset)) }, { asset },
+            { File("update.apk") }, { _, _, _ -> }, { cleanups++ }, {}, { ui = it(ui) })
+        private val install = AndroidUpdateInstallControl(updates, AndroidControlInteractions("owner"),
+            recover = { recoveries++; null }, pin = { pins++; error("No stale pin") })
+        fun owner(beforeSnapshot: suspend () -> Unit = {}) = AndroidSettingsControl("owner", scope,
+            { beforeSnapshot(); ControlCommitted("owner", 7L, PersistedState()) },
+            { _, _, _ -> error("No configuration mutation") }, {}, { null },
+            updates = { updates }, updateInstall = { install })
+        fun request(operation: ControlOperationId) = ControlRequest(operation.name, ControlCommand(operation),
+            controllerId = "owner", ifRevision = 7, interactive = operation == ControlOperationId.UPDATES_INSTALL)
+        suspend fun ready() {
+            updates.check().getOrThrow()
+            updates.downloadChecked().getOrThrow()
+        }
+    }
+
     @Test fun unknownRuntimeDoesNotBlockUpdatesAndGuardsReplayCancellationAndProgressRemainAuthoritative() = runTest {
         var ui = AppUpdateState()
         val state = ControlCommitted("owner", 7L, PersistedState())

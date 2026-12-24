@@ -9,6 +9,33 @@ import org.junit.Test
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AndroidRuntimeCommandsTest {
+    @Test fun nativeCloseBudgetRequiresAnAdmittedUnexpiredCommandAndLeavesRoomForPublication() {
+        var now = 100L
+        val commands = AndroidRuntimeCommands(clockMillis = { now }, retentionMillis = 55_000L)
+        val ticket = commands.register(AndroidRuntimeAction.STOP, timeoutMillis = 300_000L)
+        assertEquals(0L, commands.closeBudgetMillis(ticket.id))
+        assertTrue(commands.claim(ticket.id, AndroidRuntimeAction.STOP))
+        now += 40_000L
+        assertTrue(commands.closeBudgetMillis(ticket.id) in 1L until 15_000L)
+        now += 15_000L
+        assertEquals(0L, commands.closeBudgetMillis(ticket.id))
+        assertEquals(0L, commands.closeBudgetMillis("unissued"))
+        assertTrue(commands.closeBudgetMillis(null) in 1L until 10_000L)
+    }
+
+    @Test fun anOrphanedStagingFileCannotAuthorizeAnUnticketedServiceRestart() {
+        val commands = AndroidRuntimeCommands()
+        var validations = 0
+        val result = runCatching {
+            commands.prepareStartWithAssets(null, "uncommitted candidate B", null,
+                AndroidPreparedConnections(), AndroidRuntimeObserver(initiallyStopped = true).state.value) {
+                validations++
+            }
+        }
+        assertEquals("RUNTIME_COMMAND_STALE", result.exceptionOrNull()?.message)
+        assertEquals(0, validations)
+    }
+
     @Test fun pinnedStopAndRestoreRejectReplacementRuntimeAtServiceClaim() {
         val commands = AndroidRuntimeCommands()
         val observer = AndroidRuntimeObserver(initiallyStopped = true)

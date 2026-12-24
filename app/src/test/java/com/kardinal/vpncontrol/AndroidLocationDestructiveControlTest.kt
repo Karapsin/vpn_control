@@ -12,6 +12,19 @@ import org.junit.Test
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AndroidLocationDestructiveControlTest {
+    @Test fun subscriptionDeleteAndImportFailReadOnlyBeforeStoppingTheRuntime() = runTest {
+        val f = Fixture()
+        f.committed = f.committed.copy(value = f.committed.value.copy(profileSourceMode = ProfileSourceMode.SUBSCRIPTION))
+        val requests = listOf(f.delete(f.a), ControlRequest("import", ControlCommand(ControlOperationId.LOCATIONS_IMPORT,
+            mapOf("input" to ControlValue.Text(f.b))), controllerId = "owner"))
+        for (request in requests) {
+            assertEquals(ControlCode.READ_ONLY_SOURCE, f.executor.execute(request, "operation").code)
+            assertEquals(0, f.stops)
+            assertEquals(0, f.writes)
+            assertEquals(0, f.restores)
+        }
+    }
+
     private class Fixture {
         val a = LocationConfigs.normalizeStoredReference("socks://127.0.0.1:1080#A")
         val b = LocationConfigs.normalizeStoredReference("socks://127.0.0.1:1081#B")

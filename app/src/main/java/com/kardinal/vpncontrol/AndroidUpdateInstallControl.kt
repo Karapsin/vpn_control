@@ -26,23 +26,35 @@ internal class AndroidUpdateInstallControl(
         suspend fun prepareDispatch() {}
         fun handedOff(): Boolean = false
         fun snapshot(): PinnedState = PinnedState()
-        fun dispatch(launcher: (android.content.Intent) -> Unit)
+        fun dispatch(launcher: AndroidInstallLauncher)
         fun release(handedOff: Boolean)
     }
-    private class Pending(val pin: Pinned, val leaveAwaiting: () -> Boolean) {
+    private class Pending(val operation: String, val pin: Pinned, val leaveAwaiting: () -> Boolean) {
         @Volatile var handedOff = false
     }
     private val pins = mutableMapOf<String, Pending>()
 
-    suspend fun execute(operationId: String, awaiting: (Boolean) -> Boolean): AndroidUpdateOutcome {
+    suspend fun execute(operationId: String, expectedGeneration: Long? = null, rendered: AppUpdateState? = null,
+        awaiting: (Boolean) -> Boolean): AndroidUpdateOutcome {
+        fun stale() = AndroidUpdateOutcome(ControlCode.CANCELLED, emptyMap())
+        if (!engine.installationMatches(expectedGeneration, rendered)) return stale()
         if (engine.busy()) return AndroidUpdateOutcome(ControlCode.BUSY, emptyMap())
         val recovered = try { recover() } catch (_: Exception) {
             return AndroidUpdateOutcome(ControlCode.OUTCOME_UNKNOWN,
                 mapOf("installationOutcomeUnknown" to ControlValue.BooleanValue(true)))
         }
-        val ticket = if (recovered == null) engine.reserveInstallation() else null
+        // Never hold the engine across OS recovery. Recheck the displayed target while reserving.
+        if (rendered != null) {
+            val resume = rendered.installSession?.takeIf { it.resumable }
+            if (recovered == null && resume != null ||
+                recovered != null && (resume == null || recovered.snapshot().session != resume)) return stale()
+        }
+        val (ticket, recoveredTicket) = synchronized(engine) {
+            if (!engine.installationMatches(expectedGeneration, rendered)) return stale()
+            if (recovered == null) engine.reserveInstallation() to null
+            else null to engine.reserveRecoveredInstallation()
+        }
         if (recovered == null && ticket == null) return AndroidUpdateOutcome(ControlCode.NOT_FOUND, emptyMap())
-        val recoveredTicket = if (recovered != null) engine.reserveRecoveredInstallation() else null
         if (recovered != null && recoveredTicket == null) return AndroidUpdateOutcome(ControlCode.BUSY, emptyMap())
         var pinned: Pinned? = recovered
         var token: String? = null
@@ -69,7 +81,7 @@ internal class AndroidUpdateInstallControl(
         return try {
             if (pinned == null) pinned = pin(requireNotNull(ticket))
             token = interactions.create(operationId, ControlOperationId.UPDATES_INSTALL)
-            pending = Pending(requireNotNull(pinned)) { awaiting(false) }
+            pending = Pending(operationId, requireNotNull(pinned)) { awaiting(false) }
             synchronized(pins) { pins[requireNotNull(token)] = requireNotNull(pending) }
             if (!awaiting(true)) interactions.cancel(operationId)
             val code = interactions.await(token)
@@ -93,11 +105,12 @@ internal class AndroidUpdateInstallControl(
         }
     }
 
-    suspend fun dispatch(token: String, session: String, launcher: (android.content.Intent) -> Unit): Boolean {
+    suspend fun dispatch(token: String, session: String, launcher: AndroidInstallLauncher): Boolean {
         val pending = synchronized(pins) { pins[token] } ?: return false
         if (interactions.action(token, session) != ControlOperationId.UPDATES_INSTALL) return false
         val pinned = pending.pin
         return try {
+            launcher.task()?.let { check(it.operationId == pending.operation) }
             pinned.verify()
             if (interactions.action(token, session) != ControlOperationId.UPDATES_INSTALL) return false
             // Leave the cancellable ledger phase before the registry/OS boundary. Never

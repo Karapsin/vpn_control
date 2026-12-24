@@ -5,6 +5,7 @@ import com.kardinal.vpncontrol.model.PersistedState
 import com.kardinal.vpncontrol.model.ProfileSourceMode
 import com.kardinal.vpncontrol.model.SubscriptionRefreshPolicy
 import com.kardinal.vpncontrol.model.SubscriptionSource
+import com.kardinal.vpncontrol.shared.storageapi.RepositoryStateStore
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -12,9 +13,38 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class SubscriptionRefreshSchedulerTest {
+    @get:Rule val temporary = TemporaryFolder()
+
+    @Test fun openingTheAppForADueWorkerDoesNotReplaceThatWorker() = runTest {
+        val context = object : android.content.ContextWrapper(null) {
+            override fun getApplicationContext(): android.content.Context = this
+            override fun getFilesDir() = temporary.root
+            override fun getCacheDir() = temporary.root
+        }
+        val delegate = ProfileStorage(context)
+        var state = scheduleableState(customHours = 0.5)
+        val store = object : RepositoryStateStore by delegate {
+            override suspend fun snapshot() = state
+        }
+        val operations = FakeSubscriptionRefreshWorkOperations()
+        val scheduler = SubscriptionRefreshScheduler(operations)
+        val repository = AppRepository(store, BenchmarkOrchestrator(context, delegate), scheduler)
+
+        repository.syncSubscriptionRefreshScheduling()
+        assertEquals(listOf(EnqueuedRefresh(SubscriptionRefreshScheduler.WORK_NAME, ExistingWorkPolicy.KEEP, 30L)),
+            operations.enqueued)
+        scheduler.scheduleNext(state)
+        assertEquals(ExistingWorkPolicy.REPLACE, operations.enqueued.last().policy)
+        state = state.copy(subscriptionRefreshPolicy = SubscriptionRefreshPolicy.OFF)
+        repository.syncSubscriptionRefreshScheduling()
+        assertEquals(listOf(SubscriptionRefreshScheduler.WORK_NAME), operations.cancelled)
+    }
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test fun schedulingWaitsForConfirmationAndQueuedCallerUsesLatestState() = runTest {
         val confirmation = CompletableDeferred<Unit>()
