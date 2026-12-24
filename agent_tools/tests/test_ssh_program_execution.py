@@ -172,7 +172,11 @@ class ProgramExecutionTests(unittest.TestCase):
         # byte-preserved unfixed modules. No model of their implementation.
         self.start(self.request("print('snapshot source closure')"))
         self.terminal()
-        source_root = self.root / ("before-source-" + str(uuid.uuid4()))
+        # The observer checks the generation of every source ancestor during
+        # import. Keep this copy outside /tmp and the mutable worker directory.
+        temporary = tempfile.TemporaryDirectory(prefix=".vc-program-", dir=Path.home().resolve())
+        self.addCleanup(temporary.cleanup)
+        source_root = Path(temporary.name) / "before-source"
         capsule = self.root / ".rag_index/ssh-program-execution" / self.operation / "capsule"
         shutil.copytree(capsule, source_root)
         fixture = Path(__file__).parent / "fixtures/program_execution_before"

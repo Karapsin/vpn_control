@@ -216,6 +216,23 @@ fixture and passed after the fix. The forced original case, all 16 monitor
 tests and 20 repetitions of both affected cases passed. The normal release
 hygiene check runs this module and passed on the managed failed-check rerun.
 
+## Saved worker import during Android verification
+
+The local affected-test run on `ddf27b408688` reached `route_parent_changed`
+while importing a saved program under `/tmp`. The worker had yet to start.
+The trace identifies the second parent check in `file_pin`. It does not
+identify the writer. Creating a sibling directory at that check reproduced
+the same failure in the original `NO_COLOR` case.
+
+The fixture now keeps the source copy in a private temporary directory under
+the user's home. The worker still uses its original short working paths. The
+production checks and the archived input bytes are unchanged.
+`test_saved_source_pins_survive_unrelated_workspace_changes` in
+`test_ssh_program_route_stderr_completion` exercises the real file check
+for both copies. Both failed before the fix and passed afterwards. The
+original scenario passed ten consecutive runs with a sibling created
+during import. The affected-test selector includes this module.
+
 ## Android GUI action and evidence regressions
 
 Each row links the original discovery procedure to a routine test or suite. RED reproduced the failure on the preserved implementation. GREEN reran the affected check on the repair. Related cases share setup and suite counts overlap. The discovery runs used several engineering APKs. Frozen direct and MCP passes remain separate gates.

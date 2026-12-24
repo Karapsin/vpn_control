@@ -10,6 +10,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Wait for the Windows relay to finish recording disconnects before checking test results.
 - Improve Android text and switch contrast and clarify connection history and settings recovery.
 - Finish simulated macOS VM heartbeat writes before removing test files.
+- Isolate saved SSH test sources from unrelated temporary file changes.
 
 ## 2.3.15 - 2026-12-24
 

@@ -33,6 +33,9 @@ class RouteStderrCompletionTests(unittest.TestCase):
         self.assertEqual(('agent_tools/tests/test_ssh_program_execution.py', False), (provenance['sourcePath'], provenance['nativeFailureClaimed']))
         module = types.ModuleType('_route_stderr_completion_before_' + uuid.uuid4().hex); module.__file__ = current.__file__
         exec(compile(raw, str(BEFORE), 'exec'), module.__dict__)
+        # Give both workers the same isolated source copy. The saved test
+        # still runs its original launch, polling and assertions unchanged.
+        module.ProgramExecutionTests.original_source_root = current.ProgramExecutionTests.original_source_root
         return module
 
     def original(self, implementation):
@@ -61,6 +64,44 @@ class RouteStderrCompletionTests(unittest.TestCase):
         with mock.patch.object(Path, 'read_bytes', read_bytes), mock.patch.object(case, 'start', start):
             result = unittest.TestResult(); case.run(result)
         return result, workers, served
+
+    def test_saved_source_pins_survive_unrelated_workspace_changes(self):
+        import tempfile
+        from agent_tools import ssh_nested_socket_retirement as frozen
+
+        # Simulate a shared /tmp in a directory owned by this test.
+        allocate = tempfile.TemporaryDirectory
+        busy = Path(self.enterContext(allocate())).resolve()
+        shared = Path('/tmp').resolve()
+
+        def directory(*args, **kwargs):
+            if kwargs.get('dir') == shared:
+                kwargs['dir'] = busy
+            return allocate(*args, **kwargs)
+
+        for implementation in (self.before(), current):
+            with self.subTest(implementation=implementation.__name__):
+                case = implementation.ProgramExecutionTests(ORIGINAL)
+                self.addCleanup(case.doCleanups)
+                with mock.patch.object(tempfile, 'TemporaryDirectory', directory):
+                    case.setUp()
+                    source = case.original_source_root(remote_before=True)
+                observer = source / 'agent_tools/ssh_nested_socket_retirement.py'
+                digest = hashlib.sha256(observer.read_bytes()).hexdigest()
+                marker = busy / case.operation
+                guard = frozen.parent_guard
+                checks = 0
+
+                def change_parent(chain):
+                    nonlocal checks
+                    checks += 1
+                    if checks == 2:  # The worker rechecks the ancestors after opening the file.
+                        marker.mkdir()
+                    guard(chain)
+
+                with mock.patch.object(frozen, 'parent_guard', change_parent):
+                    self.assertEqual(digest, frozen.file_pin(observer, body=True)['sha256'])
+                self.assertTrue(marker.is_dir())
 
     def test_unfixed_partial_traceback_red_error_text_wait_green(self):
         provenance = json.loads(PROVENANCE.read_bytes()); trace = provenance['originalFailureTrace']
