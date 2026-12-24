@@ -18,6 +18,10 @@ from pathlib import Path
 from linux_acceptance_desktop_session import Unknown, dump, need
 
 
+class _NoActiveWindow(AssertionError):
+    """X11 did not report an active window during this sample."""
+
+
 class GraphicalChecks:
     def display(self):
         directory = self.scratch / "display"
@@ -74,7 +78,12 @@ class GraphicalChecks:
     def x(self, *args, allowed=(0,)):
         # Bound OCR on shared guest CPUs without changing the app environment.
         env = dict(self.xenv, OMP_THREAD_LIMIT="1") if args[0] == "tesseract" else self.xenv
-        rc, out, _ = self.finish(self.start(args, env=env), 30)
+        rc, out, err = self.finish(self.start(args, env=env), 30)
+        if args == ("xdotool", "getactivewindow") and rc == 1 and not out and err == (
+            b"XGetWindowProperty[_NET_ACTIVE_WINDOW] failed (code=1)\n"
+            b"xdo_get_active_window reported an error\n"
+        ):
+            raise _NoActiveWindow("display command xdotool")
         need(rc in allowed, "display command " + args[0])
         return out.decode().strip()
 
@@ -187,15 +196,24 @@ class GraphicalChecks:
         raise Unknown("GUI action has no committed readback")
 
     def wait_picker(self):
+        def active_window():
+            try:
+                return self.x("xdotool", "getactivewindow")
+            except _NoActiveWindow:
+                # The app may lose focus before its modal dialog gains it.
+                # Only repeat the observation inside this bounded wait.
+                need(self.window_owner.poll() is None, "picker owner exited")
+                return ""
+
         for _ in range(60):
-            window = self.x("xdotool", "getactivewindow")
+            window = active_window()
             if window.isdecimal() and window != self.window:
                 owner = self.x("xdotool", "getwindowpid", window)
                 need(owner == str(self.window_owner.pid), "foreign picker")
                 kind = self.x("xprop", "-id", window, "_NET_WM_WINDOW_TYPE")
                 if "_NET_WM_WINDOW_TYPE_DIALOG" in kind:
                     time.sleep(0.5)
-                    if self.x("xdotool", "getactivewindow") == window:
+                    if active_window() == window:
                         return
             time.sleep(0.25)
         raise Unknown("native picker not focused")

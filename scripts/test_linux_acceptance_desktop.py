@@ -371,6 +371,73 @@ class DesktopContract(unittest.TestCase):
             self.assertIn("Successful stops: 0", observed)
             self.assertIn("Proxy started on 127.0.0.1", observed)
 
+    @staticmethod
+    def picker_with_focus_gap():
+        # The first query or the stability check can land in the X11 focus handoff.
+        missing = (1, b"", b"XGetWindowProperty[_NET_ACTIVE_WINDOW] failed (code=1)\n"
+                           b"xdo_get_active_window reported an error\n")
+        gui = GraphicalChecks()
+        gui.window = "111"
+        gui.window_owner = MagicMock(pid=123)
+        gui.window_owner.poll.return_value = None
+        gui.xenv = {}
+        gui.start = lambda args, env: args
+        gui.observe, gui.type_value, gui.act = MagicMock(), MagicMock(), MagicMock()
+        return gui, missing
+
+    def test_picker_rechecks_owner_and_type_after_a_missing_active_window(self):
+        gui, missing = self.picker_with_focus_gap()
+        focus = ("xdotool", "getactivewindow")
+        owner = ("xdotool", "getwindowpid", "222")
+        kind = ("xprop", "-id", "222", "_NET_WM_WINDOW_TYPE")
+        checks = [(focus, (0, b"222\n", b"")), (owner, (0, b"123\n", b"")),
+                  (kind, (0, b"_NET_WM_WINDOW_TYPE_DIALOG\n", b""))]
+        responses = [(focus, missing), *checks, (focus, missing), *checks, checks[0]]
+
+        def finish(args, timeout):
+            expected, result = responses.pop(0)
+            self.assertEqual(args, expected)
+            gui.act.assert_not_called()
+            gui.type_value.assert_not_called()
+            return result
+
+        gui.finish = finish
+        with patch("time.sleep"):
+            gui.open_from("example.json")
+        self.assertFalse(responses)
+        gui.type_value.assert_called_once_with("example.json")
+        self.assertEqual([item.args for item in gui.act.call_args_list], [("key", "ctrl+l"), ("key", "Return")])
+
+    def test_missing_focus_is_bounded_and_only_tolerated_during_picker_wait(self):
+        gui, missing = self.picker_with_focus_gap()
+        focus = ("xdotool", "getactivewindow")
+        with patch("time.sleep"):
+            gui.finish = MagicMock(return_value=missing)
+            with self.assertRaisesRegex(Unknown, "native picker not focused"):
+                gui.open_from("example.json")
+            self.assertEqual(gui.finish.call_count, 60)
+            with self.assertRaises(AssertionError):
+                gui.x(*focus)  # A final check outside the picker wait stays strict.
+            gui.window_owner.poll.return_value = 0
+            with self.assertRaisesRegex(AssertionError, "picker owner exited"):
+                gui.open_from("example.json")
+        gui.type_value.assert_not_called()
+        gui.act.assert_not_called()
+
+    def test_picker_rejects_other_errors_and_unrelated_windows_without_input(self):
+        gui, missing = self.picker_with_focus_gap()
+        with patch("time.sleep"):
+            for error in ((2, b"", missing[2]), (1, b"222", missing[2]), (1, b"", b"cannot open display")):
+                gui.finish = MagicMock(return_value=error)
+                with self.subTest(error=error), self.assertRaisesRegex(AssertionError, "display command xdotool"):
+                    gui.open_from("example.json")
+                gui.finish.assert_called_once()
+            gui.finish = MagicMock(side_effect=[missing, (0, b"222\n", b""), (0, b"999\n", b"")])
+            with self.assertRaisesRegex(AssertionError, "foreign picker"):
+                gui.open_from("example.json")
+        gui.act.assert_not_called()
+        gui.type_value.assert_not_called()
+
     def test_save_waits_for_the_native_dialog_before_typing(self):
         gui = GraphicalChecks()
         gui.window = "111"

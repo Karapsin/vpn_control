@@ -541,6 +541,27 @@ Repeat the 14 engineering cases on a fresh build. Verify the installed
 probe against the exact DEB response. Keep engineering results separate
 from the 66 direct and 66 MCP procedures on a new frozen build.
 
+### Fifth frozen Linux run on 2026-12-24
+
+On `5100f5782255219bedf6d32660e0c774ccb86012` all five workflows,
+59 visual verdicts and 14 engineering procedures passed. C15 verified
+the served DEB manifest and the installed probe. The separate frozen
+build `11bcc8ab-13fd-4274-a0eb-11e6eeef66f1` completed 64 direct
+procedures and 69 phases successfully. Two outcomes remain unknown.
+S02 lacked final remote source verification. C19 lost the first picker
+focus sample. See [failure evidence and regression coverage](parity-failure-regressions.md#ubuntu-c19-picker-focus-2026-12-24).
+
+Two fresh Ubuntu deployments completed every remaining independent
+case. The six direct guests shut down and released their RAM. Keep the
+two interrupted guests' media, all original receipts and both unknowns.
+The other four guests retired their media. No MCP pass started on this
+build and no result transfers to the next build.
+
+On the successor, include C04 and C09 in the 16 engineering checks to
+exercise all four picker users. Then use a separate frozen package set
+for 66 direct and 66 real MCP procedures. Check all four Linux records,
+the 16 Linux document clauses and 59 visual verdicts on that commit.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)

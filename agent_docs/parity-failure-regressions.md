@@ -897,6 +897,37 @@ The tests reject a changed URL, digest or response length and check the
 original receipt stays intact. Require a fresh, correlated installed CLI
 probe and server event in engineering, direct and MCP C15.
 
+### Ubuntu C19 picker focus (2026-12-24)
+
+On `5100f5782255219bedf6d32660e0c774ccb86012`, direct build
+`11bcc8ab-13fd-4274-a0eb-11e6eeef66f1` stopped before entering the
+first SSH key path. The first focus query returned exit 1, empty stdout
+and the two-line xdotool diagnostic for a missing `_NET_ACTIVE_WINDOW`.
+The driver aborted its 60-sample wait. Two later passive samples showed
+the active chooser owned by the original frontend. Keep operation
+`441149eb-6e5d-47c8-abfc-2fc173477dff` unknown. The original archive
+and driver are indexed by `late35/C19/before.sha256` in the private
+delivery directory for this commit.
+
+The picker wait now treats only that exact response as a missing sample
+while the frontend lives. It checks the owner, dialog type and stable
+window again before sending input. The final SSH focus check stays
+strict. No click or import is repeated. Three `DesktopContract` tests
+in `scripts/test_linux_acceptance_desktop.py` failed on the preserved
+driver and passed on the fix. They cover loss of focus at either read,
+timeout, frontend exit, foreign windows and unrelated display errors.
+Release hygiene runs the suite. See `late35/C19/coordinator/controls.json`
+for the RED and GREEN logs. Real picker behavior still requires C04, C09,
+C19 and D12 on fresh engineering, direct and MCP guests.
+
+The same direct build held S02 after both installed checks passed. The
+final remote source query returned an unclassified HTTPS error. All 64
+subsequent independent reads matched the expected commit. They cannot
+establish what happened during the original request. Keep
+`386f8ce5-0b7d-4aca-a541-75b66a566386` unknown. Preserve the existing
+refusal and non-replay checks in `test_linux_acceptance_freeze.py` and
+`test_linux_acceptance_sweep.py`. See `late35/diagnostics/S02.md`.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement
