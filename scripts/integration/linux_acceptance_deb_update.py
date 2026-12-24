@@ -15,6 +15,7 @@ installer or unresolved protected job and free ports 28081–28083 and
 28443–28444. Each case owns its own private TLS trust fixture.
 """
 from pathlib import Path
+import hashlib
 import importlib.util
 import json
 import os
@@ -149,9 +150,13 @@ def verify_transport(g, controller, jobs):
     need(not os.path.lexists(claim) and not os.path.lexists(event), "Reused transport probe")
     trust = json.loads((g.root / "trust.json").read_bytes())
     ready = json.loads((g.root / "ready.json").read_bytes())
-    manifest = g.receipt["manifest"]
+    # package_pair serves only the staged DEB from the multi-format Linux receipt.
     target = g.receipt["builds"][1]
-    need(ready["manifest"] == manifest and ready["manifestSha256"] == trust["manifest"]
+    asset, = [a for a in target["assets"] if a["packageType"] == "deb"]
+    manifest = dict(g.receipt["manifest"], assets=[asset])
+    body = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
+    need(ready["manifest"] == manifest
+         and ready["manifestSha256"] == trust["manifest"] == hashlib.sha256(body).hexdigest()
          and ready["peerCertificateSha256"] == trust["peer"], "Transport fixture changed")
     history = ledger(g, controller)
     before = owned(g, controller, "updates", "status")
@@ -178,7 +183,7 @@ def verify_transport(g, controller, jobs):
              schemaVersion=1, correlationId=correlation, serverInstanceId=ready["serverInstanceId"],
              connectAccepted=True, tlsSucceeded=True, exactManifestGet=True,
              manifestSha256=trust["manifest"], peerCertificateSha256=trust["peer"],
-             servedBytes=len(json.dumps(manifest, separators=(",", ":")).encode())),
+             servedBytes=len(body)),
          "Missing or mismatched transport probe event")
 
 

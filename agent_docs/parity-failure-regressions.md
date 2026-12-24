@@ -875,6 +875,28 @@ The four test modules run in the routine agent suite.
   See `late29/probe/controls.json`. Verify the single request on the
   new Ubuntu engineering, direct and MCP runs.
 
+### Ubuntu C15 served manifest (2026-12-24)
+
+On `b62c6bc1364010d36e5b7af65781c17959364d68`, engineering build
+`6d7ebf58-0075-4a94-8c65-dbe699c12c82` stopped C15 before the
+installed probe. The guest reported `Transport fixture changed`.
+Collection was incomplete. Keep `faa6a93a-cc2a-42d3-96d3-10a7ccff3d5e`
+unknown and never replay it. The original evidence, source archive and
+controls are indexed by `late34/before.sha256` and
+`late34/coordinator/controls.json` under the private delivery for this SHA.
+
+The staged receipt lists all three Linux package formats. The fixture
+serves only the selected DEB. Its 557-byte manifest matched the guest
+trust record, but the driver compared it with the full receipt.
+The routine `DebUpdate.test_c15_probes_installed_owner_once_before_check`
+now uses the real package selection and reproduced the mismatch.
+`test_c15_rejects_expanded_or_changed_transport_manifest_before_probe`
+also caught the old driver's acceptance of the full list. Both passed
+with the driver deriving the exact served bytes from the pinned receipt.
+The tests reject a changed URL, digest or response length and check the
+original receipt stays intact. Require a fresh, correlated installed CLI
+probe and server event in engineering, direct and MCP C15.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

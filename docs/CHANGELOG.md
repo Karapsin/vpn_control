@@ -9,6 +9,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Keep the desktop connected through slow update downloads so completed transfers show the install dialog without a false unknown outcome.
 - Show the installed desktop version as soon as the update dialog opens, even while the first update check is pending.
 - Verify Fedora background refresh, Japanese text on Ubuntu, Linux update connections and interrupted source checks.
+- Check the Ubuntu update connection against the exact DEB manifest served to the installed app.
 
 ## 2.3.14 - 2026-12-23
 

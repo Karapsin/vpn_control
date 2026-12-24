@@ -170,11 +170,46 @@ class DebUpdate(unittest.TestCase):
             g = Mock(case="C15", root=Path(tmp), request=request("C15"))
             g.jobs.return_value = []
             g.package.return_value.stat.return_value.st_size = 100
-            manifest = dict(buildNumber=15)
-            g.receipt = dict(builds=[{}, dict(version="2.3.14", **manifest)], manifest=manifest)
+            # Keep the stage receipt intact. The actual fixture serves one family.
+            spec = importlib.util.spec_from_file_location(
+                "fixture", repo / "scripts/integration/linux_acceptance_rpm_fixture.py")
+            fixture = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(fixture)
+            stage = g.root / "stage"
+            builds = []
+            for i, label in enumerate(("base", "target")):
+                version = f"2.3.{13 + i}"
+                path = stage / "fixture/packages" / label / f"vpn-control_{version}-1_amd64.deb"
+                path.parent.mkdir(parents=True)
+                path.write_bytes(bytes([i]) * 100)
+                g.request[label + "Sha256"] = fixture.digest(path)
+                deb = dict(packageType="deb", platform="linux", displayVersion=version, fileName=path.name,
+                           sha256=g.request[label + "Sha256"], sizeBytes=100, downloadUrl="https://example.invalid/deb")
+                assets = [deb, dict(deb, packageType="rpm"), dict(deb, packageType="arch-bundle")]
+                builds.append(dict(label=label, assets=assets, version=version, buildNumber=14 + i,
+                                   sourceFingerprint="1" * 64, codeFingerprint="2" * 64))
+            manifest = dict(buildNumber=15, assets=builds[1]["assets"])
+            g.receipt = dict(builds=builds, manifest=manifest, sourceFingerprint="1" * 64,
+                             testOnly=True, productionTrustChanged=False)
+            # Use portable JSON writes in this unit test. The guest fsyncs Linux directories.
+            def save(path, value):
+                path.write_text(json.dumps(value, sort_keys=True))
+
+            original = stage / "fixture/fixture-receipt.json"
+            save(original, g.receipt)
+            with patch.object(fixture, "save", save):
+                fixture.package_pair(g.root, stage, g.request)
+            served = json.loads((g.root / "update-fixture/fixture-receipt.json").read_bytes())["manifest"]
+            self.assertEqual([a["packageType"] for a in served["assets"]], ["deb"])
+            if fault == "full":
+                served = manifest
+            if fault == "url-change":
+                served["assets"][0]["downloadUrl"] += "/wrong"
+            body = json.dumps(served, separators=(",", ":")).encode()
             correlation = g.request["correlationId"]
-            trust = dict(peer="a" * 64, manifest="b" * 64)
-            ready = dict(serverInstanceId=server, manifest=manifest, manifestSha256=trust["manifest"],
+            digest = "b" * 64 if fault == "digest" else hashlib.sha256(body).hexdigest()
+            trust = dict(peer="a" * 64, manifest=digest)
+            ready = dict(serverInstanceId=server, manifest=served, manifestSha256=trust["manifest"],
                          peerCertificateSha256=trust["peer"])
             (g.root / "trust.json").write_text(json.dumps(trust))
             (g.root / "ready.json").write_text(json.dumps(ready))
@@ -209,7 +244,7 @@ class DebUpdate(unittest.TestCase):
                             schemaVersion=1, serverInstanceId=uid() if fault == "server" else server,
                             correlationId=correlation, tlsSucceeded=True, connectAccepted=True,
                             exactManifestGet=fault != "url", manifestSha256=trust["manifest"],
-                            peerCertificateSha256=trust["peer"], servedBytes=len(b'{"buildNumber":15}'))))
+                            peerCertificateSha256=trust["peer"], servedBytes=len(body) + int(fault == "size"))))
                     result["data"] = dict(correlationId=correlation, manifestSha256=trust["manifest"],
                                           peerCertificateSha256="wrong" if fault == "peer" else trust["peer"],
                                           manifestBuildNumber=15, availableVersion="2.3.14", assetSizeBytes=100,
@@ -221,14 +256,22 @@ class DebUpdate(unittest.TestCase):
                 return result
 
             g.ok.side_effect = command
+            self.addCleanup(self.assertEqual, g.receipt, json.loads(original.read_bytes()))
+            if fault in ("full", "url-change", "digest"):
+                self.addCleanup(g.ok.assert_not_called)
             with patch.object(driver.time, "sleep"):
                 driver.observe_cancellation(g, Mock(), Mock(), controller, Mock())
+
+    def test_c15_rejects_expanded_or_changed_transport_manifest_before_probe(self):
+        for fault in ("full", "url-change", "digest"):
+            with self.subTest(fault=fault), self.assertRaisesRegex(ValueError, "Transport fixture changed"):
+                self.transport_trace(fault)
 
     def test_c15_probes_installed_owner_once_before_check(self):
         with self.assertRaises(StopIteration):
             self.transport_trace()
         for fault in ("reuse", "claim", "missing", "server", "url", "peer", "asset", "revision", "state",
-                      "ledger", "job"):
+                      "ledger", "job", "size"):
             with self.subTest(fault=fault), self.assertRaisesRegex(ValueError, "(?i)transport probe"):
                 self.transport_trace(fault)
 

@@ -526,6 +526,21 @@ then verify a separate package build on all 66 direct and 66 MCP procedures.
 Require all four Linux records, the limited document record and a fresh
 59-scene review on that same commit.
 
+### Linux engineering recheck on 2026-12-24
+
+On `b62c6bc1364010d36e5b7af65781c17959364d68` all five required
+workflows and 59 visual reviews passed. In `linux-kvm-8Mk9pfFg`,
+13 of 14 engineering cases passed, including D12, C19 and O17.
+The Ubuntu [C15 fixture check](parity-failure-regressions.md#ubuntu-c15-served-manifest-2026-12-24)
+stopped before the installed probe. Preserve its unknown outcome,
+original handles and disk. An independent Ubuntu installation allowed
+I04, I03 and O15 to finish. All three guests shut down and released
+their RAM. Only the two uninterrupted guests retired their media.
+
+Repeat the 14 engineering cases on a fresh build. Verify the installed
+probe against the exact DEB response. Keep engineering results separate
+from the 66 direct and 66 MCP procedures on a new frozen build.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)
