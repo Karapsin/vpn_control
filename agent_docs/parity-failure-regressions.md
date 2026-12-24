@@ -928,6 +928,26 @@ establish what happened during the original request. Keep
 refusal and non-replay checks in `test_linux_acceptance_freeze.py` and
 `test_linux_acceptance_sweep.py`. See `late35/diagnostics/S02.md`.
 
+### Ubuntu C04 subscription location deletion (2026-12-24)
+
+On `14b47596f11a87462f2577a34e82bbe46d25d708`, engineering operation
+`40c08122-ec0a-4114-b222-a15c0e153c80` preserved the subscription rows
+and revision. Frame `015-gui-read-only.png` showed a generic failure
+with the raw `READ_ONLY_SOURCE` code. The driver explicitly looked for
+that code, so the check passed. The desktop had discarded the action
+that triggered the refusal. The dialog now uses the existing translated
+guidance for a refused location deletion. The CLI keeps its wire code.
+
+`DesktopControlFeedbackTest.deletingSubscriptionLocationShowsLocalizedReadOnlyGuidance`
+clicks Delete in a Russian desktop session. It failed on the original
+dialog and passed on the repair, including the unchanged rows and
+revision. The full `:desktopApp:test` suite includes it. See
+`late37/C04/before.sha256` and `late37/C04/coordinator/controls.json`
+in the private delivery directory for the source, frame and paired runs.
+Require fresh installed C04 observations in engineering, direct and MCP.
+Check the English explanation and the instruction to switch to Saved
+Locations, the CLI refusal and unchanged data after each action.
+
 ## Connected Windows update handoff diagnostics (2026-12-19)
 
 Arch discovery `24f0c287` on `3aac60ff` stopped before the replacement

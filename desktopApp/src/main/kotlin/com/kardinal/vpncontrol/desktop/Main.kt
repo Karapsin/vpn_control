@@ -81,6 +81,7 @@ import com.kardinal.vpncontrol.model.ALL_SUBSCRIPTIONS_ID
 import com.kardinal.vpncontrol.model.AppMode
 import com.kardinal.vpncontrol.model.AppLanguage
 import com.kardinal.vpncontrol.model.DnsMode
+import com.kardinal.vpncontrol.model.LocationStatusMessages
 import com.kardinal.vpncontrol.model.SettingsStatusMessages
 import com.kardinal.vpncontrol.model.SubscriptionStatusMessages
 import com.kardinal.vpncontrol.shared.ui.AppStrings
@@ -374,7 +375,7 @@ private fun DesktopApplication(
             }
         }
         VpnControlTheme {
-            commandFailure?.let { DesktopControlFailureDialog(appStrings, it) { commandFailure = null } }
+            commandFailure?.let { DesktopControlFailureDialog(appStrings, DesktopDialogFailure(it)) { commandFailure = null } }
             Surface(color = Color.Transparent) {
                 DesktopVpnControlApp(
                     windowProvider = { window },
@@ -556,8 +557,11 @@ internal fun DesktopVpnControlApp(
     }
     var dnsSaving by remember { mutableStateOf(false) }
     var dnsOpening by remember { mutableStateOf(false) }
-    var dnsOpenFailure by remember { mutableStateOf<com.kardinal.vpncontrol.model.ControlCode?>(null) }
-    LaunchedEffect(connectionFailure) { if (connectionFailure != null) dnsOpenFailure = connectionFailure }
+    var dialogFailure by remember { mutableStateOf<DesktopDialogFailure?>(null) }
+    fun showFailure(code: ControlCode, operation: ControlOperationId? = null) {
+        dialogFailure = DesktopDialogFailure(code, operation)
+    }
+    LaunchedEffect(connectionFailure) { connectionFailure?.let { showFailure(it) } }
     var settingsDraft by remember { mutableStateOf<DesktopSettingsDraft?>(null) }
     var settingsSaving by remember { mutableStateOf(false) }
     var settingsOpening by remember { mutableStateOf(false) }
@@ -588,7 +592,7 @@ internal fun DesktopVpnControlApp(
                 routingDraft !== displayedRouting || displayedRouting.owner != ownerFrame.controllerId -> ControlCode.CONFLICT
             else -> return true
         }
-        dnsOpenFailure = failure
+        showFailure(failure)
         return false
     }
     fun guardedAction(command: ControlCommand) {
@@ -607,7 +611,7 @@ internal fun DesktopVpnControlApp(
                 if (result?.ok != true) {
                     val failure = result?.code ?: ControlCode.OUTCOME_UNKNOWN
                     if (importing) routingDraft = routingDraft?.copy(failure = failure)
-                    dnsOpenFailure = failure
+                    showFailure(failure)
                 }
             } finally {
                 if (importing) routingImporting = false
@@ -615,7 +619,7 @@ internal fun DesktopVpnControlApp(
         }
     }
     fun importContent(operation: ControlOperationId, content: Result<String?>) {
-        desktopImportContent(operation, content, ::guardedAction) { dnsOpenFailure = it }
+        desktopImportContent(operation, content, ::guardedAction) { showFailure(it) }
     }
     fun exportContent(operation: ControlOperationId, clipboard: Boolean, title: String, filename: String) {
         coroutineScope.launch {
@@ -623,11 +627,11 @@ internal fun DesktopVpnControlApp(
             val result = frontend.read(operation)
             if (operation == ControlOperationId.ROUTING_EXPORT && !routingTransferAllowed()) return@launch
             val content = (result.data["content"] as? ControlValue.Text)?.value
-            if (!result.ok || content == null) dnsOpenFailure = if (!result.ok) result.code else ControlCode.INCOMPATIBLE_PROTOCOL
+            if (!result.ok || content == null) showFailure(if (!result.ok) result.code else ControlCode.INCOMPATIBLE_PROTOCOL)
             else {
                 val written = if (clipboard) DesktopTextTransfer.writeClipboardText(content)
                     else DesktopTextTransfer.saveTextFile(windowProvider(), title, filename, content).map { Unit }
-                if (written.isFailure) dnsOpenFailure = ControlCode.PERSISTENCE_FAILED
+                if (written.isFailure) showFailure(ControlCode.PERSISTENCE_FAILED)
             }
         }
     }
@@ -644,7 +648,7 @@ internal fun DesktopVpnControlApp(
                 if (loaded == null) {
                     val failure = if (result.ok) ControlCode.INCOMPATIBLE_PROTOCOL else result.code
                     if (routingStatus != ControlCode.OK) routingStatus = failure
-                    dnsOpenFailure = failure
+                    showFailure(failure)
                 } else {
                     routingDraft = loaded
                     routingStatus = ControlCode.OK
@@ -674,7 +678,7 @@ internal fun DesktopVpnControlApp(
                     if (result?.ok != true) {
                         val failure = result?.code ?: ControlCode.OUTCOME_UNKNOWN
                         routingDraft = routingDraft?.copy(failure = failure)
-                        dnsOpenFailure = failure
+                        showFailure(failure)
                     } else {
                         routingDraft = routingDraft?.copy(revision = result.configurationRevision, committedDomains = captured.domains)
                     }
@@ -697,7 +701,7 @@ internal fun DesktopVpnControlApp(
     fun openSubscriptionEditor(id: String?) {
         if (subscriptionOpening) return
         subscriptionOpening = true
-        dnsOpenFailure = null
+        dialogFailure = null
         coroutineScope.launch {
             try {
                 val command = if (id == null) com.kardinal.vpncontrol.model.ControlCommand(
@@ -705,7 +709,7 @@ internal fun DesktopVpnControlApp(
                     com.kardinal.vpncontrol.model.ControlOperationId.SUBSCRIPTIONS_SHOW,
                     mapOf("id" to com.kardinal.vpncontrol.model.ControlValue.Text(id)))
                 val result = frontend.read(command.operation, command.arguments)
-                if (result.ok) subscriptionDraft = DesktopSubscriptionDraft.from(result, id) else dnsOpenFailure = result.code
+                if (result.ok) subscriptionDraft = DesktopSubscriptionDraft.from(result, id) else showFailure(result.code)
             } finally { subscriptionOpening = false }
         }
     }
@@ -733,7 +737,7 @@ internal fun DesktopVpnControlApp(
         if (settingsOpening) return
         sshKeyImport = null
         settingsOpening = true
-        dnsOpenFailure = null
+        dialogFailure = null
         coroutineScope.launch {
             try {
                 val result = frontend.read(com.kardinal.vpncontrol.model.ControlOperationId.SETTINGS_SHOW)
@@ -745,7 +749,7 @@ internal fun DesktopVpnControlApp(
                         val key = frontend.read(ControlOperationId.SSH_KEY_STATUS)
                         sshKeyPresent = if (key.ok) (key.data["present"] as? ControlValue.BooleanValue)?.value else null
                     }
-                } else dnsOpenFailure = result.code
+                } else showFailure(result.code)
             } finally { settingsOpening = false }
         }
     }
@@ -764,7 +768,7 @@ internal fun DesktopVpnControlApp(
                 val code = result.code
                 if (frontendSettingsNeedsRestart(captured.group, result)) sshRestartDialog = true
                 if (captured.group == DesktopSettingsDraftGroup.LANGUAGE && code != com.kardinal.vpncontrol.model.ControlCode.OK)
-                    dnsOpenFailure = code
+                    showFailure(code)
                 if (settingsDraft?.openingId == captured.openingId) {
                     settingsDraft = if (code == com.kardinal.vpncontrol.model.ControlCode.OK && settingsDraft == captured) null
                         else settingsDraft?.copy(failure = if (code == com.kardinal.vpncontrol.model.ControlCode.OK)
@@ -778,11 +782,11 @@ internal fun DesktopVpnControlApp(
         if (dnsDraft != null) { dnsDraft = null; return }
         if (dnsOpening) return
         dnsOpening = true
-        dnsOpenFailure = null
+        dialogFailure = null
         coroutineScope.launch {
             try {
                 val result = frontend.read(com.kardinal.vpncontrol.model.ControlOperationId.SETTINGS_SHOW)
-                if (result.ok) dnsDraft = DesktopDnsDraft.from(result) else dnsOpenFailure = result.code
+                if (result.ok) dnsDraft = DesktopDnsDraft.from(result) else showFailure(result.code)
             } finally { dnsOpening = false }
         }
     }
@@ -832,7 +836,9 @@ internal fun DesktopVpnControlApp(
         LocalAppStrings provides appStrings,
         LocalLayoutDirection provides appLayoutDirection(appStrings.language),
     ) {
-    dnsOpenFailure?.let { DesktopControlFailureDialog(appStrings, it) { dnsOpenFailure = null } }
+    dialogFailure?.let { failure ->
+        DesktopControlFailureDialog(appStrings, failure) { dialogFailure = null }
+    }
     if (locationEditorOpen) {
         AlertDialog(
             onDismissRequest = { locationEditorOpen = false; locationDraft = null },
@@ -922,7 +928,7 @@ internal fun DesktopVpnControlApp(
                 val action = sshKeyImport ?: desktopSshKeyInput(
                     DesktopTextTransfer.openTextFile(windowProvider(), appStrings.get(UiText.IMPORT_PRIVATE_KEY)),
                     capturedSnapshot.controllerId, revision,
-                    onFailure = { dnsOpenFailure = it },
+                    onFailure = { showFailure(it) },
                 )
                 if (action != null) {
                 sshKeyImport = action
@@ -1008,7 +1014,7 @@ internal fun DesktopVpnControlApp(
                     rowRuntime.controllerId, rowRuntime.configurationRevision, command)
                 coroutineScope.launch {
                     val code = frontend.submit(request).code
-                    if (code != com.kardinal.vpncontrol.model.ControlCode.OK) dnsOpenFailure = code
+                    if (code != com.kardinal.vpncontrol.model.ControlCode.OK) showFailure(code)
                 }
             }
             when (state.currentScreen) {
@@ -1128,7 +1134,7 @@ internal fun DesktopVpnControlApp(
                                     if (result.ok) {
                                         locationDraft = DesktopLocationDraft.from(result, null)
                                         locationEditorTarget = null; locationEditorText = ""; locationEditorError = null; locationEditorOpen = true
-                                    } else dnsOpenFailure = result.code
+                                    } else showFailure(result.code)
                                 } finally { locationEditorOpening = false }
                             }
                         }
@@ -1144,7 +1150,7 @@ internal fun DesktopVpnControlApp(
                                 rowRuntime.configurationRevision, id)
                             coroutineScope.launch {
                                 val result = frontend.submit(request)
-                                if (!result.ok) dnsOpenFailure = result.code
+                                if (!result.ok) showFailure(result.code)
                             }
                         }
                     },
@@ -1154,7 +1160,7 @@ internal fun DesktopVpnControlApp(
                                 rowRuntime.configurationRevision, id, com.kardinal.vpncontrol.model.ControlOperationId.LOCATIONS_SELECT)
                             coroutineScope.launch {
                                 val code = frontend.submit(request).code
-                                if (code != com.kardinal.vpncontrol.model.ControlCode.OK) dnsOpenFailure = code
+                                if (code != com.kardinal.vpncontrol.model.ControlCode.OK) showFailure(code)
                             }
                         }
                     },
@@ -1173,8 +1179,7 @@ internal fun DesktopVpnControlApp(
                                                 read, controllerId = epoch))
                                         val content = (result.data["configuration"] as? com.kardinal.vpncontrol.model.ControlValue.Text)?.value
                                         if (!result.ok || content == null) {
-                                            dnsOpenFailure = if (!result.ok) result.code
-                                                else com.kardinal.vpncontrol.model.ControlCode.INCOMPATIBLE_PROTOCOL
+                                            showFailure(if (!result.ok) result.code else ControlCode.INCOMPATIBLE_PROTOCOL)
                                         } else {
                                             locationEditorTarget = target.id
                                             locationDraft = DesktopLocationDraft.from(result, id)
@@ -1191,10 +1196,10 @@ internal fun DesktopVpnControlApp(
                         if (state.isBusy) return@LocationsScreen
                         presentationLocations.getOrNull(index)?.id?.let { id ->
                             val request = desktopGuiLocationAction(locationActionIdentity, rowRuntime.controllerId,
-                                rowRuntime.configurationRevision, id, com.kardinal.vpncontrol.model.ControlOperationId.LOCATIONS_DELETE)
+                                rowRuntime.configurationRevision, id, ControlOperationId.LOCATIONS_DELETE)
                             coroutineScope.launch {
-                                val code = frontend.submit(request).code
-                                if (code != com.kardinal.vpncontrol.model.ControlCode.OK) dnsOpenFailure = code
+                                val result = frontend.submit(request)
+                                if (!result.ok) showFailure(result.code, request.command.operation)
                             }
                         }
                     },
@@ -1267,13 +1272,20 @@ private fun trayConnectionActionLabel(
     }
 }
 
+private data class DesktopDialogFailure(val code: ControlCode, val operation: ControlOperationId? = null)
+
 @Composable
-private fun DesktopControlFailureDialog(strings: AppStrings, failure: ControlCode, onDismiss: () -> Unit) {
+private fun DesktopControlFailureDialog(strings: AppStrings, failure: DesktopDialogFailure, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = VpnControlColors.Surface,
         title = { Text(strings.get(UiText.STATUS)) },
-        text = { Text(strings.controlFeedback(failure)) },
+        text = {
+            val message = if (failure.operation == ControlOperationId.LOCATIONS_DELETE && failure.code == ControlCode.READ_ONLY_SOURCE)
+                strings.statusMessage(LocationStatusMessages.subscriptionLocationDeleteReadOnly())
+            else strings.controlFeedback(failure.code)
+            Text(message)
+        },
         confirmButton = { TextButton(onClick = onDismiss) { Text(strings.get(UiText.CLOSE)) } },
     )
 }

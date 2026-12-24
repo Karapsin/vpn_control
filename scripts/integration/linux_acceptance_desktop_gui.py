@@ -512,7 +512,7 @@ class GraphicalChecks:
         need([x["name"] for x in cached] == [f"c-{i:05d}" for i in range(3)], "remote location order")
         revision = self.rev()
         self.click(283, 515)
-        self.expect("READ_ONLY_SOURCE", "gui-read-only")
+        self.expect("Subscription locations are read-only. Switch to Saved Locations to delete them.", "gui-read-only")
         self.act("key", "Escape")
         need(self.rev() == revision and self.rows() == cached, "GUI changed subscription")
         self.call("locations", "delete", "1", rc=1, code="READ_ONLY_SOURCE")

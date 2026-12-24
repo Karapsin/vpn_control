@@ -562,6 +562,22 @@ exercise all four picker users. Then use a separate frozen package set
 for 66 direct and 66 real MCP procedures. Check all four Linux records,
 the 16 Linux document clauses and 59 visual verdicts on that commit.
 
+### Linux engineering review on 2026-12-24
+
+On `14b47596f11a87462f2577a34e82bbe46d25d708`, all five workflows and
+59 Linux visual verdicts passed. Build `e6e722ac-89fa-43cd-873d-796a7c70fcfc`
+passed the original 16 engineering procedures across 20 phases, including
+all four picker users. Both guests retired. Review of the Ubuntu C04
+frame exposed [a missing explanation for read-only locations](parity-failure-regressions.md#ubuntu-c04-subscription-location-deletion-2026-12-24).
+The change covers desktop feedback, its regression and the installed
+GUI check. No frozen pass started on this build.
+
+Recheck all 16 procedures on fresh packages and review the C04 dialog.
+On the same verified commit, review the 59 scenes and use a separate
+frozen build for 66 direct and 66 real MCP procedures. Reconcile all
+four Linux records and 16 applicable document clauses. Preserve the
+earlier unknown outcomes and their evidence.
+
 ## Previous Windows ledger
 
 ## Windows connected updater handoff on Arch (2026-12-19)

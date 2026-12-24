@@ -11,6 +11,7 @@ import com.kardinal.vpncontrol.MainUiState
 import com.kardinal.vpncontrol.control.ControlProtocolCodec
 import com.kardinal.vpncontrol.model.*
 import com.kardinal.vpncontrol.shared.ui.AppStrings
+import com.kardinal.vpncontrol.shared.ui.UiText
 import com.kardinal.vpncontrol.shared.ui.VpnControlTheme
 import java.nio.file.Files
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +65,44 @@ class DesktopControlFeedbackTest {
 
     @Test fun cancellationIsReadableInTheStatusDialog() {
         checkDialog(MainUiState(appLanguage = AppLanguage.ENGLISH), ControlCode.CANCELLED, "Operation cancelled")
+    }
+
+    @Test fun deletingSubscriptionLocationShowsLocalizedReadOnlyGuidance() {
+        val directory = Files.createTempDirectory("desktop-read-only-location")
+        try {
+            val source = SubscriptionSource("active", "https://example.test/active",
+                cachedLocations = listOf("socks://127.0.0.1:1080#Fixture"))
+            val rows = source.cachedLocations.toDesktopLocationRecords(0).map { it.copy(sourceUrl = source.url) }
+            val persisted = PersistedState(appLanguage = AppLanguage.RUSSIAN, subscriptions = listOf(source),
+                activeSubscriptionId = source.id, profileUrl = source.url, profileSourceMode = ProfileSourceMode.SUBSCRIPTION)
+            val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory), DesktopWorkspace(persisted, rows))
+            DesktopControllerOwner(service).use { owner ->
+                val snapshot = service.controlPresentationSnapshot(owner.controllerId)
+                val frontend = DesktopFrontendClient(owner, MutableStateFlow(snapshot), MutableStateFlow(null))
+                val strings = AppStrings(AppLanguage.RUSSIAN)
+                val message = LocationStatusMessages.subscriptionLocationDeleteReadOnly()
+                val expected = strings.statusMessage(message)
+                assertNotEquals(message, expected)
+                runDesktopComposeUiTest(width = 1280, height = 800) {
+                    setContent {
+                        VpnControlTheme {
+                            DesktopVpnControlApp(windowProvider = { error("Unexpected native dialog") },
+                                frontend = frontend, onCheckAndDownloadUpdate = {}, onDismissOrCancelUpdate = {},
+                                onInstallUpdate = {})
+                        }
+                    }
+                    onNodeWithTag("tab-locations").performClick()
+                    onNodeWithTag("location-delete-0").performClick()
+                    fun visible(text: String, substring: Boolean = false) =
+                        onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                    waitUntil(timeoutMillis = 10_000) { visible(strings.get(UiText.CLOSE)) }
+                    assertFalse(visible(ControlCode.READ_ONLY_SOURCE.wireName, substring = true), "Rendered raw READ_ONLY_SOURCE")
+                    assertTrue(visible(expected), "Expected $expected")
+                }
+                assertEquals(snapshot.configurationRevision, service.configurationRevision)
+                assertEquals(snapshot.locations, service.controlPresentationSnapshot(owner.controllerId).locations)
+            }
+        } finally { directory.toFile().deleteRecursively() }
     }
 
     private fun checkDialog(state: MainUiState, code: ControlCode, expected: String, submitRename: Boolean = false) {

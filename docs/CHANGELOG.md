@@ -11,6 +11,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Verify Fedora background refresh, Japanese text on Ubuntu, Linux update connections and interrupted source checks.
 - Check the Ubuntu update connection against the exact DEB manifest served to the installed app.
 - Wait for a stable Ubuntu file picker before testing imports and exports during a focus change.
+- Explain why subscription locations are read-only and how to delete saved locations on desktop.
 
 ## 2.3.14 - 2026-12-23
 
