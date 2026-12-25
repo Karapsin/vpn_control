@@ -3,7 +3,7 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.16 - 2026-12-25
 
 - Check Android report layouts in Firefox when Chromium cannot start.
 - Keep Firefox offline during Android report checks and prevent partial reads during suspend tests.
@@ -14,6 +14,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Label Android settings controls and keep domain entry separate from Cancel and Import.
 - Keep profile, routing and settings switches at least 48 dp high.
 - Use blue for selected locations and neutral text for subscription refresh history.
+- Update Android visual references for saved locations and subscription refresh history.
 
 ## 2.3.15 - 2026-12-24
 
