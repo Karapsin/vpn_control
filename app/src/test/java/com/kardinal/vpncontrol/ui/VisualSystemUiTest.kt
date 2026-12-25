@@ -12,6 +12,9 @@ class VisualSystemUiTest {
     private var scale = "1.0"
     private var failOnLarge = false
     private var deferred = true
+    private var expanded = false
+    private var shadeHasFocus = true
+    private val headerMeasurements = mutableListOf<Pair<Long, String>>()
     private val notifications = mutableSetOf("-1|android|19|null|1000", "-1|android|55|null|1000")
     private fun shell(command: String): String {
         commands += command
@@ -26,6 +29,16 @@ class VisualSystemUiTest {
             command.startsWith("settings put global auto_time ") -> "".also { automatic = command.substringAfterLast(' ') }
             command.startsWith("cmd alarm set-time ") -> "".also { now = command.substringAfterLast(' ').toLong() }
             command == "date +%F" -> if (now == 1_788_523_200_000L) "2026-09-04" else "2026-12-24"
+            command == "cmd statusbar expand-settings" -> "".also { expanded = true }
+            command == "dumpsys window" -> if (expanded && shadeHasFocus) {
+                "  mCurrentFocus=Window{123 u0 NotificationShade}"
+            } else "  mCurrentFocus=Window{456 u0 Launcher}"
+            command == "input keyevent KEYCODE_BACK" -> "".also {
+                check(expanded)
+                headerMeasurements += now to scale
+                expanded = false
+            }
+            command == "cmd statusbar collapse" -> "".also { expanded = false }
             command == "cmd notification list" -> notifications.joinToString("\n")
             command.startsWith("cmd notification snooze --for ") -> "snoozing".also {
                 if (deferred) notifications.remove(command.substringAfterLast(' '))
@@ -54,6 +67,29 @@ class VisualSystemUiTest {
         assertThrows(IllegalStateException::class.java) { fixture.start { fail("Unsettled clock") } }
         assertEquals("1.0", scale)
         assertFalse(commands.any { "demo" in it })
+    }
+
+    @Test fun compactHeaderIsMeasuredAtTheFrozenDateBeforeReturningToNormalScale() {
+        fixture.capture(true) {
+            // Android selects the date pattern when Quick Settings shrinks to the notification shade.
+            assertEquals(listOf(1_788_523_200_000L to "1.5"), headerMeasurements)
+            assertFalse(expanded)
+            assertEquals("1.0", scale)
+            assertEquals("2026-09-04", shell("date +%F"))
+        }
+    }
+
+    @Test fun lostShadeFocusPreventsBackAndRestoresTheClockAndFont() {
+        shadeHasFocus = false
+        val before = now
+        assertThrows(IllegalStateException::class.java) {
+            fixture.capture(true) { fail("Captured without a focused notification shade") }
+        }
+        assertFalse("input keyevent KEYCODE_BACK" in commands)
+        assertFalse(expanded)
+        assertEquals("1.0", scale)
+        assertEquals(before, now)
+        assertEquals("1", automatic)
     }
 
     @Test fun notificationDateAndGuestSetupNoticesDoNotDependOnTheDayOfCapture() {

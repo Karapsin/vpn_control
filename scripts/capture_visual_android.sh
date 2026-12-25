@@ -129,6 +129,20 @@ pull_device_capture() {
   adb pull "$device_dir/." "$output_dir/"
 }
 
+native_packages_absent() {
+  # A missing or truncated ADB reply must not look like an empty package list.
+  local packages
+  if packages="$(adb shell 'pm list packages com.kardinal.vpncontrol 2>&1 && echo complete' | tr -d '\r')"; then
+    [[ "$packages" == complete ]] && return 0
+    if grep -Eq '^package:com\.kardinal\.vpncontrol(\.test)?$' <<< "$packages"; then
+      echo "$native_scene retained a VPN Control app or test package. Verify ownership before cleanup. No retry." >&2
+      return 1
+    fi
+  fi
+  echo "$native_scene package state is unknown. Check the original device and packages before retrying." >&2
+  return 1
+}
+
 if [[ -n "$app_scenes" ]]; then
   run_gradle_capture "$app_scenes"
   pull_device_capture
@@ -164,28 +178,32 @@ if [[ -n "$native_scenes" ]]; then
       adb shell rm -f \
         "$device_dir/$native_scene.ready" \
         "$device_dir/$native_scene.captured" \
-        "$device_dir/$native_scene.png" >/dev/null 2>&1 || true
+        "$device_dir/$native_scene.png" >/dev/null
       if [[ "$native_scene" == "android-camera-qr" ]]; then
-        if (( capture_attempt > 1 )); then
-          echo "Retrying $native_scene after its first fail-closed capture attempt." >&2
-        fi
         # DocumentsUI and other preceding native activities can leave an asynchronous
         # SystemUI visibility transaction queued for the scanner. Start each QR attempt
         # from a stopped app and exited demo mode; the activity then converges fullscreen.
-        adb shell am force-stop com.kardinal.vpncontrol >/dev/null 2>&1 || true
-        adb shell am broadcast -a com.android.systemui.demo -e command exit >/dev/null 2>&1 || true
+        adb shell am force-stop com.kardinal.vpncontrol >/dev/null
+        adb shell am broadcast -a com.android.systemui.demo -e command exit >/dev/null
+        if (( capture_attempt > 1 )); then
+          echo "Retrying $native_scene after its first fail-closed capture attempt." >&2
+        fi
         sleep 1
       fi
       run_gradle_capture "$native_scene" &
       gradle_pid=$!
       native_window_ready=false
+      # Keep the readiness lease until Gradle settles, even if ADB drops mid-handshake.
+      failed_step=""
       for _ in $(seq 1 600); do
-        capture_ready="$(adb shell "test -f '$device_dir/$native_scene.ready' && echo ready || true" 2>/dev/null | tr -d '\r')"
-        current_focus="$(adb shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' || true)"
+        capture_ready="$(adb shell "test -f '$device_dir/$native_scene.ready' && echo ready || true" 2>/dev/null | tr -d '\r')" \
+          || { failed_step=ready; break; }
+        current_focus="$(adb shell dumpsys window 2>/dev/null | sed -n '/mCurrentFocus/p')" \
+          || { failed_step=focus; break; }
         if [[ "$capture_ready" == "ready" ]] && grep -q "$focus_pattern" <<< "$current_focus"; then
-          adb exec-out screencap -p > "$framebuffer_capture"
+          adb exec-out screencap -p > "$framebuffer_capture" || { failed_step=screencap; break; }
           if [[ -s "$framebuffer_capture" ]]; then
-            adb shell touch "$device_dir/$native_scene.captured"
+            adb shell touch "$device_dir/$native_scene.captured" || { failed_step=acknowledgement; break; }
             native_window_ready=true
             break
           fi
@@ -195,18 +213,18 @@ if [[ -n "$native_scenes" ]]; then
         fi
         sleep 0.1
       done
-      set +e
-      wait "$gradle_pid"
-      gradle_exit=$?
-      set -e
-      if (( gradle_exit == 0 )) && [[ "$native_window_ready" == true ]]; then
+      gradle_exit=0
+      wait "$gradle_pid" || gradle_exit=$?
+      if [[ -n "$failed_step" ]]; then
+        echo "$native_scene ADB $failed_step failed. Package state is unknown. Verify the guest before retrying." >&2
+      elif (( gradle_exit == 0 )) && [[ "$native_window_ready" == true ]]; then
         break
+      elif native_packages_absent; then
+        (( capture_attempt == max_capture_attempts )) || continue
+        echo "$native_scene capture failed (Gradle exit $gradle_exit). No app or test package remains." >&2
       fi
-      if (( capture_attempt == max_capture_attempts )); then
-        (( gradle_exit == 0 )) || exit "$gradle_exit"
-        echo "$native_scene did not display its expected native surface." >&2
-        exit 1
-      fi
+      (( gradle_exit == 0 )) || exit "$gradle_exit"
+      exit 1
     done
     [[ "$native_window_ready" == true ]] || {
       echo "$native_scene did not display its expected native surface." >&2

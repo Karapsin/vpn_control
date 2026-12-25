@@ -18,6 +18,36 @@ guest, dispatch, artifact, visual and reporting tests. Follow the
 original operation when its outcome is unknown. Preserve both attempts if a
 verified terminal result permits a new trial.
 
+## Android notification shade and capture transport
+
+On `355cfab4ca44`, the Pixel shade showed `Fri, Sep 4` in place of
+`Sep 4` and shifted the clock. The full comparison counted 3,461 changed
+pixels. Setting the same calendar date again still produced the weekday.
+On API 35, returning from Quick Settings at 1.5 font scale selected the
+short date. Closing the shade before resetting the scale kept that choice.
+
+Two new `VisualSystemUiTest` cases failed on the original fixture. They
+exercise the transition at the frozen date and the loss of focus before
+Back. All nine tests pass with the change. The isolated Pixel run checks
+the actual panel, clock and date, the full screenshot and the original
+font and clock after capture. The unit tests check ordering and recovery.
+
+During a separate diagnostic the ADB connection dropped after installation.
+The Android test runner reported EOF before the first test and failed to
+remove both debug packages. The daemon reported a write failure. The
+underlying transport cause remains unknown. After the same guest returned,
+the operator verified its boot, package paths, UIDs and signed APK hashes
+before removing the two temporary packages.
+
+`VisualPlatformTest.test_android_native_failure_waits_for_gradle_and_retries_only_clean_qr`
+reproduced nine failure cases in the original shell driver. The driver
+could leave its polling loop before waiting for Gradle, hide a focus query
+failure or retry QR capture after an uncertain cleanup. It also gave no
+warning when notification capture left packages behind. All nine cases
+and a clean retry control pass with the new driver. Release hygiene runs
+this test with the real shell wrapper and local stand-ins for Gradle and
+ADB. Native verification covers the actual handshake and guest cleanup.
+
 ## SSH sessions after Android network handoff
 
 On `057c3470aece`, both R14 procedures passed collection. When the

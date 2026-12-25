@@ -89,6 +89,22 @@ only that fail-closed scene one clean retry. This prevents a preceding native sc
 SystemUI transition from either leaking status chrome into `android-camera-qr` or aborting the
 complete release capture.
 
+The Android notification scene uses the isolated emulator’s clock. On
+API 35 the weekday can persist after a date change. Before posting the
+notification the fixture returns from Quick Settings at 1.5 font scale,
+closes the shade, restores the normal scale and reapplies the demo icons.
+It checks the focused panel before pressing Back and requires the visible
+`12:00` and `Sep 4` header before either screenshot. The complete image
+remains subject to the normal comparison.
+
+For native scenes that wait for a framebuffer, the driver waits for the
+original Gradle process even if ADB fails during polling. A failed
+handshake blocks another attempt. For other failed captures, only the
+QR scene may retry, after a complete response confirms both packages
+are absent and setup succeeds. If package state is uncertain or either
+package remains, inspect the original guest and establish ownership
+before cleanup.
+
 After an owned visual operation has retained two matching native crops and
 verified that its prompt closed, collect it from the same published checkout:
 

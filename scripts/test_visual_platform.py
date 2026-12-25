@@ -376,6 +376,88 @@ class VisualPlatformTest(unittest.TestCase):
         self.assertIn('$device_dir/$native_scene.ready', native_loop)
         self.assertIn('$device_dir/$native_scene.captured', native_loop)
 
+    def test_android_native_failure_waits_for_gradle_and_retries_only_clean_qr(self) -> None:
+        """Drive the real shell handshake without a device, including UTP losing ADB after install."""
+        qr = "android-camera-qr"
+        cases = [
+            ("android-vpn-notification", "retained", "retained"),
+            (qr, "retained", "retained"),
+            (qr, "offline", "unknown"),
+            (qr, "truncated", "unknown"),
+            *((qr, step, f"ADB {step} failed") for step in ("ready", "focus", "screencap", "acknowledgement")),
+            (qr, "reset", "device offline"),
+            (qr, "clean", "Retrying android-camera-qr"),
+        ]
+        for scene, failure, message in cases:
+            with self.subTest(scene=scene, failure=failure), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                scripts = root / "scripts"
+                scripts.mkdir()
+                for name in ("capture_visual_android.sh", "select_visual_scenes.py", "android_visual_geometry.py"):
+                    shutil.copy2(visual_platform.ROOT / "scripts" / name, scripts / name)
+                (root / "visual-tests").mkdir()
+                (root / "visual-tests/scenes.json").write_text(json.dumps({"scenes": [
+                    {"id": scene, "platforms": ["android"], "geometry_required": False},
+                ]}), encoding="utf-8")
+                (scripts / "visual_platform.py").write_text("open('stamped', 'x').close()\n", encoding="utf-8")
+                (root / "sleep").write_text("#!/bin/sh\nexit 0\n", newline="\n")
+                (root / "gradlew").write_text("""#!/bin/sh
+echo gradle >> events
+if [ -f retry ]; then exit 0; fi
+echo 'UTP failed before running tests' >&2
+echo finished >> events
+exit 17
+""", newline="\n")
+                (root / "adb").write_text("""#!/bin/sh
+[ "$1 $2" = '-s fixture' ] || exit 90
+shift 2
+echo "$*" >> events
+case "$*" in
+  'emu avd name') echo sample ;;
+  'shell dumpsys window displays') echo 'displayId=0
+mDisplayFrame=Rect(0, 0 - 1080, 2400)
+mDisplayCutout=DisplayCutout{insets=Rect(0, 63 - 0, 0)}
+InsetsSource id=1 type=statusBars frame=[0,0][1080,63] visible=true' ;;
+  'shell rm -f '*) if [ -f first ]; then touch retry; else touch first; fi ;;
+  'shell am force-stop '*)
+    if [ -f retry ] && [ "$FAILURE" = reset ]; then echo 'device offline' >&2; exit 46; fi ;;
+  'shell test -f '*)
+    [ "$FAILURE" != ready ] || exit 41
+    if [ -f retry ] || [ "$FAILURE" = screencap ] || [ "$FAILURE" = acknowledgement ]; then echo ready; fi ;;
+  'shell dumpsys window') [ "$FAILURE" != focus ] || exit 42; echo mCurrentFocus=QrCaptureActivity ;;
+  'exec-out screencap -p') [ "$FAILURE" != screencap ] || exit 43; echo frame ;;
+  'shell touch '*) [ "$FAILURE" != acknowledgement ] || exit 44 ;;
+  'shell pm list packages com.kardinal.vpncontrol 2>&1 && echo complete')
+    case "$FAILURE" in
+      offline) echo 'device offline' >&2; exit 45 ;;
+      truncated) exit 0 ;;
+      retained) echo package:com.kardinal.vpncontrol; echo package:com.kardinal.vpncontrol.test ;;
+    esac
+    echo complete ;;
+esac
+""", newline="\n")
+                for name in ("adb", "gradlew", "sleep"):
+                    (root / name).chmod(0o755)
+                result = subprocess.run(
+                    [_posix_bash(), "scripts/capture_visual_android.sh", "output"], cwd=root,
+                    env={**os.environ, "PATH": f"{root}{os.pathsep}{os.environ['PATH']}", "ANDROID_SERIAL": "fixture",
+                         "VPN_CONTROL_VISUAL_PROVIDER": "hosted", "VPN_CONTROL_VISUAL_VM_TARGET": "android:sample",
+                         "VPN_CONTROL_VISUAL_TARGET_SHA": "a" * 40, "FAILURE": failure},
+                    capture_output=True, text=True, timeout=20,
+                )
+                events = (root / "events").read_text().splitlines()
+                clean = failure == "clean"
+                self.assertEqual(2 if clean else 1, events.count("gradle"), _shell_failure(result))
+                self.assertEqual({"clean": 0, "reset": 46}.get(failure, 17), result.returncode, _shell_failure(result))
+                self.assertIn(message, result.stderr, _shell_failure(result))
+                self.assertEqual(clean, "Retrying" in result.stderr)
+                self.assertFalse(any(line.startswith("uninstall ") for line in events[events.index("gradle"):]))
+                self.assertIn("finished", events)
+                self.assertTrue(events[-1].startswith("shell am broadcast"), events)
+                if clean:
+                    self.assertEqual("frame\n", (root / f"output/{scene}.png").read_text())
+                self.assertEqual(clean, (root / "stamped").exists())
+
     def test_android_visual_fixture_resets_demo_mode_before_each_scene(self) -> None:
         source = (
             visual_platform.ROOT

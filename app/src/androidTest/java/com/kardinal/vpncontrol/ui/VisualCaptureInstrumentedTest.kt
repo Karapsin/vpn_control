@@ -101,7 +101,18 @@ class VisualCaptureInstrumentedTest {
         val scenes = manifest.getJSONArray("scenes").objects()
             .filter { "android" in it.getJSONArray("platforms").strings() }
             .filter { requested.isEmpty() || it.getString("id") in requested }
-        val systemUi = VisualSystemUi(instrumentation::shell, SystemClock::elapsedRealtime, System::currentTimeMillis) { scale ->
+        val systemUi = VisualSystemUi(
+            instrumentation::shell,
+            SystemClock::elapsedRealtime,
+            System::currentTimeMillis,
+            awaitShade = { expanded ->
+                val panel = if (expanded) "qs_pager" else "quick_qs_panel"
+                check(device.wait(Until.hasObject(By.res("com.android.systemui", panel)), 5_000L)) {
+                    "Missing SystemUI panel $panel"
+                }
+                device.waitForIdle(2_000L)
+            },
+        ) { scale ->
             compose.waitUntil(timeoutMillis = 5_000L) {
                 instrumentation.targetContext.resources.configuration.fontScale == scale
             }
@@ -158,10 +169,18 @@ class VisualCaptureInstrumentedTest {
                         "cp ${output.path}/$sceneId.geometry.json $remoteOutput/$sceneId.geometry.json",
                     )
                 } else systemUi.capture(notification = sceneId == "android-vpn-notification") {
+                    // Restoring the font can also refresh the live status icons.
+                    if (sceneId == "android-vpn-notification") freezeSystemUi(instrumentation)
                     openNativeScene(sceneId, instrumentation, device)
                     waitForNativeSurface(sceneId, device)
                     device.waitForIdle(3_000L)
                     SystemClock.sleep(NATIVE_SURFACE_SETTLE_MILLIS)
+                    if (sceneId == "android-vpn-notification") {
+                        check(device.hasObject(By.res("com.android.systemui", "date").text("Sep 4")) &&
+                            device.hasObject(By.res("com.android.systemui", "clock").text("12:00"))) {
+                            "Notification shade did not show the frozen clock and compact date"
+                        }
+                    }
                     requireNoPrimaryAnrWindow(instrumentation)
                     check(device.takeScreenshot(File(output, "$sceneId.png")))
                     if (sceneId == "android-camera-qr") {

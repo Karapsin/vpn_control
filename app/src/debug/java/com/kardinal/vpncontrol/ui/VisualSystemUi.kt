@@ -6,24 +6,47 @@ internal class VisualSystemUi(
     private val shell: (String) -> String,
     private val elapsed: () -> Long,
     private val wall: () -> Long,
+    private val awaitShade: (expanded: Boolean) -> Unit = {},
     private val awaitScale: (Float) -> Unit = {},
 ) {
     fun start(demo: () -> Unit) {
         check(shell("getprop ro.kernel.qemu").trim() == "1") { "Visual capture requires an emulator" }
-        val original = shell("settings get system font_scale").trim()
-        check(original == "1.0" || original == "1") { "Unexpected initial font scale" }
         // On a fresh boot and after a landscape run SystemUI can keep stale cutout
         // insets or a four-column shade in portrait. Deliver a real configuration
         // change before entering demo mode, without altering the captured scale.
+        relayout(1.3f) {}
+        demo()
+    }
+
+    private fun relayout(scale: Float, action: () -> Unit) {
+        val original = shell("settings get system font_scale").trim()
+        check(original == "1.0" || original == "1") { "Unexpected initial font scale" }
         try {
-            shell("settings put system font_scale 1.3")
-            awaitScale(1.3f)
+            shell("settings put system font_scale $scale")
+            awaitScale(scale)
+            action()
         } finally {
             shell("settings put system font_scale $original")
             awaitScale(1f)
             check(shell("settings get system font_scale").trim().toFloatOrNull() == 1f)
         }
-        demo()
+    }
+
+    // Android 15 can retain a weekday even after the guest date changes. Return
+    // from Quick Settings at a width that selects the compact date, then close
+    // the shade and restore the normal font before posting the notification.
+    private fun prepareCompactDate() = relayout(1.5f) {
+        try {
+            shell("cmd statusbar expand-settings")
+            awaitShade(true)
+            check(shell("dumpsys window").lineSequence().any {
+                "mCurrentFocus" in it && "NotificationShade" in it
+            }) { "Quick Settings lost focus before returning to the shade" }
+            shell("input keyevent KEYCODE_BACK")
+            awaitShade(false)
+        } finally {
+            shell("cmd statusbar collapse")
+        }
     }
 
     fun <T> capture(notification: Boolean, action: () -> T): T {
@@ -37,6 +60,7 @@ internal class VisualSystemUi(
             shell("settings put global auto_time 0")
             shell("cmd alarm set-time 1788523200000")
             check(shell("date +%F").trim() == "2026-09-04") { "Could not set the notification fixture date" }
+            prepareCompactDate()
             // Only the emulator serial-console and physical-keyboard notices can
             // be deferred. The OS restores them on expiry, without impersonating
             // Android to repost system notifications as the shell user.
