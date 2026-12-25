@@ -353,11 +353,22 @@ class Boot:
         finally:
             self._switch(boot, elevate=False)
         current = await_zygote(self.shell, previous)
-        growth = self.shell("getprop", "dalvik.vm.heapgrowthlimit")
-        maximum = self.shell("getprop", "dalvik.vm.heapsize")
-        self.identity("2000", boot)
-        require(growth == maximum == "48m" and self.shell("pidof", "zygote64") == current,
-                "Q heap or zygote changed")
+        # A freshly forked child can still share the restarted zygote's name here.
+        # Repeat only observations, and never substitute a different process.
+        for attempt in range(6):
+            if attempt:
+                time.sleep(1)
+            growth = self.shell("getprop", "dalvik.vm.heapgrowthlimit")
+            maximum = self.shell("getprop", "dalvik.vm.heapsize")
+            self.identity("2000", boot)
+            require(growth == maximum == "48m", "Q heap changed")
+            pids = self.shell("pidof", "zygote64").split()
+            if pids == [current]:
+                break
+            require(current in pids and previous not in pids and len(pids) == len(set(pids))
+                    and all(pid.isdecimal() and int(pid) > 1 for pid in pids), "Q zygote changed")
+        else:
+            raise AssertionError("Q zygote remained ambiguous after restart")
         write_once(self.guest / "heap-observed.json", dict(boot=boot, previousZygote=previous,
                     zygote=current, growth=growth, maximum=maximum, uid=2000))
 

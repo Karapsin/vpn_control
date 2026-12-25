@@ -132,6 +132,55 @@ class AdmissionFailures(unittest.TestCase):
                 self.assertEqual(_receipt(guest / "heap-intent.json")["previousZygote"], "1690")
                 switch.assert_called_once_with("boot", elevate=True)
 
+    def test_final_heap_check_waits_only_for_the_same_restarted_zygote(self):
+        def observe(final, *, accepted=False, last_heap="48m"):
+            pids = iter(("1692", "3772", *final))
+            writes = []
+            reads = []
+
+            def shell(*args, **_):
+                if args == ("pidof", "zygote64"):
+                    if len(reads) > 150:
+                        raise RuntimeError("Unbounded zygote polling")
+                    return next(pids, final[-1])
+                if args[0] == "setprop":
+                    writes.append(args[1:])
+                    return ""
+                if args[0] == "getprop" and args[1].startswith("dalvik."):
+                    reads.append(args[1])
+                    return "48m" if len(reads) <= 4 else last_heap
+                return {("pm", "list", "packages", env.PACKAGE): "", ("getprop", "sys.boot_completed"): "1",
+                        ("pm", "path", "android"): "package:/android.apk"}[args]
+
+            with tempfile.TemporaryDirectory() as scratch, mock.patch.object(env.time, "sleep"):
+                guest = Path(scratch)
+                boot = env.Boot(guest, dict(self.binding, sdk="/sdk", environment={}), {}, {})
+                with mock.patch.object(boot, "identity") as identity, mock.patch.object(boot, "_switch") as switch, \
+                        mock.patch.object(boot, "shell", side_effect=shell):
+                    if accepted:
+                        boot.constrain_heap("boot")
+                        self.assertEqual(_receipt(guest / "heap-observed.json"), dict(
+                            boot="boot", previousZygote="1692", zygote="3772", uid=2000, growth="48m", maximum="48m"))
+                        self.assertEqual(identity.call_args_list, [mock.call("2000", "boot")] * 3)
+                        self.assertEqual(reads, ["dalvik.vm.heapgrowthlimit", "dalvik.vm.heapsize"] * 3)
+                    else:
+                        with self.assertRaises(AssertionError):
+                            boot.constrain_heap("boot")
+                        self.assertFalse((guest / "heap-observed.json").exists())
+                self.assertEqual(switch.call_args_list,
+                                 [mock.call("boot", elevate=True), mock.call("boot", elevate=False)])
+                self.assertEqual(writes, [("dalvik.vm.heapgrowthlimit", "48m"), ("dalvik.vm.heapsize", "48m"),
+                                          ("ctl.restart", "zygote")])
+
+        # The auxiliary emulator reported a second process only on the final read.
+        observe(["3772 4327", "3772"], accepted=True)
+        observe(["3772 4327"])  # persistent ambiguity
+        observe(["3772 4327", "4327", "3772"])
+        observe(["3772 4327", "3772"], last_heap="96m")
+        for invalid in ("", "4327", "3772 bad", "3772 1692", "4327 4567", "3772 3772"):
+            with self.subTest(invalid=invalid):
+                observe([invalid, "3772"])
+
     def test_persistent_zygote_ambiguity_never_acquires_root(self):
         with tempfile.TemporaryDirectory() as scratch, mock.patch.object(env.time, "sleep"):
             boot = env.Boot(Path(scratch), dict(self.binding, sdk="/sdk", environment={}), {}, {})

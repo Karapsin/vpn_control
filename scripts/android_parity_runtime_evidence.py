@@ -422,6 +422,9 @@ def _frozen_ssh(evidence, tools, commands):
             and start["logPath"] == str(evidence / "ssh.log")
             and start["pid"] == actor["pid"] == end["pid"] and end["returncode"] == 0,
             "OpenSSH peer differs from the qualified executable")
+    require(type(end.get("reapedSessions")) is int and end["reapedSessions"] >= 0
+            and end.get("logSha256") == digest(evidence / "ssh.log"),
+            "SSH session cleanup is missing or its log changed after shutdown")
     jobs = [j for j in commands if Path(j["argv"][0]).name in {"ssh-keygen", "sshd"}]
     require(len(jobs) == 5 and all(j["returncode"] == 0 and j["input"] is None for j in jobs),
             "Missing or repeated SSH key generation or configuration check")

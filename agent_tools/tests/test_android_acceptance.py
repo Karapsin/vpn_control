@@ -132,21 +132,102 @@ class AndroidInputsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 freeze.inventory(p)
 
+    @staticmethod
+    def _repository(base):
+        def git(*args):
+            return subprocess.check_output(["git", "-C", base, *args]).decode().strip()
+
+        git("init", "-q")
+        names = ["gradlew", "gradle.properties", "app/libs/libbox.aar",
+                 "app/src/debug/jniLibs/x86_64/libsing-box.so", "agent_tools/native_acceptance_requirements.json"]
+        for name in names:
+            file = base / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(name)
+        git("add", "--force", "--", *names)
+        git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "inputs")
+        return git, names
+
+    @unittest.skipUnless(os.name == "posix", "Unix fixture ownership")
+    def test_tooling_only_rebuild_keeps_both_apk_registrations_verifiable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp).resolve()
+            git, _ = self._repository(repo)
+
+            def build(folder):
+                head = git("rev-parse", "HEAD")
+                inputs = freeze.source(repo, head, folder / "source")
+                identity = dict(sourceSha=head, fingerprint=freeze.fingerprint(inputs))
+                (folder / "apk").mkdir()
+                records = {}
+                # Identical compiled inputs and fixed ZIP timestamps reproduce the registry collision.
+                for slot in ("test", "debug", "target", "base", "prior"):
+                    variant = {"test": "androidTest", "debug": "debug"}.get(slot, "nativeFixture")
+                    assets = folder / "source/app/src" / variant / "assets"
+                    package = folder / "apk" / (slot + ".apk")
+                    with zipfile.ZipFile(package, "x") as archive:
+                        archive.writestr(zipfile.ZipInfo("classes.dex"), slot.encode())
+                        for asset in assets.glob("*"):
+                            archive.writestr(zipfile.ZipInfo("assets/" + asset.name), asset.read_bytes())
+                    package.chmod(0o400)
+                    records[slot] = freeze._artifact(repo, identity, slot, package, True)
+                return identity, records
+
+            first, second = repo / "first", repo / "second"
+            before, original = build(first)
+            (repo / "scripts").mkdir()
+            (repo / "scripts/launcher.py").write_text("# changed emulator admission")
+            git("add", "--force", "scripts/launcher.py")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "launcher")
+            after, rebuilt = build(second)
+            for folder, identity, records in ((first, before, original), (second, after, rebuilt)):
+                self.assertFalse((folder / "source/app/src/release").exists())
+                freeze._verify_apk_sources(folder, identity)
+                for slot, record in records.items():
+                    apk = folder / "apk" / (slot + ".apk")
+                    self.assertEqual(freeze._artifact(repo, identity, slot, apk, False), record)
+                    self.assertNotEqual(original[slot]["artifactId"], rebuilt[slot]["artifactId"])
+            with self.assertRaisesRegex(ValueError, "APK source"):
+                freeze._verify_apk_sources(second, before)
+            self.assertFalse((repo / "app/src/debug/assets").exists())
+
+    @unittest.skipUnless(os.name == "posix", "Unix fixture ownership")
+    def test_provenance_is_create_only_and_required_once_per_apk(self):
+        import warnings
+        with tempfile.TemporaryDirectory() as temp:
+            job = Path(temp).resolve()
+            build = dict(sourceSha="1" * 40, fingerprint="2" * 64)
+            source = job / "source"
+            freeze._stage_apk_sources(source, build["sourceSha"], build["fingerprint"])
+            with self.assertRaises(FileExistsError):
+                freeze._stage_apk_sources(source, "3" * 40, build["fingerprint"])
+            payload = (source / "app/src/debug" / freeze.APK_SOURCE).read_bytes()
+            self.assertEqual(json.loads(payload), dict(schemaVersion=1, sourceSha=build["sourceSha"],
+                                                       sourceFingerprint=build["fingerprint"]))
+            (job / "apk").mkdir()
+
+            def package(slot, entries):
+                with zipfile.ZipFile(job / "apk" / (slot + ".apk"), "w") as archive:
+                    for data in entries:
+                        archive.writestr(freeze.APK_SOURCE, data)
+
+            for slot in freeze.SLOTS:
+                package(slot, [payload])
+            self.assertEqual(freeze._verify_apk_sources(job, build), hashlib.sha256(payload).hexdigest())
+            for slot in freeze.SLOTS:
+                for invalid in ([], [b"x" * len(payload)], [payload, payload]):
+                    with self.subTest(slot=slot, entries=len(invalid)), warnings.catch_warnings():
+                        warnings.filterwarnings("ignore", message="Duplicate name:", category=UserWarning)
+                        package(slot, invalid)
+                        with self.assertRaisesRegex(ValueError, "Wrong APK source in " + slot):
+                            freeze._verify_apk_sources(job, build)
+                        package(slot, [payload])
+
     @unittest.skipUnless(os.name == "posix", "Unix fixture ownership")
     def test_committed_inputs_are_reopened_and_source_fingerprinted(self):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp).resolve()
-            def git(*args):
-                return subprocess.check_output(["git", "-C", base, *args]).decode().strip()
-            git("init", "-q")
-            names = ["gradlew", "gradle.properties", "app/libs/libbox.aar",
-                     "app/src/debug/jniLibs/x86_64/libsing-box.so", "agent_tools/native_acceptance_requirements.json"]
-            for name in names:
-                file = base / name
-                file.parent.mkdir(parents=True, exist_ok=True)
-                file.write_text(name)
-            git("add", "--force", "--", *names)
-            git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "inputs")
+            git, names = self._repository(base)
             head = git("rev-parse", "HEAD")
             staged = base / "check"
             verified = freeze.source(base, head, staged)

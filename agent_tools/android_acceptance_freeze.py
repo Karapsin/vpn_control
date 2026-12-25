@@ -9,6 +9,7 @@ import shutil
 import stat
 import subprocess
 import uuid
+import zipfile
 
 from . import linux_acceptance_freeze as store
 from . import linux_acceptance_stage as stage
@@ -29,6 +30,7 @@ PEER = "fdf44dd63aa9d04668f37629067aa6bd008e04b993dd3825ea829f17919af765"
 SLOTS = ("target", "base", "prior", "debug", "test")
 DEFINITIONS = ("inputs", "tooling", "definitions", "manifest")
 LIMIT = 12 << 20
+APK_SOURCE = "assets/vpn-control-acceptance-source.json"
 
 
 def identifier(value):
@@ -45,8 +47,42 @@ def fingerprint(value):
     return sha256(canonical(value)).hexdigest()
 
 
+def _apk_source(revision, source_fingerprint):
+    # A launcher-only fix can leave even a signed instrumentation APK byte-identical.
+    # Bind the source before signing so each digest still identifies exactly one origin.
+    return canonical(dict(schemaVersion=1, sourceSha=revision, sourceFingerprint=source_fingerprint))
+
+
+def _asset_files(source_dir):
+    for variant in ("nativeFixture", "debug", "androidTest"):
+        yield source_dir / "app/src" / variant / APK_SOURCE
+
+
+def _stage_apk_sources(destination, revision, source_fingerprint):
+    data = _apk_source(revision, source_fingerprint)
+    for path in _asset_files(destination):
+        require(path.resolve() == path, "Indirect APK source path")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("xb") as out:
+            out.write(data)
+        path.chmod(0o400)
+
+
+def _verify_apk_sources(job, build):
+    expected = _apk_source(build["sourceSha"], build["fingerprint"])
+    digest = sha256(expected).hexdigest()
+    for path in _asset_files(job / "source"):
+        require(stage.inspect_file(path)[0] == digest, "Staged APK source changed")
+    for slot in SLOTS:
+        with zipfile.ZipFile(job / "apk" / (slot + ".apk")) as package:
+            entries = [item for item in package.infolist() if item.filename == APK_SOURCE]
+            require(len(entries) == 1 and entries[0].file_size == len(expected)
+                    and package.read(entries[0]) == expected, "Wrong APK source in " + slot)
+    return digest
+
+
 def source(repo, revision, destination=None):
-    """Read the committed file inventory, reject local substitutions, and optionally stage an isolated copy."""
+    """Verify committed inputs and optionally stage a private copy with derived APK provenance."""
     require(type(revision) is str and re.fullmatch("[0-9a-f]{40}", revision), "Expected exact source commit")
     raw = subprocess.check_output(["git", "-C", repo, "ls-tree", "-rz", revision, "--", *INPUTS], timeout=45)
     files = {}
@@ -77,6 +113,8 @@ def source(repo, revision, destination=None):
             target.chmod(0o700 if mode == "100755" else 0o600)
     require({"gradlew", "gradle.properties", "app/libs/libbox.aar", "app/src/debug/jniLibs/x86_64/libsing-box.so",
              "agent_tools/native_acceptance_requirements.json"} <= files.keys(), "Incomplete build source")
+    if destination is not None:
+        _stage_apk_sources(destination, revision, fingerprint(files))
     return files
 
 
@@ -232,11 +270,12 @@ def build_family(repo, sdk, host_jdk, peer):
     (job / "sing-box").chmod(0o500)
     require(stage.inspect_file(job / "sing-box")[0] == PEER, "Peer changed while staging")
     runtime = _check_packages(job, sdk, packages)
+    apk_source = _verify_apk_sources(job, build)
     sets = {name: inventory(job / name, seal=True) for name in ("apk", "probes", "storage")}
     sets["launcher"] = inventory(_image(str(image)), seal=True)
     require(_host_tools() == host_tools, "Android fixture executable changed during build")
     tooling = dict(family=str(job), sdk=str(sdk), sdkFiles=_sdk(sdk), hostJdk=str(host_jdk), image=str(image), **host_tools,
-                   peerSha256=PEER, files=sets, native=runtime)
+                   peerSha256=PEER, files=sets, native=runtime, apkSourceSha256=apk_source)
     store.verify_source(repo, request)
     artifacts = {slot: _artifact(repo, build, slot, job / "apk" / (slot + ".apk"), True) for slot in SLOTS}
     artifacts["inputs"] = _publish(repo, job, build, "inputs", dict(files=files))
@@ -272,6 +311,9 @@ def load(repo, key, *, published=False):
             frozen["artifacts"][slot] = item
         else:
             require(item == frozen["artifacts"][slot], "Unbound artifact")
+    # Existing unstamped records remain readable as history only.
+    if published or "apkSourceSha256" in tools:
+        require(tools.get("apkSourceSha256") == _verify_apk_sources(job, build), "Wrong APK source digest")
     if published:
         sdk, image = Path(tools["sdk"]), _image(tools["image"])
         require(all(tools[key] == values for key, values in _host_tools().items())

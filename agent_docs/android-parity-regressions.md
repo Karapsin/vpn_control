@@ -18,6 +18,84 @@ guest, dispatch, artifact, visual and reporting tests. Follow the
 original operation when its outcome is unknown. Preserve both attempts if a
 verified terminal result permits a new trial.
 
+## SSH sessions after Android network handoff
+
+On `057c3470aece`, both R14 procedures passed collection. When the
+emulators retired, an SSH session on each host fixture appended three
+disconnect lines to its private log. The listener had exited, but a
+session in another process group still held the log. Recomputing the
+observation hashes in memory without those 132 trailing bytes reproduced
+the original receipts. Both results were disqualified and retained.
+
+`SshTeardownTests` exercises a detached writer during a normal shutdown
+and a startup receipt failure. A separate process remains live during
+both checks. The original fixture left the writer running in both tests.
+`FrozenRuntimeProofTests.test_frozen_ssh_rejects_a_disconnect_appended_after_exit`
+also reproduced acceptance of a changed log by the SSH verifier.
+
+A dedicated Linux child subreaper now owns each disposable server.
+After the listener exits it closes and reaps the remaining sessions,
+including any adopted on a later exit. Only a waitable child can receive
+a signal through its process descriptor. The final receipt binds the log
+digest after all children have exited. Release hygiene runs all three
+regressions in `scripts/test_android_parity_runtime.py`.
+
+The private `coordinator/repair-12/evidence-drift/` directory preserves
+the original evidence. The `relay/` directory under the same repair
+contains the failing and passing tests and a separate authenticated
+loopback trial. The original trial appended 126 bytes after collection.
+The corrected trial left no live writer and the digest stayed unchanged.
+Both native routes must also pass the R13 and R14 replay checks after
+guest retirement on both APIs.
+
+## Final heap check on the API 29 auxiliary emulator
+
+During C02 setup on `057c3470aece`, the launcher confirmed the new
+zygote, PackageManager readiness, both 48 MiB limits and shell UID 2000.
+The final process lookup returned that same PID alongside a second one.
+The additional process was never identified. The launcher stopped before
+installing the product or submitting a case.
+
+`AdmissionFailures.test_final_heap_check_waits_only_for_the_same_restarted_zygote`
+reproduced the last two observations on the original launcher and failed.
+It passed after bounding the recheck to five additional observations.
+Each one verifies both properties, the guest identity and the PID again.
+Only a list of distinct valid PIDs that retains the new PID and excludes
+the original PID can trigger another observation. A changed heap, lost
+identity, replacement process or persistent ambiguity blocks admission.
+The test checks that neither the restart nor the property writes repeat.
+
+Release hygiene runs the environment suite. The private
+`coordinator/repair-12/` directory contains `red-01`, `green-01` and
+a separate playback of the 48 recorded commands with a simulated settling
+sample. The original secondary startup and empty retirements remain in
+`reconcile-29-control-01` under the first frozen campaign. A fresh pair
+must independently demonstrate both ordinary app memory limits on each
+guest and run the public CLI selection and protocol checks.
+
+## Rebuilding the Android acceptance packages
+
+After the API 29 launcher correction, a second build produced a signed
+instrumentation APK identical to the one for `057c3470aece`. The artifact
+registry already associated that digest with the first source and path.
+A private copy of the original registry entries reproduced the rejection
+when the new build tried to register its copy.
+
+`AndroidInputsTest.test_tooling_only_rebuild_keeps_both_apk_registrations_verifiable`
+failed on the original freeze procedure. It passed after the build added a
+deterministic source record to each of its five APKs before signing. The
+test changes only a launcher script between commits, fixes the ZIP entry
+times and verifies both sets through the real registry. The companion
+test checks that an existing source record cannot be overwritten and that
+every package rejects missing, altered and duplicate records.
+
+The agent test suite runs both tests in
+`agent_tools/tests/test_android_acceptance.py`. The private
+`coordinator/repair-12/rebuild/` directory holds the beforeimages and
+`red-02` and `green-02` logs. The two isolated builds under
+`coordinator/repair-12/` exercise signing and registration against the
+earlier family. Only a fresh published build can supply acceptance results.
+
 ## PowerShell startup during Linux pre-push checks
 
 During the Android review of `14ff5ad6ff36`, PowerShell aborted before the

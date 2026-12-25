@@ -9,6 +9,8 @@ import os
 from pathlib import Path
 import socket
 import struct
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import time
 from types import SimpleNamespace
@@ -252,6 +254,82 @@ class _LoopbackPeers(Peers):
             return super().record(kind, **fields)
         with self.lock:
             self.events.append(dict(kind=kind, timeNs=time.monotonic_ns(), wallNs=time.time_ns(), **fields))
+
+
+@unittest.skipUnless(sys.platform == "linux" and hasattr(os, "pidfd_open"), "Requires Linux process custody")
+class SshTeardownTests(unittest.TestCase):
+    """An SSH session can outlive the listener and write when the guest retires."""
+
+    def exercise(self, *, startup_failure):
+        from scripts import android_parity_runtime_ssh as route
+        from scripts.android_ssh_fixture import start_task_sshd
+        root = Path(self.enterContext(TemporaryDirectory()))
+        fake = root / "listener.py"
+        fake.write_text("""
+import os, signal, sys, time
+from pathlib import Path
+
+log = Path(sys.argv[3])
+barrier = log.with_name("guest-retired")
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+if os.fork():
+    while True:
+        signal.pause()
+os.setsid()
+with log.open("ab", buffering=0) as output:
+    try:
+        output.write(b"Server listening on loopback\\n")
+        deadline = time.monotonic() + 15
+        while not barrier.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+    finally:
+        output.write(b"Closing connection\\n")
+""")
+        python = Path(sys.executable).resolve()
+
+        def command(args):
+            if args[1] == "-q":
+                args[-1].with_suffix(".pub").write_text("ssh-ed25519 YQ==")
+
+        def start(*, spawn, **options):
+            def listener(argv, **kwargs):
+                return spawn([argv[0], str(fake), *argv[1:]], **kwargs)
+            capture = start_task_sshd(spawn=listener, **options)
+            if startup_failure:
+                raise RuntimeError("receipt failed after spawn")
+            return capture
+
+        device = SimpleNamespace(root=root, command=command)
+        peers = SimpleNamespace(ports={"relay": 44002})
+        sibling = subprocess.Popen([python, "-I", "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE)
+        try:
+            with patch.object(route, "_executable", return_value=python), \
+                    patch.object(route, "_config", return_value=""), \
+                    patch.object(route, "reserved", return_value=nullcontext([44001])), \
+                    patch.object(route, "_listeners", return_value=[44001]), \
+                    patch.object(route, "start_task_sshd", side_effect=start), \
+                    self.assertRaisesRegex(RuntimeError, "receipt failed") if startup_failure else nullcontext():
+                with route.relay(device, peers):
+                    self.assertFalse((root / "ssh-exit.json").exists())
+            self.assertIsNone(sibling.poll())
+            receipt = json.loads((root / "ssh-exit.json").read_bytes())
+            log = root / "ssh.log"
+            collected = log.read_bytes()
+            self.assertTrue(collected.endswith(b"Closing connection\n"), "SSH writer outlived collection")
+            self.assertEqual(receipt["returncode"], 0)
+            self.assertEqual(receipt["logSha256"], hashlib.sha256(collected).hexdigest())
+            self.assertGreaterEqual(receipt["reapedSessions"], 1)
+            self.assertFalse(list(root.glob("private-ssh-*")))
+        finally:
+            (root / "guest-retired").touch()
+            sibling.communicate(timeout=5)
+        self.assertEqual(log.read_bytes(), collected)
+
+    def test_collects_the_detached_session_before_guest_retirement(self):
+        self.exercise(startup_failure=False)
+
+    def test_session_does_not_survive_a_failed_startup_receipt(self):
+        self.exercise(startup_failure=True)
 
 
 class EndpointTests(unittest.TestCase):
@@ -919,7 +997,7 @@ class FrozenRuntimeProofTests(unittest.TestCase):
             with self.subTest(patching=patching), self.assertRaises(AssertionError):
                 self.check("R06", self.root, self.frozen)
 
-    def test_ssh_server_and_key_generator_are_both_pinned(self):
+    def ssh_server(self):
         private = self.root / "private-ssh-test"
         for name in ("host", "old", "new", "other"):
             self.job([str(self.bin / "ssh-keygen"), "-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f",
@@ -928,7 +1006,21 @@ class FrozenRuntimeProofTests(unittest.TestCase):
         self.record("ssh-intent.json", dict(server="a" * 64, keygen="b" * 64))
         self.record("ssh-startup.json", dict(logPath=str(self.root / "ssh.log"), pid=23, readiness="ready"))
         self.record("ssh-actor.json", dict(pid=23, exe=str(self.bin / "sshd"), uid=1000, bootId="host", start=5))
-        self.record("ssh-exit.json", dict(pid=23, returncode=0, endedNs=200))
+        log = self.root / "ssh.log"
+        log.write_bytes(b"Server listening on loopback\n")
+        self.record("ssh-exit.json", dict(pid=23, returncode=0, endedNs=200,
+                                           logSha256=probe._digest(log), reapedSessions=0))
+
+    def test_frozen_ssh_rejects_a_disconnect_appended_after_exit(self):
+        self.ssh_server()
+        self.check("R14", self.root, self.frozen)
+        with (self.root / "ssh.log").open("ab") as out:
+            out.write(b"Closing connection\n")
+        with self.assertRaisesRegex(AssertionError, "SSH session"):
+            self.check("R14", self.root, self.frozen)
+
+    def test_ssh_server_and_key_generator_are_both_pinned(self):
+        self.ssh_server()
         pins = self.frozen["tooling"]["sshTools"]
         self.check("R13", self.root, self.frozen)
         for name in pins:

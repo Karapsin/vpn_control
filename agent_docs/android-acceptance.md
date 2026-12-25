@@ -164,6 +164,22 @@ same-signer package versions, debug app and test APK, launcher, guest probes,
 storage fixtures and local tools. Inspect the manifest and retain all
 registered files, including the staged Kotlin and probe sources.
 
+The freeze step writes `assets/vpn-control-acceptance-source.json` only in
+the staged native fixture, debug and Android test source sets. This signed
+asset identifies the Git commit and the fingerprint of the committed input
+inventory. The build verifies the derived files and exactly one matching
+asset in each of the five APKs before registration and on reload. This
+keeps the APKs distinct even if a launcher change leaves the compiled app
+unchanged. Earlier builds without the asset remain available for historical
+inspection only. The production release build is unaffected.
+
+For R13 and R14, keep each loopback SSH listener and its sessions under
+a dedicated Linux child subreaper. A network handoff can leave a session
+alive after the listener exits. Wait for every session before recording
+the final log digest, then verify the digest again when reading the
+evidence after emulator shutdown. Reject any late append and preserve
+the original log and receipt.
+
 ### Admission and deployment
 
 Use `python3 -m agent_tools.android_acceptance_sweep ACTION REQUEST.json`

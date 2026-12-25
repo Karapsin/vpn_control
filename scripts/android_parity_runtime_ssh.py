@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
 from tempfile import TemporaryDirectory
 import time
 import uuid
@@ -20,6 +19,7 @@ from scripts.android_parity_runtime_peers import GATEWAY, Peers
 from scripts.android_parity_runtime_probe import PACKAGES
 from scripts.android_parity_runtime_protocols import _listeners, reserved
 from scripts.android_parity_runtime_underlay import handoff
+from scripts.android_parity_ssh_supervisor import SupervisedSshd
 from scripts.android_ssh_fixture import start_task_sshd
 
 
@@ -140,8 +140,7 @@ def relay(d, peers: Peers):
         children = []
 
         def spawn(*args, **kwargs):
-            # A minimal environment keeps host SSH agents and user settings out.
-            child = subprocess.Popen(*args, env={"PATH": "/usr/bin:/bin", "LANG": "C"}, **kwargs)
+            child = SupervisedSshd(*args, **kwargs)
             children.append(child)
             return child
 
@@ -157,15 +156,10 @@ def relay(d, peers: Peers):
                     "SSH fixture ownership changed")
         finally:
             for child in children:
-                if child.poll() is None:
-                    child.terminate()
-                    try:
-                        child.wait(timeout=8)
-                    except subprocess.TimeoutExpired:
-                        child.kill()
-                        child.wait()
-                write_once(d.root / "ssh-exit.json", dict(pid=child.pid, returncode=child.returncode,
-                                                          endedNs=time.time_ns()))
+                code, reaped = child.close()
+                log = d.root / "ssh.log"
+                write_once(d.root / "ssh-exit.json", dict(pid=child.pid, returncode=code, endedNs=time.time_ns(),
+                                                          reapedSessions=reaped, logSha256=digest(log)))
     require(not root.exists(), "Temporary SSH materials survived cleanup")
     write_once(d.root / "ssh-cleanup.json", {"removed": True})
 
