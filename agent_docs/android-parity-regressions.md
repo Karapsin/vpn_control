@@ -18,6 +18,35 @@ guest, dispatch, artifact, visual and reporting tests. Follow the
 original operation when its outcome is unknown. Preserve both attempts if a
 verified terminal result permits a new trial.
 
+## Concurrent Android test fixtures
+
+Three tests failed during the complete agent suite on `bbc786aa89f9`.
+The files, original worker reports and paired tests are under
+`coordinator/worker-15/` in the private campaign directory.
+
+The SDK alias test rejected a changed ancestor before it reached the
+replaced target. The streaming test rejected an ancestor before the
+closed descriptor check. Creating a sibling under the shared temporary
+parent reproduced both failures. The fixtures now use the collector's
+existing view of external directory metadata. They continue to observe
+directory identities, permission changes and all changes under their
+own roots. The two new tests create both an external sibling and an
+entry inside the fixture. Only the external change is tolerated.
+
+The simulated installer returned `worker_identity_unreadable` on its
+first status check. The original log did not identify the PID or system
+error. Reading a Linux process record across worker exit reproduced
+the same refusal in three trials. The fixture now checks its recorded
+identity, waits for the completion file and confirms that the worker
+has exited before asking for status. All three controlled repeats
+passed. A permission error still stops the test before status or
+finalization. Production dispatch and its refusal to replay an unknown
+operation are unchanged.
+
+The complete agent suite runs all three regression tests. Each failed
+on the saved fixture and passed on the repair. The focused repeat
+passed all 35 tests in the three modules.
+
 ## Android framebuffer transfer and recovered guest leases
 
 On `8b86ec45bcf8` the host had saved the share chooser frame and the

@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest import mock
+from agent_tools.tests.test_android_launcher_collector_ancestry import CollectorFixtureOS
 from agent_tools import android_avd_launch_recovery as frozen
 from agent_tools import android_avd_census_diagnostic as diagnostic
 from agent_tools import android_avd_sdk_alias_census as recovery
@@ -12,6 +13,7 @@ class AdmittedAliasCensusTests(unittest.TestCase):
     def scope(self,base):
         nodes=[n for n in ast.parse(frozen._CENSUS).body if isinstance(n,(ast.Import,ast.ImportFrom,ast.FunctionDef))]
         scope={'ROOT':base};exec(compile(ast.Module(body=nodes,type_ignores=[]),'<actual-frozen-census>','exec'),scope);exec(diagnostic._TRACE,scope)
+        scope['os'] = CollectorFixtureOS(base)
         return scope
     def fixture(self,base):
         scope=self.scope(base);parent=base/'private-sdk';parent.mkdir();target=base/'known-system-images';target.mkdir();leaf=target/'kernel-ranchu';leaf.write_bytes(b'kernel');alias=parent/'system-images';alias.symlink_to(target,target_is_directory=True)
@@ -22,6 +24,20 @@ class AdmittedAliasCensusTests(unittest.TestCase):
         entry=scope['facts'](leaf,16777216);known={'path':str(alias),'ancestors':ancestors,'linkGeneration':scope['fp'](alias.lstat()),'linkText':str(target),'target':str(target),'targetDirectoryGeneration':scope['fp'](target.stat()),'files':{str(alias/'kernel-ranchu'):{'canonical':str(leaf),'facts':entry}},'correlationId':correlation,'capturePin':pin}
         return scope,known,alias,target,leaf,capsule
     def install(self,scope,known):exec(recovery._SAFE.replace('__KNOWN__',repr(known)),scope)
+    def test_only_external_directory_changes_are_isolated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            outer = Path(tmp).resolve()
+            base = outer / "private"
+            base.mkdir()
+            scope, known, alias, *_ = self.fixture(base)
+            self.install(scope, known)
+            (outer / "unrelated").mkdir()
+            path = alias / "kernel-ranchu"
+            self.assertEqual(b"kernel", scope["read_fixed"](path, 16777216)["raw"])
+            (base / "owned").mkdir()
+            with self.assertRaisesRegex(ValueError, "alias_ancestor_changed"):
+                scope["read_fixed"](path, 16777216)
+
     def test_actual_frozen_enotdir_then_only_proven_alias_green(self):
         with tempfile.TemporaryDirectory() as tmp:
             scope,known,alias,target,leaf,capsule=self.fixture(Path(tmp).resolve())

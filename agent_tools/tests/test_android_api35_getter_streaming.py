@@ -14,6 +14,9 @@ import tempfile
 import tracemalloc
 import types
 import unittest
+from unittest import mock
+
+from agent_tools.tests.test_android_launcher_collector_ancestry import CollectorFixtureOS
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,26 +27,22 @@ def public_literal(path, name):
     assert len(nodes)==1
     return ast.literal_eval(nodes[0].value)
 
-class OwnUidView:
+class OwnUidView(CollectorFixtureOS):
     """Only owns TempFS and a synthetic UID; no native principal is asserted."""
-    def __init__(self): self.read_hook = None;self.opened=set()
-    def __getattr__(self, name): return getattr(os, name)
-    def statview(self, result):
+    def __init__(self, root):
+        super().__init__(root)
+        self.read_hook = None
+
+    def view(self, result):
+        result = super().view(result)
         return types.SimpleNamespace(**{n:1000 if n in ('st_uid','st_gid') else getattr(result,n)
           for n in ('st_dev','st_ino','st_size','st_mtime_ns','st_ctime_ns','st_mode','st_uid','st_gid','st_nlink')})
-    def stat(self,*args,**kwargs):return self.statview(os.stat(*args,**kwargs))
-    def fstat(self,*args,**kwargs):return self.statview(os.fstat(*args,**kwargs))
-    def open(self,*args,**kwargs):
-        fd=os.open(*args,**kwargs);self.opened.add(fd);return fd
-    def close(self,fd):
-        try:return os.close(fd)
-        finally:self.opened.discard(fd)
     def read(self,fd,count):
         value=os.read(fd,count)
         if self.read_hook is not None:self.read_hook(fd,value)
         return value
 
-def context():
+def context(root):
     census=ast.parse(public_literal(ROOT/'agent_tools/android_avd_launch_recovery.py','_CENSUS'))
     getter=ast.parse(public_literal(ROOT/'agent_tools/android_api35_coldboot_product_observation.py','_GETTER'))
     names={'fp','parent_fds','guard_parents','close_parents','read_fixed','facts','tree_facts'}
@@ -51,15 +50,15 @@ def context():
     getter_node=next(node for node in getter.body if isinstance(node,ast.FunctionDef) and node.name=='getter_stage')
     selected.append(getter_node)
     assert {node.name for node in selected}==names|{'getter_stage'}
-    ns=dict(os=OwnUidView(),pathlib=pathlib,Path=Path,hashlib=hashlib,stat=stat,re=re,json=json)
+    ns=dict(os=OwnUidView(root),pathlib=pathlib,Path=Path,hashlib=hashlib,stat=stat,re=re,json=json)
     exec(compile(ast.Module(body=selected,type_ignores=[]),'<public-getter-streaming-control>','exec',dont_inherit=True),ns)
     helper=next((node for node in getter_node.body if isinstance(node,ast.FunctionDef) and node.name=='hash_file'),None)
     if helper is not None:
         exec(compile(ast.Module(body=[helper],type_ignores=[]),'<public-nested-hash-extent>','exec',dont_inherit=True),ns)
     return ns
 
-def wrapped_context():
-    ns=context()
+def wrapped_context(root):
+    ns=context(root)
     trace=ast.parse(public_literal(ROOT/'agent_tools/android_avd_census_diagnostic.py','_TRACE'))
     alias=ast.parse(public_literal(ROOT/'agent_tools/android_avd_sdk_alias_census.py','_SAFE'))
     names={'finite_reason','ancestry_facts','remember','wrap_reader'}
@@ -79,10 +78,35 @@ def wrapped_context():
 class StreamingControls(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(prefix='stream-control-')
-        self.root=Path(self.temp.name).resolve();self.ns=context()
+        self.root=Path(self.temp.name).resolve();self.ns=context(self.root)
     def tearDown(self):
         self.temp.cleanup()
-        self.assertEqual(self.ns['os'].opened,set())
+        self.assertEqual(self.ns['os'].live,set())
+    def test_streaming_isolates_only_external_directory_changes(self):
+        path = self.root / "body"
+        path.write_bytes(b"content")
+        viewer = self.ns["os"]
+        original = viewer.fstat
+        root = self.root.stat()
+
+        def read_while_creating_sibling(parent):
+            created = []
+            def change_after_pin(fd):
+                info = original(fd)
+                if not created and (info.st_dev, info.st_ino) == (root.st_dev, root.st_ino):
+                    created.append(self.enterContext(tempfile.TemporaryDirectory(dir=parent)))
+                return info
+            with mock.patch.object(viewer, "fstat", side_effect=change_after_pin):
+                try:
+                    return self.ns["hash_file"](path, 32)
+                finally:
+                    self.assertEqual(len(created), 1)
+
+        self.assertEqual(hashlib.sha256(b"content").hexdigest(),
+                         read_while_creating_sibling(self.root.parent)["sha256"])
+        with self.assertRaisesRegex(ValueError, "census_ancestry_changed"):
+            read_while_creating_sibling(self.root)
+
     def test_default_raw_and_prefix_contract(self):
         path=self.root/'body';raw=b'owned-raw-utf8-\xe2\x98\x83';path.write_bytes(raw)
         for limit in (len(raw),5):
@@ -132,13 +156,13 @@ class StreamingControls(unittest.TestCase):
                 if 'hash_file' in self.ns:self.ns['hash_file'](path,1<<20)
                 else:self.ns['read_fixed'](path,1<<20)
             if 'hash_file' in self.ns:
-                self.assertEqual(self.ns['os'].opened,set(),'nested leaf close skipped held parent cleanup')
+                self.assertEqual(self.ns['os'].live,set(),'nested leaf close skipped held parent cleanup')
         finally:
             self.ns['os'].read_hook=None
-            for fd in tuple(self.ns['os'].opened):
+            for fd in tuple(self.ns['os'].live):
                 try:os.close(fd)
                 except OSError:pass
-                finally:self.ns['os'].opened.discard(fd)
+                finally:self.ns['os'].live.discard(fd)
     def test_getter_hashes_complete_body_without_discarded_large_allocation(self):
         stage=self.root/'android-cli-stage-control';tree=stage/'tree';tree.mkdir(parents=True)
         path=tree/'large.jar';fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
@@ -176,15 +200,15 @@ class StreamingControls(unittest.TestCase):
             target=stage/name;target.write_text(json.dumps(value));target.chmod(0o600)
         return path,getter
     def test_authentic_wrapped_success_keeps_output_and_alias_population(self):
-        path,getter=self.wrapped_stage();bare=self.ns;wrapped=wrapped_context()
+        path,getter=self.wrapped_stage();bare=self.ns;wrapped=wrapped_context(self.root)
         for ns in (bare,wrapped):ns.update(ROOT=self.root,GETTER=getter)
         before=copy.deepcopy(wrapped['KNOWN_ALIAS'])
         try:
             self.assertEqual(wrapped['getter_stage'](),bare['getter_stage']())
             self.assertEqual(wrapped['KNOWN_ALIAS'],before);self.assertEqual(wrapped['FAILURE'],{})
-        finally:self.assertEqual(wrapped['os'].opened,set())
+        finally:self.assertEqual(wrapped['os'].live,set())
     def test_authentic_wrapped_failure_keeps_first_diagnostic_and_alias_population(self):
-        path,getter=self.wrapped_stage();wrapped=wrapped_context();wrapped.update(ROOT=self.root,GETTER=getter)
+        path,getter=self.wrapped_stage();wrapped=wrapped_context(self.root);wrapped.update(ROOT=self.root,GETTER=getter)
         original=copy.deepcopy(wrapped['KNOWN_ALIAS']);info=path.stat();reads=[0]
         def hook(fd,raw):
             i=os.fstat(fd)
@@ -199,7 +223,7 @@ class StreamingControls(unittest.TestCase):
             self.assertEqual(wrapped['FAILURE']['reason'],'io-error')
             self.assertTrue(wrapped['FAILURE']['ancestry'])
             self.assertEqual(wrapped['KNOWN_ALIAS'],original)
-        finally:self.assertEqual(wrapped['os'].opened,set())
+        finally:self.assertEqual(wrapped['os'].live,set())
 
 if __name__ == '__main__':
     unittest.main()

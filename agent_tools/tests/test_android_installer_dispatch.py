@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -164,7 +165,6 @@ class AndroidInstallerDispatchTest(unittest.TestCase):
                 self.assertEqual(0, result.returncode, result.stderr)
                 return json.loads(result.stdout)
             self.assertEqual("submitted", call("start", b"".join(files.values()))["state"])
-            import time
             deadline = time.monotonic() + 2
             while not (root / ("android-installer-" + CORR) / "output" / "done").exists() and time.monotonic() < deadline:
                 time.sleep(.02)
@@ -359,21 +359,84 @@ class AndroidInstallerDispatchTest(unittest.TestCase):
                 self.assertFalse((job / "identity.json").exists())
                 self.assertFalse((job / "release").exists())
                 return
-            self.assertEqual("submitted", json.loads(started.stdout)["state"], started.stdout)
+            reply = json.loads(started.stdout)
+            self.assertEqual("submitted", reply["state"], started.stdout)
+            job = root / ("android-installer-" + correlation)
+            identity = json.loads((job / "identity.json").read_text())
+            self.assertEqual(identity, reply["identity"])
+            for field in ("pid", "startTicks"):
+                self.assertIs(type(identity[field]), int)
+                self.assertGreater(identity[field], 0)
+            # The marker precedes exit. A status read during exit can lose
+            # /proc/<pid>/stat and correctly return a non-replayable unknown.
+            process = Path("/proc") / str(identity["pid"])
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                if (job / "output" / "done").is_file():
+                    try:
+                        process.stat()
+                    except FileNotFoundError:
+                        break
+                time.sleep(.01)
+            else:
+                self.fail("detached fixture did not finish and exit")
             for action in ("status", "finalize", "finalize"):
                 argv = args.copy(); argv[5] = action
                 observed = subprocess.run(argv, capture_output=True, timeout=5)
                 self.assertEqual(0, observed.returncode, observed.stderr)
                 value = json.loads(observed.stdout)
-                if action == "status" and value["state"] == "running":
-                    import time
-                    time.sleep(.1)
-                    observed = subprocess.run(argv, capture_output=True, timeout=5)
-                    value = json.loads(observed.stdout)
                 self.assertEqual("complete", value["state"], value)
                 if action == "finalize":
                     self.assertTrue(value["leaseReleased"])
             self.assertFalse((root / "android-native-device-api35.lease").exists())
+
+    @unittest.skipUnless(Path("/proc").is_dir(), "Linux worker identity required")
+    def test_detached_status_waits_for_confirmed_exit(self):
+        """The worker can still be exiting after writing its last receipt."""
+        identity = {"pid": 99999999, "startTicks": 7}
+        worker = Path("/proc") / str(identity["pid"])
+        original_stat = Path.stat
+
+        for unreadable in (False, True):
+            with self.subTest(unreadable=unreadable):
+                events = []
+
+                def stat(path, *args, **kwargs):
+                    if path == worker:
+                        if unreadable:
+                            raise PermissionError("worker visibility lost")
+                        if "alive" in events:
+                            events.append("absent")
+                            raise FileNotFoundError
+                        events.append("alive")
+                        return original_stat(Path("/proc"))
+                    return original_stat(path, *args, **kwargs)
+
+                def command(args, **kwargs):
+                    action = args[5]
+                    events.append(action)
+                    job = Path(args[6]) / ("android-installer-" + CORR)
+                    if action == "start":
+                        (job / "output").mkdir(parents=True)
+                        (job / "identity.json").write_text(json.dumps(identity))
+                        (job / "output" / "done").write_text("done")
+                        reply = {"state": "submitted", "identity": identity}
+                    elif "absent" not in events:
+                        reply = {"state": "unknown", "reason": "worker_identity_unreadable",
+                                 "replayAllowed": False}
+                    else:
+                        reply = {"state": "complete", "leaseReleased": action == "finalize"}
+                    return subprocess.CompletedProcess(args, 0, json.dumps(reply).encode(), b"")
+
+                exercise = self.test_fixed_remote_staging_detached_status_and_terminal_release
+                with mock.patch.object(subprocess, "run", side_effect=command), mock.patch.object(Path, "stat", stat):
+                    if unreadable:
+                        with self.assertRaises(PermissionError):
+                            exercise()
+                        self.assertEqual(events, ["start"])
+                    else:
+                        exercise()
+                        self.assertEqual(events, ["start", "alive", "absent", "status", "finalize", "finalize"])
 
     def test_foreign_shared_local_lease_is_not_overwritten_or_released(self):
         with tempfile.TemporaryDirectory() as raw:

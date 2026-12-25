@@ -10,6 +10,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Stabilize the Android notification screenshot and stop capture retries when emulator cleanup is uncertain.
 - Check Android capture replies on macOS Bash and recheck changing process identities during local SSH test cleanup.
 - Preserve acknowledged Android screenshots and verify restored emulator settings before cleanup.
+- Isolate Android file tests from neighboring directories and wait for the simulated installer to exit before checking its status.
 
 ## 2.3.16 - 2026-12-25
 
