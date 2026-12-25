@@ -139,7 +139,12 @@ run_gradle_capture() {
 }
 
 pull_device_capture() {
-  adb pull "$device_dir/." "$output_dir/"
+  local rc
+  adb pull "$device_dir/." "$output_dir/" || {
+    rc=$?
+    echo "ADB pull failed for $1. Capture incomplete. Verify the original guest before retrying." >&2
+    return "$rc"
+  }
 }
 
 native_packages_absent() {
@@ -159,7 +164,7 @@ native_packages_absent() {
 
 if [[ -n "$app_scenes" ]]; then
   run_gradle_capture "$app_scenes"
-  pull_device_capture
+  pull_device_capture "app scenes"
 fi
 
 if [[ -n "$native_scenes" ]]; then
@@ -170,7 +175,7 @@ if [[ -n "$native_scenes" ]]; then
     adb shell am broadcast -a com.android.systemui.demo -e command exit >/dev/null 2>&1 || true
     if [[ "$native_scene" == "android-system-bars" ]]; then
       run_gradle_capture "$native_scene"
-      pull_device_capture
+      pull_device_capture "$native_scene"
       continue
     fi
     case "$native_scene" in
@@ -248,7 +253,9 @@ if [[ -n "$native_scenes" ]]; then
       echo "The emulator framebuffer did not capture $native_scene." >&2
       exit 1
     }
-    pull_device_capture
+    # Gradle confirmed the acknowledgement. The final image is already
+    # local, so revalidate the lease without fetching a second screenshot.
+    readiness_check
     mv "$framebuffer_capture" "$output_dir/$native_scene.png"
   done
 fi

@@ -9,6 +9,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Stabilize Android 10 test startup, bind signed test APKs to their source and close SSH sessions before collecting logs.
 - Stabilize the Android notification screenshot and stop capture retries when emulator cleanup is uncertain.
 - Check Android capture replies on macOS Bash and recheck changing process identities during local SSH test cleanup.
+- Preserve acknowledged Android screenshots and verify restored emulator settings before cleanup.
 
 ## 2.3.16 - 2026-12-25
 

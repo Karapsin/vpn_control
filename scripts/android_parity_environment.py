@@ -600,8 +600,12 @@ def _leases(binding):
             require(all(receipt[k] == cancelled[k] for k in ("fixtureId", "operationId", "programSha256")),
                     "Unresolved readiness admission")
         else:
-            require(status.get("restored") is True and status["nextAction"] == "none" and
-                    status["state"] in ("cancelled", "expired"), "Active or unknown readiness lease")
+            # Transport recovery has a separate owner. Its settings receipt
+            # can appear before the restoration job has finished.
+            recovered = status["state"] == "restored" and status.get("restorationState") == "terminal"
+            require(status.get("restored") is True and status.get("jobState") == "terminal" and
+                    status["nextAction"] == "none" and (status["state"] in ("cancelled", "expired") or recovered),
+                    "Active or unknown readiness lease")
 
 
 def _reservation(guest, binding):

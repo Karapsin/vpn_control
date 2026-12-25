@@ -406,7 +406,7 @@ class OwnershipTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             env._exclusive_transport(mock.Mock(), self.root / "primary", self.binding)
 
-    def test_active_or_unresolved_lease_refuses_retirement(self):
+    def _android_lease(self):
         from agent_tools import readiness_leases, readiness_lease_workflow as workflow
         import uuid
 
@@ -421,15 +421,45 @@ class OwnershipTests(unittest.TestCase):
         binding = readiness_leases.jobs.MachineBinding(**record["binding"])
         target = folder.parents[1] / "jobs" / record["jobRootKey"]
         spec = (record, target, binding, (1, 2), None)
-        with mock.patch.object(env, "REPO", self.root), mock.patch.object(workflow, "_admission", return_value=spec):
-            for state in ("active", "unknown", "restore_blocked"):
-                with mock.patch.object(readiness_leases, "inspect", return_value={"state": state, "reason": state}):
-                    with self.assertRaises(AssertionError):
-                        env._leases(self.binding)
-            terminal = dict(state="cancelled", nextAction="none", restored=True)
+        self.enterContext(mock.patch.object(env, "REPO", self.root))
+        self.enterContext(mock.patch.object(workflow, "_admission", return_value=spec))
+        return target, operation, binding
+
+    def test_active_or_unresolved_lease_refuses_retirement(self):
+        from agent_tools import readiness_leases
+
+        target, operation, binding = self._android_lease()
+        for state in ("active", "unknown", "restore_blocked"):
+            with mock.patch.object(readiness_leases, "inspect", return_value={"state": state, "reason": state}):
+                with self.assertRaises(AssertionError):
+                    env._leases(self.binding)
+        for state in ("cancelled", "expired"):
+            terminal = dict(state=state, jobState="terminal", nextAction="none", restored=True)
             with mock.patch.object(readiness_leases, "inspect", return_value=terminal) as inspect:
                 env._leases(self.binding)
                 inspect.assert_called_once_with(target, operation, binding, generation=(1, 2))
+
+    def test_retirement_requires_both_terminal_jobs_after_adb_recovery(self):
+        from agent_tools import readiness_leases, readiness_lease_reconciliation as recovery
+
+        target, operation, binding = self._android_lease()
+        failed = dict(state="restore_blocked", jobState="terminal", restored=False,
+                      nextAction="resolve_restoration_blocker")
+        resolved = dict(state="terminal", restored=True, restorationOperationId=recovery.restoration_id(operation),
+                        reason="original_lease_restored_after_transport_recovery")
+        with mock.patch.object(recovery.jobs, "_root", return_value=target), \
+                mock.patch.object(readiness_leases, "_lease_record", return_value={"backend": "android"}), \
+                mock.patch.object(recovery, "observe", return_value=resolved):
+            result = recovery.overlay(failed, target, operation, binding, generation=(1, 2))
+        self.assertEqual("restored", result["state"])
+        with mock.patch.object(readiness_leases, "inspect", return_value=result):
+            env._leases(self.binding)
+        for change in (dict(restorationState="running"), dict(restorationState=None), dict(jobState="unknown"),
+                       dict(restored=False), dict(nextAction="observe_original"), dict(state="restoring")):
+            with self.subTest(change=change), mock.patch.object(
+                readiness_leases, "inspect", return_value={**result, **change},
+            ), self.assertRaisesRegex(AssertionError, "readiness lease"):
+                env._leases(self.binding)
 
 
 @unittest.skipUnless(os.name == "posix", "Guest disposal checks private POSIX directory identities")

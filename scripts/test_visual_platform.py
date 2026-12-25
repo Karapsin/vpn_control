@@ -393,6 +393,8 @@ class VisualPlatformTest(unittest.TestCase):
             *((qr, step, f"ADB {step} failed") for step in ("ready", "focus", "screencap", "acknowledgement")),
             (qr, "reset", "device offline"),
             (qr, "clean", "Retrying android-camera-qr"),
+            ("android-share-chooser", "frame", ""),
+            ("android-system-bars", "pull", "ADB pull failed for android-system-bars"),
         ]
         for scene, failure, message in cases:
             with self.subTest(scene=scene, failure=failure), tempfile.TemporaryDirectory() as temporary:
@@ -410,6 +412,7 @@ class VisualPlatformTest(unittest.TestCase):
                 (root / "gradlew").write_text("""#!/bin/sh
 echo gradle >> events
 if [ -f retry ]; then exit 0; fi
+case "$FAILURE" in frame|pull) echo finished >> events; exit 0 ;; esac
 echo 'UTP failed before running tests' >&2
 echo finished >> events
 exit 17
@@ -429,10 +432,13 @@ InsetsSource id=1 type=statusBars frame=[0,0][1080,63] visible=true' ;;
     if [ -f retry ] && [ "$FAILURE" = reset ]; then echo 'device offline' >&2; exit 46; fi ;;
   'shell test -f '*)
     [ "$FAILURE" != ready ] || exit 41
-    if [ -f retry ] || [ "$FAILURE" = screencap ] || [ "$FAILURE" = acknowledgement ]; then echo ready; fi ;;
-  'shell dumpsys window') [ "$FAILURE" != focus ] || exit 42; echo mCurrentFocus=QrCaptureActivity ;;
+    if [ -f retry ] || [ "$FAILURE" = screencap ] || [ "$FAILURE" = acknowledgement ] || [ "$FAILURE" = frame ]; then echo ready; fi ;;
+  'shell dumpsys window')
+    [ "$FAILURE" != focus ] || exit 42
+    if [ "$FAILURE" = frame ]; then echo mCurrentFocus=ChooserActivity; else echo mCurrentFocus=QrCaptureActivity; fi ;;
   'exec-out screencap -p') [ "$FAILURE" != screencap ] || exit 43; echo frame ;;
   'shell touch '*) [ "$FAILURE" != acknowledgement ] || exit 44 ;;
+  'pull '*) echo 'pull: building file list...' >&2; exit 47 ;;
   'shell pm list packages com.kardinal.vpncontrol 2>&1 && echo complete')
     case "$FAILURE" in
       offline) echo 'device offline' >&2; exit 45 ;;
@@ -456,15 +462,19 @@ esac
                 events = (root / "events").read_text().splitlines()
                 clean = failure == "clean"
                 self.assertEqual(2 if clean else 1, events.count("gradle"), _shell_failure(result))
-                self.assertEqual({"clean": 0, "reset": 46}.get(failure, 17), result.returncode, _shell_failure(result))
-                self.assertIn(message, result.stderr, _shell_failure(result))
+                expected = {"clean": 0, "reset": 46, "frame": 0, "pull": 47}.get(failure, 17)
+                self.assertEqual(expected, result.returncode, _shell_failure(result))
+                if message:
+                    self.assertIn(message, result.stderr, _shell_failure(result))
                 self.assertEqual(clean, "Retrying" in result.stderr)
                 self.assertFalse(any(line.startswith("uninstall ") for line in events[events.index("gradle"):]))
                 self.assertIn("finished", events)
                 self.assertTrue(events[-1].startswith("shell am broadcast"), events)
-                if clean:
+                self.assertEqual(int(failure == "pull"), sum(line.startswith("pull ") for line in events))
+                if expected == 0:
+                    self.assertIn(f"shell touch /data/local/tmp/vpn-control-visual/{scene}.captured", events)
                     self.assertEqual("frame\n", (root / f"output/{scene}.png").read_text())
-                self.assertEqual(clean, (root / "stamped").exists())
+                self.assertEqual(expected == 0, (root / "stamped").exists())
 
     def test_android_visual_fixture_resets_demo_mode_before_each_scene(self) -> None:
         source = (

@@ -105,6 +105,14 @@ are absent and setup succeeds. If package state is uncertain or either
 package remains, inspect the original guest and establish ownership
 before cleanup.
 
+For an acknowledged native frame, the host rechecks readiness after
+Gradle exits successfully and keeps the original local screenshot. App
+scenes and system bars still require a successful download. If that
+transfer fails, preserve the incomplete directory and inspect the original
+guest and lease before a fresh run. A lease restored after ADB recovery
+allows retirement only when the original and recovery jobs are terminal,
+the setting is verified restored and no further action is pending.
+
 After an owned visual operation has retained two matching native crops and
 verified that its prompt closed, collect it from the same published checkout:
 

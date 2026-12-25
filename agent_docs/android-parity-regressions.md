@@ -18,6 +18,31 @@ guest, dispatch, artifact, visual and reporting tests. Follow the
 original operation when its outcome is unknown. Preserve both attempts if a
 verified terminal result permits a new trial.
 
+## Android framebuffer transfer and recovered guest leases
+
+On `8b86ec45bcf8` the host had saved the share chooser frame and the
+instrumented tests had finished. ADB disconnected while the driver was
+downloading a second image that it would immediately replace. The guest
+daemon logged a write failure. The cause of the disconnect remains unknown.
+The incomplete capture received no review credit.
+
+The shell test below for native capture now breaks the pull after a
+confirmed share frame or a successful QR retry. It also breaks a required
+system bars transfer. All three checks failed on the original driver.
+They pass when the driver rechecks readiness before keeping a local frame
+and reports the scene and original exit code on a required pull failure.
+The API 35 repeat covers the actual image bytes and handshake.
+
+The same disconnect interrupted the temporary keep-awake setting.
+Recovery restored its original value, but guest retirement rejected the
+verified `restored` outcome. The original status failed both the recorded
+lease readback and
+`OwnershipTests.test_retirement_requires_both_terminal_jobs_after_adb_recovery`.
+Both now pass. Six incomplete or contradictory status variants still
+block retirement. Release hygiene runs both regressions. The original
+images, operation records, beforeimages and test results are under
+`coordinator/pull-13/` in the private campaign directory.
+
 ## Hosted Android capture under macOS Bash
 
 On `8b86ec45bcf8`, macOS release hygiene stopped at ten missing ADB
