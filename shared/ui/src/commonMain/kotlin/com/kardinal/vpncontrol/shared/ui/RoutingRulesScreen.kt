@@ -345,7 +345,7 @@ private fun QuicCompatibilityCard(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Switch(
-                    modifier = Modifier.testTag("rules-block-quic")
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("rules-block-quic")
                         .semantics { contentDescription = strings.get(UiText.BLOCK_QUIC_UDP_443) },
                     checked = enabled,
                     onCheckedChange = onEnabledChange,

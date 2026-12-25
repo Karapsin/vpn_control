@@ -225,6 +225,7 @@ class VisualCaptureInstrumentedTest {
             "settings-ssh-disabled" to listOf("ssh-enabled"),
             "settings-app-mode" to listOf("mode-switch"),
             "settings-refresh-policy" to listOf("refresh-off", "refresh-hourly", "refresh-custom", "refresh-find-best"),
+            "settings-refresh-custom-hours" to listOf("refresh-find-best"),
             "main-settings-menu" to listOf("settings-mode", "settings-rules"),
         )
         val failures = mutableListOf<String>()
@@ -247,8 +248,12 @@ class VisualCaptureInstrumentedTest {
             config.contains(SemanticsActions.OnClick) && (described || titled)
         }
         val missing = tags.filter { tag -> named.count { it.config.getOrNull(SemanticsProperties.TestTag) == tag } != 1 }
-        if (missing.isEmpty() && named.size == choices.size) return null
-        return "$scene missing=$missing unnamed=${choices.size - named.size}"
+        // Use the action node's layout size. A surrounding card can be large even when its switch is too small.
+        val minimum = with(compose.density) { 48.dp.roundToPx() }
+        val undersized = choices.filter { it.size.width < minimum || it.size.height < minimum }
+            .map { "${it.config.getOrNull(SemanticsProperties.TestTag)} ${it.size}" }
+        if (missing.isEmpty() && named.size == choices.size && undersized.isEmpty()) return null
+        return "$scene missing=$missing unnamed=${choices.size - named.size} undersized=$undersized"
     }
 
     @Test

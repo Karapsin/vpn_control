@@ -12,6 +12,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Finish simulated macOS VM heartbeat writes before removing test files.
 - Isolate saved SSH test sources from unrelated temporary file changes.
 - Label Android settings controls and keep domain entry separate from Cancel and Import.
+- Keep profile, routing and settings switches at least 48 dp high.
 
 ## 2.3.15 - 2026-12-24
 

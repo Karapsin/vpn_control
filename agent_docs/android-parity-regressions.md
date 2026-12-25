@@ -33,6 +33,16 @@ The following evidence paths are relative to `coordinator/repair-7/`.
 | The first P08 center-tap check looked only at the focused field. Android exposed its description on a passive child with the same bounds. | Resolve this description for both the driver and independent verifier. `NativeProductTest.test_focused_editor_owns_its_passive_compose_description_only` rejects other packages, actionable children and different bounds. | 1 → 1 in `harness/red` and `harness/green`. Raw replay located the editor in 0 then 18 of 18 frames. |
 | Enter down committed the domain and removed the editor. On API 29 the release opened Import. The CLI confirmed the saved domain while the picker obscured it. | Consume the press in the field and commit on release. Android runs `directDomainHardwareEnterDoesNotOpenTheImportMenu`. Desktop runs `directDomainEnterCommitsOnceOnReleaseAndImeDoneStillWorks`. | 2 → 2 in `enter/red-02` and `enter/green-01`. Both tests reproduced early removal. The popup is recorded in `enter/before` and the API 29 screenshot. |
 
+On `c3cf858b39d7`, the Pixel recorded a 32 dp layout height for five
+named switches in six scenes. Android already exposed a 48 dp touch
+region for the QUIC switch in both P08 hierarchies. Profile Source,
+Block QUIC, Home SSH, Proxy Only and Find Best now reserve 48 dp in the
+layout itself. The Android settings test checks each action’s size and
+covers both refresh states. The desktop QUIC test checks both dimensions.
+Both tests failed on the preserved source and passed with the layout
+change. The evidence is in `coordinator/repair-8/` under `capture/`,
+`red-01/` and `green-01/`.
+
 The three Android methods run in the ordinary instrumentation group. The
 desktop checks run in `:desktopApp:test` and the Python check in release
 hygiene. Repeat P01, P06, P07 and P08 through the public app and CLI on

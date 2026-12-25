@@ -157,6 +157,7 @@ class VisualCaptureTest {
             showRouting(strings) { changes += it }
             onNodeWithTag("rules-block-quic")
                 .assertContentDescriptionEquals(strings.get(UiText.BLOCK_QUIC_UDP_443))
+                .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
                 .assertIsOff().assertHasClickAction().performClick()
             waitForIdle()
             assertEquals(listOf(true), changes)

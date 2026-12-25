@@ -570,7 +570,7 @@ fun VpnControlApp(
                         ) {
                             Text(appStrings.get(UiText.HOME_SSH_ENABLED))
                             Switch(
-                                modifier = Modifier.testTag("ssh-enabled")
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("ssh-enabled")
                                     .semantics { contentDescription = appStrings.get(UiText.HOME_SSH_ENABLED) },
                                 checked = state.homeSshEnabledDraft,
                                 onCheckedChange = onHomeSshEnabledChange,
@@ -735,7 +735,7 @@ fun VpnControlApp(
                                 )
                             }
                             Switch(
-                                modifier = Modifier.testTag("mode-switch")
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("mode-switch")
                                     .semantics { contentDescription = appStrings.get(UiText.PROXY_ONLY) },
                                 checked = state.appMode == AppMode.PROXY_ONLY,
                                 onCheckedChange = { enabled ->
@@ -846,7 +846,7 @@ fun VpnControlApp(
                                 )
                             }
                             Switch(
-                                modifier = Modifier.testTag("refresh-find-best")
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("refresh-find-best")
                                     .semantics { contentDescription = appStrings.get(UiText.FIND_BEST_AFTER_REFRESH) },
                                 checked = state.findBestAfterSubscriptionRefreshDraft,
                                 onCheckedChange = onFindBestAfterSubscriptionRefreshChange,
@@ -2139,7 +2139,7 @@ private fun ProfileSourceCard(
                         )
                     }
                     Switch(
-                        modifier = Modifier.testTag("profile-source-mode").semantics {
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("profile-source-mode").semantics {
                             contentDescription = "${strings.get(UiText.PROFILE_SOURCE)} · ${strings.get(UiText.SUBSCRIPTION)}"
                         },
                         checked = useSubscription,
