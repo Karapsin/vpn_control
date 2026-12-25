@@ -18,6 +18,43 @@ guest, dispatch, artifact, visual and reporting tests. Follow the
 original operation when its outcome is unknown. Preserve both attempts if a
 verified terminal result permits a new trial.
 
+## Hosted Android capture under macOS Bash
+
+On `8b86ec45bcf8`, macOS release hygiene stopped at ten missing ADB
+event logs. GNU Bash 3.2.57 reproduced all ten errors. With `nounset`
+enabled it rejected the empty server argument array before the first
+hosted serial check. Keeping the serial in both argument lists exposed
+a separate failure. Filtering ADB output in a pipeline hid failed reads
+and could allow a second QR attempt.
+
+`scripts/test_visual_platform.py` runs the hosted serial and native
+handshake tests with the system Bash on macOS. The original driver
+failed all 14 cases. The intermediate fix still failed five cases
+covering the emulator name, display geometry, package list, readiness
+and window focus. The driver now checks ADB exit status before using
+any response. All cases passed on Bash 3.2 and 5.3 with inert local
+commands. The macOS job log, traces, sources and paired checks are
+under `coordinator/pull-13/ci-mac-2/` in the private campaign.
+
+## Inert gateway cleanup in Fast Checks
+
+On `8b86ec45bcf8`, Fast Checks shard 5 reported
+`session_member_changed` while cleaning up the foreground master test.
+The process observer detected inconsistent identity information. The CI
+log does not establish which field changed. The fixture now rechecks the
+registered manager and pane within its existing deadline. It still needs a
+matching terminal record and evidence that both original processes have
+exited. A persistent mismatch leaves cleanup unresolved. Other visibility
+errors propagate immediately.
+
+Two `FixtureReleaseGateTests` reproduced the interrupted read and the
+deadline case against the original fixture. Both pass with the fix, as
+does `test_foreground_master_ready_after_client_subprocess_ends`. The
+tests run in the affected agent suite and use local inert processes and
+sockets. They inject the identity error at the observer boundary. They
+do not exercise a live gateway. The original step log, paired tests and
+checksums are under `coordinator/pull-13/` in the private campaign.
+
 ## Android notification shade and capture transport
 
 On `355cfab4ca44`, the Pixel shade showed `Fri, Sep 4` in place of

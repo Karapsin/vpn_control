@@ -118,6 +118,47 @@ class FixtureReleaseGateTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'fixture_original_intent_changed'):case.fixture_registry.finish()
                 self.assertFalse((Path(record['job'])/'fixture-stop.json').exists());self.assertIsNotNone(fixture.fixture_observer._identity(record['pane']['pid']))
             finally:path.write_bytes(raw)
+    def test_fixture_retirement_rechecks_a_changed_process_identity(self):
+        from unittest import mock
+
+        with self.case() as case:
+            case.ready()
+            registry = case.fixture_registry
+            records = registry.records()
+            observer = fixture.fixture_observer
+            observe = observer._identity
+            reads = []
+
+            def interrupted(pid):
+                reads.append(pid)
+                if len(reads) == 1:
+                    raise observer.SessionObservationBlocked('session_member_changed')
+                return observe(pid)
+
+            with mock.patch.object(observer, '_identity', side_effect=interrupted):
+                registry.finish()
+            self.assertEqual(records[0][1]['manager']['pid'], reads[0])
+            self.assertGreaterEqual(reads.count(reads[0]), 2)
+            self.assertEqual(len(records), len(registry.last_closure))
+            self.assert_originals_absent(records)
+
+    def test_fixture_retirement_never_treats_a_blocked_read_as_exit(self):
+        from unittest import mock
+
+        with self.case() as case:
+            case.ready()
+            registry = case.fixture_registry
+            observer = fixture.fixture_observer
+            with mock.patch.object(observer, '_identity', side_effect=observer.SessionObservationBlocked(
+                'session_member_changed',
+            )), self.assertRaisesRegex(ValueError, 'fixture_original_cleanup_unknown'):
+                registry.finish(deadline_seconds=0)
+            with mock.patch.object(observer, '_identity', side_effect=observer.SessionObservationBlocked(
+                'session_member_visibility_incomplete',
+            )), self.assertRaisesRegex(observer.SessionObservationBlocked, 'session_member_visibility_incomplete'):
+                registry.finish()
+            self.assertFalse(hasattr(registry, 'last_closure'))
+
     def test_missing_original_intent_never_adopts_existing_worker(self):
         with self.case()as case:
             case.prepare();name,record=case.fixture_registry.records()[0];path=case.fixture_registry.path/(name[:-5]+'.intent.json');raw=path.read_bytes();path.unlink()

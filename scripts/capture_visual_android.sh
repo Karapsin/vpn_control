@@ -32,7 +32,6 @@ if [[ "$provider" == "hosted" && -z "$adb_bin" ]]; then
   echo "Android adb was not found." >&2; exit 1
 fi
 readiness_operation=""
-adb_server_args=()
 readiness_check() {
   if [[ -n "$readiness_operation" ]]; then
     # This is observation of the original admission. It cannot unlock, wake,
@@ -51,7 +50,11 @@ finish_readiness() {
     }
   fi
 }
-if [[ "$provider" != "hosted" ]]; then
+# Bash 3.2 with nounset rejects an empty array. Keep the explicit
+# serial in both targets, including hosted captures with no server flag.
+if [[ "$provider" == "hosted" ]]; then
+  adb_target=(-s "$emulator_serial")
+else
   readiness_reply="$(cd "$repo_root" && python3 -m agent_tools.readiness_entrypoints admit \
     --surface capture_visual_android --entry-action run --target "$target")" || {
     printf '%s\n' "$readiness_reply" >&2
@@ -65,23 +68,33 @@ print("\t".join((value["operationId"],binding["adb"],binding["serial"],binding["
   [[ -n "$readiness_operation" && -n "$adb_server_port" ]] || exit 2
   export ANDROID_ADB_SERVER_PORT="$adb_server_port"
   export ADB_SERVER_SOCKET="tcp:127.0.0.1:$adb_server_port"
-  adb_server_args=(-H127.0.0.1)
+  adb_target=(-H127.0.0.1 -s "$emulator_serial")
   trap finish_readiness EXIT
 fi
 adb() {
   readiness_check || return 2
-  "$adb_bin" "${adb_server_args[@]}" -s "$emulator_serial" "$@"
+  "$adb_bin" "${adb_target[@]}" "$@"
 }
 
 if [[ "$provider" == "hosted" || -n "$readiness_operation" ]]; then
-  avd_name="$(adb emu avd name 2>/dev/null | sed '/^OK$/d' | head -n 1 | tr -d '\r')"
+  # On older Bash, filtering inside a substitution can hide a failed ADB
+  # command. Check each read directly before using any part of its reply.
+  avd_reply="$(adb emu avd name 2>/dev/null)" || {
+    echo "Could not verify the Android emulator name." >&2
+    exit 1
+  }
+  avd_name="$(sed '/^OK$/d' <<< "$avd_reply" | head -n 1 | tr -d '\r')"
   [[ "$avd_name" == "$expected_avd_name" ]] || {
     echo "Local Android visual capture refuses non-isolated device: ${avd_name:-unknown}." >&2
     exit 1
   }
 fi
 # Reject stale first-boot SystemUI geometry before changing any device or capture state.
-adb shell dumpsys window displays | python3 "$repo_root/scripts/android_visual_geometry.py"
+display_info="$(adb shell dumpsys window displays)" || {
+  echo "Could not verify the Android display geometry." >&2
+  exit 1
+}
+python3 "$repo_root/scripts/android_visual_geometry.py" <<< "$display_info"
 cd "$repo_root"
 mkdir -p "$output_dir"
 restore_system_ui() {
@@ -132,7 +145,8 @@ pull_device_capture() {
 native_packages_absent() {
   # A missing or truncated ADB reply must not look like an empty package list.
   local packages
-  if packages="$(adb shell 'pm list packages com.kardinal.vpncontrol 2>&1 && echo complete' | tr -d '\r')"; then
+  if packages="$(adb shell 'pm list packages com.kardinal.vpncontrol 2>&1 && echo complete')"; then
+    packages="${packages//$'\r'/}"
     [[ "$packages" == complete ]] && return 0
     if grep -Eq '^package:com\.kardinal\.vpncontrol(\.test)?$' <<< "$packages"; then
       echo "$native_scene retained a VPN Control app or test package. Verify ownership before cleanup. No retry." >&2
@@ -196,11 +210,11 @@ if [[ -n "$native_scenes" ]]; then
       # Keep the readiness lease until Gradle settles, even if ADB drops mid-handshake.
       failed_step=""
       for _ in $(seq 1 600); do
-        capture_ready="$(adb shell "test -f '$device_dir/$native_scene.ready' && echo ready || true" 2>/dev/null | tr -d '\r')" \
+        capture_ready="$(adb shell "test -f '$device_dir/$native_scene.ready' && echo ready || true" 2>/dev/null)" \
           || { failed_step=ready; break; }
-        current_focus="$(adb shell dumpsys window 2>/dev/null | sed -n '/mCurrentFocus/p')" \
+        window_dump="$(adb shell dumpsys window 2>/dev/null)" \
           || { failed_step=focus; break; }
-        if [[ "$capture_ready" == "ready" ]] && grep -q "$focus_pattern" <<< "$current_focus"; then
+        if [[ "${capture_ready//$'\r'/}" == "ready" ]] && grep -q "mCurrentFocus.*$focus_pattern" <<< "$window_dump"; then
           adb exec-out screencap -p > "$framebuffer_capture" || { failed_step=screencap; break; }
           if [[ -s "$framebuffer_capture" ]]; then
             adb shell touch "$device_dir/$native_scene.captured" || { failed_step=acknowledgement; break; }

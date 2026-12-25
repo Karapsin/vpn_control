@@ -88,6 +88,11 @@ def _posix_bash() -> str:
     raise AssertionError("Git Bash is required to exercise the Android visual capture wrapper on Windows")
 
 
+def _android_test_shell() -> str:
+    # Exercise macOS /bin/bash even when a newer shell comes first on PATH.
+    return "/bin/bash" if sys.platform == "darwin" else _posix_bash()
+
+
 def _shell_failure(completed: subprocess.CompletedProcess[str]) -> str:
     return (
         f"returncode={completed.returncode}; stdout={completed.stdout!r}; "
@@ -384,6 +389,7 @@ class VisualPlatformTest(unittest.TestCase):
             (qr, "retained", "retained"),
             (qr, "offline", "unknown"),
             (qr, "truncated", "unknown"),
+            (qr, "partial", "unknown"),
             *((qr, step, f"ADB {step} failed") for step in ("ready", "focus", "screencap", "acknowledgement")),
             (qr, "reset", "device offline"),
             (qr, "clean", "Retrying android-camera-qr"),
@@ -431,6 +437,7 @@ InsetsSource id=1 type=statusBars frame=[0,0][1080,63] visible=true' ;;
     case "$FAILURE" in
       offline) echo 'device offline' >&2; exit 45 ;;
       truncated) exit 0 ;;
+      partial) echo complete; exit 45 ;;
       retained) echo package:com.kardinal.vpncontrol; echo package:com.kardinal.vpncontrol.test ;;
     esac
     echo complete ;;
@@ -439,12 +446,13 @@ esac
                 for name in ("adb", "gradlew", "sleep"):
                     (root / name).chmod(0o755)
                 result = subprocess.run(
-                    [_posix_bash(), "scripts/capture_visual_android.sh", "output"], cwd=root,
+                    [_android_test_shell(), "scripts/capture_visual_android.sh", "output"], cwd=root,
                     env={**os.environ, "PATH": f"{root}{os.pathsep}{os.environ['PATH']}", "ANDROID_SERIAL": "fixture",
                          "VPN_CONTROL_VISUAL_PROVIDER": "hosted", "VPN_CONTROL_VISUAL_VM_TARGET": "android:sample",
                          "VPN_CONTROL_VISUAL_TARGET_SHA": "a" * 40, "FAILURE": failure},
                     capture_output=True, text=True, timeout=20,
                 )
+                self.assertTrue((root / "events").is_file(), _shell_failure(result))
                 events = (root / "events").read_text().splitlines()
                 clean = failure == "clean"
                 self.assertEqual(2 if clean else 1, events.count("gradle"), _shell_failure(result))
@@ -692,7 +700,8 @@ esac
         self.assertLess(script.index("requires an explicit --target"), script.index("command -v adb"))
         self.assertIn('adb emu avd name', script)
         self.assertIn('"$expected_avd_name"', script)
-        self.assertIn('"$adb_bin" "${adb_server_args[@]}" -s "$emulator_serial"', script)
+        self.assertIn('adb_target=(-H127.0.0.1 -s "$emulator_serial")', script)
+        self.assertIn('"$adb_bin" "${adb_target[@]}" "$@"', script)
 
     def test_android_capture_binds_gradle_and_cleanup_to_verified_task_device(self) -> None:
         script = (visual_platform.ROOT / "scripts/capture_visual_android.sh").read_text(
@@ -712,6 +721,49 @@ esac
         self.assertIn('VPN_CONTROL_VISUAL_PROVIDER:-local', script)
         self.assertIn('emulator_serial="${ANDROID_SERIAL:?Android hosted visual capture requires ANDROID_SERIAL}"', script)
         self.assertIn('if [[ "$provider" == "hosted" ]]; then', script)
+
+    def test_android_hosted_capture_checks_the_serial_and_requires_successful_reads(self) -> None:
+        cases = (
+            ("foreign", "refuses non-isolated device: foreign-avd"),
+            ("name", "Could not verify the Android emulator name"),
+            ("geometry", "Could not verify the Android display geometry"),
+        )
+        for failure, message in cases:
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                (root / "scripts").mkdir()
+                driver = "scripts/capture_visual_android.sh"
+                shutil.copy2(visual_platform.ROOT / driver, root / driver)
+                (root / "scripts/android_visual_geometry.py").write_text(
+                    "open('used-geometry', 'x').close()\nraise SystemExit(91)\n", encoding="utf-8",
+                )
+                adb = root / "adb"
+                adb.write_text("""#!/bin/sh
+echo "$*" >> events
+case "$*" in
+  '-s fixture emu avd name')
+    if [ "$FAILURE" = foreign ]; then echo foreign-avd; exit 0; fi
+    echo sample
+    [ "$FAILURE" != name ] || exit 48 ;;
+  '-s fixture shell dumpsys window displays') echo displayId=0; exit 49 ;;
+  *) exit 90 ;;
+esac
+""", newline="\n")
+                adb.chmod(0o755)
+                result = subprocess.run(
+                    [_android_test_shell(), driver, "output"], cwd=root, capture_output=True, text=True, timeout=20,
+                    env={**os.environ, "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
+                         "ANDROID_SERIAL": "fixture", "VPN_CONTROL_VISUAL_PROVIDER": "hosted",
+                         "VPN_CONTROL_VISUAL_VM_TARGET": "android:sample", "FAILURE": failure},
+                )
+                self.assertFalse((root / "used-geometry").exists(), _shell_failure(result))
+                self.assertEqual(1, result.returncode, _shell_failure(result))
+                self.assertIn(message, result.stderr, _shell_failure(result))
+                expected = ["-s fixture emu avd name"]
+                if failure == "geometry":
+                    expected.append("-s fixture shell dumpsys window displays")
+                self.assertEqual(expected, (root / "events").read_text().splitlines())
+                self.assertFalse((root / "output").exists())
 
     @unittest.skipUnless(UNIX_STREAM_SERVER, "qualified Android capture provider requires Unix-domain sockets")
     def test_android_capture_rejects_a_foreign_avd_before_any_device_mutation(self) -> None:

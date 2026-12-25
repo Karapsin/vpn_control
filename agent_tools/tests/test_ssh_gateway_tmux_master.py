@@ -249,7 +249,15 @@ class FixtureChildren:
             complete=True;terminals=[]
             for name,value in records:
                 for actor in(value['manager'],value['pane']):
-                    current=fixture_observer._identity(actor['pid'])
+                    try:
+                        current=fixture_observer._identity(actor['pid'])
+                    except fixture_observer.SessionObservationBlocked as error:
+                        if error.args != ('session_member_changed',):
+                            raise
+                        # A torn identity read cannot prove exit. Check both
+                        # original actors again within the same deadline.
+                        complete=False
+                        continue
                     if current is not None and current['birth']==actor['birth']:complete=False
                 try:
                     with owner.Capture(self.directory,name[:-5]+'.done.json',maximum=16384)as captured:done=json.loads(captured.body)
