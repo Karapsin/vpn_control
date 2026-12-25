@@ -18,6 +18,27 @@ guest, dispatch, artifact, visual and reporting tests. Follow the
 original operation when its outcome is unknown. Preserve both attempts if a
 verified terminal result permits a new trial.
 
+## Directory checks in the Temurin test fixture
+
+On `f16232c3062e`, an ownership check in
+`test_temurin_artifact_continuity` reported `census_ancestry_changed`
+before it could reject a simulated foreign owner. The original worker
+trace did not identify the changed directory or its writer. Creating
+a neighbor under a temporary root reproduced the error both before
+the owner check and before the existing-name check.
+
+The three original `OwnedParentTransitionTests` now use private
+directories under the user's home. The saved guard still checks every
+ancestor and the production code is unchanged. The affected agent
+suite runs `test_transition_during_unrelated_temporary_directory_changes`.
+It failed on the previous allocation and passed after the change.
+
+In six controlled trials the original fixture stopped on unrelated
+activity. The repair reached the intended refusal in all six and
+the guard detected all three changes inside the test's own directory.
+The private campaign retains the original trace, both source versions
+and the control results in `coordinator/worker-18/`.
+
 ## SSH deadline test setup during Android verification
 
 On `aa724b70a022`, the saved deadline caller stopped with

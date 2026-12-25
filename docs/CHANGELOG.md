@@ -13,6 +13,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Isolate Android file tests from neighboring directories and wait for the simulated installer to exit before checking its status.
 - Keep saved SSH import tests independent of changes to shared temporary directories.
 - Keep SSH deadline tests isolated while preserving the default setup for VM checks.
+- Keep temporary directory activity from interrupting JDK ownership tests.
 
 ## 2.3.16 - 2026-12-25
 

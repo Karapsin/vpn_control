@@ -216,10 +216,36 @@ class OwnedParentTransitionTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(source.encode()).hexdigest(),digest)
         ns=namespace(source);ns['identity_host']={'uid':os.getuid(),'gid':os.getgid()};return ns
 
+    def transition_directory(self):
+        # The real guard checks every ancestor. Other workers create directories
+        # under the system temporary root while these assertions run.
+        return tempfile.TemporaryDirectory(prefix='.vc-transition-', dir=Path.home())
+
+    def test_transition_during_unrelated_temporary_directory_changes(self):
+        from unittest.mock import patch
+
+        # Model a busy temporary directory without touching a neighbor's files.
+        with tempfile.TemporaryDirectory() as shared, patch.object(tempfile, 'tempdir', shared):
+            with self.transition_directory() as temp:
+                parent = Path(temp).resolve()
+                child = parent / 'existing'
+                child.mkdir(mode=0o700)
+                ns = self.ns()
+                chain, name = ns['parent_fds'](child)
+                try:
+                    with tempfile.TemporaryDirectory(dir=shared):
+                        with self.assertRaisesRegex(ValueError, 'artifact_parent_transition'):
+                            ns['create_owned_leaf'](chain, name)
+                    with tempfile.TemporaryDirectory(dir=parent):
+                        with self.assertRaisesRegex(ValueError, 'census_ancestry_changed'):
+                            ns['create_owned_leaf'](chain, name)
+                finally:
+                    ns['close_parents'](chain)
+
     def test_actual_old_own_mkdir_red_fixed_exact_delta_green(self):
         for old in (True,False):
             ns=self.ns(old)
-            with tempfile.TemporaryDirectory()as temp:
+            with self.transition_directory() as temp:
                 parent=Path(temp).resolve()/'parent';parent.mkdir(mode=0o700);(parent/'existing').write_bytes(b'unchanged')
                 child=parent/'fresh';chain,name=ns['parent_fds'](child);fd=None
                 try:
@@ -238,7 +264,7 @@ class OwnedParentTransitionTests(unittest.TestCase):
     def test_actual_transition_refuses_foreign_catalogue_child_name_inode_mode_and_link(self):
         from unittest.mock import patch
         for drift in ('extra','existing-bytes','child-mode','child-name','child-symlink','parent-mode','parent-inode'):
-            with self.subTest(drift=drift),tempfile.TemporaryDirectory()as temp:
+            with self.subTest(drift=drift), self.transition_directory() as temp:
                 parent=Path(temp).resolve()/'parent';parent.mkdir(mode=0o700);(parent/'existing').write_bytes(b'original');child=parent/'fresh';ns=self.ns();chain,name=ns['parent_fds'](child);original=os.mkdir
                 def mutate(name,mode=0o777,*,dir_fd=None):
                     original(name,mode,dir_fd=dir_fd)
@@ -256,7 +282,7 @@ class OwnedParentTransitionTests(unittest.TestCase):
     def test_actual_transition_refuses_observed_foreign_child_owner_and_existing_name(self):
         from unittest.mock import patch
         from types import SimpleNamespace
-        with tempfile.TemporaryDirectory()as temp:
+        with self.transition_directory() as temp:
             parent=Path(temp).resolve();ns=self.ns();child=parent/'fresh';chain,name=ns['parent_fds'](child);original=os.fstat
             def observed(fd):
                 info=original(fd)
