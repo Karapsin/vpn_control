@@ -10,12 +10,24 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -45,6 +57,11 @@ import com.kardinal.vpncontrol.model.RuntimeStatusMessages
 import com.kardinal.vpncontrol.model.SubscriptionRefreshPolicy
 import com.kardinal.vpncontrol.model.SubscriptionSource
 import com.kardinal.vpncontrol.shared.ui.VpnControlTheme
+import com.kardinal.vpncontrol.shared.ui.AppStrings
+import com.kardinal.vpncontrol.shared.ui.LanguageSettingsDialog
+import com.kardinal.vpncontrol.shared.ui.LocalAppStrings
+import com.kardinal.vpncontrol.shared.ui.RoutingRulesScreen
+import com.kardinal.vpncontrol.shared.ui.UiText
 import com.kardinal.vpncontrol.shared.ui.LocalStatsClock
 import com.kardinal.vpncontrol.shared.ui.StatsClock
 import java.awt.image.BufferedImage
@@ -66,6 +83,101 @@ import org.junit.Test
 
 class VisualCaptureTest {
     private lateinit var compose: ComposeUiTest
+
+    private fun ComposeUiTest.showRouting(
+        strings: AppStrings,
+        onDomains: (String) -> Unit = {},
+        onQuic: (Boolean) -> Unit = {},
+    ) {
+        setContent {
+            CompositionLocalProvider(LocalAppStrings provides strings) {
+                VpnControlTheme {
+                    RoutingRulesScreen(
+                        state = MainUiState(appMode = AppMode.VPN, routingBlockQuicUdp443Draft = false),
+                        onAppSearchChange = {},
+                        onToggleProxyApp = {},
+                        onSelectAllProxyApps = {},
+                        onClearAllProxyApps = {},
+                        onDirectDomainsChange = onDomains,
+                        onBlockQuicUdp443Change = onQuic,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun directDomainInputDoesNotShareItsTargetWithCancel() {
+        runDesktopComposeUiTest(width = 480, height = 800) {
+            showRouting(AppStrings(AppLanguage.ENGLISH))
+            onNodeWithText("+").performScrollTo().performClick()
+            val input = onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("direct-domains")))
+            val cancel = onNodeWithText("x")
+            input.performScrollTo()
+            for (draft in listOf("", "a", "long.example.test")) {
+                input.performTextReplacement(draft)
+                val field = input.fetchSemanticsNode().boundsInRoot
+                val button = cancel.fetchSemanticsNode().boundsInRoot
+                assertTrue(!field.overlaps(button), "Domain input $field overlaps cancel $button")
+                input.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+                cancel.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+            }
+            cancel.performClick()
+            input.assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun directDomainEnterCommitsOnceOnReleaseAndImeDoneStillWorks() {
+        val commits = mutableListOf<String>()
+        runDesktopComposeUiTest(width = 480, height = 800) {
+            showRouting(AppStrings(AppLanguage.ENGLISH), onDomains = { commits += it })
+            val input = onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("direct-domains")))
+            onNodeWithText("+").performScrollTo().performClick()
+            input.performScrollTo().performTextReplacement("direct.example.test")
+            input.performKeyInput { keyDown(Key.Enter) }
+            waitForIdle()
+            assertTrue(commits.isEmpty(), "Enter down must not remove the focused editor before key up")
+            input.performKeyInput { keyUp(Key.Enter) }
+            waitForIdle()
+            assertEquals(listOf("direct.example.test"), commits)
+            onNodeWithText("+").performScrollTo().performClick()
+            input.performScrollTo().performTextReplacement("next.example.test")
+            input.performImeAction()
+            waitForIdle()
+            assertEquals(listOf("direct.example.test", "next.example.test"), commits)
+        }
+    }
+
+    @Test
+    fun quicSwitchHasItsLocalizedNameAndAction() {
+        val strings = AppStrings(AppLanguage.GERMAN)
+        val changes = mutableListOf<Boolean>()
+        runDesktopComposeUiTest(width = 1280, height = 1024) {
+            showRouting(strings) { changes += it }
+            onNodeWithTag("rules-block-quic")
+                .assertContentDescriptionEquals(strings.get(UiText.BLOCK_QUIC_UDP_443))
+                .assertIsOff().assertHasClickAction().performClick()
+            waitForIdle()
+            assertEquals(listOf(true), changes)
+        }
+    }
+
+    @Test
+    fun languageChoiceExposesSelectionOnTheNamedRow() {
+        val changes = mutableListOf<AppLanguage>()
+        runDesktopComposeUiTest(width = 1280, height = 800) {
+            setContent {
+                VpnControlTheme {
+                    LanguageSettingsDialog(AppLanguage.SYSTEM, "en", { changes += it }, {})
+                }
+            }
+            onNodeWithTag("language-system").assertIsSelected().assertHasClickAction()
+            onNodeWithTag("language-en").performScrollTo().performClick()
+            waitForIdle()
+            assertEquals(listOf(AppLanguage.ENGLISH), changes)
+        }
+    }
 
     @Test
     fun routineRuntimeFixtureMatchesOwnerRenderedMessages() {

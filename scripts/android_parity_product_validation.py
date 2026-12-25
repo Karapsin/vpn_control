@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from scripts.android_parity import PACKAGE, raw_commands, require
 from scripts.android_parity_installer_session import session_ids, session_inventory
 from scripts.android_parity_installer_tls import verified_adbd
-from scripts.android_parity_product import ALL, ONE, TWO, SOCKS, OTHER, SECRET, labels, operation, unique
+from scripts.android_parity_product import ALL, ONE, TWO, SOCKS, OTHER, SECRET, labels, operation, unique, visible
 from scripts.android_parity_reset import _idle, os_idle
 
 PICKERS = {"com.android.documentsui", "com.google.android.documentsui"}
@@ -622,6 +622,9 @@ def dns(trace):
 
 def routing(trace):
     trace.tapped("Use Rules", "Rules", "+", "Export", "Import", "Clipboard", "x", "Select All", "Clear All")
+    require(any(n.get("package") == PACKAGE and n.get("class") == "android.widget.EditText"
+                and n.get("focused") == "true" and "Direct Domains" in labels(n) for n in trace.targets),
+            "No center tap on the focused domain input")
     trace.visible("Rules are active.", "Rules are off.", "Force TCP fallback", "1 shown", "2 selected")
     rules = [r["routing"]["rules"] for r in trace.data("routing", "show")]
     exported = json.loads(private_document(trace, "routing-private.json", "routing", "export"))
@@ -634,6 +637,11 @@ def routing(trace):
                     "Filtered assignment did not affect exactly one app")
     outside = unique(rules[6]["proxy_packages"], "Hidden assignment missing")
     domain = "direct.example.test"
+    entered = unique([t for t, cmd, _ in trace.shell if cmd == ["input", "keyevent", "KEYCODE_ENTER"]],
+                     "Expected one domain commit by Enter")
+    next_tap = min(t for t in trace.controls if t > entered)
+    require(any(entered < t < next_tap and visible(tree, domain) for t, tree in trace.views),
+            "The saved domain was not visible after Enter and before the next gesture")
     require({chosen, outside} <= full and rules[0]["ignore_rules"] is True and rules[1]["ignore_rules"] is False
             and [r["direct_domain_suffixes"] for r in rules[1:4]] == [[domain], [], [domain]]
             and rules[4]["block_quic_udp_443"] is True and set(rules[5]["proxy_packages"]) == {chosen, outside}

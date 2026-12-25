@@ -60,6 +60,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -301,7 +302,6 @@ private fun QuicCompatibilityCard(
 ) {
     val strings = LocalAppStrings.current
     Card(
-        modifier = Modifier.testTag("rules-block-quic"),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0x24141F2D)),
     ) {
@@ -339,11 +339,14 @@ private fun QuicCompatibilityCard(
             ) {
                 Text(
                     text = strings.get(UiText.BLOCK_QUIC_UDP_443),
+                    modifier = Modifier.clearAndSetSemantics { }, // Announce the caption on the switch.
                     color = if (enabled) Color(0xFF83B7FF) else Color(0xFFD3E3EE),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Switch(
+                    modifier = Modifier.testTag("rules-block-quic")
+                        .semantics { contentDescription = strings.get(UiText.BLOCK_QUIC_UDP_443) },
                     checked = enabled,
                     onCheckedChange = onEnabledChange,
                 )
@@ -593,37 +596,36 @@ private fun DirectDomainInputChip(
     onCommit: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val visibleLength = if (value.isBlank()) "domain".length else value.length
-    val width = ((visibleLength.coerceIn(2, 24) * 8) + 44).dp
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+    val strings = LocalAppStrings.current
+    val fieldWidth = (value.length.coerceIn(6, 24) * 8 + 20).dp
+    // A button inside the decoration box also covers part of the text field's touch target.
+    Row(
         modifier = Modifier
-            .width(width)
-            .focusRequester(focusRequester)
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyUp && event.key == Key.Enter) {
-                    onCommit()
+            .background(Color(0x333983FF), RoundedCornerShape(14.dp))
+            .width(fieldWidth + 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .weight(1f)
+                .height(48.dp)
+                .semantics { contentDescription = strings.get(UiText.BYPASS_DOMAINS) }
+                .focusRequester(focusRequester)
+                .onPreviewKeyEvent { event ->
+                    if (event.key != Key.Enter && event.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+                    // Consuming down keeps the single-line field focused until it handles release.
+                    if (event.type == KeyEventType.KeyUp) onCommit()
                     true
-                } else {
-                    false
-                }
-            },
-        singleLine = true,
-        textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
-        cursorBrush = SolidColor(Color(0xFF9ED6FF)),
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onCommit() }),
-        decorationBox = { innerTextField ->
-            Row(
-                modifier = Modifier
-                    .background(Color(0x333983FF), RoundedCornerShape(14.dp))
-                    .height(48.dp)
-                    .padding(start = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
+                },
+            singleLine = true,
+            textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
+            cursorBrush = SolidColor(Color(0xFF9ED6FF)),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onCommit() }),
+            decorationBox = { innerTextField ->
+                Box(Modifier.padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
                     if (value.isBlank()) {
                         Text(
                             text = "domain",
@@ -634,16 +636,16 @@ private fun DirectDomainInputChip(
                     }
                     innerTextField()
                 }
-                TextButton(
-                    onClick = onCancel,
-                    modifier = Modifier.size(48.dp),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    Text("x", color = Color(0xFFD3E3EE), fontSize = 13.sp)
-                }
-            }
-        },
-    )
+            },
+        )
+        TextButton(
+            onClick = onCancel,
+            modifier = Modifier.size(48.dp).semantics { contentDescription = strings.get(UiText.CANCEL) },
+            contentPadding = PaddingValues(0.dp),
+        ) {
+            Text("x", color = Color(0xFFD3E3EE), fontSize = 13.sp)
+        }
+    }
 }
 
 @Composable

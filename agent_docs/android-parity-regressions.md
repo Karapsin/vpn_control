@@ -18,6 +18,30 @@ guest, dispatch, artifact, visual and reporting tests. Follow the
 original operation when its outcome is unknown. Preserve both attempts if a
 verified terminal result permits a new trial.
 
+## Settings and routing accessibility
+
+Manual review of `7b1b33389626` blocked 17 scenes despite passing pixel
+comparisons. The two UI-005 defects, P08 selector and Enter handling have
+separate beforeimages and regressions. Keep the original visual verdicts,
+`runtime/accessibility-7/index.json` and `installer/domain-input-7/index.json`.
+The following evidence paths are relative to `coordinator/repair-7/`.
+
+| Failure | Repair and routine regression | RED → GREEN |
+|---|---|---|
+| Seven switches and three radio groups exposed unnamed actions. Measuring an outer card or reading a sibling caption missed them. | Name the switches, make each menu or radio row a single action and examine the merged choices during capture. Android runs `settingsExposeNamedSwitchesAndRadioChoices`. Desktop runs `quicSwitchHasItsLocalizedNameAndAction` and `languageChoiceExposesSelectionOnTheNamedRow`. | 3 → 3 in `red-02` and `green-01` |
+| The direct-domain field contained Cancel. A tap at its center hit Cancel on both Android versions. | Give the editor and button separate targets. Android runs `directDomainInputAndCancelHaveSeparateTouchTargets` and desktop runs `directDomainInputDoesNotShareItsTargetWithCancel` with empty, short and long drafts. | 2 → 2 in the same XML sets |
+| The first P08 center-tap check looked only at the focused field. Android exposed its description on a passive child with the same bounds. | Resolve this description for both the driver and independent verifier. `NativeProductTest.test_focused_editor_owns_its_passive_compose_description_only` rejects other packages, actionable children and different bounds. | 1 → 1 in `harness/red` and `harness/green`. Raw replay located the editor in 0 then 18 of 18 frames. |
+| Enter down committed the domain and removed the editor. On API 29 the release opened Import. The CLI confirmed the saved domain while the picker obscured it. | Consume the press in the field and commit on release. Android runs `directDomainHardwareEnterDoesNotOpenTheImportMenu`. Desktop runs `directDomainEnterCommitsOnceOnReleaseAndImeDoneStillWorks`. | 2 → 2 in `enter/red-02` and `enter/green-01`. Both tests reproduced early removal. The popup is recorded in `enter/before` and the API 29 screenshot. |
+
+The three Android methods run in the ordinary instrumentation group. The
+desktop checks run in `:desktopApp:test` and the Python check in release
+hygiene. Repeat P01, P06, P07 and P08 through the public app and CLI on
+both APIs. P08 must tap the focused editor, commit and read back the
+domain. Its independent verifier requires the chip in a native hierarchy
+between Enter and the next tap. Inspect all 75 Android scenes again on the delivered revision.
+These checks establish accessible names, actions, bounds and state.
+Spoken output from a screen reader is outside this evidence.
+
 ## Historical operations and process identity
 
 The original API 35 installer operation `0dd55704` reached the check step.

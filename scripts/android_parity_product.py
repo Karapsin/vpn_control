@@ -42,7 +42,15 @@ def bounds(node):
 
 
 def labels(node):
-    return [value for key in ("text", "content-desc") if (value := node.get(key))]
+    values = [value for key in ("text", "content-desc") if (value := node.get(key))]
+    # Compose can expose an editor's description on a passive, coextensive child.
+    if (node.get("class") == "android.widget.EditText" and node.get("package") == PACKAGE
+            and node.get("bounds") and not node.get("content-desc")):
+        values.extend(child.get("content-desc") for child in node
+                      if child.get("content-desc") and child.get("package") == PACKAGE
+                      and child.get("bounds") == node.get("bounds") and child.get("clickable") == "false"
+                      and child.get("focusable") == "false")
+    return values
 
 
 def visible(tree, name, *, contains=False, package=PACKAGE):
@@ -735,9 +743,13 @@ def routing(p):
     ui.back()
     ui.tab("Rules")
     ui.tap("+", scroll=True)
-    # The small inline editor requests focus when opened. Its right half is
-    # an overlapping close control, so verify focus before entering text.
-    d.wait(lambda: [n for n in ui.fields() if n.get("focused") == "true"])
+
+    # A center tap must stay in the editor even though opening it already requests focus.
+    def focused_domain():
+        return [n for n in ui.fields() if n.get("focused") == "true" and "Direct Domains" in labels(n)]
+
+    ui.touch(unique(d.wait(focused_domain), "Expected one focused domain input"))
+    d.wait(focused_domain)
     d.shell("input", "text", domain)
     d.wait(lambda: any(n.get("text") == domain and n.get("focused") == "true" for n in ui.fields()))
     p.gui("routing.import", lambda: d.shell("input", "keyevent", "KEYCODE_ENTER"))
@@ -745,7 +757,14 @@ def routing(p):
     require(committed["direct_domain_suffixes"] == [domain], "Domain was not added")
     exported = private_export(d, d.root / "routing-private.json", "routing", "export", owner=p.owner)
     require(json.loads(exported)["rules"] == committed, "Private export differs from displayed rules")
-    ui.node(domain)
+
+    def committed_chip():
+        tree = d.screen()
+        require(not all(visible(tree, label) for label in ("QR", "Clipboard", "File")),
+                "Enter opened a transfer menu after saving the domain")
+        return visible(tree, domain)
+
+    unique(d.wait(committed_chip), "The committed domain must appear once")
     if not visible(d.screen(), "Export"):
         ui.scroll(up=True)
     ui.tap("Export", text_only=True)

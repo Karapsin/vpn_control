@@ -11,6 +11,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Improve Android text and switch contrast and clarify connection history and settings recovery.
 - Finish simulated macOS VM heartbeat writes before removing test files.
 - Isolate saved SSH test sources from unrelated temporary file changes.
+- Label Android settings controls and keep domain entry separate from Cancel and Import.
 
 ## 2.3.15 - 2026-12-24
 

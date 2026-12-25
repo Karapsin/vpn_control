@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -100,6 +101,12 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -557,12 +564,17 @@ fun VpnControlApp(
                     ) {
                         Text(appStrings.get(UiText.HOME_SSH_DESCRIPTION), color = Color(0xFFD3E3EE))
                         Row(
-                            modifier = Modifier.fillMaxWidth().testTag("ssh-enabled"),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(appStrings.get(UiText.HOME_SSH_ENABLED))
-                            Switch(checked = state.homeSshEnabledDraft, onCheckedChange = onHomeSshEnabledChange)
+                            Switch(
+                                modifier = Modifier.testTag("ssh-enabled")
+                                    .semantics { contentDescription = appStrings.get(UiText.HOME_SSH_ENABLED) },
+                                checked = state.homeSshEnabledDraft,
+                                onCheckedChange = onHomeSshEnabledChange,
+                            )
                         }
                         OutlinedTextField(
                             value = state.homeSshHostDraft,
@@ -688,7 +700,6 @@ fun VpnControlApp(
                         fontSize = 13.sp,
                     )
                     Card(
-                        modifier = Modifier.testTag("mode-switch"),
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0x24141F2D)),
                     ) {
@@ -724,6 +735,8 @@ fun VpnControlApp(
                                 )
                             }
                             Switch(
+                                modifier = Modifier.testTag("mode-switch")
+                                    .semantics { contentDescription = appStrings.get(UiText.PROXY_ONLY) },
                                 checked = state.appMode == AppMode.PROXY_ONLY,
                                 onCheckedChange = { enabled ->
                                     onAppModeChange(
@@ -798,7 +811,6 @@ fun VpnControlApp(
                         )
                     }
                     Card(
-                        modifier = Modifier.testTag("refresh-find-best"),
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0x24141F2D)),
                     ) {
@@ -834,6 +846,8 @@ fun VpnControlApp(
                                 )
                             }
                             Switch(
+                                modifier = Modifier.testTag("refresh-find-best")
+                                    .semantics { contentDescription = appStrings.get(UiText.FIND_BEST_AFTER_REFRESH) },
                                 checked = state.findBestAfterSubscriptionRefreshDraft,
                                 onCheckedChange = onFindBestAfterSubscriptionRefreshChange,
                             )
@@ -1375,7 +1389,10 @@ private fun MainAdvancedMenu(
                 },
             )
             DropdownMenuItem(
-                modifier = Modifier.testTag("settings-mode"),
+                modifier = Modifier.testTag("settings-mode").semantics {
+                    role = Role.Switch
+                    toggleableState = ToggleableState(state.appMode == AppMode.VPN)
+                },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(strings.get(UiText.SETTINGS_VPN_PROXY_MODE), color = menuTitleColor)
@@ -1393,9 +1410,8 @@ private fun MainAdvancedMenu(
                 trailingIcon = {
                     Switch(
                         checked = state.appMode == AppMode.VPN,
-                        onCheckedChange = { enabled ->
-                            onSetAppMode(if (enabled) AppMode.VPN else AppMode.PROXY_ONLY)
-                        },
+                        onCheckedChange = null,
+                        modifier = Modifier.heightIn(min = 48.dp),
                     )
                 },
                 onClick = {
@@ -1409,7 +1425,10 @@ private fun MainAdvancedMenu(
                 },
             )
             DropdownMenuItem(
-                modifier = Modifier.testTag("settings-rules"),
+                modifier = Modifier.testTag("settings-rules").semantics {
+                    role = Role.Switch
+                    toggleableState = ToggleableState(!state.routingIgnoreRulesDraft)
+                },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(strings.get(UiText.IGNORE_RULES), color = menuTitleColor)
@@ -1423,9 +1442,8 @@ private fun MainAdvancedMenu(
                 trailingIcon = {
                     Switch(
                         checked = !state.routingIgnoreRulesDraft,
-                        onCheckedChange = { enabled ->
-                            onIgnoreRulesChange(!enabled)
-                        },
+                        onCheckedChange = null,
+                        modifier = Modifier.heightIn(min = 48.dp),
                     )
                 },
                 onClick = {
@@ -1519,7 +1537,7 @@ private fun SourceModeOption(
         modifier = Modifier
             .fillMaxWidth()
             .testTag(visualId)
-            .clickable(onClick = onClick),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (selected) Color(0x143983FF) else Color(0x08141F2D),
@@ -1532,7 +1550,7 @@ private fun SourceModeOption(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RadioButton(selected = selected, onClick = onClick)
+            RadioButton(selected = selected, onClick = null, modifier = Modifier.size(48.dp))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, color = Color.White, fontWeight = FontWeight.SemiBold)
                 Text(description, color = Color(0xFFD3E3EE), fontSize = 12.sp)
@@ -1549,10 +1567,11 @@ private fun SecureDnsModeOption(
     visualId: String,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().testTag(visualId).clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().testTag(visualId)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        RadioButton(selected = selected, onClick = null, modifier = Modifier.size(48.dp))
         Text(label)
     }
 }
@@ -2066,7 +2085,6 @@ private fun ProfileSourceCard(
     }
 
     Card(
-        modifier = Modifier.testTag("profile-source-mode"),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0x291D2934)),
     ) {
@@ -2121,6 +2139,9 @@ private fun ProfileSourceCard(
                         )
                     }
                     Switch(
+                        modifier = Modifier.testTag("profile-source-mode").semantics {
+                            contentDescription = "${strings.get(UiText.PROFILE_SOURCE)} · ${strings.get(UiText.SUBSCRIPTION)}"
+                        },
                         checked = useSubscription,
                         onCheckedChange = { checked ->
                             onProfileSourceModeChange(

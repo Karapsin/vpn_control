@@ -7,6 +7,7 @@ import android.net.Uri
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProvider
@@ -19,10 +20,22 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -199,6 +212,94 @@ class VisualCaptureInstrumentedTest {
         check(logged.isVpnRunning && logged.successfulStarts == logged.successfulStops + 1)
         check(logged.sessionStartedAtEpochMillis > logged.sessionStoppedAtEpochMillis)
         check(logged.connectionLog.single().createdAtEpochMillis == logged.sessionStartedAtEpochMillis)
+    }
+
+    @Test
+    fun settingsExposeNamedSwitchesAndRadioChoices() {
+        // Check the actual actions. A label on a sibling or on an outer card does not name a switch.
+        val scenes = mapOf(
+            "profile-empty" to listOf("profile-source-mode"),
+            "routing-android-assignments" to listOf("rules-block-quic"),
+            "settings-language" to listOf("language-system"),
+            "settings-dns-automatic" to listOf("dns-automatic", "dns-doh", "dns-dot"),
+            "settings-ssh-disabled" to listOf("ssh-enabled"),
+            "settings-app-mode" to listOf("mode-switch"),
+            "settings-refresh-policy" to listOf("refresh-off", "refresh-hourly", "refresh-custom", "refresh-find-best"),
+            "main-settings-menu" to listOf("settings-mode", "settings-rules"),
+        )
+        val failures = mutableListOf<String>()
+        for ((scene, tags) in scenes) {
+            compose.activityRule.scenario.onActivity { it.replaceStateForVisualCapture(androidVisualState(scene)) }
+            compose.waitForIdle()
+            openAppScene(scene)
+            choiceFailure(scene, tags)?.let(failures::add)
+        }
+        check(failures.isEmpty()) { failures.joinToString() }
+    }
+
+    private fun choiceFailure(scene: String, tags: List<String>): String? {
+        val choices = compose.onAllNodes(isToggleable() or isSelectable()).fetchSemanticsNodes()
+            .filter { it.config.getOrNull(SemanticsProperties.Role) in listOf(Role.Switch, Role.RadioButton) }
+        val named = choices.filter { node ->
+            val config = node.config
+            val described = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.isNotBlank() }
+            val titled = config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.isNotBlank() }
+            config.contains(SemanticsActions.OnClick) && (described || titled)
+        }
+        val missing = tags.filter { tag -> named.count { it.config.getOrNull(SemanticsProperties.TestTag) == tag } != 1 }
+        if (missing.isEmpty() && named.size == choices.size) return null
+        return "$scene missing=$missing unnamed=${choices.size - named.size}"
+    }
+
+    @Test
+    fun directDomainInputAndCancelHaveSeparateTouchTargets() {
+        val state = androidVisualState("routing-domains").copy(
+            routingDirectDomainsDraft = "",
+            routingDirectDomainSuffixesDraft = emptyList(),
+        )
+        compose.activityRule.scenario.onActivity { it.replaceStateForVisualCapture(state) }
+        compose.onNodeWithText("+").performScrollTo().performClick()
+        val input = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("direct-domains")))
+        val cancel = compose.onNodeWithText("x")
+        input.performScrollTo()
+        for (draft in listOf("", "a", "long.example.test")) {
+            input.performTextReplacement(draft)
+            val fieldBounds = input.fetchSemanticsNode().boundsInRoot
+            val cancelBounds = cancel.fetchSemanticsNode().boundsInRoot
+            check(!fieldBounds.overlaps(cancelBounds)) { "Domain input $fieldBounds overlaps cancel $cancelBounds" }
+            input.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+            cancel.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+            input.performTouchInput { click() }.assertIsFocused()
+        }
+        cancel.performTouchInput { click() }
+        input.assertDoesNotExist()
+        compose.onNodeWithText("+").assertExists()
+    }
+
+    @Test
+    fun directDomainHardwareEnterDoesNotOpenTheImportMenu() {
+        val state = androidVisualState("routing-domains").copy(
+            routingDirectDomainsDraft = "",
+            routingDirectDomainSuffixesDraft = emptyList(),
+        )
+        compose.activityRule.scenario.onActivity { it.replaceStateForVisualCapture(state) }
+        val editor = hasSetTextAction() and hasAnyAncestor(hasTestTag("direct-domains"))
+        compose.onNodeWithText("+").performScrollTo().performClick()
+        compose.onNode(editor).performScrollTo().performTouchInput { click() }
+            .performTextReplacement("direct.example.test")
+        compose.onNode(editor).assertIsFocused()
+        fun enter(action: Int) {
+            compose.activityRule.scenario.onActivity { it.dispatchKeyEvent(KeyEvent(action, KeyEvent.KEYCODE_ENTER)) }
+            compose.waitForIdle()
+        }
+
+        enter(KeyEvent.ACTION_DOWN)
+        val held = compose.onAllNodes(editor).fetchSemanticsNodes().size
+        enter(KeyEvent.ACTION_UP)
+        val menu = compose.onAllNodes(hasTestTag("import-qr")).fetchSemanticsNodes().size
+        check(held == 1 && menu == 0) { "Domain fields on Enter down: $held, import menus on release: $menu" }
+        compose.onNode(editor).assertDoesNotExist()
+        compose.onNodeWithText("+").assertExists()
     }
 
     @Test
@@ -478,6 +579,7 @@ class VisualCaptureInstrumentedTest {
 
     private fun writeGeometry(file: File, image: Bitmap, scene: JSONObject) {
         val sceneId = scene.getString("id")
+        choiceFailure(sceneId, emptyList())?.let { error(it) }
         val elements = JSONArray()
         scene.optJSONArray("required_elements")?.strings().orEmpty().forEach { id ->
             val mergedNode = runCatching {

@@ -243,6 +243,27 @@ class ProfileWindow:
 
 
 class NativeProductTest(unittest.TestCase):
+    def test_focused_editor_owns_its_passive_compose_description_only(self):
+        from xml.etree.ElementTree import Element, SubElement
+        from scripts.android_parity_product import PACKAGE, labels
+
+        # Both Android versions expose the description on a noninteractive child of the editor.
+        field = Element("node", {"class": "android.widget.EditText", "package": PACKAGE, "focused": "true",
+                                 "text": "", "content-desc": "", "bounds": "[90,1373][269,1499]"})
+        caption = SubElement(field, "node", {"class": "android.view.View", "package": PACKAGE, "clickable": "false",
+                                             "focusable": "false", "bounds": field.get("bounds"),
+                                             "content-desc": "Direct Domains"})
+        SubElement(field, "node", {"text": "domain", "package": PACKAGE, "class": "android.widget.TextView"})
+        self.assertEqual(labels(field), ["Direct Domains"])
+        for key, value in (("package", "other.app"), ("clickable", "true"), ("focusable", "true"),
+                           ("bounds", "[269,1373][395,1499]")):
+            original = caption.get(key)
+            caption.set(key, value)
+            self.assertEqual(labels(field), [], key)
+            caption.set(key, original)
+        field.set("content-desc", "Current field")
+        self.assertEqual(labels(field), ["Current field"])
+
     def test_product_refuses_surviving_tunnel_before_opening_a_client(self):
         from scripts import android_parity_product as product
         device = ResetTest.inspection(ResetTest.idle_links + "\n17: tun0: <UP>", ResetTest.idle_services)
