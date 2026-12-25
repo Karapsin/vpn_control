@@ -67,6 +67,13 @@ class LazyDependencyStderrCompletionTests(unittest.TestCase):
         self.assertEqual(('agent_tools/tests/test_ssh_program_execution.py', False), (provenance['sourcePath'], provenance['nativeFailureClaimed']))
         module = types.ModuleType('_lazy_dependency_stderr_before_' + uuid.uuid4().hex); module.__file__ = current.__file__
         exec(compile(raw, str(BEFORE), 'exec'), module.__dict__)
+        # The saved test copies its source under its working directory.
+        # Redirect only this module's allocation, keeping the archived test intact.
+        def isolated_directory(*, dir):
+            self.assertEqual(dir, Path('/tmp').resolve())
+            return current.private_source_directory()
+
+        module.tempfile = types.SimpleNamespace(TemporaryDirectory=isolated_directory)
         return module
 
     def original(self, implementation):
@@ -135,6 +142,61 @@ class LazyDependencyStderrCompletionTests(unittest.TestCase):
         prefix = ''.join(lines[:next(index + 1 for index, line in enumerate(lines) if re.fullmatch(IMPORT_FRAME + '\n', line))])
         return types.SimpleNamespace(result=result, observed=observed, opened=opened, reports=[plain(report) for report in reports],
                                      complete=complete, prefix=prefix, diagnostics=diagnostics)
+
+    def test_direct_source_pins_isolate_workspace_changes(self):
+        import importlib.util
+        import tempfile
+        from agent_tools import ssh_nested_socket_retirement as frozen
+
+        # Give each worker a neighbor we can create without relying on /tmp traffic.
+        allocate = tempfile.TemporaryDirectory
+        busy = Path(self.enterContext(allocate())).resolve()
+        shared = Path('/tmp').resolve()
+
+        def directory(*args, **kwargs):
+            if kwargs.get('dir') == shared:
+                kwargs['dir'] = busy
+            return allocate(*args, **kwargs)
+
+        # Stop after the actual source copy, before it can launch any worker.
+        class Copied(Exception):
+            pass
+
+        original_spec = importlib.util.spec_from_file_location
+
+        def stop_at_import(name, location, *args, **kwargs):
+            if name.startswith('agent_tools._before_direct_owner_'):
+                raise Copied(Path(location).with_name('ssh_nested_socket_noninteractive_observation.py'))
+            return original_spec(name, location, *args, **kwargs)
+
+        for implementation in (self.before(), current):
+            with self.subTest(implementation=implementation.__name__):
+                case = implementation.ProgramExecutionTests(ORIGINAL)
+                self.addCleanup(case.doCleanups)
+                with mock.patch.object(tempfile, 'TemporaryDirectory', directory), \
+                        mock.patch.object(importlib.util, 'spec_from_file_location', stop_at_import):
+                    case.setUp()
+                    with self.assertRaises(Copied) as caught:
+                        getattr(case, ORIGINAL)()
+                observer, = caught.exception.args
+                expected = hashlib.sha256(observer.read_bytes()).hexdigest()
+                guard = frozen.parent_guard
+
+                def pin_during_change(parent):
+                    marker = parent / case.operation
+
+                    def change_parent(chain):
+                        if not marker.exists():  # First check, before opening the source.
+                            marker.mkdir()
+                        guard(chain)
+
+                    with mock.patch.object(frozen, 'parent_guard', change_parent):
+                        return frozen.file_pin(observer, body=True)['sha256']
+
+                self.assertEqual(expected, pin_during_change(busy))
+                self.assertTrue((busy / case.operation).is_dir())
+                with self.assertRaisesRegex(ValueError, 'route_parent_changed'):
+                    pin_during_change(observer.parent)
 
     def test_unfixed_partial_stderr_red_exact_worker_exit_green(self):
         provenance = json.loads(PROVENANCE.read_bytes()); trace = provenance['originalFailureTrace']

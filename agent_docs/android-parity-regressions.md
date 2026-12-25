@@ -18,6 +18,27 @@ guest, dispatch, artifact, visual and reporting tests. Follow the
 original operation when its outcome is unknown. Preserve both attempts if a
 verified terminal result permits a new trial.
 
+## Direct source imports during Android verification
+
+On `1013d2802e32`, the lazy dependency test stopped before the worker
+or its stderr relay started. The first parent check during import of
+the saved source raised `route_parent_changed`. The trace did not
+identify which directory changed or who changed it.
+
+Creating a sibling in the shared temporary directory at that check
+reproduced the failure in both versions of the test with and without
+colored tracebacks. Both now keep the saved source under a private
+temporary directory in the user's home. The archived bytes, worker,
+stderr checks and production directory guards are unchanged.
+
+`test_direct_source_pins_isolate_workspace_changes` in
+`test_ssh_program_lazy_dependency_stderr_completion` failed on both
+original copies and passed on both repairs. The affected agent suite
+runs this test. In three controlled repetitions of the original case,
+all 12 imports tolerated the external sibling and all 12 rejected a
+change inside the source directory. The private campaign retains the
+original traces and paired results under `coordinator/worker-16/`.
+
 ## Concurrent Android test fixtures
 
 Three tests failed during the complete agent suite on `bbc786aa89f9`.

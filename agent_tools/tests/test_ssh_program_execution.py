@@ -31,6 +31,11 @@ def target():
     return {"kind": "ssh", "uid": os.getuid(), "principal": user.pw_name, "home": user.pw_dir, "bootId": boot}
 
 
+def private_source_directory():
+    """The saved importer checks every ancestor, including the temporary parent."""
+    return tempfile.TemporaryDirectory(prefix=".vc-program-", dir=Path.home().resolve())
+
+
 def original_worker_exited(directory):
     """True once the exact original worker that start() recorded in owner.json is gone."""
     from agent_tools import ssh_channel_keeper_entry as keeper
@@ -172,11 +177,7 @@ class ProgramExecutionTests(unittest.TestCase):
         # byte-preserved unfixed modules. No model of their implementation.
         self.start(self.request("print('snapshot source closure')"))
         self.terminal()
-        # The observer checks the generation of every source ancestor during
-        # import. Keep this copy outside /tmp and the mutable worker directory.
-        temporary = tempfile.TemporaryDirectory(prefix=".vc-program-", dir=Path.home().resolve())
-        self.addCleanup(temporary.cleanup)
-        source_root = Path(temporary.name) / "before-source"
+        source_root = Path(self.enterContext(private_source_directory())) / "before-source"
         capsule = self.root / ".rag_index/ssh-program-execution" / self.operation / "capsule"
         shutil.copytree(capsule, source_root)
         fixture = Path(__file__).parent / "fixtures/program_execution_before"
@@ -329,7 +330,7 @@ class ProgramExecutionTests(unittest.TestCase):
         before = (fixture / "ssh_program_execution.py.source").read_bytes()
         self.assertEqual(json.loads((fixture / "provenance.json").read_bytes())["sha256"],
                          hashlib.sha256(before).hexdigest())
-        before_root = self.root / "before-direct-source"
+        before_root = Path(self.enterContext(private_source_directory())) / "before-direct-source"
         proxy = loader.Adapter(SOURCE_ROOT / "agent_tools", "ssh_program_execution")
         try:
             for path, (_, _, _, raw) in proxy._session.held.files.items():
