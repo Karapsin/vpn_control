@@ -3,6 +3,10 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
+## Unreleased
+
+- Isolate PowerShell test caches and drain installer receipt output while the fixture runs.
+
 ## 2.3.16 - 2026-12-25
 
 - Check Android report layouts in Firefox when Chromium cannot start.

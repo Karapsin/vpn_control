@@ -18,6 +18,46 @@ guest, dispatch, artifact, visual and reporting tests. Follow the
 original operation when its outcome is unknown. Preserve both attempts if a
 verified terminal result permits a new trial.
 
+## PowerShell startup during Linux pre-push checks
+
+During the Android review of `14ff5ad6ff36`, PowerShell aborted before the
+installer admission probe ran. A standalone invocation reproduced the same
+invalid assembly name with a copy of the generated startup cache and passed
+with an empty cache. The original cause of the malformed entry is unknown.
+
+The version probe, concurrent role checks and admission probe now use
+separate cache directories. The PowerShell children check their paths in
+`test_system_and_enabled_administrator_both_run_the_same_protected_operation`
+and `test_ready_and_commit_publication_reopen_only_at_their_expected_stage`.
+Both tests failed with the inherited path and passed with isolated paths.
+They run in the existing managed pre-push and Fast Checks suites.
+
+The private `coordinator/host-pwsh-9/` directory retains the failure in
+`original/`, the beforeimages in `before/` and the paired results in
+`red-01/` and `green-02/`. Both full suites passed in `repeat-02/` with the
+damaged inherited cache intact. These checks exercise the Linux test
+fixtures. They do not establish Windows installer acceptance.
+
+## Windows native receipt test timing
+
+The Windows job for `dc6129825455` exceeded the receipt test's 30-second
+wait. The job passed on a fresh runner with the same source. Its original
+delay is unexplained. The test also waited for exit before it read the
+merged output, so a full pipe could prevent exit.
+
+`WindowsPowerShellTestScriptTest` now covers a 31-second completion using
+a simulated clock and a real child writing 176 KB. A separate Linux probe
+ran PowerShell with a real 31-second delay. All three hit the original
+timeout. All three passed with concurrent output collection and a
+90-second limit for this fixture. Stalled children, excess output, nonzero
+exits and missing success markers still fail.
+
+The private `coordinator/ci-win-10/` directory holds the original job log,
+source, matched `red-02/` and `green-01/` runs and the hosted retry. The
+portable tests run in `:desktopApp:test`. Windows CI still exercises the
+real atomic replacement and retained reader in
+`DesktopWindowsInstallReceiptNativeTest`.
+
 ## Settings and routing accessibility
 
 Manual review of `7b1b33389626` blocked 17 scenes despite passing pixel

@@ -68,7 +68,7 @@ def dependency(group, name, version):
     return str(files[0])
 
 
-def preflight():
+def preflight(root):
     if os.name != "posix":
         raise RuntimeError("The exact caller regression requires a POSIX launcher")
     java_home = os.environ.get("JAVA_HOME")
@@ -85,7 +85,10 @@ def preflight():
     pwsh = shutil.which("pwsh")
     if pwsh is None:
         raise RuntimeError("Put the approved PowerShell 7 executable on PATH before the protected-role check")
-    environment = {**os.environ, "POWERSHELL_TELEMETRY_OPTOUT": "1", "POWERSHELL_UPDATECHECK": "Off"}
+    environment = {
+        **os.environ, "XDG_CACHE_HOME": str(root),
+        "POWERSHELL_TELEMETRY_OPTOUT": "1", "POWERSHELL_UPDATECHECK": "Off",
+    }
     version = subprocess.run([
         pwsh, "-NoLogo", "-NoProfile", "-NonInteractive",
         "-Command", "$PSVersionTable.PSVersion.ToString()",
@@ -154,6 +157,8 @@ class ProtectedInstallRoleAuthorityTest(unittest.TestCase):
             **os.environ,
             "PATH": str(self.shim_directory) + os.pathsep + os.environ["PATH"],
             "POWERSHELL_TELEMETRY_OPTOUT": "1", "POWERSHELL_UPDATECHECK": "Off",
+            # Keep each PowerShell startup cache separate from the host and the other roles.
+            "XDG_CACHE_HOME": str(case),
             "VC_ROLE_TEST_CASE": str(case), "VC_ROLE_TEST_TRACE": str(trace),
             "VC_ROLE_TEST_IDENTITY": identity, "VC_ROLE_TEST_OUTPUT_CONTROL": control,
             "VC_ROLE_TEST_BOUNDARY": str(FIXTURE / "identity_boundary.ps1"),
@@ -268,7 +273,7 @@ class ProtectedInstallRoleAuthorityTest(unittest.TestCase):
 
 
 def run(root):
-    toolchain = preflight()
+    toolchain = preflight(root)
     java, _, (pwsh, version), _, _ = toolchain
     print(f"Protected-role toolchain: JDK 17 {java}, Kotlin {KOTLIN}, PowerShell {version} {sha(pwsh)}", flush=True)
 

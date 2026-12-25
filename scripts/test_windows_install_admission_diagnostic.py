@@ -216,11 +216,15 @@ class WindowsWorkerReadyPublicationTest(unittest.TestCase):
             script = root / "run.ps1"
             script.write_text("""
 $ErrorActionPreference = 'Stop'
+if (-not $IsWindows -and $env:XDG_CACHE_HOME -cne $PSScriptRoot) {
+    throw 'The admission probe must use its own PowerShell startup cache'
+}
 Add-Type -LiteralPath (Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs').FullName
 [ReadyProbe]::Run($PSScriptRoot)
 """, encoding="utf-8")
             run = subprocess.run(["pwsh", "-NoLogo", "-NoProfile", "-NonInteractive", "-File", str(script)],
-                                 cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+                                 cwd=root, env={**os.environ, "XDG_CACHE_HOME": str(root)},
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             self.assertIn("WORKER_READY_SHARING_OK", run.stdout)
 

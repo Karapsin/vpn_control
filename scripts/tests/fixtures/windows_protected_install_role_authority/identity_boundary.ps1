@@ -1,5 +1,8 @@
 param([Parameter(Mandatory=$true)][string]$ScriptFile)
 $ErrorActionPreference='Stop'
+if ($env:XDG_CACHE_HOME -cne $env:VC_ROLE_TEST_CASE) {
+    throw 'Parallel role checks must use their own PowerShell startup cache'
+}
 Microsoft.PowerShell.Utility\Add-Type -TypeDefinition @'
 using System;
 using System.IO;
