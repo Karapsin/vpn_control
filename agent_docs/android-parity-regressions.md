@@ -18,6 +18,38 @@ guest, dispatch, artifact, visual and reporting tests. Follow the
 original operation when its outcome is unknown. Preserve both attempts if a
 verified terminal result permits a new trial.
 
+## SSH deadline test setup during Android verification
+
+On `aa724b70a022`, the saved deadline caller stopped with
+`route_parent_changed` during its first directory check. It should
+have reached the missing `readiness_nested_membership.py` import.
+The trace identified neither the changed directory nor the writer.
+Creating a sibling directory at that check reproduced the failure
+with the archived caller and the current caller.
+
+The deadline tests now put their transport fixtures in private
+temporary directories under the user's home. Other transport tests
+keep their original temporary parent. The archived caller, production
+guards and timeout behavior are unchanged.
+
+The affected agent suite runs
+`test_copied_caller_checks_its_own_directory_during_import` in
+`test_ssh_absolute_deadline`. Both cases failed on the original fixture
+and passed on the repair. Across three repetitions, all six imports
+tolerated neighboring activity and all six rejected internal changes.
+The archived caller still reported the exact missing file and the
+complete caller opened its test transport. The private campaign
+retains the logs and paired results under `coordinator/worker-17/`.
+
+The first version of this change put the default parent on the
+transport test class. All 16 cases of `VmDispatchTests` call that
+setup directly without inheriting the class, as does the archived
+caller in `test_vm_dispatch_context_test_seam`. All 17 failed with
+`AttributeError` before reaching VM dispatch. The setup now supplies
+its own default when a caller has no override. Both modules cover
+this path in the affected suite.
+The original trace and both runs remain in `coordinator/worker-17/compat/`.
+
 ## Direct source imports during Android verification
 
 On `1013d2802e32`, the lazy dependency test stopped before the worker

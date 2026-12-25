@@ -28,7 +28,9 @@ if os.name=='posix':
 @unittest.skipUnless(os.name=='posix','POSIX owned control socket')
 class ReadinessTransportTests(unittest.TestCase):
     def setUp(self):
-        temporary=tempfile.TemporaryDirectory(dir=Path('/tmp').resolve())
+        # VmDispatchTests also calls this method without inheriting this class.
+        parent = getattr(self, 'temporary_parent', Path('/tmp'))
+        temporary = tempfile.TemporaryDirectory(dir=parent.resolve())
         self.addCleanup(temporary.cleanup)
         self.root=Path(temporary.name).resolve();self.root.chmod(0o700)
         self.peer=PeerFixture(self.root)

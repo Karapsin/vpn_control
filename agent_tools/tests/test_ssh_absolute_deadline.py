@@ -15,9 +15,21 @@ SOURCES=tuple(sorted(set(keeper.NAMES)|set((
     'readiness.py','readiness_transport.py','readiness_ssh_master.py','readiness_nested_channel.py','readiness_nested_membership.py',
     'ssh_dispatch_admission.py','ssh_direct_nested_channel.py','ssh_direct_inventory.py'))))
 
+
+def deadline_transport(name):
+    # The caller imports captured sources from this fixture. The importer
+    # checks every ancestor, including the parent of the temporary directory.
+    peer = readiness_fixture.ReadinessTransportTests(name)
+    peer.temporary_parent = Path.home()
+    return peer
+
+
 @unittest.skipUnless(os.name=='posix','owned Unix SSH fixture')
 class AbsoluteDeadlineTests(unittest.TestCase):
     def test_complete_before_missing_membership_refuses_current_caller_fixed_closure_admits(self):
+        self.check_caller_membership()
+
+    def check_caller_membership(self):
         import types
         fixture=Path(__file__).parent/'fixtures/ssh_deadline_membership_packaging'
         raw=(fixture/'test.before.source').read_bytes()
@@ -26,11 +38,62 @@ class AbsoluteDeadlineTests(unittest.TestCase):
         before=types.ModuleType('agent_tools.tests._deadline_membership_before')
         before.__file__=__file__;before.__package__=__package__
         exec(compile(raw,__file__,'exec'),before.__dict__)
+        before.readiness_fixture = SimpleNamespace(ReadinessTransportTests=deadline_transport)
         original=before.AbsoluteDeadlineTests('runTest')
         with self.assertRaises(FileNotFoundError) as red:
             with original.caller():pass
         self.assertEqual('readiness_nested_membership.py',Path(red.exception.filename).name)
         with self.caller():pass
+
+    def test_copied_caller_checks_its_own_directory_during_import(self):
+        from agent_tools import ssh_nested_socket_retirement as frozen
+
+        # Model unrelated /tmp activity inside a directory this test owns.
+        allocate = tempfile.TemporaryDirectory
+        shared = Path('/tmp').resolve()
+        busy = Path(self.enterContext(allocate())).resolve()
+
+        def directory(*args, **kwargs):
+            if kwargs.get('dir') == shared:
+                kwargs['dir'] = busy
+            return allocate(*args, **kwargs)
+
+        guard = frozen.parent_guard
+
+        def pin_during_change(source, parent):
+            changed = False
+
+            def change_parent(chain):
+                nonlocal changed
+                if not changed:  # After capturing the ancestors, before the first check.
+                    changed = True
+                    with allocate(dir=parent):
+                        return guard(chain)
+                return guard(chain)
+
+            with mock.patch.object(frozen, 'parent_guard', change_parent):
+                return frozen.file_pin(source, body=True)['sha256']
+
+        adapter = loader.Adapter
+        observed = []
+
+        def check_copy(folder, entry):
+            if entry != 'ssh_transport' or Path(folder).name != 'captured-tools':
+                return adapter(folder, entry)
+            source = folder / 'ssh_nested_socket_retirement.py'
+            membership = (folder / 'readiness_nested_membership.py').is_file()
+            observed.append(membership)
+            with self.subTest(membership=membership):
+                digest = hashlib.sha256(source.read_bytes()).hexdigest()
+                self.assertEqual(digest, pin_during_change(source, busy))
+                with self.assertRaisesRegex(ValueError, 'route_parent_changed'):
+                    pin_during_change(source, folder)
+            return adapter(folder, entry)
+
+        with mock.patch.object(tempfile, 'TemporaryDirectory', directory), \
+                mock.patch.object(loader, 'Adapter', check_copy):
+            self.check_caller_membership()
+        self.assertEqual([False, True], observed)
 
     def red_phases(self):
         # The preserved callers' RED half reruns only when its proof can change (red_gate).
@@ -39,7 +102,7 @@ class AbsoluteDeadlineTests(unittest.TestCase):
 
     @contextmanager
     def caller(self,original=False,delay='probe'):
-        f=readiness_fixture.ReadinessTransportTests('runTest');f.setUp()
+        f=deadline_transport('runTest');f.setUp()
         proxy=None
         try:
             tools=Path(__file__).resolve().parents[1];folder=f.root/'captured-tools';folder.mkdir(mode=0o700)
