@@ -18,6 +18,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.Role
@@ -59,6 +62,7 @@ import com.kardinal.vpncontrol.model.RoutingRuleSet
 import com.kardinal.vpncontrol.model.RoutingRuleSetAction
 import com.kardinal.vpncontrol.model.SubscriptionRefreshPolicy
 import com.kardinal.vpncontrol.model.SubscriptionSource
+import com.kardinal.vpncontrol.shared.ui.VpnControlColors
 import java.io.File
 import java.io.FileInputStream
 import org.json.JSONArray
@@ -212,6 +216,38 @@ class VisualCaptureInstrumentedTest {
         check(logged.isVpnRunning && logged.successfulStarts == logged.successfulStops + 1)
         check(logged.sessionStartedAtEpochMillis > logged.sessionStoppedAtEpochMillis)
         check(logged.connectionLog.single().createdAtEpochMillis == logged.sessionStartedAtEpochMillis)
+    }
+
+    @Test
+    fun selectedAndActiveLocationsPaintTheStateAndToggleInAccent() {
+        val missing = mutableListOf<String>()
+        for (scene in listOf("locations-benchmark", "locations-selected")) {
+            compose.activityRule.scenario.onActivity { it.replaceStateForVisualCapture(androidVisualState(scene)) }
+            compose.waitForIdle()
+            for (tag in listOf("location-connected-state", "location-toggle")) {
+                val node = compose.onNodeWithTag(tag, useUnmergedTree = true)
+                if (!node.paints(VpnControlColors.Accent)) missing += "$scene $tag"
+            }
+        }
+        check(missing.isEmpty()) { "Missing selection accent in $missing" }
+    }
+
+    @Test
+    fun successfulSubscriptionRefreshUsesNormalStatusText() {
+        val state = androidVisualState("profile-populated")
+        compose.activityRule.scenario.onActivity { it.replaceStateForVisualCapture(state) }
+        compose.waitForIdle()
+        val status = compose.onNodeWithText(state.subscriptions.first().lastRefreshStatus, useUnmergedTree = true)
+        status.performScrollTo()
+        compose.waitForIdle()
+        check(status.paints(VpnControlColors.TextSecondary)) { "Successful refresh has the wrong text color" }
+    }
+
+    private fun SemanticsNodeInteraction.paints(color: Color): Boolean {
+        val image = captureToImage()
+        val pixels = IntArray(image.width * image.height)
+        image.readPixels(pixels)
+        return color.toArgb() in pixels
     }
 
     @Test

@@ -312,7 +312,7 @@ private fun LocationRowCard(
                     Text(
                         text = if (visualState.isInUse) strings.get(UiText.IN_USE) else strings.get(UiText.SELECTED),
                         modifier = Modifier.testTag("location-connected-state"),
-                        color = Color(0xFFFFE0A3),
+                        color = VpnControlColors.Accent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -335,7 +335,7 @@ private fun LocationRowCard(
                     contentPadding = PaddingValues(0.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = if (visualState.isSelected) Color(0xFFFFE0A3) else Color.White,
+                        contentColor = if (visualState.isSelected) VpnControlColors.Accent else Color.White,
                     ),
                 ) {
                     Icon(

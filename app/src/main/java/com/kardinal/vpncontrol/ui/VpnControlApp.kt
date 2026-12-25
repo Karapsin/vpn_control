@@ -2547,7 +2547,7 @@ private fun ProfileHistoryEntryCard(
                 subscription.lastRefreshStatus.takeIf { it.isNotBlank() }?.let { status ->
                     Text(
                         text = strings.statusMessage(status),
-                        color = Color(0xFFFFE0A3),
+                        color = VpnControlColors.TextSecondary,
                         fontSize = 11.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

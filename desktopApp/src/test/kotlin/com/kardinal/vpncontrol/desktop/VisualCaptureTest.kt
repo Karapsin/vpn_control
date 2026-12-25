@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
@@ -56,6 +57,7 @@ import com.kardinal.vpncontrol.model.RoutingRuleSetAction
 import com.kardinal.vpncontrol.model.RuntimeStatusMessages
 import com.kardinal.vpncontrol.model.SubscriptionRefreshPolicy
 import com.kardinal.vpncontrol.model.SubscriptionSource
+import com.kardinal.vpncontrol.shared.ui.VpnControlColors
 import com.kardinal.vpncontrol.shared.ui.VpnControlTheme
 import com.kardinal.vpncontrol.shared.ui.AppStrings
 import com.kardinal.vpncontrol.shared.ui.LanguageSettingsDialog
@@ -220,6 +222,23 @@ class VisualCaptureTest {
         } finally {
             directory.toFile().deleteRecursively()
         }
+    }
+
+    @Test
+    fun selectedAndActiveLocationsPaintTheStateAndToggleInAccent() {
+        val missing = listOf("locations-benchmark", "locations-selected").flatMap { scene ->
+            renderVisualScene(scene) { image ->
+                listOf("location-connected-state", "location-toggle").mapNotNull { tag ->
+                    val bounds = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+                    val pixels = image.getRGB(
+                        bounds.left.toInt(), bounds.top.toInt(), bounds.width.toInt(), bounds.height.toInt(),
+                        null, 0, bounds.width.toInt(),
+                    )
+                    if (VpnControlColors.Accent.toArgb() in pixels) null else "$scene $tag"
+                }
+            }
+        }
+        assertTrue(missing.isEmpty(), "Missing selection accent in $missing")
     }
 
     @Test

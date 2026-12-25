@@ -52,6 +52,26 @@ between Enter and the next tap. Inspect all 75 Android scenes again on the deliv
 These checks establish accessible names, actions, bounds and state.
 Spoken output from a screen reader is outside this evidence.
 
+## Saved location and refresh colors
+
+The Pixel baselines at `b7de9b1635d0` also used amber for a normal selection.
+All 75 comparisons passed, but review found the warning tint on the location
+state and action in eight scenes, including beneath dialogs and menus.
+Scrolling to a successful subscription refresh exposed the same tint on a
+history line that can contain any outcome.
+
+| UI-003 failure | Repair and routine rendering test | RED → GREEN |
+|---|---|---|
+| Selected and active location text and play or stop icon used warning amber. | Use the theme accent. `selectedAndActiveLocationsPaintTheStateAndToggleInAccent` checks both elements in both states on Android and desktop. | 2 → 2 |
+| A successful refresh looked like a warning. | Use secondary text for freeform refresh history. Android runs `successfulSubscriptionRefreshUsesNormalStatusText` after scrolling to the actual message. Explicit source preview warnings retain their warning style. | 1 → 1 |
+
+The three tests inspect rendered pixels. Both Android methods run with
+ordinary instrumentation and the desktop method runs in `:desktopApp:test`.
+The private `coordinator/repair-9/` directory holds the original Pixel
+evidence in `capture/` and the same test methods in `red-01/` and
+`green-01/`. Repeat the Profile and Locations scenes on the canonical Pixel
+and review the entire Android set before recording intentional changes.
+
 ## Historical operations and process identity
 
 The original API 35 installer operation `0dd55704` reached the check step.
