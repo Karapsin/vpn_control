@@ -614,6 +614,7 @@ and test pair separately from the nondebuggable public client.
 
 | Case | Failure | Repair | RED | Regression |
 | --- | --- | --- | ---: | --- |
+| API 35 instrumentation | Three editor tests timed out after cold launch. WindowManager named Home even though the input dispatcher had no focused window. Android Settings also lacked focus. The initial cause remains unknown. | Wait for matching input focus. Only a persistently invisible Home on the unlocked test guest permits one sleep and wake cycle. Require focus before submission. The same three tests passed on the original guest after recovery. | 4 | `InstrumentationDisplayTest` passed all five cases. Only native `LiteralEditorInstrumentedTest` exercises the Android keyboard connection. |
 | D05 | A failed preferences read could hide storage damage and allow writes against defaults. | Preserve original bytes, block dependent operations and show a localized retry warning. | 4 | `AndroidUnavailableSettingsTest` |
 | D05 | The scheduler could crash startup before an unreadable store was reported. | Leave existing work in place while storage is unavailable. | 1 | `AndroidUnavailableSettingsTest` |
 | C02 | An incompatible control request lost its typed refusal or retained its input. | Reject unsupported versions before dispatch and release transfer inputs. | 3 | `AndroidControlReaderTest` |

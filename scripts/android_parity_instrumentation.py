@@ -9,6 +9,7 @@ import re
 from scripts.android_fixture_preflight import require_terminal_operation_history
 from scripts.android_parity import Device, PACKAGE, digest, require, write_once
 from scripts.android_parity_installer import idle_guest
+from scripts.android_parity_installer_session import keyguard
 from scripts.android_parity_installer_tls import trusted
 from scripts.android_parity_reset import os_idle
 from scripts.android_parity_runtime_peers import Peers, _request, _respond, destination
@@ -120,7 +121,71 @@ def endpoints(d):
             yield peers
 
 
+def _home_input(d, home):
+    """WindowManager may name HOME while InputDispatcher still cannot focus it."""
+    windows = re.findall(r"(?m)^\s*mCurrentFocus=Window\{([0-9a-f]+) u0 ([^ }\n]+)\}", d.shell("dumpsys", "window"))
+    if len(windows) != 1 or not windows[0][1].startswith(home + "/"):
+        return None
+    name = " ".join(windows[0])
+    entry = f"displayId=0, name='{name}'"
+    data = [line.strip() for line in d.shell("dumpsys", "input").splitlines()]
+    required = ("DispatchEnabled: true", "DispatchFrozen: false", "FocusedDisplayId: 0", "FocusRequests:")
+    if any(data.count(line) != 1 for line in required):
+        return None
+    index = data.index("FocusRequests:")
+    if index < 2 or index + 1 >= len(data):
+        return None
+    if data[index - 2:index] == ["FocusedWindows:", entry] and data[index + 1] == entry + " result='OK'":
+        return "ready"
+    if data[index - 1] == "FocusedWindows: <none>" and data[index + 1] == entry + " result='NOT_VISIBLE'":
+        return "invisible"
+    return None
+
+
+def _after_cold_launch(d):
+    """Recover a persistently invisible API 35 launcher once, before submitting any ordinary tests."""
+    resolved = d.shell("cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN",
+                       "-c", "android.intent.category.HOME").splitlines()
+    require(resolved and re.fullmatch(r"[\w.]+/[\w.$]+", resolved[-1]), "Cannot identify the test launcher")
+    home = resolved[-1].partition("/")[0]
+    invisible = 0
+
+    def settled():
+        nonlocal invisible
+        state = _home_input(d, home)
+        invisible = invisible + 1 if state == "invisible" else 0
+        return state == "ready" or invisible >= 4
+
+    try:
+        d.wait(settled, timeout=10, interval=.5)
+    except TimeoutError as error:
+        raise TimeoutError("Launcher input focus did not settle after cold launch") from error
+    if not invisible:
+        return
+    identity = d.verify_identity()
+    require(d.shell("am", "get-current-user") == "0" and d.shell("locksettings", "get-disabled") == "true"
+            and keyguard(d, showing=False) and "mWakefulness=Awake" in d.shell("dumpsys", "power")
+            and _home_input(d, home) == "invisible", "Unsafe to cycle the test display after cold launch")
+    write_once(d.root / "display-recovery-intent.json", dict(identity=identity, home=home))
+    d.shell("input", "keyevent", "KEYCODE_SLEEP")
+    try:
+        d.wait(lambda: "mWakefulness=Asleep" in d.shell("dumpsys", "power"), timeout=10)
+    finally:
+        require(d.verify_identity() == identity, "Test display changed while asleep")
+        d.shell("input", "keyevent", "KEYCODE_WAKEUP")
+    try:
+        d.wait(lambda: "mWakefulness=Awake" in d.shell("dumpsys", "power") and _home_input(d, home) == "ready",
+               timeout=15)
+    except TimeoutError as error:
+        raise TimeoutError("Launcher still has no input focus after waking the test display") from error
+    require(d.verify_identity() == identity and keyguard(d, showing=False)
+            and d.shell("locksettings", "get-disabled") == "true", "Test display did not recover safely")
+    write_once(d.root / "display-recovery-complete.json", dict(identity=identity, home=home))
+
+
 def suite(d, group, selected, *options):
+    if group == "ordinary" and d.api == 35:
+        _after_cold_launch(d)
     classes = sorted({name.partition("#")[0] if name.partition("#")[0] != VISUAL.partition("#")[0]
                       else name for name in selected})
     args = ["am", "instrument", "-w", "-r", "-e", "class", ",".join(classes), *options,

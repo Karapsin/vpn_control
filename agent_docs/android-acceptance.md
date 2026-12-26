@@ -284,6 +284,14 @@ dedicated [Pixel 6 review](visual-regression.md).
 python3 -m scripts.android_parity_instrumentation --build-id "$BUILD" --role "$ROLE"
 ```
 
+After the cold test on API 35, the runner waits for the input dispatcher
+to confirm focus on the same Home window as WindowManager. If that window
+stays invisible to input, the runner checks the user, guest identity and
+unlocked display, then puts the display to sleep and wakes it once. The
+ordinary tests start only after focus returns. Keep the original input and
+window records, including any display recovery receipts. A failed check
+blocks submission. Never resubmit a test whose outcome is unknown.
+
 Check every selector, the signed installed bytes, the local peers and
 the terminal target reinstall. Instrumentation writes its own terminal
 record. For a behavioral role call `finish-guest` first, using the last

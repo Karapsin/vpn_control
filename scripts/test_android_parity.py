@@ -519,6 +519,123 @@ class ActiveActionContrastTest(unittest.TestCase):
         self.assertNotIn('put("large_text", true)', fixture)
 
 
+class InstrumentationDisplayTest(unittest.TestCase):
+    """Replay the API 35 focus handoff at the actual ordinary-suite submission boundary."""
+
+    class Display:
+        api = 35
+        home = "com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity"
+        name = "76e8d13 " + home
+        entry = f"displayId=0, name='{name}'"
+        # WindowManager named HOME both before and after waking the display.
+        window = "mCurrentFocus=Window{76e8d13 u0 " + home + "}"
+        dispatcher = "DispatchEnabled: true\nDispatchFrozen: false\nFocusedDisplayId: 0\n"
+        invisible = dispatcher + f"FocusedWindows: <none>\nFocusRequests:\n  {entry} result='NOT_VISIBLE'"
+        visible = dispatcher + f"FocusedWindows:\n  {entry}\nFocusRequests:\n  {entry} result='OK'"
+        policy = "KeyguardServiceDelegate\nsecure=false\ndeviceHasKeyguard=true\nshowing=false\nmIsShowing=false"
+        unlocked = "true"
+        power = "Awake"
+        after_wake = visible
+
+        def __init__(self, root):
+            self.root = root
+            self.frames = [self.invisible]
+            self.keys = []
+            self.submissions = []
+
+        def verify_identity(self):
+            return {"api": self.api, "bootId": "initial"}
+
+        def wait(self, predicate, **kwargs):
+            for _ in range(8):
+                if predicate():
+                    return
+            raise TimeoutError()
+
+        def shell(self, *args, **kwargs):
+            if args[:2] == ("am", "instrument"):
+                self.submissions.append(self.frames[0])
+                identity = "INSTRUMENTATION_STATUS: class=Editor\nINSTRUMENTATION_STATUS: test=literal\n"
+                return "".join(identity + f"INSTRUMENTATION_STATUS_CODE: {code}\n" for code in (1, 0)) + \
+                    "INSTRUMENTATION_CODE: -1"
+            if args == ("dumpsys", "input"):
+                return self.frames.pop(0) if len(self.frames) > 1 else self.frames[0]
+            if args[:2] == ("input", "keyevent"):
+                self.keys.append(args[2])
+                if args[2] == "KEYCODE_SLEEP":
+                    self.power = "Asleep"
+                elif args[2] == "KEYCODE_WAKEUP":
+                    self.power = "Awake"
+                    self.frames = [self.after_wake]
+                else:
+                    raise AssertionError(args)
+                return ""
+            return {
+                ("cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN",
+                 "-c", "android.intent.category.HOME"): self.home,
+                ("dumpsys", "window"): self.window,
+                ("dumpsys", "window", "policy"): self.policy,
+                ("am", "get-current-user"): "0",
+                ("dumpsys", "power"): f"mWakefulness={self.power}",
+                ("locksettings", "get-disabled"): self.unlocked,
+            }[args]
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.display = self.Display(Path(folder.name))
+
+    def submit(self):
+        from scripts.android_parity_instrumentation import suite
+        suite(self.display, "ordinary", ["Editor#literal"])
+
+    def test_invisible_launcher_must_recover_input_before_any_ordinary_test(self):
+        d = self.display
+        self.submit()
+        self.assertEqual([d.visible], d.submissions)
+        self.assertEqual(["KEYCODE_SLEEP", "KEYCODE_WAKEUP"], d.keys)
+        self.assertTrue((d.root / "display-recovery-complete.json").is_file())
+
+    def test_invisible_launcher_after_wake_blocks_submission_without_a_second_cycle(self):
+        d = self.display
+        d.after_wake = d.invisible
+        with self.assertRaisesRegex(TimeoutError, "no input focus"):
+            self.submit()
+        self.assertEqual(["KEYCODE_SLEEP", "KEYCODE_WAKEUP"], d.keys)
+        self.assertFalse(d.submissions)
+        self.assertFalse((d.root / "ordinary-intent.json").exists())
+        self.assertFalse((d.root / "display-recovery-complete.json").exists())
+
+    def test_locked_or_unrelated_window_never_receives_display_actions(self):
+        d = self.display
+        d.unlocked = "false"
+        with self.assertRaisesRegex(AssertionError, "Unsafe to cycle"):
+            self.submit()
+        d.unlocked = "true"
+        for frame in (d.invisible.replace("76e8d13", "another"), d.visible.replace("DisplayId: 0", "DisplayId: 1"),
+                      d.invisible.replace("NOT_VISIBLE", "NO_WINDOW"), d.invisible.replace("Frozen: false", "Frozen: true")):
+            d.frames = [frame]
+            with self.subTest(frame=frame), self.assertRaisesRegex(TimeoutError, "did not settle"):
+                self.submit()
+        self.assertFalse(d.keys)
+        self.assertFalse(d.submissions)
+
+    def test_transient_launcher_transition_settles_without_display_actions(self):
+        d = self.display
+        d.frames = [d.invisible, d.invisible, d.visible]
+        self.submit()
+        self.assertEqual([d.visible], d.submissions)
+        self.assertFalse(d.keys)
+
+    def test_api_29_keeps_its_existing_instrumentation_path(self):
+        d = self.display
+        d.api = 29
+        d.frames = ["Android 10 input format"]
+        self.submit()
+        self.assertEqual(["Android 10 input format"], d.submissions)
+        self.assertFalse(d.keys)
+
+
 class SignedInstrumentationTest(unittest.TestCase):
     def test_frozen_suite_must_cover_each_selector_on_the_same_guest_and_signed_pair(self):
         from scripts import android_parity_instrumentation as checks
