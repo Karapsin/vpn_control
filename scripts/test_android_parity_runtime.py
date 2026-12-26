@@ -657,6 +657,101 @@ class ObserverTests(unittest.TestCase):
             route.streams(run)
 
 
+class ScheduledRoutingTests(unittest.TestCase):
+    def setUp(self):
+        self.inside, self.outside = probe.PACKAGES["included"], probe.PACKAGES["excluded"]
+        self.changed = dict(controllerId="owner", configurationRevision=5, code="OK",
+                            data=dict(proxyPackages=[self.inside]))
+        self.listed = dict(self.changed, data=dict(apps=[dict(package=self.outside, selected=False),
+                                                       dict(package=self.inside, selected=True)]))
+
+    def exercise(self):
+        from scripts import android_parity_runtime_refresh as refresh
+        from scripts.android_parity_runtime import Runtime
+        run = Runtime(None, None, None)
+        calls = self.calls = []
+
+        def call(*args, **kwargs):
+            if args[:2] == ("locations", "select"):
+                return
+            if args == ("routing", "apps", "set", "--input", "-"):
+                calls.append(("assign", json.loads(kwargs["data"])))
+                return self.changed
+            self.assertEqual(args, ("routing", "apps", "list", "--search", "org.vpncontrol.parity"))
+            calls.append("readback")
+            return self.listed
+
+        def traffic(mode, via, role="included"):
+            calls.append((mode, via, role))
+            return dict(uid=role, networkHandle=via)
+
+        run.call = call
+        run.start = lambda mode: calls.append(("start", mode))
+        run.status = lambda mode: None
+        run.traffic = traffic
+        with patch.object(refresh, "subscribe", return_value={"primary": "s"}), \
+                patch.object(refresh, "_selector", return_value="1"), \
+                patch.object(refresh, "_jobs", side_effect=StopIteration):
+            with self.assertRaises(StopIteration):
+                refresh.scheduled(run)
+        return calls
+
+    def test_scheduled_vpn_isolates_the_ordinary_probe_before_background_traffic_can_join(self):
+        self.assertEqual(self.exercise(), [("assign", [self.inside]), "readback", ("start", "vpn"),
+                                          ("vpn", "A", "included"), (None, "direct", "excluded")])
+
+    def test_unconfirmed_package_selection_stops_before_scheduled_activation(self):
+        outside, inside = self.listed["data"]["apps"]
+        for change in (dict(controllerId="other"), dict(configurationRevision=6), dict(data=None),
+                       dict(data={"apps": []}), dict(data={"apps": [inside, inside]}),
+                       dict(data={"apps": [outside, dict(inside, selected=1)]}),
+                       dict(data={"apps": [dict(outside, selected=True), inside]})):
+            with self.subTest(change=change), patch.dict(self.listed, change):
+                with self.assertRaises(AssertionError):
+                    self.exercise()
+                self.assertNotIn(("start", "vpn"), self.calls)
+
+    def test_scheduled_evidence_requires_matching_selection_activation_and_probe_order(self):
+        from scripts import android_parity_runtime_evidence as evidence
+        from scripts.android_parity import PACKAGE
+        trace = evidence.Trace.__new__(evidence.Trace)
+        trace.case = "R12"
+        raw = json.dumps([self.inside]).encode()
+        assigned = dict(startedNs=1, endedNs=2, input=dict(size=len(raw), sha256=hashlib.sha256(raw).hexdigest()))
+        listed = dict(startedNs=3, endedNs=4)
+        activation = dict(self.changed, data={})
+        details = dict(id="s", name="primary", source="https://10.0.2.2:11111/sub/primary")
+        trace.public = [
+            (["routing", "apps", "set", "--input", "-"], self.changed, assigned),
+            (["routing", "apps", "list", "--search", "org.vpncontrol.parity"], self.listed, listed),
+            (["--interactive", "on"], activation, dict(startedNs=5, endedNs=6)),
+            (["settings", "apply", "--input", "-"], {}, dict(startedNs=11)),
+            (["subscriptions", "show", "s"], dict(data=details), {})]
+        trace.shell = [(["am", "kill", "--user", "0", PACKAGE], "", {})]
+        live = dict(package=self.inside, check="vpn", via="A", uid=10112, networkHandle="2", nonce="live")
+        direct = dict(package=self.outside, check="direct", via="direct", uid=10113, networkHandle="1", nonce="other")
+        states = [dict(runtimeRunning=True, runtimeObservation="running", runtimeId="id",
+                       activeMode="vpn", activeLocationId="A")]
+        result = dict(subscription="s", states=states, connected={}, cold={},
+                      probes=[dict(check="direct"), dict(check="direct"), live, direct])
+        events = [dict(kind="ready", ports={"https": 11111}),
+                  dict(kind="traffic", nonce="live", wallNs=7), dict(kind="traffic", nonce="other", wallNs=9)]
+        events.extend(dict(kind="subscription", via=via) for via in ("direct", "A", "direct"))
+        with patch.object(evidence, "_worker"):
+            evidence._special(trace, result, events)
+            for row, changed in ((assigned, dict(input=None)), (listed, dict(startedNs=2)),
+                                 (activation, dict(controllerId="other")), (activation, dict(configurationRevision=4)),
+                                 (self.changed, dict(data=None)), (self.changed, dict(data=dict(proxyPackages=[]))),
+                                 (self.listed, dict(data=dict(apps=[]))), (direct, dict(networkHandle="2")),
+                                 (direct, dict(package=self.inside)), (events[1], dict(wallNs=5)),
+                                 (events[2], dict(wallNs=12)), (events[2], dict(nonce="missing"))):
+                with self.subTest(change=changed), patch.dict(row, changed), self.assertRaises(AssertionError):
+                    evidence._special(trace, result, events)
+            trace.public.pop(0)
+            with self.assertRaises(AssertionError):
+                evidence._special(trace, result, events)
+
+
 class RuntimeEvidenceTests(unittest.TestCase):
     def test_cold_worker_requires_original_job_process_loss_and_unassisted_delivery(self):
         from scripts.android_parity import PACKAGE

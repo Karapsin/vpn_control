@@ -3,6 +3,10 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
+## Unreleased
+
+- Isolate Android scheduled refresh tests from unrelated emulator traffic and verify both app routes.
+
 ## 2.3.17 - 2026-12-26
 
 - Isolate PowerShell test caches and drain installer receipt output while the fixture runs.

@@ -117,7 +117,10 @@ def _scheduled(r, primary, *, cold):
     d, peers = r.d, r.peers
     mode, via = (None, "direct") if cold else ("vpn", "A")
     before = r.status(mode)
-    r.traffic(mode, via)
+    if cold:
+        r.traffic(mode, via)
+    else:
+        r.probe_routes("included", "excluded")
     require(not _jobs(d), "Unexpected pre-existing WorkManager job")
     pending = r.call("operations", "list")
     old = {x["id"] for x in pending["data"]["operations"]}
@@ -174,6 +177,9 @@ def _scheduled(r, primary, *, cold):
 def scheduled(r):
     primary = subscribe(r)["primary"]
     r.call("locations", "select", _selector(r, "A"))
+    # Unrelated system app retries can overwhelm the closed SOCKS fixture.
+    # Keep the worker's management proxy and the ordinary VPN probe independent.
+    r.assign_probe("included")
     r.start("vpn")
     connected = _scheduled(r, primary, cold=False)
     r.off()

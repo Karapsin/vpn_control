@@ -383,6 +383,31 @@ in the Android unit suite and covers the order of the focus, result
 and resume events. The native case must also demonstrate the two real
 scheduled refreshes, including after process loss.
 
+## R12 and unrelated traffic from the emulator
+
+On API 35 at `60e29fc9516a`, the ordinary app timed out while
+connecting to the local test server. No scheduled job had started.
+The same controller confirmed all six setup actions, a running VPN
+and the expected selection. The connection never reached the peer.
+An unrelated app had produced a burst of connections through the
+test VPN, including 967 rejected requests. The original procedure
+left every app eligible to use the tunnel. The exact cause of the
+socket timeout remains uncertain.
+
+Before connecting, select the included test app through the public
+CLI and check the saved package list. Confirm that its traffic reaches
+the selected peer and the second app stays on the direct network.
+Check the owner, revision and ordering again when collecting evidence.
+Keep the original timeout and both real WorkManager deliveries.
+
+On the preserved source, all three `ScheduledRoutingTests` and the
+archived activation check failed. The repaired fixture passed those
+four checks and both controls. The release hygiene suite runs
+`scripts.test_android_parity_runtime`. The quick tests cover selection,
+readback and evidence validation. Native R04 and R12 runs must still
+prove package routing, scheduled refresh and recovery after process
+loss. The original R12 remains unknown and has no acceptance credit.
+
 ## R15 with concurrent Android control uploads
 
 During R15 on Android 10 at `818b60acfb90`, status and statistics

@@ -621,6 +621,35 @@ def _recovery(trace, result, active):
                  trace.status[-1]["controllerId"]}) == 3, "Missing cold OFF or independent next launch")
 
 
+def _scheduled_routing(trace, samples, events):
+    from scripts.android_parity_runtime import verify_probe_assignment
+    setup = [(args, row, cmd) for args, row, cmd in trace.public
+             if args[:2] == ["routing", "apps"] or args == ["--interactive", "on"]]
+    require([args for args, _, _ in setup] == [
+        ["routing", "apps", "set", "--input", "-"],
+        ["routing", "apps", "list", "--search", "org.vpncontrol.parity"],
+        ["--interactive", "on"]], "Missing scheduled VPN package assignment or activation")
+    (_, changed, change), (_, listed, read), (_, started, start) = setup
+    verify_probe_assignment("included", changed, listed)
+    payload = json.dumps([PACKAGES["included"]]).encode()
+    require(change["input"] == dict(size=len(payload), sha256=hashlib.sha256(payload).hexdigest()) and
+            change["endedNs"] < read["startedNs"] and read["endedNs"] < start["startedNs"] and
+            started["code"] == "OK" and started["controllerId"] == listed["controllerId"] and
+            started["configurationRevision"] == listed["configurationRevision"],
+            "Scheduled VPN started without the verified assignment")
+    require(len(samples) >= 4, "Missing scheduled VPN route controls")
+    inside, outside = samples[2:4]
+    require(inside["package"] == PACKAGES["included"] and inside["check"] == "vpn" and inside["via"] == "A"
+            and outside["package"] == PACKAGES["excluded"] and outside["check"] == outside["via"] == "direct"
+            and inside["uid"] != outside["uid"] and inside["networkHandle"] != outside["networkHandle"],
+            "Scheduled refresh lacks isolated ordinary app routes")
+    hits = {event["nonce"]: event["wallNs"] for event in events if event["kind"] == "traffic"}
+    policies = [raw["startedNs"] for args, _, raw in trace.public if args == ["settings", "apply", "--input", "-"]]
+    require(policies and inside["nonce"] in hits and outside["nonce"] in hits and
+            start["endedNs"] < hits[inside["nonce"]] < hits[outside["nonce"]] < policies[0],
+            "Scheduled VPN route controls must precede policy activation")
+
+
 def _worker(trace, mode, row, event):
     from scripts.android_parity_runtime_refresh import workmanager_jobs
     cold = mode == "cold"
@@ -788,6 +817,7 @@ def _special(trace, result, events):
         require([x["via"] for x in events if x["kind"] == "subscription"] == ["direct"] * 2 + ["A"] * 5 and
                 len({s["runtimeId"] for s in active}) == 1, "Refresh interrupted or bypassed the live route")
     if case == "R12":
+        _scheduled_routing(trace, samples, events)
         deliveries = [x for x in events if x["kind"] == "subscription"]
         details, = trace.rows("subscriptions", "show", result["subscription"])
         require(details["data"]["id"] == result["subscription"] and details["data"]["name"] == "primary"

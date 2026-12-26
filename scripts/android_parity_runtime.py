@@ -81,6 +81,21 @@ def validate(case, measurements, *, api, artifacts, evidence, frozen=None):
     verify(case, measurements, api=api, artifacts=artifacts, evidence=evidence, frozen=frozen)
 
 
+def verify_probe_assignment(role, changed, listed):
+    package = PACKAGES[role]
+    require(changed["code"] == listed["code"] == "OK" and
+            changed["controllerId"] == listed["controllerId"] and
+            changed["configurationRevision"] == listed["configurationRevision"] and
+            isinstance(changed.get("data"), dict) and changed["data"].get("proxyPackages") == [package],
+            "Android package routing commit mismatch")
+    apps = listed["data"].get("apps") if isinstance(listed.get("data"), dict) else None
+    require(isinstance(apps, list) and len(apps) == len(PACKAGES) and
+            all(isinstance(a, dict) and a.get("package") in PACKAGES.values() and
+                type(a.get("selected")) is bool for a in apps) and
+            {a["package"]: a["selected"] for a in apps} == {name: name == package for name in PACKAGES.values()},
+            "Routing assignment is not independently visible")
+
+
 class Runtime:
     """One direct runtime case, exclusively owned and initially disconnected."""
     def __init__(self, d, observe, peers):
@@ -153,6 +168,17 @@ class Runtime:
         confirm_traffic(sample, self.peers.events, via, started, finished)
         self.samples.append(dict(startedNs=started, finishedNs=finished, via=via, **sample))
         return sample
+
+    def assign_probe(self, role):
+        changed = self.call("routing", "apps", "set", "--input", "-", data=json.dumps([PACKAGES[role]]).encode())
+        listed = self.call("routing", "apps", "list", "--search", "org.vpncontrol.parity")
+        verify_probe_assignment(role, changed, listed)
+
+    def probe_routes(self, allowed, excluded):
+        inside = self.traffic("vpn", "A", allowed)
+        outside = self.traffic(None, "direct", excluded)
+        require(inside["networkHandle"] != outside["networkHandle"] and inside["uid"] != outside["uid"],
+                "Ordinary apps did not identify separate transports")
 
     def prepare(self):
         self.status()
@@ -423,34 +449,20 @@ def connected(d):
 def _package_routing(r):
     r.seed(names=("A",))
 
-    def assign(role):
-        names = [PACKAGES[role]]
-        result = r.call("routing", "apps", "set", "--input", "-", data=json.dumps(names).encode())
-        require(result["data"]["proxyPackages"] == names, "Android package routing commit mismatch")
-        apps = r.call("routing", "apps", "list", "--search", "org.vpncontrol.parity")["data"]["apps"]
-        require({a["package"]: a["selected"] for a in apps} == {pkg: pkg in names for pkg in PACKAGES.values()},
-                "Routing assignment is not independently visible")
-
-    def paths(allowed, excluded):
-        inside = r.traffic("vpn", "A", allowed)
-        outside = r.traffic(None, "direct", excluded)
-        require(inside["networkHandle"] != outside["networkHandle"] and inside["uid"] != outside["uid"],
-                "Ordinary apps did not identify separate transports")
-
-    assign("included")
+    r.assign_probe("included")
     initial = r.start("vpn")
-    paths("included", "excluded")
+    r.probe_routes("included", "excluded")
     r.d.launch()
-    assign("excluded")
+    r.assign_probe("excluded")
     pending = r.status("vpn")
     require(pending["runtimeId"] == initial["runtimeId"] and pending["restartRequired"],
             "Package changes replaced an active tunnel")
-    paths("included", "excluded")
+    r.probe_routes("included", "excluded")
     r.call("restart")
     applied = r.status("vpn")
     require(applied["runtimeId"] != initial["runtimeId"] and not applied["restartRequired"],
             "VPN restart did not apply package routing")
-    paths("excluded", "included")
+    r.probe_routes("excluded", "included")
     r.off()
     r.traffic(None, "direct", "excluded")
     r.call("routing", "apps", "clear")
