@@ -19,7 +19,7 @@ from unittest import mock
 
 from test_packaged_cli import (envelope, stream_records, verify_stream_records, interrupt_stream,
                                large_routing_fixture, verify_routing_export, implicit_owner_smoke, smoke,
-                               source_mode_smoke, launcher_argument_smoke)
+                               source_mode_smoke, launcher_argument_smoke, linux_perf_lock, linux_locked_rejection)
 
 
 class SourceModeSmokeTest(unittest.TestCase):
@@ -244,10 +244,12 @@ class StaticLaunchFailureTest(unittest.TestCase):
             launcher = Path(directory) / "launcher"
             launcher.touch()
             with mock.patch("test_packaged_cli.subprocess.run", side_effect=invoke), \
+                    mock.patch("test_packaged_cli.linux_locked_rejection") as locked, \
                     mock.patch("test_packaged_cli.subprocess.Popen", side_effect=start):
                 with self.assertRaises(AssertionError) as failure:
                     smoke(launcher, "2.1.4")
         message = str(failure.exception)
+        self.assertEqual(int(sys.platform.startswith("linux")), locked.call_count)
         self.assertIn("Serve did not become ready", message)
         self.assertIn("exit=2", message)
         self.assertIn("owner bootstrap failed", message)
@@ -349,6 +351,77 @@ class LargeTransferTest(unittest.TestCase):
                 path.chmod(0o644)
                 with self.assertRaises(AssertionError):
                     verify_routing_export(path, rules, size)
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "HotSpot Linux launcher")
+class LinuxPerfLockTest(unittest.TestCase):
+    def setUp(self):
+        import pwd
+        self.stack = ExitStack()
+        self.addCleanup(self.stack.close)
+        self.root = Path(self.stack.enter_context(tempfile.TemporaryDirectory()))
+        self.directory = self.root / ("hsperfdata_" + pwd.getpwuid(os.getuid()).pw_name)
+
+    def blocked(self):
+        return self.stack.enter_context(subprocess.Popen(
+            [sys.executable, "-IB", "-c", "import sys; sys.stdin.buffer.read()"], stdin=subprocess.PIPE))
+
+    def test_same_pid_exec_observes_lock_and_rejects_prefixed_json(self):
+        launcher = self.root / "probe"
+        launcher.write_text("""#!/usr/bin/env python3
+import fcntl, json, os, pwd, sys
+from pathlib import Path
+assert sys.argv[1:] == ["--state-dir", str(Path(__file__).parent / "workspace"),
+                        "--json", "settings", "show", "--typo"]
+path = Path(__file__).parent / ("hsperfdata_" + pwd.getpwuid(os.getuid()).pw_name) / str(os.getpid())
+with path.open("rb") as stream:
+    try:
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        pass
+    else:
+        sys.exit(3)
+if os.getenv("NOISE"):
+    print("[warning][perf,memops] launcher diagnostic")
+print(json.dumps(dict(schemaVersion=1, code="INVALID_ARGUMENT", ok=False, final=True)))
+sys.exit(1)
+""", encoding="utf-8")
+        launcher.chmod(0o700)
+        env = {"PATH": os.environ["PATH"]}
+        linux_locked_rejection(launcher, self.root / "workspace", env, self.root)
+        self.assertFalse(self.directory.exists())
+        with self.assertRaisesRegex(AssertionError, "polluted CLI streams"):
+            linux_locked_rejection(launcher, self.root / "workspace", dict(env, NOISE="1"), self.root)
+        self.assertFalse(self.directory.exists())
+
+    def test_existing_and_indirect_entries_remain_untouched(self):
+        child = self.blocked()
+        sentinel = self.root / "sentinel"
+        sentinel.write_bytes(b"keep")
+        self.directory.symlink_to(self.root)
+        with self.assertRaises(OSError), linux_perf_lock(child, self.root):
+            self.fail("Followed a directory link")
+        self.directory.unlink()
+        self.directory.mkdir(mode=0o700)
+        path = self.directory / str(child.pid)
+        path.symlink_to(sentinel)
+        with self.assertRaises(FileExistsError), linux_perf_lock(child, self.root):
+            self.fail("Followed a file link")
+        self.assertTrue(path.is_symlink())
+        path.unlink()
+        path.write_bytes(b"existing")
+        with self.assertRaises(FileExistsError), linux_perf_lock(child, self.root):
+            self.fail("Reused an existing PID entry")
+        self.assertEqual(b"existing", path.read_bytes())
+        self.assertEqual(b"keep", sentinel.read_bytes())
+
+    def test_replacement_before_cleanup_is_preserved(self):
+        child = self.blocked()
+        path = self.directory / str(child.pid)
+        with self.assertRaisesRegex(AssertionError, "replaced"), linux_perf_lock(child, self.root):
+            path.unlink()
+            path.write_bytes(b"new")
+        self.assertEqual(b"new", path.read_bytes())
 
 
 class EnvelopeTest(unittest.TestCase):

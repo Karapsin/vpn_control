@@ -23,6 +23,7 @@ from . import linux_acceptance_stage as stage
 from .linux_acceptance_stage import require
 from .linux_acceptance_sweep import _equal, _mcp_origin, _process, _publish_job, _state
 from .linux_acceptance_transport import journal, private
+from scripts.android_parity import Device
 from scripts.android_parity_inventory import APIS, CASES, ROUTES
 from scripts.integration.linux_acceptance_common import canonical
 
@@ -270,6 +271,34 @@ def eligibility(repo, data):
                 requirements=rows, proceduresPerApi=len(CASES), routes=list(ROUTES))
 
 
+class _R14Device(Device):
+    """Bound all device reads, including both identity checks, under the reservation lock."""
+
+    def adb_run(self, *args, timeout=5):
+        remaining = self.deadline - time.monotonic()
+        require(remaining > 0, "Android cellular qualification timed out")
+        return super().adb_run(*args, timeout=min(remaining, timeout))
+
+
+def _qualify_r14(repo, frozen, main):
+    from scripts.android_parity_runtime_underlay import qualify_cellular
+
+    binding = main["lease"]["binding"]
+    prepared = main["prepared"]
+    primary = Path(binding["root"])
+    base, cli = guest.paths(repo, frozen)
+    trace = primary / f"cellular-{time.time_ns()}"
+    device = _R14Device.open(primary, trace, cli, base / "apk")
+    require(stage._read(trace / "deployment.json") == dict(
+        lease=main["lease"], server=prepared["daemon"], cliSha256=prepared["cliSha256"],
+        adbSha256=frozen["tooling"]["sdkFiles"]["platform-tools/adb"],
+        toolSha256=frozen["inputs"]["scripts/android_parity.py"]["sha256"]),
+        "Cellular qualification opened a different Android deployment")
+    device.env = dict(binding["environment"], PATH=os.defpath)
+    device.deadline = time.monotonic() + 12
+    return qualify_cellular(device, prepared["identity"])
+
+
 def _reserve(repo, frozen, data, route, origin):
     with _locked(repo) as index:
         intent = _intent(frozen, data, route, None, origin)
@@ -282,6 +311,8 @@ def _reserve(repo, frozen, data, route, origin):
             dispatch = _dispatch_record(repo, intent)
         deployment = guest.deployment(repo, frozen, intent, live=True)
         previous = _prior(repo, frozen, data, route, deployment, origin)
+        if data["caseId"] == "R14" and data["api"] == 35:
+            _qualify_r14(repo, frozen, deployment["main"])
         intent = _intent(frozen, data, route, previous, origin)
         freeze.store._directory(repo, path.parent.relative_to(repo), True)
         private(path)

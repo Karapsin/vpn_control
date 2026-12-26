@@ -311,9 +311,12 @@ open. Desktop QR image imports and PNG exports are implemented, as are JSON file
 exports for locations/routing/diagnostics; content is not echoed in the final
 envelope and success follows client file writing. CLI stdout is
 explicit UTF-8 on every OS, independent of the JVM/console default encoding.
-Desktop and Android asynchronous diagnostics export accept without `--output`; use the
-operation ID with `operations wait <id> --output PATH|-` to retrieve and write
-the retained report. The original export destination is never sent to the owner.
+On desktop and Android, `--json --async diagnostics export` can return
+a pending `ACCEPTED` reply or a completed `OK` result if the export has
+already finished. In either case, use the returned operation ID with
+`operations wait <id> --output PATH|-` to write the retained report.
+`operations status <id>` omits the report text. The destination stays
+with the invoking client.
 
 ## Action Semantics And Existing Owners
 
@@ -632,6 +635,12 @@ requests/results and exports, with only opaque identifiers in extras. Never put
 private keys in shell arguments. No TCP listener, root, run-as, or debuggable-only
 command interface.
 
+Document uploads and legacy control reads and writes share an eight-descriptor
+limit. Give each open descriptor a separate callback thread. Android 10 can
+share proxy I/O buffers between descriptors on the same thread, even when the
+callbacks run sequentially. Release the worker and slot once on close or
+registration failure.
+
 Use a protected interaction activity for foreground/consent/installer requests.
 Without `--interactive`, return interaction-required before forbidden effects;
 with it, ADB launches an opaque validated request. Always use `VpnService.prepare`
@@ -820,6 +829,14 @@ development workflows and path filters, plus disposable integration coverage.
 Changed UI requires localization catalogs, scene inventory, deterministic
 captures, reviewed baselines and targeted visual evidence. Finish with the
 repository's version-bump/prepush/managed-push/exact-SHA CI loop, not a release.
+
+The Linux package sets `-XX:+PerfDisableSharedMem` so a HotSpot
+performance file lock warning cannot precede the CLI response. JVM
+counters stay private, which can affect discovery by `jps` and `jstat`.
+The Linux smoke check holds a lock on a newly created file for the
+test child's PID. It requires the original error code, a single JSON
+line and empty stderr. It refuses existing entries and checks file
+identity before removing its own entry.
 
 The disconnected `scripts/test_packaged_cli.py` harness is invoked by native
 DEB/RPM/Arch/MSI/macOS package smoke scripts. It verifies public launcher streams,

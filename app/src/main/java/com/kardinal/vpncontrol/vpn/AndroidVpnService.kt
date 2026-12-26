@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.InetAddresses
 import android.net.IpPrefix
+import android.net.NetworkCapabilities
 import android.net.ProxyInfo
 import android.net.VpnService
 import android.os.Build
@@ -313,12 +314,17 @@ class AndroidVpnService : VpnService(), PlatformInterface {
         }
 
         var localAddress: InetAddress? = null
+        var ipv4Prefix: Int? = null
         val inet4Address = options.inet4Address
         while (inet4Address.hasNext()) {
             val address = inet4Address.next()
             val ip = InetAddresses.parseNumericAddress(address.address())
-            if (localAddress == null) localAddress = ip
-            builder.addAddress(ip, address.prefix())
+            val prefix = address.prefix()
+            if (localAddress == null) {
+                localAddress = ip
+                ipv4Prefix = prefix
+            }
+            builder.addAddress(ip, prefix)
         }
 
         val inet6Address = options.inet6Address
@@ -387,6 +393,10 @@ class AndroidVpnService : VpnService(), PlatformInterface {
             )
         }
 
+        @Suppress("DEPRECATION") // Snapshot all network handles on Android 10 only.
+        val previous = if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && includeTunnelOwner && ipv4Prefix != null) {
+            connectivity.allNetworks.map { it.networkHandle }.toSet()
+        } else null
         val pfd = builder.establish() ?: error("android: VPN is not prepared or has been revoked")
         tunInterface = pfd
         // Resolve this activation while its address is bound. Never infer
@@ -400,7 +410,28 @@ class AndroidVpnService : VpnService(), PlatformInterface {
         } catch (_: Exception) {
             null // An unconfirmed release must remain UNKNOWN.
         }
+        if (previous != null) {
+            // openTun is synchronous on the native start path. Query the OS
+            // directly, without waiting on a callback or the app's default network.
+            val link = checkNotNull(tunnelLink) { "android: VPN interface identity unavailable" }
+            awaitTunnelPublication(
+                link, checkNotNull(localAddress), checkNotNull(ipv4Prefix), previous,
+                indexOf = { if (lifecycleCleanup.finishing) 0 else Os.if_nametoindex(it) },
+                vpns = ::publishedVpns,
+            )
+        }
         return pfd.fd
+    }
+
+    @Suppress("DEPRECATION") // The connected-state check is specific to Android 10.
+    private fun publishedVpns(): List<AndroidVpnPublication> = connectivity.allNetworks.mapNotNull { network ->
+        val capabilities = connectivity.getNetworkCapabilities(network) ?: return@mapNotNull null
+        if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return@mapNotNull null
+        val properties = connectivity.getLinkProperties(network) ?: return@mapNotNull null
+        AndroidVpnPublication(
+            network.networkHandle, connectivity.getNetworkInfo(network)?.isConnected == true,
+            properties.interfaceName, properties.linkAddresses.map { it.address to it.prefixLength },
+        )
     }
 
     override fun writeLog(message: String) {

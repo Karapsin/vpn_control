@@ -9,6 +9,47 @@ from scripts.android_parity import PACKAGE, require, write_once
 from scripts.android_parity_runtime_probe import PACKAGES
 
 
+def qualify_cellular(d, expected_identity):
+    """Observe the API 35 handoff prerequisite without touching Wi-Fi, mobile data or the product."""
+    require(d.api == 35 and isinstance(expected_identity, dict) and expected_identity.get("api") == 35
+            and expected_identity.get("uid") == "2000" and d.verify_identity() == expected_identity,
+            "Unexpected cellular guest identity")
+    subscriptions = d.shell("dumpsys", "isub", timeout=5)
+    networks = d.shell("dumpsys", "connectivity", timeout=5)
+    require(d.verify_identity() == expected_identity, "Changed cellular guest identity")
+
+    # A loaded SIM with a generic default can still have no data subscription.
+    # Only the live service header is authoritative, never a historical change.
+    header, marker, _ = subscriptions.partition("\nActive subscriptions:")
+    mappings = re.findall(r"^  Logical SIM slot ([0-9]+): subId=([1-9][0-9]*)$", header, re.MULTILINE)
+    require(marker and header.startswith("SubscriptionManagerService:\n") and len(mappings) == 1,
+            "Missing or ambiguous cellular subscription")
+    slot, sub = mappings[0]
+    for key, value in (("areAllSubscriptionsLoaded", "true"), (f"mSimState[{slot}]", "LOADED"),
+                       ("defaultDataSubId", sub), ("activeDataSubId", sub)):
+        require(re.findall("^" + re.escape(key) + "=(.*)$", header, re.MULTILINE) == [value],
+                "No loaded, selected and active cellular data subscription")
+
+    # Inspect physical agents only. A standing request can outlive a failed data selection.
+    lines = networks.splitlines()
+    require(lines.count("Current Networks:") == 1, "Missing current cellular network inventory")
+    matches = []
+    for line in lines[lines.index("Current Networks:") + 1:]:
+        if line and not line[0].isspace():
+            break
+        agent = re.match(r"  NetworkAgentInfo\{network\{([0-9]+)\}\s+handle\{[0-9]+\}\s+"
+                         r"ni\{MOBILE(?:\[[^]]+\])? CONNECTED ", line)
+        if not agent:
+            continue
+        caps = re.search(r" nc\{\[ Transports: CELLULAR Capabilities: ([A-Z_&]+) (.*?)\]\}", line)
+        if (caps and {"INTERNET", "NOT_VPN"} <= set(caps[1].split("&"))
+                and re.findall(r"mSubId = ([0-9]+)\]", caps[2]) == [sub]
+                and re.findall(r"SubscriptionIds: \{([^}]*)\}", caps[2]) == [sub]):
+            matches.append(int(agent[1]))
+    require(len(matches) == 1, "Missing or ambiguous connected cellular Internet network")
+    return dict(subscriptionId=int(sub), networkId=matches[0])
+
+
 def interface_updates(data):
     return re.findall(r"updated default interface ([a-z0-9]+), index [0-9]+, type ([a-z]+)",
                       data.decode(errors="replace"))

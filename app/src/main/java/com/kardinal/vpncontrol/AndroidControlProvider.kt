@@ -19,7 +19,6 @@ import android.os.storage.StorageManager
 import android.system.ErrnoException
 import android.system.OsConstants
 import java.io.FileNotFoundException
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * ADB transport: call create; write JSON to requests/<opaque id>; poll call status;
@@ -27,14 +26,14 @@ import java.util.concurrent.atomic.AtomicInteger
  * All request contents travel through descriptors, never command arguments/extras.
  */
 class AndroidControlProvider : ContentProvider() {
-    private val openDescriptors = AtomicInteger()
-    private val callbackHandler by lazy {
-        Handler(HandlerThread("control-streams").apply { start() }.looper)
-    }
+    private val descriptors = AndroidControlDescriptors(
+        start = { HandlerThread("control-stream").apply { start() } },
+        stop = { it.quitSafely() },
+    )
     private val authority get() = requireNotNull(context).packageName + ".control"
     private val owner get() = AndroidApplicationOwner.get(requireNotNull(context))
     private val documents by lazy {
-        AndroidControlDocumentProvider(requireNotNull(context), { owner }, callbackHandler, openDescriptors)
+        AndroidControlDocumentProvider(requireNotNull(context), { owner }, descriptors)
     }
 
     override fun onCreate(): Boolean = true
@@ -93,11 +92,16 @@ class AndroidControlProvider : ContentProvider() {
         val (kind, id) = AndroidControlAccess.parseUri(uri.toString(), authority)
         val writing = kind == "requests" && mode == "w"
         require(writing || kind == "results" && mode == "r") { "INVALID_ARGUMENT" }
+        return descriptors.open { lease -> openTransfer(uid, id, writing, lease) }
+    }
+
+    private fun openTransfer(
+        uid: Int,
+        id: String,
+        writing: Boolean,
+        lease: AndroidControlDescriptors<HandlerThread>.Lease,
+    ): ParcelFileDescriptor {
         val transfers = owner.controlTransfers
-        if (openDescriptors.incrementAndGet() > 8) {
-            openDescriptors.decrementAndGet()
-            throw FileNotFoundException("BUSY")
-        }
         var claimedWrite = false
         try {
             if (writing) {
@@ -105,6 +109,8 @@ class AndroidControlProvider : ContentProvider() {
                 claimedWrite = true
             } else transfers.resultSize(id, uid)
             val callback = object : ProxyFileDescriptorCallback() {
+                // The framework can release a callback during a failed open.
+                @Volatile var registered = false
                 private var invalid = false
                 override fun onGetSize(): Long = checked {
                     if (writing) { transfers.phase(id, uid); 0L } else transfers.resultSize(id, uid)
@@ -119,9 +125,9 @@ class AndroidControlProvider : ContentProvider() {
                 }
                 override fun onFsync() { checked { transfers.phase(id, uid) } }
                 override fun onRelease() {
-                    openDescriptors.decrementAndGet()
-                    if (!writing) return
-                    if (invalid) {
+                    val opened = registered
+                    if (!lease.release() || !writing) return
+                    if (!opened || invalid) {
                         runCatching { transfers.remove(id, uid) }
                         return
                     }
@@ -138,7 +144,7 @@ class AndroidControlProvider : ContentProvider() {
                     }
                 }
                 private fun <T> checked(action: () -> T): T = try {
-                    check(!invalid)
+                    check(lease.active && !invalid)
                     action()
                 } catch (_: Exception) {
                     invalid = true
@@ -150,13 +156,12 @@ class AndroidControlProvider : ContentProvider() {
             try {
                 return requireNotNull(context).getSystemService(StorageManager::class.java).openProxyFileDescriptor(
                     if (writing) ParcelFileDescriptor.MODE_WRITE_ONLY else ParcelFileDescriptor.MODE_READ_ONLY,
-                    callback, callbackHandler,
-                )
+                    callback, Handler(lease.worker.looper),
+                ).also { callback.registered = true }
             } finally {
                 Binder.restoreCallingIdentity(token)
             }
         } catch (error: Exception) {
-            openDescriptors.decrementAndGet()
             if (claimedWrite) runCatching { transfers.remove(id, uid) }
             throw FileNotFoundException(if (error is SecurityException) "PERMISSION_DENIED" else "UNAVAILABLE")
         }

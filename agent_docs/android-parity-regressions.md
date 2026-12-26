@@ -268,6 +268,155 @@ sample. The original secondary startup and empty retirements remain in
 must independently demonstrate both ordinary app memory limits on each
 guest and run the public CLI selection and protocol checks.
 
+## API 29 probe startup before user unlock
+
+On `818b60acfb90` the C02 auxiliary emulator reported a working package
+manager after the heap restart. Both probe APKs installed. Android tried
+to start the first probe activity 443 ms before user 0 unlocked. The shell
+returned zero with an activity lookup error on stderr. The broadcast
+returned result zero without a measurement. The launcher stopped before
+any product request.
+
+The environment suite in release hygiene covers this admission decision.
+`AdmissionFailures.test_api29_probe_admission_waits_for_user_unlock_after_heap_restart`
+reproduces early readiness and checks that a locked observation resets
+the count. `test_api29_persistent_lock_never_admits_probes` checks the
+60-observation limit. Both tests failed on the original launcher and
+passed after it required two consecutive unlocked readings. Only the
+user state query repeats. The heap setup runs once.
+
+The private `coordinator/repair-19/` records retain the original logs,
+both test runs and a playback of all 74 boot commands. The five added
+user state responses in the playback are simulated. Each fresh pair must
+prove both 48 MiB heap readings per device, CLI selection and
+protocol refusal on Android.
+
+## D03 when diagnostics finish before the first reply
+
+On API 29 at `818b60acfb90`, the owner returned a completed export to
+`--async`. The driver required a pending reply and stopped before the
+routing change. Readback using the original operation ID confirmed the
+same report and metadata-only status. The interrupted procedure remains
+unknown and earns no acceptance credit. The original streams, unfixed
+source and readbacks are under `coordinator/d03-19/`.
+
+Both `RetainedDiagnosticsTest.test_driver_verifies_an_immediately_completed_async_export`
+and `test_reader_verifies_an_immediately_completed_async_export` failed
+on the original implementation and passed after the driver and evidence
+reader accepted either legal first reply. Release hygiene runs both
+tests. They require an immediate result to match the first wait apart
+from the request ID. Negative cases cover owner, operation, revision,
+response status, report bytes and exposure of report text in status.
+
+## R05 when Android 10 replaces the tunnel address
+
+At `818b60acfb90`, automatic DNS reached the selected peer. The next
+connection from the included app failed with `ConnectException` before
+the peer saw TCP traffic. The system log recorded a socket destroyed
+on the tunnel address shortly after startup. The tunnel remained up,
+but the TCP listener was missing. The log identifies neither the
+destroyed descriptor nor the original socket error number. The
+original request was never retried.
+
+For a mixed tunnel with the protected owner rule on Android 10,
+`openTun` waits for a new connected VPN network with the expected
+interface, address and prefix. The interface index must still match at
+handoff. Keep the descriptor and link available for cleanup during
+startup. Do not use the default network as proof.
+
+`AndroidTunnelPublicationTest` models address removal after an early
+listener bind. It also covers an already connected tunnel, stale
+networks, a changed link, revocation, unreadable state and timeout. The
+Android unit suite runs these checks. Require fresh R05 peer receipts
+for automatic DNS, DoH and DoT. Keep the original device trace, source
+and failing and passing test results under `coordinator/r05-19/`.
+
+## R14 with no cellular data network
+
+The API 35 guest at `818b60acfb90` reported a loaded SIM and enabled
+mobile data. It had no selected data subscription or connected cellular
+Internet network. Wi-Fi removal lost the route. The test restored Wi-Fi
+but could not prove handoff.
+
+`CellularAdmissionTests` and `agent_tools/tests/test_android_sweep.py`
+cover both states and verify rejection before a direct or MCP sweep
+claim. Preserve the original capture and the independent connected
+guest under `coordinator/r14-19/`. Release hygiene and the agent tests
+run these regressions. The native case must still prove relay loss,
+no fallback, recovery and final SSH session cleanup.
+
+## I11 when the Linux launcher writes a warning before JSON
+
+During inspection of the API 35 installer on `818b60acfb90`, a HotSpot
+performance file lock warning preceded a complete operations reply.
+The process exited successfully but strict JSON parsing correctly
+failed. The earlier installation, controller, settings and receipt
+were unchanged. No I11 uninstall or install was requested.
+
+The Linux package smoke test holds the new child process's own
+performance file lock across launcher startup. The original launcher
+produced the warning. With private JVM counters the same invalid
+command returns one JSON line, the expected failure exit code and no
+stderr. `LinuxPerfLockTest` checks the lock and cleanup safeguards in
+release hygiene. Retain both streams, package identities and source
+in `coordinator/i11-19/`, and rerun the signed installer case on Android.
+
+## R12 when focus returns before the activity resumes
+
+The API 35 scheduling procedure at `818b60acfb90` stopped during
+its initial VPN consent. The system granted permission. Window focus
+returned before the activity received its result and resumed. The
+check in `onPostResume` could still see the AndroidX lifecycle in
+`STARTED`. With no further focus change, the request expired. The CLI
+timed out and the same owner's status and wait replies later confirmed
+`INTERACTION_REQUIRED`. No scheduled refresh ran on that deployment.
+
+After attaching the session, observe AndroidX `ON_RESUME` as well as
+window focus. Recheck eligibility each time. Keep the permission,
+device lock, foreground, cancellation and single-use session checks.
+
+The activity replay under `coordinator/r12-19/` uses the original
+activity, AndroidX callbacks and interaction state with simulated OS
+inputs and time. Three of eight tests failed before the change. All
+eight passed afterward. `AndroidControlInteractionLifecycleTest` runs
+in the Android unit suite and covers the order of the focus, result
+and resume events. The native case must also demonstrate the two real
+scheduled refreshes, including after process loss.
+
+## R15 with concurrent Android control uploads
+
+During R15 on Android 10 at `818b60acfb90`, status and statistics
+each delivered 39 frames. The log follower returned a single terminal
+`UNAVAILABLE` response. The procedure mistook it for a live stream
+and waited for more output after the proxy restarted. All eight
+product actions and the separate cleanup were confirmed. The original
+procedure remains unknown.
+
+The provider reported a conflict when the three uploads overlapped.
+Android 10 can reuse the same proxy I/O buffer across descriptors
+handled on one thread. Staging another write before the first callback
+runs can replace the first upload's bytes. Replaying this order with
+the original provider reproduced a seal conflict and a mixed read and
+write failure. The device trace does not identify the exact failed
+frame.
+
+Each open descriptor now has a separate worker. The shared limit
+remains eight. Registration failure, early release and repeated close
+must free each slot once. The replay under `coordinator/r15-19/repair/`
+uses the original provider with simulated Android callbacks. Seven of
+nine checks failed before the change. All nine passed after it.
+`AndroidControlDescriptorsTest` in the Android unit suite replays the
+three overlapping writes and checks capacity and release. Its upload
+check also failed on the callback workers selected by the original
+provider and passed on the revised provider.
+
+The procedure now checks that all three clients are live and return
+nonterminal frames from the same controller before starting the proxy.
+Three observer tests failed on the original code. All five passed with
+the change, including a replay of the recorded first frames. Release
+hygiene runs `scripts.test_android_parity_runtime.ObserverTests`. Retain
+the native checks of concurrent clients, traffic, detachment and cleanup.
+
 ## Rebuilding the Android acceptance packages
 
 After the API 29 launcher correction, a second build produced a signed

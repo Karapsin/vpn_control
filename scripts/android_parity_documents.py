@@ -319,27 +319,39 @@ def large_locations(d: Device):
 def retained_export(d: Device):
     before = stopped(d)
     owner = before["controllerId"]
-    start = d.json("--async", "diagnostics", "export", expect=None)
+    start = d.json("--async", "diagnostics", "export")
     op = start["operationId"]
-    require(start["controllerId"] == owner and start["code"] == "ACCEPTED" and not start["final"] and op,
-            "Missing async diagnostics operation")
-    write_once(d.root / "export-admission.json", start)
+    require(start["controllerId"] == owner and start["ok"] is True
+            and all(isinstance(v, str) and v.strip() for v in (owner, op, start["requestId"]))
+            and start["configurationRevision"] == before["configurationRevision"],
+            "Unbound diagnostics export")
+    # A fast owner can finish before the async submit returns. Keep the receipt metadata-only.
+    if start["final"] is True:
+        success(start, owner)
+        require(start["data"].get("content"), "Empty immediate export")
+    else:
+        require(start["final"] is False and start["code"] == "ACCEPTED" and "content" not in start["data"],
+                "Invalid pending export")
+    write_once(d.root / "export-admission.json", dict(start, data={} if start["final"] else start["data"]))
     args = ["--controller-id", owner, "operations"]
     result = success(d.json(*args, "wait", op), owner)
-    raw = result["data"]["content"].encode()
-    require(raw and op == result["operationId"], "Missing captured report")
+    report = result["data"].get("content")
+    require(isinstance(report, str) and report and op == result["operationId"]
+            and result["configurationRevision"] == start["configurationRevision"], "Missing captured report")
+    if start["final"]:
+        require(start == dict(result, requestId=start["requestId"]), "Immediate report differs from wait")
+    raw = report.encode()
     changed = success(d.json("routing", "set", "direct-domains", '["example.test"]'), owner)
     require(changed["configurationRevision"] > result["configurationRevision"], "No intervening commit")
     for action in ("status", "wait"):
         current = success(d.json(*args, action, op), owner)
-        # Status intentionally omits private content. Only wait delivers report bytes.
         expected = result["data"] if action == "wait" else {k: v for k, v in result["data"].items() if k != "content"}
-        require(current["data"] == expected and all(current[k] == result[k]
-                for k in ("configurationRevision", "operationId", "final")), "Retained diagnostics or privacy changed")
+        require(current == dict(result, requestId=current["requestId"], data=expected),
+                "Retained diagnostics or privacy changed")
     dest = d.root / "診断 🌍.txt"
     output = private_export(d, dest, *args, "wait", op, owner=owner)
     stream = d.public(*args, "wait", op, "--output", "-")
-    require(stream.stdout == raw == output and not stream.stderr.strip(), "Export bytes changed or mixed channels")
+    require(stream.stdout == raw == output and not stream.stderr, "Export bytes changed or mixed channels")
     return dict(controllerId=owner, requestId=start["requestId"], operationId=op, digest=hashlib.sha256(raw).hexdigest(),
                 savedRevision=result["configurationRevision"], changedRevision=changed["configurationRevision"])
 

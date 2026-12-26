@@ -6,6 +6,7 @@ Only processes created here against new temporary workspaces are terminated.
 """
 import argparse
 import ctypes
+from contextlib import ExitStack, contextmanager
 import hashlib
 import json
 import os
@@ -417,6 +418,82 @@ def require_static_launch(condition, message, launcher, environment):
     raise AssertionError(message)
 
 
+@contextmanager
+def linux_perf_lock(child, temporary):
+    """Hold only the blocked child's new HotSpot file. Never reuse an existing PID entry."""
+    import fcntl
+    import pwd
+
+    uid = os.getuid()
+    user = pwd.getpwuid(uid).pw_name
+    require(uid == os.geteuid() and user and "/" not in user, "Unexpected Linux test identity")
+    name = f"hsperfdata_{user}"
+    flags = os.O_DIRECTORY | os.O_RDONLY | os.O_NOFOLLOW
+    with ExitStack() as cleanup:
+        tmp = os.open(temporary, flags)
+        cleanup.callback(os.close, tmp)
+        parent = os.fstat(tmp)
+        require(parent.st_uid in {0, uid} and (not parent.st_mode & 0o022 or parent.st_mode & stat.S_ISVTX),
+                "Unsafe Linux temporary directory")
+        try:
+            os.mkdir(name, 0o700, dir_fd=tmp)
+            created = True
+        except FileExistsError:
+            created = False
+        directory = os.open(name, flags, dir_fd=tmp)
+        cleanup.callback(os.close, directory)
+        original = os.fstat(directory)
+        require(original.st_uid == uid and not original.st_mode & 0o022, "Unsafe JVM performance directory")
+
+        def remove_empty_directory():
+            require(os.path.samestat(original, os.stat(name, dir_fd=tmp, follow_symlinks=False)),
+                    "JVM performance directory changed")
+            if not os.listdir(directory):
+                os.rmdir(name, dir_fd=tmp)
+
+        if created:
+            cleanup.callback(remove_empty_directory)
+        # An unreaped child retains its PID. It cannot exec the launcher before the pipe handshake.
+        require(child.poll() is None, "Probe child exited before launch")
+        entry = str(child.pid)
+        fd = os.open(entry, os.O_CREAT | os.O_EXCL | os.O_RDWR | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+        cleanup.callback(os.close, fd)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            require(child.poll() is None, "Probe child exited before lock")
+            opened = os.fstat(fd)
+            require(os.path.samestat(opened, os.stat(entry, dir_fd=directory, follow_symlinks=False))
+                    and opened.st_nlink == 1 and opened.st_uid == uid, "Invalid probe file")
+            yield
+        finally:
+            held = os.fstat(fd)
+            named = os.stat(entry, dir_fd=directory, follow_symlinks=False)
+            require(os.path.samestat(held, named) and stat.S_ISREG(held.st_mode) and held.st_uid == uid
+                    and held.st_nlink == 1 and held.st_size == 0, "Probe file replaced or modified")
+            os.unlink(entry, dir_fd=directory)
+
+
+def linux_locked_rejection(launcher, workspace, environment, temporary=Path("/tmp")):
+    """Reproduce concurrent HotSpot startup contention before any app code can write JSON."""
+    gate = ("import os,sys\n"
+            "if os.read(0, 1) != b'1': sys.exit(125)\n"
+            "os.execv(sys.argv[1], sys.argv[1:])")
+    args = [str(launcher), "--state-dir", str(workspace), "--json", "settings", "show", "--typo"]
+    with subprocess.Popen([sys.executable, "-IB", "-c", gate, *args], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=environment) as child:
+        with linux_perf_lock(child, temporary):
+            try:
+                out, err = child.communicate(b"1", timeout=30)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+                raise
+    require(out.endswith(b"\n") and out.count(b"\n") == 1 and not err,
+            "Linux launcher polluted CLI streams under JVM performance-file contention")
+    return envelope(subprocess.CompletedProcess(args, child.returncode, out.decode(), err.decode()),
+                    1, "INVALID_ARGUMENT")
+
+
 def smoke(launcher, expected_version):
     launcher = Path(launcher).resolve(strict=True)
     require(launcher.is_file(), "Launcher must be a file")
@@ -444,7 +521,10 @@ def smoke(launcher, expected_version):
                     not version.stderr.strip(), "Version must report the packaged product on stdout: " + launch_diagnostics(version),
                     launcher, environment)
             envelope(invoke(first, "--json", "capabilities"))
-            envelope(invoke(first, "--json", "settings", "show", "--typo"), 1, "INVALID_ARGUMENT")
+            if sys.platform.startswith("linux"):
+                linux_locked_rejection(launcher, first, environment)
+            else:
+                envelope(invoke(first, "--json", "settings", "show", "--typo"), 1, "INVALID_ARGUMENT")
             envelope(invoke(first, "--json", "status"), 2, "UNAVAILABLE")
             require(not first.exists(), "Local/help/invalid/unavailable reads created a workspace")
 

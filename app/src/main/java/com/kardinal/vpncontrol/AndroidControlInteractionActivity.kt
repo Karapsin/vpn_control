@@ -5,9 +5,18 @@ import android.net.VpnService
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import com.kardinal.vpncontrol.model.ControlCode
 import kotlinx.coroutines.launch
+
+// Focus and the permission result can both precede AndroidX's transition to RESUMED.
+internal fun Lifecycle.observeInteractionResume(continueWhenVisible: () -> Unit) {
+    addObserver(LifecycleEventObserver { _, event ->
+        if (event == Lifecycle.Event.ON_RESUME) continueWhenVisible()
+    })
+}
 
 /** DUMP-protected entry, further authorized by an authenticated provider-issued capability. */
 class AndroidControlInteractionActivity : ComponentActivity() {
@@ -51,6 +60,7 @@ class AndroidControlInteractionActivity : ComponentActivity() {
             owner.interactions.attach(candidate, epoch, savedInstanceState?.getString("session")) else null
         if (session == null) { finish(); return }
         permissionReturned = savedInstanceState?.getBoolean("permissionReturned") == true
+        lifecycle.observeInteractionResume(::continueWhenVisible)
         lifecycleScope.launch {
             owner.interactions.generation.collect {
                 if (!owner.interactions.isActive(requireNotNull(token))) finish()
@@ -58,7 +68,6 @@ class AndroidControlInteractionActivity : ComponentActivity() {
         }
     }
 
-    override fun onPostResume() { super.onPostResume(); continueWhenVisible() }
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) continueWhenVisible()
@@ -66,7 +75,7 @@ class AndroidControlInteractionActivity : ComponentActivity() {
     private fun continueWhenVisible() {
         val id = token ?: return
         val attached = session ?: return
-        val visibleUnlocked = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
+        val visibleUnlocked = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
             hasWindowFocus() && !getSystemService(KeyguardManager::class.java).isDeviceLocked && owner.foreground.ready()
         val action = owner.interactions.action(id, attached) ?: return
         if (action == com.kardinal.vpncontrol.model.ControlOperationId.UPDATES_INSTALL) {
@@ -82,7 +91,7 @@ class AndroidControlInteractionActivity : ComponentActivity() {
                     lifecycleScope.launch {
                         try {
                             owner.updateInstall.dispatch(id, attached, AndroidInstallActivityLauncher(this@AndroidControlInteractionActivity) {
-                                check(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) && hasWindowFocus() &&
+                                check(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && hasWindowFocus() &&
                                     !getSystemService(KeyguardManager::class.java).isDeviceLocked && owner.foreground.ready())
                                 check(packageManager.canRequestPackageInstalls())
                             })

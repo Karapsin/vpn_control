@@ -101,7 +101,7 @@ Use loopback-only peers, separate ordinary UIDs and nonce-bearing requests. Reco
 | R12 | WorkManager scheduled refresh and process recreation | `subscriptions.refresh`, `settings.set`, `subscriptions.show` | Verify a real scheduled WorkManager refresh across owner recreation using a fresh server request and saved cache. |
 | R13 | SSH key replacement, validation, pin and privacy | `ssh.key.import`, `ssh.key.status`, `settings.apply` | Import and replace a key, verify pin and credential identity and withhold key material from status and logs. |
 | R14 | SSH routing, relay loss, no fallback and recovery | `on`, `off`, `restart`, `ssh.key.status` | Move the test guest from Wi-Fi to cellular and back. Interrupt its SSH relay, exclude unintended fallback and prove rollback and recovery with peer traffic. |
-| R15 | Live status, statistics and log streams | `status`, `stats`, `logs` | Read independent NDJSON streams while the runtime changes. Check order, frame contents, privacy and terminal cleanup. |
+| R15 | Live status, statistics and log streams | `status`, `stats`, `logs` | Open all three NDJSON streams concurrently. Require a live frame from each on the same controller before starting the runtime. Check order, contents, privacy, both connections and terminal cleanup. |
 | R16 | ADB client loss, timeout, original operation and owner replacement | `operations.list`, `operations.status`, `operations.wait`, `operations.cancel` | Drop a waiting client, observe timeout and query the same operation independently. Reject stale owner requests. |
 
 ## Documents and storage
@@ -112,7 +112,7 @@ Use public ADB provider transfers and the same packaged client. Hash all input a
 | --- | --- | --- | --- |
 | D01 | Large routing, identical retry, conflict and consecutive edits | `routing.import`, `routing.show`, `operations.list` | Import 56,000 domains, retry the same request and conflict on reuse. Compare full readback after add, remove and process death. |
 | D02 | Large location import and cold round trip | `locations.import`, `locations.export`, `locations.list` | Import a large Unicode location set with stdin, compare complete exports from a different process and owner. |
-| D03 | Retained operation result and repeated independent export | `diagnostics.export`, `operations.status`, `operations.wait`, `routing.set` | Export diagnostics asynchronously, change the revision and compare retained results. Keep status metadata-only. |
+| D03 | Retained operation result and repeated independent export | `diagnostics.export`, `operations.status`, `operations.wait`, `routing.set` | Accept pending or completed asynchronous export. Compare the retained report across a routing change, a private file and raw stdout. Keep status metadata-only. |
 | D04 | Preferences compatibility and digest invalidation | `settings.show`, `routing.show`, `routing.import` | Load independently encoded AndroidX preferences with duplicate newline domains. Verify normalized values, equal-length changes and cold read. |
 | D05 | Unreadable settings and explicit retry | `settings.show`, `settings.set`, `status`, `capabilities`, `operations.list` | Start with truncated preferences. Check localized Retry, typed CLI refusal, an empty mutation ledger and an independent before/after digest. |
 | D06 | Failed persistence and recovery of the active runtime | `locations.delete`, `locations.import`, `locations.select`, `status`, `on`, `off` | Delete or replace the active row, induce a persistence failure and verify exact original runtime, edited state and restored traffic. |
@@ -123,6 +123,13 @@ Use public ADB provider transfers and the same packaged client. Hash all input a
 | D11 | Responsive reads and cancellation during transfer | `status`, `operations.cancel`, `operations.wait` | Read status during transfer, cancel the original operation and confirm responsive final readback. |
 | D12 | Private destination, overwrite refusal and parent race | `diagnostics.export`, `routing.export` | Use private files and a racing destination parent. Refuse overwrites and redirection without stray files. |
 | D13 | Unicode and surrogate boundaries across GUI and CLI | `routing.import`, `routing.export`, `locations.import`, `locations.export` | Cross UTF-8 boundaries, emoji and surrogate pairs in documents and paths. Verify strict invalid input handling and GUI readback. |
+
+For D03, require a successful submission with the original controller,
+operation ID and saved revision. A nonfinal `ACCEPTED` reply must omit
+report text. A final `OK` reply must match the first wait except for its
+request ID. Use that operation for every subsequent read. Verify the
+report bytes and saved revision again after the routing change. A status
+query must expose only the retained metadata.
 
 ## PackageInstaller
 
@@ -212,12 +219,26 @@ Keep this supervisor running through verified retirement. Wait for
 `prepared.json` in `.rag_index/android-acceptance-guests/$ROLE/`. Take the
 actual deployment UUID from `binding.json`. Reconcile the emulator and
 ADB generations, boot, AVD, SDK and package identities before each job.
-API 29 prepares its 48 MiB heap in an empty disposable emulator, returns
-to shell UID 2000, then verifies memory in two independent app processes.
+API 29 prepares its 48 MiB heap in an empty disposable emulator and returns
+to shell UID 2000. After the zygote restart the launcher checks user 0
+with `cmd activity get-started-user-state 0`. It requires two consecutive
+`RUNNING_UNLOCKED` observations before installing the probes and verifying
+memory in two independent app processes. If unlock times out, inspect the
+boot journal and keep the deployment isolated for reconciliation.
 API 35 also waits through first-boot memory pressure before installation.
 For C02 only, launch `x-<roleId>` with another console port on the original
 server. Collect the case and close the auxiliary guest before continuing.
 Keep other jobs on independent servers. Stagger D06 disk allocations.
+
+Before starting the API 35 runtime lane that includes R14, check the
+empty guest with `qualify_cellular` in
+`scripts/android_parity_runtime_underlay.py`. The data subscription
+must be loaded, selected and active. Exactly one connected cellular
+Internet network must match it. An enabled mobile data setting alone
+does not establish this. The sweep checks again on the same deployment
+before reserving R14. Keep any upstream dispatch journal and reconcile
+the original handle after a refusal. Leave the guest radio settings
+unchanged during qualification.
 
 ### Direct and MCP passes
 

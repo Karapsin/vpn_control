@@ -3,7 +3,7 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.17 - 2026-12-26
 
 - Isolate PowerShell test caches and drain installer receipt output while the fixture runs.
 - Stabilize Android 10 test startup, bind signed test APKs to their source and close SSH sessions before collecting logs.
@@ -14,6 +14,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Keep saved SSH import tests independent of changes to shared temporary directories.
 - Keep SSH deadline tests isolated while preserving the default setup for VM checks.
 - Keep temporary directory activity from interrupting JDK ownership tests.
+- Fix Android VPN startup, consent and concurrent CLI uploads, keep Linux CLI output clean and improve Android test reliability.
 
 ## 2.3.16 - 2026-12-25
 

@@ -167,42 +167,107 @@ class PublicRegistryTest(unittest.TestCase):
 
 
 class RetainedDiagnosticsTest(unittest.TestCase):
-    def observe(self, *, expose=False, change=False, revision=0):
+    def observe(self, *, offline=False, immediate=False, admission=None, exit_code=0,
+                expose=False, change=False, revision=0):
+        from types import SimpleNamespace
+        from scripts import android_parity_document_evidence as evidence
+
         with tempfile.TemporaryDirectory() as name:
-            class Report:
-                root = Path(name)
+            root = Path(name)
+            report = "report Ω\n"
+            raw = report.encode()
+            result = dict(controllerId="epoch", requestId="wait", final=True, ok=True, code="OK",
+                          configurationRevision=0, operationId="export", restartRequired=False,
+                          warnings=["METADATA_OBSERVED_AFTER_REPORT"], data={"content": report})
+            start = dict(result, requestId="request")
+            if not immediate:
+                start.update(final=False, code="ACCEPTED", warnings=[], data={"phase": "running"})
+            start.update(admission or {})
+            prefix = ["--controller-id", "epoch", "operations"]
+            wait = [*prefix, "wait", "export"]
+            path = root / "診断 🌍.txt"
+            stream = SimpleNamespace(args=[*wait, "--output", "-"], stdout=raw, stderr=b"", returncode=0)
 
-                def json(self, *args, **kwargs):
-                    envelope = dict(controllerId="epoch", requestId="request", final=True, ok=True,
-                                    code="OK", configurationRevision=0, operationId="export")
-                    if args == ("status",):
-                        return dict(envelope, data=dict(runtimeObservation="stopped", runtimeRunning=False))
-                    if "--async" in args:
-                        return dict(envelope, final=False, code="ACCEPTED")
-                    if args[0] == "routing":
-                        self.changed = True
-                        return dict(envelope, configurationRevision=1)
-                    if "status" in args:
-                        return dict(envelope, data={"content": "report"} if expose else {}, configurationRevision=revision)
-                    return dict(envelope, data={"content": "new" if change and hasattr(self, "changed") else "report"})
+            def row(args, reply, code=0):
+                return SimpleNamespace(args=["--json", *args], reply=reply, returncode=code)
 
-                def public(self, *args):
-                    return type("Streams", (), dict(stdout=b"report", stderr=b""))()
+            rows = [
+                row(["status"], dict(result, operationId=None,
+                                     data=dict(runtimeObservation="stopped", runtimeRunning=False))),
+                row(["--async", "diagnostics", "export"], start, exit_code),
+                row(wait, result),
+                row(["routing", "set", "direct-domains", '["example.test"]'],
+                    dict(result, operationId="change", data={}, configurationRevision=1)),
+                row([*prefix, "status", "export"], dict(result, data=result["data"] if expose else {},
+                                                       configurationRevision=revision)),
+                row(wait, dict(result, data={"content": "new" if change else report})),
+            ]
+            if offline:
+                trace = evidence.Trace.__new__(evidence.Trace)
+                trace.root = root
+                exported = dict(result, data={"format": "text", "bytes": len(raw)})
+                trace.cli = [*rows, row([*wait, "--output", str(path)], exported), stream]
+                with patch.object(evidence, "_private", return_value=raw):
+                    return evidence._retained(trace)
 
-            with patch.object(docs, "private_export", return_value=b"report"):
-                return docs.retained_export(Report())
+            def command(*args, expect=0):
+                current = rows.pop(0)
+                self.assertEqual(current.args, ["--json", *args])
+                if expect is not None:
+                    self.assertEqual(current.returncode, expect)
+                return current.reply
+
+            def public(*args):
+                self.assertEqual(list(args), stream.args)
+                return stream
+
+            device = SimpleNamespace(root=root, json=command, public=public)
+            with patch.object(docs, "private_export", return_value=raw) as delivery:
+                summary = docs.retained_export(device)
+            delivery.assert_called_once_with(device, path, *wait, owner="epoch")
+            self.assertFalse(rows)
+            self.assertNotIn("content", evidence.record(root / "export-admission.json")["data"])
+            return summary
+
+    def test_driver_verifies_an_immediately_completed_async_export(self):
+        self.assertEqual(self.observe(immediate=True), self.observe())
+
+    def test_reader_verifies_an_immediately_completed_async_export(self):
+        self.assertEqual(self.observe(offline=True, immediate=True), self.observe(offline=True))
 
     def test_status_is_metadata_only_and_wait_retains_the_report(self):
-        self.assertEqual(self.observe()["savedRevision"], 0)
+        driver = self.observe()
+        self.assertEqual(driver["savedRevision"], 0)
+        self.assertEqual(driver, self.observe(offline=True))
 
     def test_status_must_never_expose_the_report(self):
-        with self.assertRaises(AssertionError):
-            self.observe(expose=True)
+        for offline in (False, True):
+            for immediate in (False, True):
+                with self.subTest(offline=offline, immediate=immediate), self.assertRaises(AssertionError):
+                    self.observe(offline=offline, immediate=immediate, expose=True)
 
     def test_revision_drift_and_recomputed_reports_are_rejected(self):
-        for option in (dict(revision=1), dict(change=True)):
-            with self.subTest(option), self.assertRaises(AssertionError):
-                self.observe(**option)
+        for offline in (False, True):
+            for option in (dict(revision=1), dict(change=True)):
+                with self.subTest(offline=offline, option=option), self.assertRaises(AssertionError):
+                    self.observe(offline=offline, **option)
+
+    def test_invalid_export_receipts_are_rejected_for_both_timings(self):
+        for offline in (False, True):
+            for immediate in (False, True):
+                invalid = [dict(controllerId="other"), dict(operationId=""), dict(operationId="other"), dict(requestId=""),
+                           dict(configurationRevision=7), dict(ok=False), dict(code="TIMEOUT"), dict(final=not immediate),
+                           dict(code="ACCEPTED" if immediate else "OK")]
+                if immediate:
+                    invalid.extend([dict(data={}), dict(data={"content": "other"}), dict(warnings=[]),
+                                    dict(restartRequired=True)])
+                else:
+                    invalid.append(dict(data={"content": "early"}))
+                for fields in invalid:
+                    with self.subTest(offline=offline, immediate=immediate, fields=fields), self.assertRaises(AssertionError):
+                        self.observe(offline=offline, immediate=immediate, admission=fields)
+                with self.subTest(offline=offline, immediate=immediate, exit_code=2), self.assertRaises(AssertionError):
+                    self.observe(offline=offline, immediate=immediate, exit_code=2)
 
 
 class StoragePressureTest(unittest.TestCase):

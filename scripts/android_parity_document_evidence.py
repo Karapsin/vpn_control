@@ -117,23 +117,35 @@ def _large_locations(t):
 
 
 def _retained(t):
-    owner = t.ok("status")[0]["controllerId"]
-    start, = t.rows("--async", "diagnostics", "export")
-    start = start.reply
+    opening = t.ok("status")[0]
+    owner = opening["controllerId"]
+    submit, = t.rows("--async", "diagnostics", "export")
+    start = submit.reply
     op = start["operationId"]
-    require(start["code"] == "ACCEPTED" and op and not start["final"] and start["controllerId"] == owner,
-            "Unbound export admission")
+    require(submit.args == ["--json", "--async", "diagnostics", "export"] and submit.returncode == 0
+            and start["ok"] is True and start["controllerId"] == owner
+            and all(isinstance(v, str) and v.strip() for v in (owner, op, start["requestId"])), "Unbound export admission")
     prefix = ("--controller-id", owner, "operations")
     first, again, exported = t.ok(*prefix, "wait", op)
     meta, = t.ok(*prefix, "status", op)
     changed, = t.ok("routing", "set", "direct-domains")
-    body = first["data"]["content"].encode()
+    if start["code"] == "ACCEPTED":
+        require(start["final"] is False and "content" not in start["data"], "Invalid pending export")
+    else:
+        require(start["final"] is True and start == dict(first, requestId=start["requestId"]),
+                "Immediate export does not match the first wait")
+    content = first["data"].get("content")
+    require(isinstance(content, str) and content, "Missing retained report")
+    body = content.encode()
     raw, = [r for r in t.cli if r.args == [*prefix, "wait", op, "--output", "-"]]
-    require(all(item["configurationRevision"] == first["configurationRevision"] < changed["configurationRevision"]
-                and item["operationId"] == op and item["controllerId"] == owner for item in (first, again, meta, exported))
-            and first["data"] == again["data"] and meta["data"] == {k: v for k, v in first["data"].items()
-                                                                 if k != "content"}
-            and "content" not in exported["data"] and not raw.stderr and not raw.returncode and body
+    summary = {k: v for k, v in first["data"].items() if k != "content"}
+    require(start["configurationRevision"] == opening["configurationRevision"] == first["configurationRevision"]
+            and changed["controllerId"] == owner and changed["configurationRevision"] > first["configurationRevision"]
+            and all(item["configurationRevision"] == first["configurationRevision"]
+                    and item["operationId"] == op and item["controllerId"] == owner for item in (first, exported))
+            and again == dict(first, requestId=again["requestId"])
+            and meta == dict(first, requestId=meta["requestId"], data=summary)
+            and exported["data"] == {"format": "text", "bytes": len(body)} and not raw.stderr and not raw.returncode
             and body == _private(t.root / "診断 🌍.txt") == raw.stdout, "Export content, privacy or revision changed")
     return dict(controllerId=owner, requestId=start["requestId"], operationId=op, digest=fingerprint(body)["sha256"],
                 savedRevision=first["configurationRevision"], changedRevision=changed["configurationRevision"])

@@ -43,6 +43,56 @@ class AdmissionFailures(unittest.TestCase):
                     env._create(args, root / "guest")
             self.assertEqual(list(root.iterdir()), [])
 
+    def _api29_boot(self, path, user_state):
+        binding = dict(self.binding, sdk="/sdk", environment={"ANDROID_AVD_HOME": "/avd"})
+        boot = env.Boot(path, binding, {}, {})
+        boot.identity = mock.Mock()
+        boot.constrain_heap = mock.Mock()
+
+        def invoke(*args, **_):
+            avd = Path("/avd") / (binding["avd"] + ".avd")
+            return {("devices",): "List of devices attached\nemulator-5630\tdevice",
+                    ("emu", "avd", "path"): f"{avd}\nOK"}[args]
+
+        def shell(*args, **_):
+            if args == ("cmd", "activity", "get-started-user-state", "0"):
+                boot.constrain_heap.assert_called_once_with(binding["deployment"])
+                self.assertFalse((path / "ready.json").exists())
+                return user_state()
+            return {("getprop", "sys.boot_completed"): "1", ("getprop", "ro.build.version.sdk"): "29",
+                    ("getprop", "ro.product.cpu.abi"): "x86_64", ("getenforce",): "Enforcing",
+                    ("cat", "/proc/sys/kernel/random/boot_id"): binding["deployment"],
+                    ("pm", "path", "android"): "package:android"}.get(args, "")
+
+        boot.invoke = invoke
+        boot.shell = shell
+        return boot
+
+    def test_api29_probe_admission_waits_for_user_unlock_after_heap_restart(self):
+        # PackageManager resolved android before the probe activity became available.
+        states = ["BOOTING", "RUNNING_LOCKED", "RUNNING_UNLOCKING", "RUNNING_UNLOCKED",
+                  "RUNNING_LOCKED", "RUNNING_UNLOCKED", "RUNNING_UNLOCKED"]
+        with tempfile.TemporaryDirectory() as scratch, mock.patch.object(env.time, "sleep"):
+            path = Path(scratch)
+            state = mock.Mock(side_effect=states)
+            boot = self._api29_boot(path, state)
+            boot.admission([self.binding["serial"]])
+            self.assertEqual(state.call_count, len(states))
+            boot.constrain_heap.assert_called_once_with(self.binding["deployment"])
+            boot.identity.assert_called_with("2000", self.binding["deployment"])
+            self.assertEqual(_receipt(path / "ready.json")["bootId"], self.binding["deployment"])
+
+    def test_api29_persistent_lock_never_admits_probes(self):
+        with tempfile.TemporaryDirectory() as scratch, mock.patch.object(env.time, "sleep"):
+            path = Path(scratch)
+            state = mock.Mock(side_effect=["RUNNING_LOCKED"] * 60)
+            boot = self._api29_boot(path, state)
+            with self.assertRaisesRegex(AssertionError, "user 0 did not unlock"):
+                boot.admission([self.binding["serial"]])
+            self.assertEqual(state.call_count, 60)
+            boot.constrain_heap.assert_called_once_with(self.binding["deployment"])
+            self.assertFalse((path / "ready.json").exists())
+
     def test_api35_boot_completed_can_precede_low_memory_kills(self):
         with tempfile.TemporaryDirectory() as scratch, mock.patch.object(env.time, "sleep"):
             path = Path(scratch)

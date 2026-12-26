@@ -318,11 +318,24 @@ class Boot:
                 not self.shell("pm", "path", PACKAGE, allowed=(0, 1)), "Unexpected initial guest state")
         if self.binding["api"] == 29:
             self.constrain_heap(boot)
+            self.await_user_unlock()
         else:
             self.await_stable_memory()
         self.identity("2000", boot)
         require(not self.shell("pm", "list", "packages", PACKAGE), "Product present during guest setup")
         write_once(self.guest / "ready.json", dict(binding=self.binding, actor=self.actor, bootId=boot))
+
+    def await_user_unlock(self):
+        """After the Q zygote restart, PackageManager can precede the probe apps' user unlock."""
+        consecutive = 0
+        for attempt in range(60):
+            if attempt:
+                time.sleep(1)
+            state = self.shell("cmd", "activity", "get-started-user-state", "0")
+            consecutive = consecutive + 1 if state == "RUNNING_UNLOCKED" else 0
+            if consecutive == 2:
+                return
+        raise AssertionError("API 29 user 0 did not unlock before probe installation")
 
     def await_stable_memory(self):
         """First boot continues to reclaim idle apps after the boot-completed broadcast."""

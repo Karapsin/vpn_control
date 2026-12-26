@@ -248,6 +248,8 @@ val nativeVisualCapture by tasks.registering(Test::class) {
 compose.desktop {
     application {
         mainClass = "com.kardinal.vpncontrol.desktop.MainKt"
+        // Concurrent HotSpot launches can print hsperfdata lock warnings before CLI JSON.
+        if (hostOs.isLinux) jvmArgs += listOf("-XX:+PerfDisableSharedMem")
 
         nativeDistributions {
             modules("java.net.http")

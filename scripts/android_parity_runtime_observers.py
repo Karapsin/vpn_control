@@ -87,15 +87,16 @@ def client(d, *args):
             d.guard()
 
 
-def stream_checks(records, owner):
-    for stream in records.values():
-        require(stream and all(row["controllerId"] == owner and row["code"] == "OK" and row["ok"] is True
-                               and row["final"] is False and row["operationId"] is None for row in stream)
-                and len({row["requestId"] for row in stream}) == len(stream), "Invalid or rebound live read")
-    logs = records["logs"]
+def _live_rows(name, stream, owner):
+    require(stream and all(row["controllerId"] == owner and row["code"] == "OK" and row["ok"] is True
+                           and row["final"] is False and row["operationId"] is None for row in stream)
+            and len({row["requestId"] for row in stream}) == len(stream), f"Invalid or rebound live {name} read")
+
+
+def _log_ids(logs, owner):
     ids = []
     require(logs[0]["data"]["entries"] == [] and logs[0]["data"]["nextCursor"],
-            "Follow did not establish a tail cursor")
+            "Live logs did not establish a tail cursor")
     for result in logs:
         data = result["data"]
         require(data["gap"] is False and "LOG_HISTORY_GAP" not in result["warnings"], "Lost log history")
@@ -106,8 +107,29 @@ def stream_checks(records, owner):
             require(row["id"].startswith(f"log-{owner}-") and type(row["createdAtEpochMillis"]) is int
                     and isinstance(row["message"], str), "Unscoped log identity")
             ids.append(row["id"])
-    require(ids and len(set(ids)) == len(ids), "Missing or repeated log cursor")
+    require(len(set(ids)) == len(ids), "Repeated log cursor")
     return ids
+
+
+def stream_checks(records, owner):
+    for name, stream in records.items():
+        _live_rows(name, stream, owner)
+    ids = _log_ids(records["logs"], owner)
+    require(ids, "Missing log cursor")
+    return ids
+
+
+def _snapshot(clients, owner):
+    # Check every stream even while another still awaits its first complete line.
+    records = {}
+    for name, observer in clients.items():
+        rows = records[name] = observer.read()
+        if rows:
+            _live_rows(name, rows, owner)
+            if name == "logs":
+                _log_ids(rows, owner)
+        require(observer.child.poll() is None and observer.reader.is_alive(), f"Live {name} stream ended")
+    return records
 
 
 def streams(r):
@@ -119,18 +141,20 @@ def streams(r):
     with ExitStack() as stack:
         clients = {kind: stack.enter_context(client(d, kind, *options)) for kind, options in (
             ("status", ("--watch",)), ("stats", ("--watch",)), ("logs", ("--follow", "--limit", "0")))}
-        d.wait(lambda: all(x.read() for x in clients.values()), timeout=55)
+        d.wait(lambda: all(_snapshot(clients, owner).values()), timeout=55)
         initial = r.call("operations", "list")
         require(before["controllerId"] == initial["controllerId"] and before["data"] == initial["data"]
                 and before["configurationRevision"] == initial["configurationRevision"], "Live reads mutated state")
+        ready = _snapshot(clients, owner)
+        require(all(ready.values()), "Live stream lost its initial sample")
         for name in ("status", "stats"):
-            require(clients[name].read()[0]["data"]["runtimeId"] is None, "Stream did not begin disconnected")
+            require(ready[name][0]["data"]["runtimeId"] is None, "Stream did not begin disconnected")
         r.call("on")
         a = r.status("proxy-only")
         r.traffic("proxy-only", "A")
         r.call("locations", "select", r.saved("B"))
         pending = r.status("proxy-only")
-        d.wait(lambda: any(row["data"] == pending for row in clients["status"].read()), timeout=30)
+        d.wait(lambda: any(row["data"] == pending for row in _snapshot(clients, owner)["status"]), timeout=30)
         r.traffic("proxy-only", "A")
         r.call("restart")
         b = r.status("proxy-only")
@@ -139,8 +163,9 @@ def streams(r):
         r.traffic("proxy-only", "B")
 
         def latest():
-            return all(any(row["data"].get("runtimeId") == b["runtimeId"] for row in clients[kind].read())
-                       for kind in ("status", "stats")) and len(clients["logs"].read()) >= 2
+            records = _snapshot(clients, owner)
+            return all(any(row["data"].get("runtimeId") == b["runtimeId"] for row in records[kind])
+                       for kind in ("status", "stats")) and len(records["logs"]) >= 2
 
         d.wait(latest, timeout=30)
         for observer in clients.values():

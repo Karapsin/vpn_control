@@ -332,6 +332,70 @@ with log.open("ab", buffering=0) as output:
         self.exercise(startup_failure=True)
 
 
+class CellularAdmissionTests(unittest.TestCase):
+    # Synthetic API 35 guest. The R14 failure had one loaded SIM but neither data id selected.
+    subscription = ("SubscriptionManagerService:\n  Logical SIM slot 0: subId=3\ndefaultSubId=3\n"
+                    "defaultDataSubId=3\nactiveDataSubId=3\nareAllSubscriptionsLoaded=true\n"
+                    "mSimState[0]=LOADED\nActive subscriptions:\n")
+    agent = ("  NetworkAgentInfo{network{105}  handle{12345}  ni{MOBILE[HSPA] CONNECTED extra: test} "
+             "nc{[ Transports: CELLULAR Capabilities: INTERNET&NOT_VPN&NOT_SUSPENDED "
+             "Specifier: <TelephonyNetworkSpecifier [mSubId = 3]> SubscriptionIds: {3} ]}}\n")
+    connectivity = ("Current Networks:\n" + agent + "\nNetwork Requests:\n"
+                    "  BACKGROUND_REQUEST Transports: CELLULAR Capabilities: INTERNET\n")
+
+    def qualify(self, *, subscription=None, networks=None, drift=False):
+        from scripts.android_parity_runtime_underlay import qualify_cellular
+        expected = dict(api=35, bootId="initial", uid="2000", avd="test", serial="emulator-5600",
+                        heapGrowthLimit="192m", abi="x86_64")
+        observations = {"isub": self.subscription if subscription is None else subscription,
+                        "connectivity": self.connectivity if networks is None else networks}
+        identities = iter([expected.copy(), dict(expected, bootId="other") if drift else expected.copy()])
+
+        def shell(command, service, *, timeout):
+            self.assertEqual(command, "dumpsys")
+            self.assertLessEqual(timeout, 10)
+            return observations.pop(service)
+
+        device = SimpleNamespace(api=35, shell=shell, verify_identity=lambda: next(identities))
+        result = qualify_cellular(device, expected)
+        self.assertFalse(observations)
+        self.assertIsNone(next(identities, None))
+        return result
+
+    def test_one_live_cellular_internet_agent_matches_the_active_data_subscription(self):
+        self.assertEqual(self.qualify(), {"subscriptionId": 3, "networkId": 105})
+
+    def test_loaded_sim_and_generic_default_are_insufficient(self):
+        stale = self.subscription.replace("defaultDataSubId=3", "defaultDataSubId=-1")
+        for text in (stale, stale + self.subscription,
+                     self.subscription.replace("activeDataSubId=3", "activeDataSubId=-1"),
+                     self.subscription.replace("subId=3", "subId=4"), self.subscription.replace("LOADED", "PRESENT"),
+                     self.subscription.replace("Loaded=true", "Loaded=false"), ""):
+            with self.subTest(text=text), self.assertRaisesRegex(AssertionError, "cellular"):
+                self.qualify(subscription=text)
+
+    def test_only_current_matching_connected_cellular_internet_can_qualify(self):
+        for agent in ("", self.agent.replace("CONNECTED", "DISCONNECTED"),
+                      self.agent.replace("CELLULAR", "WIFI"), self.agent.replace("CELLULAR", "CELLULAR|VPN"),
+                      self.agent.replace("INTERNET", "MMS"), self.agent.replace("{3}", "{4}"),
+                      self.agent.replace("SubscriptionIds: {3}", ""), self.agent.replace("mSubId = 3", "mSubId = 4"),
+                      self.agent * 2):
+            text = self.connectivity.replace(self.agent, agent) + self.agent
+            with self.subTest(agent=agent), self.assertRaisesRegex(AssertionError, "cellular"):
+                self.qualify(networks=text)
+
+    def test_missing_identity_stops_before_any_radio_read(self):
+        from scripts.android_parity_runtime_underlay import qualify_cellular
+        device = SimpleNamespace(api=35, verify_identity=lambda: None)
+        for expected in (None, {"api": 35, "uid": "2000"}):
+            with self.assertRaisesRegex(AssertionError, "identity"):
+                qualify_cellular(device, expected)
+
+    def test_identity_cannot_change_during_the_snapshot(self):
+        with self.assertRaisesRegex(AssertionError, "identity"):
+            self.qualify(drift=True)
+
+
 class EndpointTests(unittest.TestCase):
     def test_country_proxy_cannot_block_android_wifi_validation_during_ssh_handoff(self):
         from scripts import android_parity_runtime_ssh as route
@@ -512,6 +576,85 @@ class ObserverTests(unittest.TestCase):
                     [head, output("b", 3, [entry])], [head, dict(second, final=True)]):
             with self.assertRaises(AssertionError):
                 stream_checks({"logs": bad}, "owner")
+
+    def test_simultaneous_watches_must_stay_live_before_on(self):
+        from scripts import android_parity_runtime_observers as route
+
+        def watch(kind):
+            data = dict(entries=[], nextCursor="log-owner-1", gap=False) if kind == "logs" else dict(
+                runtimeId=None, runtimeObservation="stopped")
+            return dict(requestId=kind, controllerId="owner", code="OK", ok=True, final=False,
+                        operationId=None, warnings=[], data=data)
+
+        class Started(Exception):
+            pass
+
+        for fault in ("terminal", "rebound", "exited", "closed", "cursor", "late", "healthy"):
+            with self.subTest(fault=fault):
+                launched, calls = [], []
+                records = {kind: [watch(kind)] for kind in ("status", "stats", "logs")}
+                terminal = dict(watch("logs"), code="UNAVAILABLE", controllerId=None, ok=False,
+                                data=None, warnings=["OWNER_METADATA_UNAVAILABLE"], final=True)
+                if fault == "terminal":
+                    records["logs"] = [terminal]
+                if fault == "rebound":
+                    records["logs"][0]["controllerId"] = "other"
+                if fault == "cursor":
+                    records["logs"][0]["data"]["nextCursor"] = None
+
+                def observe(device, kind, *options):
+                    launched.append(kind)
+
+                    def read():
+                        self.assertEqual(launched, ["status", "stats", "logs"])
+                        return records[kind]
+
+                    child = SimpleNamespace(poll=lambda: 2 if kind == "logs" and fault == "exited" else None)
+                    reader = SimpleNamespace(is_alive=lambda: kind != "logs" or fault != "closed")
+                    return nullcontext(SimpleNamespace(read=read, child=child, reader=reader))
+
+                def call(*args):
+                    calls.append(args)
+                    if args == ("on",):
+                        raise Started()
+                    self.assertEqual(args, ("operations", "list"))
+                    if len(calls) == 2 and fault == "late":
+                        records["logs"].append(terminal)
+                    return dict(controllerId="owner", data={}, configurationRevision=0)
+
+                def wait(predicate, timeout):
+                    self.assertTrue(predicate())
+
+                device = SimpleNamespace(launch=lambda: None, wait=wait)
+                run = SimpleNamespace(d=device, seed=lambda mode: None, call=call)
+                with patch.object(route, "client", observe):
+                    if fault == "healthy":
+                        with self.assertRaises(Started):
+                            route.streams(run)
+                        self.assertEqual(calls.count(("on",)), 1)
+                    else:
+                        with self.assertRaisesRegex(AssertionError, "logs"):
+                            route.streams(run)
+                        self.assertNotIn(("on",), calls)
+                self.assertEqual(launched, ["status", "stats", "logs"])
+
+    def test_terminal_observer_cannot_hide_behind_another_pending_stream(self):
+        from scripts import android_parity_runtime_observers as route
+
+        def observe(device, kind, *options):
+            failed = dict(code="UNAVAILABLE", controllerId=None, ok=False, final=True)
+            return nullcontext(SimpleNamespace(read=lambda: [failed] if kind == "logs" else [],
+                                               child=SimpleNamespace(poll=lambda: None),
+                                               reader=SimpleNamespace(is_alive=lambda: True)))
+
+        def wait(predicate, timeout):
+            if not predicate():
+                raise TimeoutError("Observer was already terminal")
+
+        device = SimpleNamespace(launch=lambda: None, wait=wait)
+        run = SimpleNamespace(d=device, seed=lambda mode: None, call=lambda *args: dict(controllerId="owner"))
+        with patch.object(route, "client", observe), self.assertRaisesRegex(AssertionError, "logs"):
+            route.streams(run)
 
 
 class RuntimeEvidenceTests(unittest.TestCase):

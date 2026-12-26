@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Binder
 import android.os.Bundle
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
 import android.os.ProxyFileDescriptorCallback
 import android.os.storage.StorageManager
@@ -12,15 +13,12 @@ import android.system.OsConstants
 import android.util.Base64
 import com.kardinal.vpncontrol.control.ControlProtocolException
 import com.kardinal.vpncontrol.model.ControlTransferManifest
-import java.io.FileNotFoundException
-import java.util.concurrent.atomic.AtomicInteger
 
 /** Delegated only AFTER the exported provider authenticates Binder UID and permission. */
 internal class AndroidControlDocumentProvider(
     private val context: Context,
     private val owner: () -> AndroidApplicationOwner,
-    private val handler: Handler,
-    private val descriptors: AtomicInteger,
+    private val descriptors: AndroidControlDescriptors<HandlerThread>,
 ) {
     fun call(uid: Int, method: String, arg: String?): Bundle? = sanitized {
         if (method !in METHODS) return@sanitized null
@@ -92,11 +90,7 @@ internal class AndroidControlDocumentProvider(
         val (id, baseOffset) = AndroidControlAccess.parseDocumentUpload(uri, authority)
         val documents = owner().controlDocuments
         check(documents.state(uid, id) == "uploading") { "CONFLICT" }
-        if (descriptors.incrementAndGet() > 8) {
-            descriptors.decrementAndGet()
-            throw FileNotFoundException("BUSY")
-        }
-        try {
+        descriptors.open { lease ->
             val callback = object : ProxyFileDescriptorCallback() {
                 private var invalid = false
                 override fun onGetSize(): Long = checked { documents.state(uid, id); 0L }
@@ -108,9 +102,9 @@ internal class AndroidControlDocumentProvider(
                     finally { bytes.fill(0) }
                 }
                 override fun onFsync() { checked { documents.state(uid, id) } }
-                override fun onRelease() { descriptors.decrementAndGet() }
+                override fun onRelease() { lease.release() }
                 private fun <T> checked(action: () -> T): T = try {
-                    check(!invalid)
+                    check(lease.active && !invalid)
                     action()
                 } catch (_: Exception) {
                     invalid = true
@@ -120,9 +114,9 @@ internal class AndroidControlDocumentProvider(
             val token = Binder.clearCallingIdentity()
             try {
                 context.getSystemService(StorageManager::class.java).openProxyFileDescriptor(
-                    ParcelFileDescriptor.MODE_WRITE_ONLY, callback, handler)
+                    ParcelFileDescriptor.MODE_WRITE_ONLY, callback, Handler(lease.worker.looper))
             } finally { Binder.restoreCallingIdentity(token) }
-        } catch (error: Exception) { descriptors.decrementAndGet(); throw error }
+        }
     }
 
     private fun number(value: String): Long {
