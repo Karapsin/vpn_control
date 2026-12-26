@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from agent_tools import android_acceptance_sweep as sweep
 from agent_tools.tests.test_android_acceptance import family, request, uid
@@ -34,14 +34,14 @@ class AndroidJournalTest(unittest.TestCase):
         return dict(main=dict(lease=dict(binding=dict(deployment=self.action["deploymentId"], root=str(folder)),
                                          actor=dict(pid=42, start=uid()), bootId=uid())))
 
-    def r14_device(self, dumps):
+    def network_device(self, dumps=None, *, api=35):
         from scripts.android_parity import Device
 
         main = self.guest["main"]
         lease = main["lease"]
         root = Path(lease["binding"]["root"])
-        identity = dict(bootId=lease["bootId"], api=35, uid="2000", avd="test", serial="emulator-5600",
-                        heapGrowthLimit="192m", abi="x86_64")
+        identity = dict(bootId=lease["bootId"], api=api, uid="2000", avd="test", serial="emulator-5600",
+                        heapGrowthLimit="48m" if api == 29 else "192m", abi="x86_64")
         lease["binding"]["environment"] = {"HOME": str(root)}
         main["prepared"] = dict(identity=identity, daemon={"pid": 17}, cliSha256="a"*64)
         self.frozen["tooling"] = {"sdkFiles": {"platform-tools/adb": "b"*64}}
@@ -53,7 +53,11 @@ class AndroidJournalTest(unittest.TestCase):
             self.assertLessEqual(timeout, 10)
             return dumps[service]
 
-        device = SimpleNamespace(api=35, verify_identity=lambda: identity.copy(), shell=shell)
+        table = 1003 if api == 29 else 1016
+        path = f"10.0.2.2 dev wlan0 table {table} src 10.0.2.16 uid 2000 \n    cache \n"
+        route = SimpleNamespace(returncode=0, stdout=path.encode(), stderr=b"")
+        device = SimpleNamespace(api=api, verify_identity=lambda: identity.copy(), shell=shell,
+                                 adb_run=Mock(return_value=route))
 
         def open_device(folder, trace, cli, artifacts):
             self.assertEqual((folder, trace.parent, cli, artifacts),
@@ -69,7 +73,7 @@ class AndroidJournalTest(unittest.TestCase):
         return device
 
     def reject_cellular(self, route, dumps):
-        self.r14_device(dumps)
+        self.network_device(dumps)
         origin = None
         if route == "mcp":
             origin = dict(requestId=uid(), server=dict(pid=5, ticks=10, hostBootId=uid()))
@@ -94,30 +98,184 @@ class AndroidJournalTest(unittest.TestCase):
         self.reject_cellular("mcp", {"isub": "", "connectivity": ""})
 
     def test_r14_rejects_a_replaced_daemon_before_any_radio_read(self):
-        self.r14_device({})
+        self.network_device({})
         self.guest["main"]["prepared"]["daemon"] = {"pid": 18}
         with self.assertRaisesRegex(ValueError, "different Android deployment"):
             self.reserve(dict(self.action, api=35, caseId="R14"))
         self.assertFalse(list((self.repo / sweep.CLAIMS).iterdir()))
 
     def test_r14_qualifies_the_prepared_guest_in_a_private_environment(self):
-        device = self.r14_device({})
+        device = self.network_device({})
         with patch("scripts.android_parity_runtime_underlay.qualify_cellular") as check:
             folder, intent = self.reserve(dict(self.action, api=35, caseId="R14"))
         main = self.guest["main"]
         check.assert_called_once_with(device, main["prepared"]["identity"])
+        device.adb_run.assert_called_once()
         self.assertEqual(device.env, dict(main["lease"]["binding"]["environment"], PATH=os.defpath))
         self.assertEqual(sweep.stage._read(folder / "intent.json"), intent)
 
-    def test_qualification_runs_only_after_prior_and_only_for_r14_api35(self):
+    def test_gateway_and_cellular_checks_wait_for_the_previous_job(self):
         from scripts.android_parity import Device
         with patch.object(Device, "open", side_effect=AssertionError("Unexpected device contact")) as opened:
-            self.reserve(dict(self.action, api=35, caseId="R13"))
+            self.reserve(dict(self.action, api=35, caseId="R01"))
             with self.assertRaisesRegex(ValueError, "reconciliation"):
                 self.reserve(dict(self.action, api=35, caseId="R14", correlationId=uid()))
-            self.deploy.return_value = self._guest()
-            self.reserve(dict(request(self.frozen), api=29, caseId="R14"))
             opened.assert_not_called()
+
+    def test_reused_product_guest_without_gateway_cannot_consume_p04(self):
+        # The original guest still showed connected Wi-Fi. Its kernel rejected the route.
+        device = self.network_device()
+        self.run_job(dict(self.action, api=35, caseId="P03"))
+        device.adb_run.return_value = SimpleNamespace(returncode=2, stdout=b"",
+                                                     stderr=b"RTNETLINK answers: Network is unreachable\n")
+        data = dict(self.action, api=35, caseId="P04", correlationId=uid())
+        with patch.object(sweep, "_submit") as launch, self.assertRaisesRegex(AssertionError, "gateway"):
+            sweep.start(self.repo, data)
+        launch.assert_not_called()
+        device.adb_run.assert_called_once_with("shell", "-T", "ip", "-4", "route", "get", "10.0.2.2",
+                                              timeout=5, expect=None)
+        self.assertFalse((self.repo / sweep.STORE / data["buildId"] / "direct/35/P04").exists())
+        self.assertEqual([self.action["correlationId"] + ".json"], os.listdir(self.repo / sweep.CLAIMS))
+        self.assertEqual(1, self.execute.call_count)
+
+    def test_mcp_missing_gateway_preserves_the_dispatch_without_claiming_the_case(self):
+        from agent_tools import readiness_vm_dispatch as dispatch
+
+        device = self.network_device()
+        device.adb_run.return_value = SimpleNamespace(returncode=2, stdout=b"",
+                                                     stderr=b"RTNETLINK answers: Network is unreachable\n")
+        data = dict(self.action, api=35, caseId="R12")
+        sha = self.frozen["build"]["sourceSha"]
+        source = dict(reference=sha, head=sha, basis="origin-dev")
+        original = dispatch.record_submit(self.repo, "android-acceptance-start", data, source)
+        self.assertIsNotNone(original)
+        origin = dict(requestId=uid(), server=dict(pid=5, ticks=10, hostBootId=uid()))
+        with patch.object(sweep, "_direct_proof"), patch.object(sweep, "_mcp_origin", return_value=origin), \
+                patch.object(sweep, "_submit") as launch, self.assertRaisesRegex(AssertionError, "gateway"):
+            sweep.start(self.repo, data, mcp=True)
+        self.assertEqual(original, dispatch._submit_record(self.repo, data["correlationId"]))
+        launch.assert_not_called()
+        self.assertFalse((self.repo / sweep.STORE / data["buildId"] / "mcp/35/R12").exists())
+        self.assertFalse(list((self.repo / sweep.CLAIMS).iterdir()))
+
+    def test_gateway_snapshot_rejects_other_routes_and_unreliable_observations(self):
+        device = self.network_device()
+        valid = device.adb_run.return_value.stdout
+        for output in (b"", valid + valid, b"unreachable " + valid, valid.replace(b"wlan0", b"lo"),
+                       valid.replace(b"wlan0", b"tun0"), valid.replace(b"10.0.2.2 ", b"10.0.2.3 "),
+                       valid.replace(b"src ", b"via "), valid.replace(b"src 10.0.2.16", b"src 127.0.0.1"),
+                       valid.replace(b"src 10.0.2.16", b"src 10.0.2.999"), valid.replace(b"table 1016 ", b""),
+                       valid.replace(b"uid 2000", b"uid 0"), valid.replace(b"uid 2000", b""),
+                       valid.replace(b".16 ", b".3 "), valid.splitlines()[0], valid + b"\xff", valid + b"missing\n"):
+            with self.subTest(route=output), self.assertRaisesRegex(AssertionError, "gateway"):
+                device.adb_run.return_value = SimpleNamespace(returncode=0, stdout=output, stderr=b"")
+                self.reserve(dict(self.action, caseId="P09", api=35))
+        device.adb_run.return_value = SimpleNamespace(returncode=0, stdout=valid, stderr=b"incomplete")
+        with self.assertRaisesRegex(AssertionError, "gateway"):
+            self.reserve(dict(self.action, caseId="D11", api=35))
+        device.adb_run.return_value = SimpleNamespace(returncode=2, stdout=valid, stderr=b"")
+        with self.assertRaisesRegex(AssertionError, "gateway"):
+            self.reserve(dict(self.action, caseId="D06", api=35))
+        self.assertFalse(list((self.repo / sweep.CLAIMS).iterdir()))
+
+    def test_identity_must_match_before_and_after_the_gateway_lookup(self):
+        device = self.network_device()
+        identity = self.guest["main"]["prepared"]["identity"]
+        other = dict(identity, bootId=uid())
+        for observations, calls in (([other], 0), ([identity, other], 1)):
+            device.adb_run.reset_mock()
+            with patch.object(device, "verify_identity", side_effect=observations), \
+                    self.assertRaisesRegex(AssertionError, "identity"):
+                self.reserve(dict(self.action, api=35, caseId="I07"))
+            self.assertEqual(calls, device.adb_run.call_count)
+        self.assertFalse(list((self.repo / sweep.CLAIMS).iterdir()))
+
+    def test_ready_gateway_on_reused_guest_preserves_the_prior_chain(self):
+        device = self.network_device()
+        self.run_job(dict(self.action, api=35, caseId="P03"))
+        data = dict(self.action, api=35, caseId="P04", correlationId=uid())
+        _, intent = self.run_job(data)
+        self.assertEqual(self.action["correlationId"], intent["previous"])
+        with self.assertRaisesRegex(ValueError, "already has an operation"):
+            self.reserve(data)
+        self.finish(data)
+        device.adb_run.assert_called_once()
+
+    def test_only_cases_using_local_peers_check_the_gateway_before_reservation(self):
+        expected = {"P04", "P09", "D06", "D11", "I07", "I08"} | {f"R{i:02d}" for i in range(2, 17)}
+        for api in sweep.APIS:
+            for case in sweep.CASES:
+                with self.subTest(api=api, case=case), patch.object(sweep, "_qualify_network") as check, \
+                        patch.object(sweep, "private", side_effect=FileExistsError("reservation boundary")), \
+                        self.assertRaisesRegex(FileExistsError, "reservation boundary"):
+                    self.reserve(dict(self.action, api=api, caseId=case))
+                if case in expected:
+                    check.assert_called_once_with(self.repo, self.frozen, self.guest["main"], case)
+                else:
+                    check.assert_not_called()
+
+    def test_api29_r14_checks_gateway_without_api35_cellular_preflight(self):
+        device = self.network_device(api=29)
+        with patch("scripts.android_parity_runtime_underlay.qualify_cellular") as cellular:
+            self.reserve(dict(self.action, api=29, caseId="R14"))
+        cellular.assert_not_called()
+        device.adb_run.assert_called_once()
+
+    def test_r14_needs_wifi_at_the_start_of_the_handoff_on_both_apis(self):
+        device = self.network_device()
+        prepared = self.guest["main"]["prepared"]
+        device.adb_run.return_value.stdout = device.adb_run.return_value.stdout.replace(b"wlan0", b"eth0")
+        with patch("scripts.android_parity_runtime_underlay.qualify_cellular") as cellular:
+            for api in (29, 35):
+                device.api = prepared["identity"]["api"] = api
+                with self.subTest(api=api), self.assertRaisesRegex(ValueError, "Wi-Fi"):
+                    self.reserve(dict(self.action, api=api, caseId="R14"))
+            cellular.assert_called_once()
+        self.assertFalse(list((self.repo / sweep.CLAIMS).iterdir()))
+        self.reserve(dict(self.action, api=35, caseId="I08"))
+
+    def test_gateway_lookup_honors_the_remaining_network_budget(self):
+        device = sweep._NetworkDevice.__new__(sweep._NetworkDevice)
+        device.deadline = 12
+        with patch.object(sweep.Device, "adb_run") as read, \
+                patch.object(sweep.time, "monotonic", side_effect=[11.5, 12]):
+            device.adb_run("shell", timeout=5, expect=None)
+            with self.assertRaisesRegex(ValueError, "timed out"):
+                device.adb_run("shell")
+        read.assert_called_once_with("shell", timeout=0.5, expect=None)
+
+    def test_unreachable_gateway_stops_instrumentation_before_installation(self):
+        from scripts import android_parity_environment as env, android_parity_instrumentation as instrumentation
+
+        role = "instrument-" + uid()
+        root = sweep.guest.directory(self.repo, create=True)
+        guest = root / role
+        guest.mkdir(mode=0o700)
+        cli = self.repo / "vpn-control"
+        cli.write_bytes(b"fixture")
+        self.frozen["tooling"] = {"sdk": "test"}
+        binding = dict(operator=role, root=str(guest), secondaryOf=None, sdk="test", deployment=uid())
+        artifacts = {slot + ".apk": row["sha256"] for slot, row in self.frozen["packages"].items()}
+        identity = dict(api=35, bootId=uid(), uid="2000")
+        sweep.journal(guest / "ready.json", dict(binding=binding))
+        sweep.journal(guest / "prepared.json", dict(identity=identity, artifacts=artifacts,
+                                                    cliSha256=instrumentation.digest(cli)))
+        device = SimpleNamespace(api=35, root=guest / "instrumentation", verify_identity=lambda: identity,
+                                 adb_run=Mock(return_value=SimpleNamespace(returncode=2, stdout=b"",
+                                              stderr=b"RTNETLINK answers: Network is unreachable\n")))
+        device.root.mkdir(mode=0o700)
+        self.enterContext(patch.object(sweep.guest, "configure", return_value=(cli, self.repo / "apk")))
+        self.enterContext(patch.object(sweep.guest, "_heap"))
+        self.enterContext(patch.object(env, "_files", return_value=(binding, {})))
+        for name in ("_leases", "_reservation", "_exclusive_transport"):
+            self.enterContext(patch.object(env, name))
+        self.enterContext(patch.object(sweep.Device, "open", return_value=device))
+        with patch.object(instrumentation, "run", side_effect=AssertionError("Attempted installation")) as run, \
+                self.assertRaisesRegex(AssertionError, "gateway"):
+            instrumentation.campaign(self.repo, self.action["buildId"], role)
+        run.assert_not_called()
+        self.assertFalse((device.root / "intent.json").exists())
+        self.assertFalse((guest / "product-install-intent.json").exists())
 
     def perform(self, repo, folder, frozen, intent, deployment, previous):
         self.assertEqual(repo, self.repo)

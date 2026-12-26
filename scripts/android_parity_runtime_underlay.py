@@ -9,6 +9,26 @@ from scripts.android_parity import PACKAGE, require, write_once
 from scripts.android_parity_runtime_probe import PACKAGES
 
 
+def qualify_gateway(d, expected_identity):
+    """Read the kernel's route to the local test peer without opening a socket."""
+    from scripts.android_parity_runtime_peers import GATEWAY
+
+    require(d.api in (29, 35) and isinstance(expected_identity, dict) and expected_identity.get("api") == d.api
+            and expected_identity.get("uid") == "2000" and d.verify_identity() == expected_identity,
+            "Unexpected Android gateway guest identity")
+    route = d.adb_run("shell", "-T", "ip", "-4", "route", "get", GATEWAY, timeout=5, expect=None)
+    require(d.verify_identity() == expected_identity, "Changed Android gateway guest identity")
+    require(route.returncode == 0 and not route.stderr, "No route to the Android fixture gateway")
+
+    # ConnectivityService can advertise IPv4 while the selected kernel table contains only IPv6.
+    lines = [line.strip() for line in route.stdout.decode("ascii", errors="replace").splitlines()]
+    require(len(lines) == 2 and lines[1] == "cache", "Incomplete Android fixture gateway route")
+    match = re.fullmatch(rf"{re.escape(GATEWAY)} dev (?P<device>wlan0|eth0) table [1-9][0-9]* "
+                         r"src (?P<source>10\.0\.2\.(?P<host>[1-9][0-9]{0,2})) uid 2000", lines[0])
+    require(match and 6 < int(match["host"]) < 255, "Invalid Android fixture gateway route")
+    return dict(interface=match["device"], source=match["source"])
+
+
 def qualify_cellular(d, expected_identity):
     """Observe the API 35 handoff prerequisite without touching Wi-Fi, mobile data or the product."""
     require(d.api == 35 and isinstance(expected_identity, dict) and expected_identity.get("api") == 35

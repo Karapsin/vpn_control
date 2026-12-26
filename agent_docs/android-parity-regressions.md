@@ -331,6 +331,32 @@ Android unit suite runs these checks. Require fresh R05 peer receipts
 for automatic DNS, DoH and DoT. Keep the original device trace, source
 and failing and passing test results under `coordinator/r05-19/`.
 
+## P04 when Wi-Fi has no effective route to the test server
+
+On API 35 at `afba78bedc26`, the location test stopped at the first
+subscription refresh. The app recorded a direct IPv4 connection failure
+with `ENETUNREACH`. No HTTP request reached the local server. The
+original operation and its status both reported failure at revision 7.
+Two later kernel lookups still found no route. Android reported Wi-Fi
+as connected, but the selected routing table contained only IPv6 routes.
+The cause of the missing IPv4 routes remains unknown.
+
+Check the test gateway on the prepared guest and again before reserving
+a procedure that uses it. Match the boot, shell identity, source address
+and interface. Keep the Wi-Fi start and cellular checks for R14 within
+the existing time limit. The app's refresh policy and traffic checks
+remain unchanged.
+
+The agent suite runs `agent_tools/tests/test_android_sweep.py`. With the
+recorded failure, the preserved code would submit a direct P04 after
+P03, submit an MCP runtime case and start instrumentation installation.
+The three regressions now verify refusal before those effects. They also
+check that the original MCP dispatch survives. Additional tests cover
+all procedure selections, invalid routes, identity changes and normal
+collection. Preserve the original evidence under `coordinator/p04-21/`.
+That P04 result remains unknown. Fresh native runs must still prove
+the refresh and subsequent location actions on both APIs.
+
 ## R14 with no cellular data network
 
 The API 35 guest at `818b60acfb90` reported a loaded SIM and enabled

@@ -33,6 +33,8 @@ STORE = Path(".rag_index/android-acceptance-sweeps")
 CLAIMS = Path(".rag_index/android-acceptance-claims")
 IDS = {"correlationId", "buildId", "roleId", "deploymentId"}
 START = {"schemaVersion", "caseId", "api"} | IDS
+# These procedures reach local peers through the emulator gateway. Other cases can run offline.
+GATEWAY_CASES = frozenset({"D06", "D11", "I07", "I08", "P04", "P09", *(f"R{i:02d}" for i in range(2, 17))})
 
 
 def validate_request(action, data):
@@ -271,32 +273,38 @@ def eligibility(repo, data):
                 requirements=rows, proceduresPerApi=len(CASES), routes=list(ROUTES))
 
 
-class _R14Device(Device):
+class _NetworkDevice(Device):
     """Bound all device reads, including both identity checks, under the reservation lock."""
 
-    def adb_run(self, *args, timeout=5):
+    def adb_run(self, *args, timeout=5, expect=0):
         remaining = self.deadline - time.monotonic()
-        require(remaining > 0, "Android cellular qualification timed out")
-        return super().adb_run(*args, timeout=min(remaining, timeout))
+        require(remaining > 0, "Android network qualification timed out")
+        return super().adb_run(*args, timeout=min(remaining, timeout), expect=expect)
 
 
-def _qualify_r14(repo, frozen, main):
-    from scripts.android_parity_runtime_underlay import qualify_cellular
+def _qualify_network(repo, frozen, main, case):
+    from scripts.android_parity_runtime_underlay import qualify_cellular, qualify_gateway
 
     binding = main["lease"]["binding"]
     prepared = main["prepared"]
+    identity = prepared["identity"]
+    cellular = case == "R14" and identity["api"] == 35
+    kind = "cellular" if cellular else "gateway"
     primary = Path(binding["root"])
     base, cli = guest.paths(repo, frozen)
-    trace = primary / f"cellular-{time.time_ns()}"
-    device = _R14Device.open(primary, trace, cli, base / "apk")
+    trace = primary / f"{kind}-{time.time_ns()}"
+    device = _NetworkDevice.open(primary, trace, cli, base / "apk")
     require(stage._read(trace / "deployment.json") == dict(
         lease=main["lease"], server=prepared["daemon"], cliSha256=prepared["cliSha256"],
         adbSha256=frozen["tooling"]["sdkFiles"]["platform-tools/adb"],
         toolSha256=frozen["inputs"]["scripts/android_parity.py"]["sha256"]),
-        "Cellular qualification opened a different Android deployment")
+        "Network qualification opened a different Android deployment")
     device.env = dict(binding["environment"], PATH=os.defpath)
     device.deadline = time.monotonic() + 12
-    return qualify_cellular(device, prepared["identity"])
+    mobile = qualify_cellular(device, identity) if cellular else None
+    route = qualify_gateway(device, identity)
+    require(case != "R14" or route["interface"] == "wlan0", "R14 must start on emulator Wi-Fi")
+    return dict(route=route, mobile=mobile)
 
 
 def _reserve(repo, frozen, data, route, origin):
@@ -311,8 +319,8 @@ def _reserve(repo, frozen, data, route, origin):
             dispatch = _dispatch_record(repo, intent)
         deployment = guest.deployment(repo, frozen, intent, live=True)
         previous = _prior(repo, frozen, data, route, deployment, origin)
-        if data["caseId"] == "R14" and data["api"] == 35:
-            _qualify_r14(repo, frozen, deployment["main"])
+        if data["caseId"] in GATEWAY_CASES:
+            _qualify_network(repo, frozen, deployment["main"], data["caseId"])
         intent = _intent(frozen, data, route, previous, origin)
         freeze.store._directory(repo, path.parent.relative_to(repo), True)
         private(path)

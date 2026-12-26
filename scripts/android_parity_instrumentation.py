@@ -220,6 +220,7 @@ def campaign(repo, build_id, role):
     from agent_tools.android_acceptance_runner import first_install
     from scripts import android_parity_environment as environment
     from scripts.android_parity_reset import quiescent
+    from scripts.android_parity_runtime_underlay import qualify_gateway
 
     require(role == "instrument-" + freeze.identifier(role.removeprefix("instrument-")), "Unexpected guest role")
     frozen = freeze.load(repo, build_id, published=True)
@@ -238,7 +239,7 @@ def campaign(repo, build_id, role):
     guest._heap(path, prepared, ready, frozen=frozen)
     d = Device.open(path, path / "instrumentation", cli, apk)
     environment._exclusive_transport(d, path, binding)
-    require(d.verify_identity() == prepared["identity"], "Instrumentation guest replaced")
+    qualify_gateway(d, prepared["identity"])
     write_once(d.root / "intent.json", dict(buildId=build_id, deployment=binding["deployment"],
                sourceSha=frozen["build"]["sourceSha"], manifestSha256=frozen["artifacts"]["manifest"]["sha256"]))
     write_once(path / "product-install-intent.json", dict(deployment=binding["deployment"], package=PACKAGE))

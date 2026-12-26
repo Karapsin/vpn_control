@@ -230,13 +230,27 @@ For C02 only, launch `x-<roleId>` with another console port on the original
 server. Collect the case and close the auxiliary guest before continuing.
 Keep other jobs on independent servers. Stagger D06 disk allocations.
 
+Check the effective route to the local fixture on the prepared, empty
+primary emulator before network tests. Use `qualify_gateway` in
+`scripts/android_parity_runtime_underlay.py` with the prepared identity.
+It asks the kernel for a route without opening a connection or changing
+any settings. The Android network service may report connected Wi-Fi
+even when the selected routing table has no IPv4 route.
+
+The sweep checks again before reserving P04, P09, D06, D11, I07, I08
+and R02 through R16 on both APIs. Instrumentation checks before its
+first installation. Preserve a refused check and any upstream dispatch
+journal. Reconcile the deployment before retirement. A route lookup
+does not establish that app traffic reached a peer.
+
 Before starting the API 35 runtime lane that includes R14, check the
 empty guest with `qualify_cellular` in
 `scripts/android_parity_runtime_underlay.py`. The data subscription
 must be loaded, selected and active. Exactly one connected cellular
 Internet network must match it. An enabled mobile data setting alone
 does not establish this. The sweep checks again on the same deployment
-before reserving R14. Keep any upstream dispatch journal and reconcile
+before reserving R14. Both APIs must start the handoff on Wi-Fi.
+Keep any upstream dispatch journal and reconcile
 the original handle after a refusal. Leave the guest radio settings
 unchanged during qualification.
 
