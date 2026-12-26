@@ -621,14 +621,14 @@ def _recovery(trace, result, active):
                  trace.status[-1]["controllerId"]}) == 3, "Missing cold OFF or independent next launch")
 
 
-def _scheduled_routing(trace, samples, events):
+def _isolated_routing(trace, samples, events):
     from scripts.android_parity_runtime import verify_probe_assignment
     setup = [(args, row, cmd) for args, row, cmd in trace.public
-             if args[:2] == ["routing", "apps"] or args == ["--interactive", "on"]]
+             if _action(args).startswith("routing.apps.") or _action(args) == "on"]
     require([args for args, _, _ in setup] == [
         ["routing", "apps", "set", "--input", "-"],
         ["routing", "apps", "list", "--search", "org.vpncontrol.parity"],
-        ["--interactive", "on"]], "Missing scheduled VPN package assignment or activation")
+        ["--interactive", "on"]], "Missing VPN package assignment or activation")
     (_, changed, change), (_, listed, read), (_, started, start) = setup
     verify_probe_assignment("included", changed, listed)
     payload = json.dumps([PACKAGES["included"]]).encode()
@@ -636,18 +636,33 @@ def _scheduled_routing(trace, samples, events):
             change["endedNs"] < read["startedNs"] and read["endedNs"] < start["startedNs"] and
             started["code"] == "OK" and started["controllerId"] == listed["controllerId"] and
             started["configurationRevision"] == listed["configurationRevision"],
-            "Scheduled VPN started without the verified assignment")
-    require(len(samples) >= 4, "Missing scheduled VPN route controls")
+            "VPN started without the verified assignment")
+    require(len(samples) >= 4, "Missing VPN route controls")
     inside, outside = samples[2:4]
     require(inside["package"] == PACKAGES["included"] and inside["check"] == "vpn" and inside["via"] == "A"
             and outside["package"] == PACKAGES["excluded"] and outside["check"] == outside["via"] == "direct"
             and inside["uid"] != outside["uid"] and inside["networkHandle"] != outside["networkHandle"],
-            "Scheduled refresh lacks isolated ordinary app routes")
+            "Missing isolated ordinary app routes")
     hits = {event["nonce"]: event["wallNs"] for event in events if event["kind"] == "traffic"}
-    policies = [raw["startedNs"] for args, _, raw in trace.public if args == ["settings", "apply", "--input", "-"]]
-    require(policies and inside["nonce"] in hits and outside["nonce"] in hits and
-            start["endedNs"] < hits[inside["nonce"]] < hits[outside["nonce"]] < policies[0],
-            "Scheduled VPN route controls must precede policy activation")
+    begin = start["endedNs"]
+    if trace.case == "R07":
+        statuses = [(row, raw) for args, row, raw in trace.public if args == ["status"] and raw["startedNs"] > begin]
+        require(statuses, "Missing lifecycle activation status")
+        status, command = statuses[0]
+        require(status["controllerId"] == started["controllerId"] and
+                status["configurationRevision"] == started["configurationRevision"] and
+                status["code"] == "OK" and status["data"]["runtimeRunning"] is True and
+                status["data"]["activeMode"] == "vpn",
+                "Lifecycle probes did not follow the assigned VPN activation")
+        boundaries = [raw["startedNs"] for args, _, raw in trace.shell
+                      if args == ["am", "start", "-W", "-n", PACKAGE + "/.MainActivity"] and raw["startedNs"] > begin]
+        begin = command["endedNs"]
+    else:
+        boundaries = [raw["startedNs"] for args, _, raw in trace.public
+                      if args == ["settings", "apply", "--input", "-"]]
+    require(boundaries and inside["nonce"] in hits and outside["nonce"] in hits and
+            begin < hits[inside["nonce"]] < hits[outside["nonce"]] < boundaries[0],
+            "Missing isolated route controls before the scenario began")
 
 
 def _worker(trace, mode, row, event):
@@ -763,6 +778,7 @@ def _special(trace, result, events):
         require(sorted(mapping["inbound"].values()) == _record(peer / "ready.json")["ports"]
                 and _record(peer / "exit.json")["returncode"] == 0, "Protocol peer ownership or cleanup missing")
     if case == "R07":
+        _isolated_routing(trace, samples, events)
         _recovery(trace, result, active)
         portrait, landscape = result["portrait"], result["landscape"]
         require(portrait["pid"] == landscape["pid"] != result["successorPid"] and
@@ -773,7 +789,8 @@ def _special(trace, result, events):
         require(trace.texts("am", "crash", "--user", "0", PACKAGE) and
                 active[-1]["controllerId"] != active[0]["controllerId"] and active[-1]["restartRequired"] and
                 active[-1]["activeMode"] == "vpn" and active[-1]["configuredMode"] == "proxy-only" and
-                len(tunneled) == 5 and all(x["via"] == "A" for x in tunneled),
+                len(tunneled) == 5 and all(x["via"] == "A" and x["package"] == PACKAGES["included"]
+                                           for x in tunneled),
                 "Recovered the wrong activated configuration")
         require(sum("VPN running" in x for x in trace.texts("dumpsys", "notification", "--noredact")) >= 2,
                 "Foreground indication not independently observed")
@@ -817,7 +834,7 @@ def _special(trace, result, events):
         require([x["via"] for x in events if x["kind"] == "subscription"] == ["direct"] * 2 + ["A"] * 5 and
                 len({s["runtimeId"] for s in active}) == 1, "Refresh interrupted or bypassed the live route")
     if case == "R12":
-        _scheduled_routing(trace, samples, events)
+        _isolated_routing(trace, samples, events)
         deliveries = [x for x in events if x["kind"] == "subscription"]
         details, = trace.rows("subscriptions", "show", result["subscription"])
         require(details["data"]["id"] == result["subscription"] and details["data"]["name"] == "primary"

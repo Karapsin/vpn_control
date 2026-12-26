@@ -8,6 +8,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Isolate Android scheduled refresh tests from unrelated emulator traffic and verify both app routes.
 - Check emulator routes to local test servers before starting Android network tests.
 - Wait for Android 15 emulator input focus before starting editor tests.
+- Isolate Android lifecycle test traffic and wait for Android 10 to release stopped VPN services.
 
 ## 2.3.17 - 2026-12-26
 

@@ -42,10 +42,47 @@ def _active_notice(d):
                for s in notices)
 
 
-def _absent(d):
-    require(PACKAGE + "/.vpn.AndroidVpnService" not in d.shell("dumpsys", "activity", "services", PACKAGE),
-            "VPN service survived terminal stop")
+_SERVICES = "ACTIVITY MANAGER SERVICES (dumpsys activity services)\n"
+_VPN = PACKAGE + "/.vpn.AndroidVpnService"
+_SYSTEM_BINDING = re.compile(
+    r"  Connection bindings to services:\n"
+    r"  \* ConnectionRecord\{[0-9a-f]+ u0 CR FGS " + re.escape(_VPN) + r":@([0-9a-f]+)\}\n"
+    r"    binding=AppBindRecord\{[0-9a-f]+ " + re.escape(_VPN) + r":system\}\n"
+    r"    conn=android\.app\.LoadedApk\$ServiceDispatcher\$InnerConnection@\1 flags=0x[0-9a-f]+"
+)
+
+
+def _absent(d, *, after_launch=False):
+    cold_android_10 = not after_launch and d.api == 29
+
+    def released():
+        services = d.shell("dumpsys", "activity", "services", PACKAGE, timeout=5)
+        require(services.startswith(_SERVICES) and len(services) > len(_SERVICES),
+                "Incomplete Android service inventory")
+        if not cold_android_10:
+            require(_VPN not in services, "VPN service survived terminal stop")
+            return True
+
+        # Android 10 can briefly retain the system binding after both the process
+        # and ServiceRecord have gone. Never accept that binding as proof of OFF.
+        pid = d.adb_run("shell", "-T", "pidof " + PACKAGE, expect=(0, 1), timeout=5)
+        require(pid.returncode == 1 and not pid.stdout and not pid.stderr, "Application restarted before cold OFF")
+        body = services.removeprefix(_SERVICES)
+        if _SYSTEM_BINDING.fullmatch(body):
+            return False
+        require(body.strip() == "(nothing)", "Unexpected service record before cold OFF")
+        return True
+
+    if cold_android_10:
+        try:
+            d.wait(released, timeout=5, interval=.2)
+        except TimeoutError as exc:
+            raise TimeoutError("System VPN binding remained after process shutdown") from exc
+    else:
+        released()
     records = d.shell("dumpsys", "notification", "--noredact")
+    require(records.startswith("Current Notification Manager state:\n") and "Notification List:" in records,
+            "Incomplete Android notification inventory")
     require(not re.search(r"(?m)^\s*NotificationRecord\(.*?pkg=" + re.escape(PACKAGE) + r" .*?id=1001 ", records),
             "Foreground notification survived terminal stop")
 
@@ -109,9 +146,11 @@ def _successor(d, previous_pid):
 def lifecycle(r):
     d = r.d
     r.seed()
+    # Keep unrelated background traffic off the closed local SOCKS peer during recreation.
+    r.assign_probe("included")
     _notification_access(d, True)
     original = r.start("vpn")
-    r.traffic("vpn", "A")
+    r.probe_routes("included", "excluded")
     d.launch()
     first = activity(d)
     d.wait(lambda: _active_notice(d), timeout=25)
@@ -161,7 +200,7 @@ def lifecycle(r):
     d.stop_app()
     d.launch()
     r.status()
-    _absent(d)
+    _absent(d, after_launch=True)
     r.traffic(None, "direct")
     _notification_access(d, False)
     return dict(portrait=first, landscape=second, successorPid=successor, recovery=origin)

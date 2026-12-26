@@ -657,7 +657,7 @@ class ObserverTests(unittest.TestCase):
             route.streams(run)
 
 
-class ScheduledRoutingTests(unittest.TestCase):
+class ProbeRoutingFixture(unittest.TestCase):
     def setUp(self):
         self.inside, self.outside = probe.PACKAGES["included"], probe.PACKAGES["excluded"]
         self.changed = dict(controllerId="owner", configurationRevision=5, code="OK",
@@ -665,10 +665,9 @@ class ScheduledRoutingTests(unittest.TestCase):
         self.listed = dict(self.changed, data=dict(apps=[dict(package=self.outside, selected=False),
                                                        dict(package=self.inside, selected=True)]))
 
-    def exercise(self):
-        from scripts import android_parity_runtime_refresh as refresh
+    def runtime(self, device=None):
         from scripts.android_parity_runtime import Runtime
-        run = Runtime(None, None, None)
+        run = Runtime(device, None, None)
         calls = self.calls = []
 
         def call(*args, **kwargs):
@@ -689,12 +688,19 @@ class ScheduledRoutingTests(unittest.TestCase):
         run.start = lambda mode: calls.append(("start", mode))
         run.status = lambda mode: None
         run.traffic = traffic
+        return run
+
+
+class ScheduledRoutingTests(ProbeRoutingFixture):
+    def exercise(self):
+        from scripts import android_parity_runtime_refresh as refresh
+        run = self.runtime()
         with patch.object(refresh, "subscribe", return_value={"primary": "s"}), \
                 patch.object(refresh, "_selector", return_value="1"), \
                 patch.object(refresh, "_jobs", side_effect=StopIteration):
             with self.assertRaises(StopIteration):
                 refresh.scheduled(run)
-        return calls
+        return self.calls
 
     def test_scheduled_vpn_isolates_the_ordinary_probe_before_background_traffic_can_join(self):
         self.assertEqual(self.exercise(), [("assign", [self.inside]), "readback", ("start", "vpn"),
@@ -1268,6 +1274,195 @@ class FrozenRuntimeProofTests(unittest.TestCase):
                     self.check("R13", self.root, self.frozen)
 
 
+class ServiceBindingTests(unittest.TestCase):
+    header = "ACTIVITY MANAGER SERVICES (dumpsys activity services)\n"
+    empty = header + "  (nothing)"
+    vpn = "com.kardinal.vpncontrol/.vpn.AndroidVpnService"
+    binding = (header + "  Connection bindings to services:\n"
+               "  * ConnectionRecord{ba0376a u0 CR FGS " + vpn + ":@d25d155}\n"
+               "    binding=AppBindRecord{57eb9c5 " + vpn + ":system}\n"
+               "    conn=android.app.LoadedApk$ServiceDispatcher$InnerConnection@d25d155 flags=0x4000001")
+    notices = "Current Notification Manager state:\n  Notification List:\n    (none)"
+
+    class Device:
+        def __init__(self, *states, api=29):
+            self.api = api
+            self.states = list(states)
+            self.reads = self.pid_checks = self.notice_checks = 0
+            self.notifications = ServiceBindingTests.notices
+            self.process = subprocess.CompletedProcess([], 1, b"", b"")
+
+        def shell(self, *args, **kwargs):
+            if args == ("dumpsys", "activity", "services", "com.kardinal.vpncontrol"):
+                self.reads += 1
+                return self.states.pop(0) if len(self.states) > 1 else self.states[0]
+            if args == ("dumpsys", "notification", "--noredact"):
+                self.notice_checks += 1
+                return self.notifications
+            raise ValueError(args)
+
+        def adb_run(self, *args, **kwargs):
+            if args != ("shell", "-T", "pidof com.kardinal.vpncontrol"):
+                raise ValueError(args)
+            self.pid_checks += 1
+            return self.process
+
+        def wait(self, predicate, *, timeout, interval):
+            if not 0 < interval < timeout <= 5:
+                raise ValueError("Unbounded wait")
+            for _ in range(3):
+                if predicate():
+                    return True
+            raise TimeoutError("Observation did not converge")
+
+    def test_system_binding_must_clear_before_cold_off(self):
+        from scripts.android_parity_runtime_lifecycle import _absent
+        d = self.Device(self.binding, self.binding, self.empty)
+        _absent(d)
+        self.assertEqual((d.reads, d.pid_checks, d.notice_checks), (3, 3, 1))
+
+    def test_binding_that_never_clears_blocks_cold_off(self):
+        from scripts.android_parity_runtime_lifecycle import _absent
+        d = self.Device(self.binding)
+        with self.assertRaises((AssertionError, TimeoutError)):
+            _absent(d)
+        self.assertEqual((d.reads, d.notice_checks), (3, 0))
+
+    def test_live_or_detached_service_and_foreign_binding_fail_immediately(self):
+        from scripts.android_parity_runtime_lifecycle import _absent
+        record = self.header + "  User 0 active services:\n  * ServiceRecord{7050be3 u0 " + self.vpn + "}\n"
+        for state in (record + "    isForeground=true", record + "    app=null",
+                      record + self.binding, self.binding.replace(":system", ":other"),
+                      self.binding.replace("InnerConnection@d25d155", "InnerConnection@deaf")):
+            with self.subTest(state=state):
+                d = self.Device(state, self.empty)
+                with self.assertRaises(AssertionError):
+                    _absent(d)
+                self.assertEqual((d.reads, d.notice_checks), (1, 0))
+
+    def test_missing_inventory_and_process_errors_do_not_prove_shutdown(self):
+        from scripts.android_parity_runtime_lifecycle import _absent
+        for data in ("", self.header, self.header + "  Error retrieving services"):
+            with self.assertRaises(AssertionError, msg=data):
+                _absent(self.Device(data))
+        for code, out, err in ((0, b"901\n", b""), (0, b"", b""), (1, b"", b"pidof failed")):
+            d = self.Device(self.empty)
+            d.process = subprocess.CompletedProcess([], code, out, err)
+            with self.assertRaises(AssertionError, msg=str(d.process)):
+                _absent(d)
+
+    def test_clean_inventory_requires_a_complete_notification_check(self):
+        from scripts.android_parity_runtime_lifecycle import _absent
+        for api in (29, 35):
+            d = self.Device(self.empty, api=api)
+            _absent(d)
+            self.assertEqual((d.reads, d.notice_checks), (1, 1))
+        for notices in ("", self.notices + "\n    NotificationRecord(0 pkg=com.kardinal.vpncontrol id=1001 tag=null)"):
+            d = self.Device(self.empty)
+            d.notifications = notices
+            with self.assertRaises(AssertionError, msg=notices):
+                _absent(d)
+
+    def test_api_35_keeps_the_immediate_service_check(self):
+        from scripts.android_parity_runtime_lifecycle import _absent
+        d = self.Device(self.binding, self.empty, api=35)
+        with self.assertRaises(AssertionError):
+            _absent(d)
+        self.assertEqual((d.reads, d.pid_checks, d.notice_checks), (1, 0, 0))
+
+
+class LifecycleRoutingTests(ProbeRoutingFixture):
+    def exercise(self, api):
+        from scripts import android_parity_runtime_lifecycle as routine
+
+        class BackgroundReached(Exception):
+            pass
+
+        def status(mode):
+            if ("input", "keyevent", "KEYCODE_HOME") in self.calls:
+                raise BackgroundReached
+
+        device = SimpleNamespace(api=api, launch=lambda: self.calls.append("launch"),
+                                 shell=lambda *args: self.calls.append(args), wait=lambda check, **_: check(),
+                                 screen=lambda: SimpleNamespace(iter=lambda *_: []))
+        run = self.runtime(device)
+        run.seed = lambda: self.calls.append("seed")
+        run.status = status
+        screens = iter([dict(pid="101", instance=n) for n in ("1", "2")])
+        with patch.multiple(routine, activity=lambda _: next(screens), rotated=lambda _: nullcontext(),
+                            _active_notice=lambda _: True, _notification_access=lambda *_: None):
+            with self.assertRaises(BackgroundReached):
+                routine.lifecycle(run)
+        return self.calls
+
+    def test_lifecycle_isolates_vpn_before_rotation_and_background_traffic(self):
+        vpn = ("vpn", "A", "included")
+        for api in (29, 35):
+            with self.subTest(api=api):
+                self.assertEqual(self.exercise(api), ["seed", ("assign", [self.inside]), "readback",
+                                 ("start", "vpn"), vpn, (None, "direct", "excluded"), "launch", vpn,
+                                 ("input", "keyevent", "KEYCODE_HOME"), vpn])
+
+    def test_unconfirmed_assignment_stops_before_lifecycle_activation(self):
+        for change in (dict(controllerId="other"), dict(configurationRevision=4), dict(data=dict(apps=[]))):
+            with self.subTest(change=change), patch.dict(self.listed, change):
+                with self.assertRaises(AssertionError):
+                    self.exercise(35)
+                self.assertEqual(self.calls, ["seed", ("assign", [self.inside]), "readback"])
+
+    def test_lifecycle_evidence_requires_isolated_routes_before_recreation(self):
+        from scripts import android_parity_runtime_evidence as evidence
+        from scripts.android_parity import PACKAGE
+        trace = evidence.Trace.__new__(evidence.Trace)
+        trace.case = "R07"
+        payload = json.dumps([self.inside]).encode()
+        assigned = dict(endedNs=2, input=dict(size=len(payload), sha256=hashlib.sha256(payload).hexdigest()))
+        listed = dict(startedNs=3, endedNs=4)
+        started = dict(self.changed, data={})
+        status = dict(self.changed, data=dict(runtimeRunning=True, activeMode="vpn"))
+        trace.public = [
+            (["routing", "apps", "set", "--input", "-"], self.changed, assigned),
+            (["routing", "apps", "list", "--search", "org.vpncontrol.parity"], self.listed, listed),
+            (["--interactive", "on"], started, dict(startedNs=5, endedNs=6)),
+            (["status"], status, dict(startedNs=7, endedNs=8))]
+        activity = PACKAGE + "/.MainActivity"
+        trace.shell = [(["am", "start", "-W", "-n", activity], "", dict(startedNs=12)),
+                       (["dumpsys", "activity", activity], "Local Activity a State:", {}),
+                       (["dumpsys", "activity", activity], "Local Activity b State:", {}),
+                       (["am", "crash", "--user", "0", PACKAGE], "", {}),
+                       (["dumpsys", "notification", "--noredact"], "VPN running", {}),
+                       (["dumpsys", "notification", "--noredact"], "VPN running", {})]
+        live = dict(package=self.inside, check="vpn", via="A", uid=10112, networkHandle="2", nonce="live")
+        direct = dict(package=self.outside, check="direct", via="direct", uid=10113, networkHandle="1", nonce="other")
+        first = dict(runtimeRunning=True, runtimeObservation="running", runtimeId="first", activeMode="vpn",
+                     activeLocationId="A", controllerId="owner", restartRequired=False)
+        second = dict(first, runtimeId="next", controllerId="next", configuredMode="proxy-only", restartRequired=True)
+        baseline = [dict(check="direct"), dict(check="direct")]
+        samples = [*baseline, live, direct] + [dict(live, nonce=str(i)) for i in range(4)]
+        result = dict(states=[first, second], portrait=dict(pid="101", instance="a"), successorPid="102",
+                      landscape=dict(pid="101", instance="b"), probes=samples)
+        events = [dict(kind="traffic", nonce="live", wallNs=9), dict(kind="traffic", nonce="other", wallNs=10)]
+        with patch.object(evidence, "_recovery"):
+            evidence._special(trace, result, events)
+            for row, change in ((assigned, dict(input=None)), (listed, dict(startedNs=2)), (listed, dict(endedNs=5)),
+                                (self.changed, dict(data=dict(proxyPackages=[]))), (self.listed, dict(data=None)),
+                                (started, dict(controllerId="other")), (started, dict(configurationRevision=6)),
+                                (status, dict(controllerId="other")), (status, dict(configurationRevision=6)),
+                                (status, dict(data=dict(runtimeRunning=False, activeMode=None))),
+                                (direct, dict(package=self.inside)), (direct, dict(uid=10112)),
+                                (samples[-1], dict(package=self.outside)),
+                                (direct, dict(networkHandle="2")), (events[0], dict(wallNs=7)),
+                                (events[1], dict(wallNs=9)), (events[1], dict(wallNs=12))):
+                with self.subTest(change=change), patch.dict(row, change), self.assertRaises(AssertionError):
+                    evidence._special(trace, result, events)
+            setup = trace.public
+            for rows in (setup[1:], setup[:1] + setup[2:], setup[:2] + setup[3:], setup[:3],
+                         [setup[0], *setup], [(["--async", "on"], started, {}), *setup]):
+                trace.public = rows
+                with self.subTest(commands=[row[0] for row in rows]), self.assertRaises(AssertionError):
+                    evidence._special(trace, result, events)
+
+
 class LifecycleTests(unittest.TestCase):
     def test_system_can_keep_a_dead_foreground_record_without_scheduling_a_restart(self):
         from scripts import android_parity_runtime_lifecycle as routine
@@ -1318,13 +1513,16 @@ class LifecycleTests(unittest.TestCase):
                            activeLocationId="A", restartRequired=True)
             observations = iter([original, original, pending, dict(pending, runtimeId="second"), {}])
             runtime = SimpleNamespace(d=device, seed=lambda: None, start=lambda _: original,
+                                      assign_probe=lambda _: None, probe_routes=lambda *_: None,
                                       status=lambda *_: next(observations), ui=lambda *_: None,
                                       traffic=lambda *_: None, off=lambda: sequence.append("off"), saved=str, call=call)
             instances = iter([dict(pid="101", instance="1"), dict(pid="101", instance="2")])
+            absence = []
             with patch.multiple(routine, activity=lambda _: next(instances), rotated=lambda _: nullcontext(),
                                 _active_notice=lambda _: True, _notification_access=lambda *_: None,
-                                _absent=lambda _: None):
+                                _absent=lambda _, **options: absence.append(options)):
                 result = routine.lifecycle(runtime)
+            self.assertEqual(absence, [{}, {"after_launch": True}])
             self.assertEqual(result["successorPid"], "102")
             self.assertEqual(result["recovery"], "launcher")
             self.assertEqual(device.cold_launches, 2)
