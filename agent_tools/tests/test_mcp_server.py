@@ -866,6 +866,68 @@ class WorkflowWatchTest(unittest.TestCase):
 
         self.assertEqual([{"phase": "visual", "message": "capture provenance is missing for windows"}], result["blockers"])
 
+    def test_release_reads_complete_github_lists_before_bounding_diagnostics(self) -> None:
+        sha = "a" * 40
+        runner = mcp_server._run
+        required = [{"name": "Fast Checks", "event": "push", "allowed_conclusions": ["success"]}]
+        fast = {"databaseId": 1, "workflowName": "Fast Checks", "event": "push",
+                "headSha": sha, "status": "completed", "conclusion": "success"}
+        integration = {**fast, "databaseId": 2, "workflowName": "VPN Integration",
+                       "event": "workflow_dispatch", "displayTitle": f"VPN Integration / all / {sha}"}
+        runs = [{**fast, "databaseId": i, "workflowName": "Other job"} for i in range(20, 60)]
+        runs += [fast, integration]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            digest = self._completed_visual_review(root, sha)
+            review = self._matching_visual_status(digest)
+            statuses = [{**review, "id": i, "context": "another-check"} for i in range(20, 80)]
+            statuses.append(review)
+            (root / "gradle.properties").write_text("vpnControlVersion=1.0.1\n", encoding="utf-8")
+            (root / "README.md").write_text("**Version:** `1.0.1`\n", encoding="utf-8")
+            changelog = root / "CHANGELOG.md"
+            changelog.write_text("# Changelog\n\n## 1.0.1 - 2026-09-02\n\n- Ready.\n", encoding="utf-8")
+
+            def run(command, **kwargs):
+                if command[:2] == ["git", "fetch"]:
+                    return command_result()
+                if command[:3] == ["gh", "repo", "view"]:
+                    return command_result(stdout="owner/repo")
+                if command[:3] == ["gh", "run", "list"]:
+                    rows = runs
+                else:
+                    self.assertEqual(["gh", "api", f"repos/owner/repo/commits/{sha}/statuses", "--paginate"], command)
+                    rows = statuses
+                # Exercise the real process-output boundary with a list longer than the MCP diagnostic limit.
+                data = json.dumps(rows)
+                self.assertGreater(len(data), mcp_server.MAX_OUTPUT_CHARS)
+                return runner([sys.executable, "-c", "import sys; print(sys.argv[1])", data], **kwargs)
+
+            with (
+                mock.patch.object(mcp_server, "REPO_ROOT", root),
+                mock.patch.object(mcp_server, "CHANGELOG_PATH", changelog),
+                mock.patch.object(mcp_server, "VISUAL_RECEIPT_ROOT", root / ".rag_index/visual-review-receipts"),
+                mock.patch.object(mcp_server, "_repo_state", return_value={"branch": "main", "dirty": False}),
+                mock.patch.object(mcp_server, "_required_workflows", return_value=required),
+                mock.patch.object(mcp_server, "_run", side_effect=run),
+                mock.patch.object(mcp_server, "_git_stdout", side_effect=lambda cmd: "" if cmd[0] == "tag" else sha),
+            ):
+                snapshot = mcp_server._required_snapshot(sha)
+                self.assertEqual("success", snapshot["state"])
+                self.assertLessEqual(len(snapshot["listed"]["stdout"]), mcp_server.MAX_OUTPUT_CHARS)
+                result = mcp_server._release_readiness()
+                self.assertEqual([], result["blockers"])
+                self.assertEqual(fast, result["runs"]["Fast Checks"])
+                self.assertEqual(integration, result["runs"]["VPN Integration"])
+                self.assertEqual(review, result["runs"]["Agent Visual Review"])
+                for record in result["command_results"]:
+                    self.assertLessEqual(len(record["stdout"]), mcp_server.MAX_OUTPUT_CHARS)
+
+                runs.append({**fast, "databaseId": 90, "conclusion": "failure"})
+                statuses.append({**review, "id": 90, "state": "failure"})
+                self.assertEqual("failure", mcp_server._required_snapshot(sha)["state"])
+                blocked = mcp_server._release_readiness()
+                self.assertEqual(["ci", "visual_status"], [item["phase"] for item in blocked["blockers"]])
+
     def test_release_readiness_requires_exact_sha_agent_visual_attestation(self) -> None:
         sha = "a" * 40
         required = [

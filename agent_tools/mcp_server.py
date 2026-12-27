@@ -1406,6 +1406,14 @@ def _json_file_digest(path: Path) -> str:
     return _json_digest(_read_json(path))
 
 
+def _github_json_output(command: list[str]) -> tuple[dict[str, Any], str]:
+    """Parse from the full GitHub response and keep only a bounded diagnostic in MCP results."""
+    result = _run(command, timeout=120, output_limit=None)
+    payload = str(result.get("stdout") or "")
+    diagnostic = {**result, "stdout": _bounded(payload), "stderr": _bounded(result.get("stderr"))}
+    return diagnostic, payload
+
+
 def _visual_attestation(sha: str) -> dict[str, Any]:
     blockers: list[dict[str, Any]] = []
     commands: list[dict[str, Any]] = []
@@ -1509,15 +1517,15 @@ def _visual_attestation(sha: str) -> dict[str, Any]:
         blockers.append(_command_blocker("visual_status", repository_result))
     else:
         repository = str(repository_result["stdout"]).strip()
-        status_result = _run(
-            ["gh", "api", f"repos/{repository}/commits/{sha}/statuses", "--paginate"], timeout=120,
+        status_result, status_json = _github_json_output(
+            ["gh", "api", f"repos/{repository}/commits/{sha}/statuses", "--paginate"],
         )
         commands.append(status_result)
         if not status_result["ok"]:
             blockers.append(_command_blocker("visual_status", status_result))
         else:
             try:
-                statuses = json.loads(str(status_result.get("stdout") or "[]"))
+                statuses = json.loads(status_json or "[]")
             except json.JSONDecodeError as exc:
                 statuses = []
                 blockers.append({"phase": "visual_status", "message": str(exc)})
@@ -1587,12 +1595,11 @@ def _release_readiness() -> dict[str, Any]:
     if tag and _git_stdout(["tag", "--list", tag]):
         blockers.append({"phase": "tag", "message": f"tag already exists: {tag}"})
 
-    run_list = _run(
+    run_list, runs_json = _github_json_output(
         [
             "gh", "run", "list", "--commit", sha, "--limit", "100", "--json",
             "databaseId,displayTitle,workflowName,event,status,conclusion,url,headSha",
         ],
-        timeout=120,
     )
     command_results.append(run_list)
     runs: list[dict[str, Any]] = []
@@ -1600,7 +1607,7 @@ def _release_readiness() -> dict[str, Any]:
         blockers.append(_command_blocker("github", run_list))
     else:
         try:
-            parsed = json.loads(str(run_list["stdout"]) or "[]")
+            parsed = json.loads(runs_json or "[]")
             runs = parsed if isinstance(parsed, list) else []
         except json.JSONDecodeError as exc:
             blockers.append({"phase": "github", "message": str(exc)})
@@ -1897,17 +1904,16 @@ def _required_snapshot(sha: str, min_ids: dict[str, int] | None = None) -> dict[
         return {"state": "error", "message": str(exc),
                 "listed": {"ok": False, "command": "required-workflows", "stdout": "", "stderr": str(exc)}}
     required_by_name = {item["name"]: item for item in required}
-    listed = _run(
+    listed, runs_json = _github_json_output(
         [
             "gh", "run", "list", "--commit", sha, "--limit", "100", "--json",
             "databaseId,workflowName,event,status,conclusion,url,headSha,headBranch,createdAt",
         ],
-        timeout=120,
     )
     if not listed["ok"]:
         return {"state": "error", "message": "Could not query GitHub Actions.", "listed": listed}
     try:
-        runs = json.loads(str(listed["stdout"]) or "[]")
+        runs = json.loads(runs_json or "[]")
     except json.JSONDecodeError as exc:
         return {"state": "error", "message": f"Invalid gh run list output: {exc}", "listed": listed}
     floor = min_ids or {}

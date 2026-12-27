@@ -3,6 +3,10 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
+## Unreleased
+
+- Read complete GitHub workflow and visual status results during release checks, even when the diagnostic log is shortened.
+
 ## 2.3.18 - 2026-12-27
 
 ### Highlights since v2.0.18
