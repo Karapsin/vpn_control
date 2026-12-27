@@ -3,17 +3,37 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.18 - 2026-12-27
+
+### Highlights since v2.0.18
+
+- See which location is in use, which one you selected and when a change needs a restart. The app explains why some subscription locations are read-only.
+- Manage locations, subscriptions and routing rules from the command line. Follow operations through JSON output on desktop or connect to an authorized Android device over ADB.
+- On Android, larger switches, clearer labels and higher contrast make settings easier to use. The app also recovers connection and update state after a restart.
+- On Windows, enable startup at sign-in for your own account without an administrator prompt.
+- On Linux, launch the app again to reopen its window while the controller runs in the background. Routing edits survive subscription refreshes.
+- On macOS, the app reopens through Launch Services after an update and cleans up temporary files after a cancelled installation.
+- On desktop, see your installed version as soon as the update dialog opens. The app keeps the current connection during download and briefly disconnects it when installation begins.
+- The Use Rules description now matches the switch. Refresh and location test settings show which subscriptions they cover. File errors identify the affected location list, rules file or export destination.
+
+### Localization
+
+- Finish translations for updates, secure DNS and connection checks, clarify routing rules, and show Latin-script Kurdish left to right.
+- Clarify empty profile and location selections in 12 languages and verify localized status text in German and Arabic.
+- Correct routing switch descriptions in 19 languages and clarify location counts, import help and file errors across translations.
+
+### Android testing
 
 - Isolate Android scheduled refresh tests from unrelated emulator traffic and verify both app routes.
 - Check emulator routes to local test servers before starting Android network tests.
 - Wait for Android 15 emulator input focus before starting editor tests.
 - Isolate Android lifecycle test traffic and wait for Android 10 to release stopped VPN services.
-- Finish translations for updates, secure DNS and connection checks, clarify routing rules, and show Latin-script Kurdish left to right.
-- Clarify empty profile and location selections in 12 languages and verify localized status text in German and Arabic.
-- Correct routing switch descriptions in 19 languages and clarify location counts, import help and file errors across translations.
+
+### Visual verification
+
 - Clarify subscription scope in desktop settings and correct session history and restart prompts in visual tests.
 - Refresh reviewed Android, Linux and Windows visual references for routing, localization and connection states.
+- The macOS visual review was skipped for v2.3.18.
 
 ## 2.3.17 - 2026-12-26
 

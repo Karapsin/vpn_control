@@ -337,6 +337,11 @@ python3 scripts/visual_review.py start \
   --release --post-status
 ```
 
+Use the same full start command for v2.3.18. Under VISUAL-001 the release tool checks
+the version and disclosure in the latest changelog section, then records macOS as
+skipped in the session, receipt and commit status. Review all 192 Android, Linux
+and Windows scenes. A targeted session cannot qualify for release.
+
 Verify and ingest each captured platform:
 
 ```bash

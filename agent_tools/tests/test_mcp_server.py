@@ -660,7 +660,7 @@ class WorkflowWatchTest(unittest.TestCase):
             mock.patch.object(visual_review.visual_platform, "MANIFEST_PATH", manifest),
             mock.patch.object(visual_review.visual_platform, "ENVIRONMENTS_PATH", environments),
         ):
-            visual_review.start_review(sha, platforms, release=True)
+            platforms = visual_review.start_review(sha, platforms, release=True)["platforms"]
             image = visual_regression.PngImage(2, 1, bytes((70, 0, 0, 255)) * 2)
             for platform in platforms:
                 actual = root / "actual" / platform
@@ -731,6 +731,38 @@ class WorkflowWatchTest(unittest.TestCase):
         self.assertEqual([], result["blockers"])
         self.assertEqual(digest, result["receipt_sha256"])
         self.assertEqual(status, result["status"])
+
+    def test_visual_attestation_requires_declared_2318_scope_and_every_included_scene(self) -> None:
+        sha = "a" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            (root / "gradle.properties").write_text("vpnControlVersion=2.3.18\n")
+            (root / "docs").mkdir()
+            (root / "docs/CHANGELOG.md").write_text(
+                "## Unreleased\n\n## 2.3.18 - 2026-12-27\n\n- The macOS visual review was skipped for v2.3.18.\n"
+            )
+            digest = self._completed_visual_review(root, sha)
+            status = self._matching_visual_status(digest)
+            status["description"] = f"Agent reviewed 3/3 scenes, macOS skipped for v2.3.18, receipt {digest[:16]}"
+            result = self._read_visual_attestation(root, sha, [status])
+            self.assertEqual([], result["blockers"])
+            self.assertEqual(["android", "linux", "windows"], result["receipt"]["platforms"])
+            hidden = self._matching_visual_status(digest)
+            self.assertTrue(self._read_visual_attestation(root, sha, [hidden])["blockers"])
+            path = root / ".rag_index/visual-review-receipts" / f"{sha}.json"
+            original = path.read_bytes()
+            for missing in ("skipped_visual_reviews", "windows/main"):
+                with self.subTest(missing=missing):
+                    receipt = json.loads(original)
+                    receipt.pop("receipt_sha256")
+                    (receipt if missing in receipt else receipt["scenes"]).pop(missing)
+                    changed = mcp_server._json_digest(receipt)
+                    path.write_text(json.dumps({**receipt, "receipt_sha256": changed}))
+                    altered = dict(status, description=status["description"].replace(digest[:16], changed[:16]))
+                    self.assertTrue(self._read_visual_attestation(root, sha, [altered])["blockers"])
+            path.write_bytes(original)
+            (root / "gradle.properties").write_text("vpnControlVersion=2.3.19\n")
+            self.assertTrue(self._read_visual_attestation(root, sha, [status])["blockers"])
 
     def test_visual_attestation_rejects_status_for_other_receipt(self) -> None:
         sha = "a" * 40

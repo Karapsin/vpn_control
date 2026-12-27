@@ -1419,9 +1419,12 @@ def _visual_attestation(sha: str) -> dict[str, Any]:
         payload = {key: value for key, value in receipt.items() if key != "receipt_sha256"}
         if receipt.get("target_sha") != sha:
             blockers.append({"phase": "visual", "message": "agent visual review receipt SHA does not match"})
-        if receipt.get("release") is not True or set(receipt.get("platforms", [])) != {
-            "android", "linux", "windows", "macos",
-        }:
+        # Count every platform. The nested verifier also checks the disclosure
+        # and the canonical version in the exact, clean release checkout.
+        required = {"android", "linux", "windows", "macos"}
+        if receipt.get("skipped_visual_reviews") == {"macos": "v2.3.18"}:
+            required.remove("macos")
+        if receipt.get("release") is not True or set(receipt.get("platforms", [])) != required:
             blockers.append({"phase": "visual", "message": "agent visual review receipt is not a full release review"})
         if not digest or digest != _json_digest(payload):
             blockers.append({"phase": "visual", "message": "agent visual review receipt digest is invalid"})
@@ -1448,7 +1451,7 @@ def _visual_attestation(sha: str) -> dict[str, Any]:
                 for scene in manifest_value.get("scenes", [])
                 if isinstance(scene, dict) and isinstance(scene.get("platforms"), list)
                 for platform in scene["platforms"]
-                if platform in {"android", "linux", "windows", "macos"}
+                if platform in required
             }
             if set(scenes) != expected_scenes:
                 blockers.append({"phase": "visual", "message": "agent visual receipt scene inventory is incomplete"})
@@ -1529,6 +1532,10 @@ def _visual_attestation(sha: str) -> dict[str, Any]:
                 or status.get("state") != "success"
                 or not digest
                 or digest[:16] not in str(status.get("description", ""))
+                or (
+                    receipt.get("skipped_visual_reviews")
+                    and "macOS skipped for v2.3.18" not in str(status.get("description", ""))
+                )
             ):
                 blockers.append({
                     "phase": "visual_status",

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import time
@@ -84,6 +85,30 @@ def normalize_platforms(platforms: list[str], release: bool = False) -> list[str
     if release and set(normalized) != set(PLATFORMS):
         raise VisualReviewError("a release visual review requires android, linux, windows, and macos")
     return [platform for platform in PLATFORMS if platform in normalized]
+
+
+def _release_omissions(root: Path) -> dict[str, str]:
+    """The one approved omission must also be disclosed in the current release notes."""
+    properties = root / "gradle.properties"
+    changelog = root / "docs" / "CHANGELOG.md"
+    if not properties.is_file() or not changelog.is_file():
+        return {}
+    versions = re.findall(r"^vpnControlVersion=(\S+)$", properties.read_text(encoding="utf-8"), re.MULTILINE)
+    if versions != ["2.3.18"]:
+        return {}
+    sections = re.split(r"^## ", changelog.read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]
+    if sections and sections[0].strip() == "Unreleased":
+        sections = sections[1:]
+    if (
+        sections and sections[0].startswith("2.3.18 - ")
+        and "- The macOS visual review was skipped for v2.3.18." in sections[0].splitlines()
+    ):
+        return {"macos": "v2.3.18"}
+    return {}
+
+
+def _status_suffix(review: dict[str, Any]) -> str:
+    return ", macOS skipped for v2.3.18" if review.get("skipped_visual_reviews") else ""
 
 
 def scene_inventory(platforms: list[str], manifest_path: Path | None = None) -> dict[str, dict[str, Any]]:
@@ -194,6 +219,8 @@ def start_review(
     path = session_path(target_sha)
     if path.exists() and not replace:
         raise VisualReviewError("visual review already exists; use --replace to restart it")
+    omissions = _release_omissions(ROOT) if release else {}
+    normalized = [platform for platform in normalized if platform not in omissions]
     inventory = scene_inventory(normalized)
     session = {
         "schema_version": 1,
@@ -206,12 +233,16 @@ def start_review(
         "updated_at_epoch": int(time.time()),
         "scenes": inventory,
     }
+    if omissions:
+        session["skipped_visual_reviews"] = omissions
     _write_json(path, session)
     receipt = receipt_path(target_sha)
     if receipt.exists():
         receipt.unlink()
     if post_status and release:
-        post_commit_status(target_sha, "pending", f"Agent visual review started: 0/{len(inventory)} scenes")
+        post_commit_status(
+            target_sha, "pending", f"Agent visual review started: 0/{len(inventory)} scenes{_status_suffix(session)}",
+        )
     return review_status(target_sha)
 
 
@@ -433,6 +464,7 @@ def review_status(target_sha: str) -> dict[str, Any]:
         "target_sha": target_sha,
         "release": bool(session.get("release")),
         "platforms": session["platforms"],
+        "skipped_visual_reviews": session.get("skipped_visual_reviews", {}),
         "scene_count": len(scenes),
         "automated_pass": sum(scene.get("automation") == "pass" for scene in scenes),
         "automated_fail": len(failed_automation),
@@ -468,6 +500,14 @@ def verify_session_evidence(
         or reports.keys() - set(platforms)
     ):
         return ["invalid review evidence inventory"]
+    # This runs both before signing off a session and when the publisher reopens its receipt.
+    if session.get("release"):
+        omissions = _release_omissions(root or ROOT)
+        if (
+            set(platforms) != set(PLATFORMS) - omissions.keys()
+            or session.get("skipped_visual_reviews", {}) != omissions
+        ):
+            return ["release review does not match the required platforms and disclosed omissions"]
     if any(
         not isinstance(scene, dict)
         or scene.get("platform") not in platforms
@@ -542,8 +582,6 @@ def complete_review(target_sha: str, *, post_status: bool = False) -> dict[str, 
         blockers.append("release review target no longer equals the checked-out HEAD")
     if session.get("release") and _git("status", "--porcelain"):
         blockers.append("release review completion requires a clean worktree")
-    if session.get("release") and set(session.get("platforms", [])) != set(PLATFORMS):
-        blockers.append("release review does not include every supported platform")
     if status["automated_pending"]:
         blockers.append(f"{status['automated_pending']} scenes have no automated result")
     if status["automated_fail"]:
@@ -569,6 +607,8 @@ def complete_review(target_sha: str, *, post_status: bool = False) -> dict[str, 
         "captures": session.get("captures", {}),
         "scenes": session["scenes"],
     }
+    if session.get("skipped_visual_reviews"):
+        evidence["skipped_visual_reviews"] = session["skipped_visual_reviews"]
     digest = _canonical_hash(evidence)
     receipt = {**evidence, "receipt_sha256": digest}
     _write_json(receipt_path(target_sha), receipt)
@@ -576,7 +616,8 @@ def complete_review(target_sha: str, *, post_status: bool = False) -> dict[str, 
         post_commit_status(
             target_sha,
             "success",
-            f"Agent reviewed {status['scene_count']}/{status['scene_count']} scenes; receipt {digest[:16]}",
+            f"Agent reviewed {status['scene_count']}/{status['scene_count']} scenes"
+            f"{_status_suffix(session)}, receipt {digest[:16]}",
         )
     return {**status, "receipt": str(receipt_path(target_sha)), "receipt_sha256": digest}
 

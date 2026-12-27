@@ -193,6 +193,43 @@ class VisualReviewTest(unittest.TestCase):
         with self.assertRaises(visual_review.VisualReviewError):
             self._start(["android"], release=True)
 
+    def test_release_2318_records_macos_omission_in_review_receipt_and_status(self) -> None:
+        (self.root / "gradle.properties").write_text("vpnControlVersion=2.3.18\n")
+        platforms = list(visual_review.PLATFORMS)
+        sha = "a" * 40
+        # Version alone, a targeted request and an ordinary review cannot opt out.
+        self.assertEqual(platforms, visual_review.start_review(sha, platforms, release=True)["platforms"])
+        (self.root / "docs").mkdir()
+        changelog = self.root / "docs/CHANGELOG.md"
+        section = "## 2.3.18 - 2026-12-27\n\n- The macOS visual review was skipped for v2.3.18.\n"
+        for prefix in ("## Unreleased\n\n- Pending changes.\n\n", "## 2.3.19 - 2026-12-28\n\n"):
+            changelog.write_text(prefix + section)
+            self.assertEqual(platforms, visual_review.start_review(sha, platforms, release=True, replace=True)["platforms"])
+        changelog.write_text(section)
+        with self.assertRaises(visual_review.VisualReviewError):
+            visual_review.start_review(sha, platforms[:-1], release=True, replace=True)
+        ordinary = visual_review.start_review(sha, platforms, release=False, replace=True)
+        self.assertEqual(platforms, ordinary["platforms"])
+        with mock.patch.object(visual_review, "post_commit_status") as post:
+            start = visual_review.start_review(sha, platforms, release=True, replace=True, post_status=True)
+            self.assertIn("macOS skipped for v2.3.18", post.call_args.args[2])
+            self.assertEqual(["android", "linux", "windows"], start["platforms"])
+            self.assertEqual({"macos": "v2.3.18"}, start["skipped_visual_reviews"])
+            for platform, scene in (("android", "app"), ("linux", "native"), ("windows", "region")):
+                self._ingest(sha, platform, scene)
+                visual_review.record_reviews(sha, [{"platform": platform, "scene_id": scene, "verdict": "pass"}])
+            result = visual_review.complete_review(sha, post_status=True)
+        self.assertEqual("success", post.call_args.args[1])
+        self.assertIn("macOS skipped for v2.3.18", post.call_args.args[2])
+        self.assertIn(result["receipt_sha256"][:16], post.call_args.args[2])
+        receipt = json.loads(Path(result["receipt"]).read_text())
+        self.assertEqual(start["skipped_visual_reviews"], receipt["skipped_visual_reviews"])
+        self.assertEqual({"android/app", "linux/native", "windows/region"}, set(receipt["scenes"]))
+        (self.root / "gradle.properties").write_text("vpnControlVersion=2.3.19\n")
+        with self.assertRaisesRegex(visual_review.VisualReviewError, "release review"):
+            visual_review.complete_review(sha)
+        self.assertEqual(platforms, visual_review.start_review(sha, platforms, release=True, replace=True)["platforms"])
+
     def test_receipt_requires_automation_and_agent_pass(self) -> None:
         sha = self._start()
         self._ingest(sha, "android", "app")

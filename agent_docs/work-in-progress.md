@@ -4975,8 +4975,9 @@ and selection labels, count labels, import recovery instructions, file errors,
 source resolution and runtime mode changes. German and Arabic stress scenes
 now render a typed language status through the same catalogs as the app.
 
-The visual review must use fresh captures of the corrected build. Keep the
-original failures as evidence. Verify the Windows elevation prompt and both
-macOS security dialogs in their isolated local environments. Record only the
-intended changes after each complete platform review. Release metadata follows
-the verified development changes.
+The approved v2.3.18 scope in VISUAL-001 requires fresh Android, Linux and
+Windows captures, including the Windows elevation prompt on the isolated
+Windows 11 client. Keep the original failures as evidence. The macOS package
+remains required. The next release needs all four platforms again. Complete
+macOS review on that source, including the missing Add Location and Edit
+location baselines and local Gatekeeper and installation confirmation dialogs.
