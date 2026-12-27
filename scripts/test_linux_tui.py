@@ -3,14 +3,17 @@
 
 from __future__ import annotations
 
-from contextlib import nullcontext
+from contextlib import contextmanager, ExitStack, nullcontext
 import hashlib
 import json
 import os
 from pathlib import Path
+import select
 import signal
+import subprocess
 import sys
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, Mock, patch
@@ -29,10 +32,11 @@ if __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from linux_tui_acceptance import Workspace
+from test_linux_tui_live import LiveEvidenceTest
 import linux_tui_guest as guest
 from linux_tui_input import Pilot
 import linux_tui_install as installer
-from linux_tui_scenarios import file_transfers, operations, subscriptions
+from linux_tui_scenarios import compare_qr, credentials, extended, file_transfers, operations, subscriptions
 from linux_tui_terminal import ENTER, END, Frame, Pty, Screen, SHELL, Span, Terminal
 
 
@@ -105,6 +109,16 @@ class Checked(Exception):
 
 
 class ScenarioTest(unittest.TestCase):
+    def test_modal_help_needs_no_command_palette_shortcut(self):
+        help_frame = Frame(120, 38, (Span(3, 5, "Custom DNS", False), Span(3, 6, "q / Ctrl+C", False)))
+        tty = Mock(frame=help_frame)
+        pilot = Pilot(tty, "keyboard", Mock())
+        tty.wait.side_effect = lambda predicate, *_args, **_kwargs: self.assertTrue(predicate(help_frame))
+        pilot.help("Custom DNS")
+        tty.driver.key.assert_called_once_with("question")
+        with self.assertRaises(AssertionError):
+            pilot.help("Unrelated dialog")
+
     def test_input_methods_cannot_fallback_or_type_without_a_caret(self):
         frame = Frame(120, 38, (Span(3, 5, "[ Label ]", True),))
         tty = Mock(frame=frame)
@@ -133,8 +147,8 @@ class ScenarioTest(unittest.TestCase):
         ws, viewer = Mock(), Mock()
         ws.client.side_effect = lambda: nullcontext(viewer)
         ws.cli.return_value = {"operationId": "original", "data": {}}
-        ws.data.return_value = {"operations": [{"operation": "subscriptions.refresh",
-                                                "id": "original", "cancellable": True, "final": False}]}
+        ws.data.return_value = {"operations": [{"operation": "subscriptions.refresh", "completedUnits": 0,
+                                                "totalUnits": 1, "id": "original", "cancellable": True, "final": False}]}
 
         def action(label, expected=None, **kwargs):
             if label != "Status":
@@ -154,6 +168,55 @@ class ScenarioTest(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "Cancellation lost identity"):
             operations(ws)
 
+    @patch("linux_tui_scenarios.subprocess.run")
+    def test_credentials_replace_key_in_dirty_editor_before_save(self, generate):
+        self.assertIn(credentials, extended)
+        with tempfile.TemporaryDirectory() as work:
+            ws, p = Mock(files=Path(work), state=Path(work)), Mock()
+            ws.client.return_value = nullcontext(p)
+            ws.data.side_effect = [{"present": False}, {"present": True}, {"present": True}]
+            initial = {"ssh.host": "", "ssh.user": "", "ssh.host-keys": [], "ssh.enabled": False}
+            saved = {**initial, "ssh.host": "127.0.0.1", "ssh.user": "fixture", "ssh.host-keys": ["ssh-ed25519 test"]}
+            ws.cli.side_effect = [{"configurationRevision": index, "data": data}
+                                  for index, data in enumerate((initial, initial, saved), start=1)]
+            private = ws.state / "credentials/home-ssh-private-key"
+            private.parent.mkdir()
+            private.touch(mode=0o600)
+            selected = []
+
+            def fixture(command, **kwargs):
+                path = Path(command[-1])
+                path.touch(mode=0o600)
+                path.write_bytes(b"fixture\n" + path.name.encode().hex().encode() + b"\nend\n")
+                path.with_suffix(".pub").write_text("ssh-ed25519 test")
+
+            def frame(*labels):
+                return Frame(120, 38, tuple(Span(3, row, label, False) for row, label in enumerate(labels, 1)))
+
+            def action(label, expected=None, **kwargs):
+                if label in ("fixture key", "replacement key"):
+                    selected.append(label)
+                    private.write_bytes((ws.files / label).read_bytes())
+                if label == "Confirm" and len(selected) == 2:
+                    self.assertEqual(3, p.text.call_count)
+                    self.assertFalse(expected(frame("Completed")))
+                    self.assertFalse(expected(frame("Completed", "[ Save ]")))
+                    self.assertTrue(expected(frame("Completed", "[ SSH host  127.0.0.1 ]", "[ SSH user  fixture ]",
+                                                   "[ Pinned SSH host key  •••••••• ]", "[ Save ]")))
+                if label == "Save":
+                    self.assertEqual(["fixture key", "replacement key"], selected)
+                    with self.assertRaisesRegex(AssertionError, "invalidated the SSH draft"):
+                        expected(frame("Settings changed in another client. Reopen this editor."))
+                    self.assertTrue(expected(frame("Completed")))
+                if label == "Export Diagnostics":
+                    raise Checked
+
+            generate.side_effect = fixture
+            p.act.side_effect = action
+            with self.assertRaises(Checked):
+                credentials(ws)
+            self.assertEqual([("settings", "show")] * 3, [call.args for call in ws.cli.call_args_list])
+
     def test_document_comparison_allows_a_new_timestamp_only(self):
         with tempfile.TemporaryDirectory() as work:
             ws = Mock(files=Path(work))
@@ -169,6 +232,31 @@ class ScenarioTest(unittest.TestCase):
                     (ws.files / "CLI export.json").write_text(json.dumps({**cli, **change}))
                     with self.assertRaises(AssertionError if change else Checked):
                         file_transfers(ws, p, "locations", Mock(side_effect=Checked), Mock())
+
+    def test_qr_comparison_needs_fresh_owner_restoration_and_matching_products(self):
+        def result(revision, source):
+            return {"configurationRevision": revision, "data": {"source": source}}
+
+        for fault in ("same owner", "lost restart", "no restore", "no edit", None):
+            with self.subTest(fault=fault):
+                ws, p = Mock(), Mock()
+                ws.guard.side_effect = ["old", "old" if fault == "same owner" else "new"]
+                ws.client.return_value = nullcontext(p)
+                ws.disconnected.return_value = 7
+                ws.cli.side_effect = [
+                    result(7, "old" if fault == "lost restart" else "qr"),
+                    result(8, None), result(8, "qr" if fault == "no restore" else "old"),
+                    result(9, None), result(9, "old" if fault == "no edit" else "qr"),
+                ]
+                with self.assertRaises(AssertionError) if fault else nullcontext():
+                    compare_qr(ws, "subscriptions", "id", "source.txt", "scan.png",
+                               result(20, "old"), result(21, "qr"), tab=2, selected="Trial")
+                ws.shutdown.assert_called_once_with()
+                updates = [call.args for call in ws.cli.call_args_list if "update" in call.args]
+                expected = [("--if-revision", "7", "subscriptions", "update", "id", "--input", "source.txt"),
+                            ("--if-revision", "8", "subscriptions", "update", "id", "--qr-image", "scan.png")]
+                count = {"same owner": 0, "lost restart": 0, "no restore": 1}.get(fault, 2)
+                self.assertEqual(expected[:count], updates)
 
     def test_merged_selection_exercises_multiple_distinct_sources(self):
         p = Mock()
@@ -188,6 +276,19 @@ class ScenarioTest(unittest.TestCase):
         self.assertEqual(2, len(set(urls)))
 
 
+@contextmanager
+def inert_owner(ws, *args):
+    """Keep a private process available until its stdin reaches EOF."""
+    command = [sys.executable, "-IB", "-c", "import os; os.read(0, 1)", *args]
+    with subprocess.Popen(command, stdin=subprocess.PIPE, start_new_session=True) as child:
+        row = Path(f"/proc/{child.pid}/stat").read_text().rsplit(")", 1)[1].split()
+        owner = dict(pid=child.pid, uid=os.getuid(), startTicks=int(row[19]))
+        ws.epoch = str(uuid.uuid4())
+        ws.endpoint.touch(mode=0o600)
+        ws.endpoint.write_text(json.dumps(dict(controllerId=ws.epoch, linuxAuthorizationOwner=owner)))
+        yield child, owner
+
+
 class GuestTest(unittest.TestCase):
     """Offline checks for the native guest's admission and evidence boundaries."""
 
@@ -197,6 +298,89 @@ class GuestTest(unittest.TestCase):
                                     evidence=Path("evidence"), cases=None, allow_install=True,
                                     terminal="pty", method="keyboard", update_stage=installer.STAGE / "ubuntu-update",
                                     target_version="2.4.0", target_sha256="b" * 64)
+
+    def test_guest_waits_for_exact_controller_reaping_after_endpoint_removal(self):
+        # A pidfd already reports exit while /proc/PID/comm can still
+        # reject the next guest pass. Leave this private child unreaped
+        # until the first wait after the simulated pinned quit reply.
+        with tempfile.TemporaryDirectory() as work:
+            ws = Workspace(Path(work) / "case", sys.executable, "keyboard")
+            ws.state.mkdir()
+            with inert_owner(ws, *ws.command[1:], "serve") as (child, _):
+                proc = Path("/proc") / str(child.pid)
+
+                def invoke(*args):
+                    self.assertEqual(("--json", "--controller-id", ws.epoch), args[:3])
+                    if args[-1] == "quit":
+                        self.assertEqual(("--if-revision", "3", "quit"), args[3:])
+                        ws.endpoint.unlink()
+                        child.stdin.close()
+                        fd = os.pidfd_open(child.pid)
+                        try:
+                            self.assertTrue(select.select([fd], [], [], 5)[0])
+                        finally:
+                            os.close(fd)
+                        self.assertEqual("Z", (proc / "stat").read_text().rsplit(")", 1)[1].split()[0])
+                    else:
+                        self.assertEqual(("status",), args[3:])
+                    reply = dict(schemaVersion=1, controllerId=ws.epoch, configurationRevision=3, ok=True,
+                                 final=True, requestId="test", code="OK", data=dict(runtimeRunning=False))
+                    return SimpleNamespace(stdout=json.dumps(reply), stderr=b"", returncode=0)
+
+                ws.invoke = Mock(side_effect=invoke)
+                args = SimpleNamespace(guest_case="autostart", guest_boot_id=self.boot)
+                with patch.object(guest, "admit"), patch.object(guest, "autostart"), \
+                        patch("linux_tui_acceptance.time", wraps=time) as clock:
+                    clock.sleep.side_effect = lambda _: child.wait(timeout=2)
+                    ws.run("pty", guest.scenario(args))
+                self.assertFalse(proc.exists(), "Closed was reported while the original controller remained a zombie")
+                self.assertEqual(2, ws.invoke.call_count)
+                self.assertIsNone(ws.epoch)
+
+    def test_guest_observes_only_the_controller_for_the_current_epoch(self):
+        with tempfile.TemporaryDirectory() as work:
+            ws = Workspace(Path(work) / "case", sys.executable, "keyboard")
+            ws.installed_guest = True
+            ws.state.mkdir()
+            with inert_owner(ws, *ws.command[1:]) as (gui, original):
+                self.assertEqual(original, ws.retiring_owner())
+                with inert_owner(ws, *ws.command[1:], "serve") as (service, replacement):
+                    self.assertEqual(replacement, ws.retiring_owner())
+                    self.assertIsNone(gui.poll())
+                    self.assertIsNone(service.poll())
+
+    def test_guest_shutdown_rejects_stale_identity_and_never_replays_on_timeout(self):
+        with tempfile.TemporaryDirectory() as work:
+            ws = Workspace(Path(work) / "case", sys.executable, "keyboard")
+            ws.installed_guest = True
+            ws.epoch = str(uuid.uuid4())
+            ws.state.mkdir()
+            ws.endpoint.touch(mode=0o600)
+            ws.endpoint.write_text(json.dumps(dict(controllerId=ws.epoch)))
+            self.assertIsNone(ws.retiring_owner())  # Earlier endpoint without an actor identity.
+            ws.disconnected = Mock(return_value=3)
+            ws.cli = Mock(side_effect=lambda *args: ws.endpoint.unlink())
+            with inert_owner(ws, "--headless-controller", *ws.command[1:]) as (child, owner):
+                descriptor = dict(controllerId=ws.epoch, linuxAuthorizationOwner=owner)
+                for bad in (dict(uid=os.getuid() + 1), dict(startTicks=owner["startTicks"] + 1), dict(pid=True)):
+                    ws.endpoint.write_text(json.dumps(dict(descriptor, linuxAuthorizationOwner=dict(owner, **bad))))
+                    with self.assertRaisesRegex(AssertionError, "controller process"):
+                        ws.shutdown()
+                ws.endpoint.write_text(json.dumps(dict(descriptor, controllerId="other")))
+                with self.assertRaisesRegex(AssertionError, "Controller identity"):
+                    ws.shutdown()
+                ws.endpoint.write_text(json.dumps(descriptor))
+                for key, wrong in (("state", Path(work) / "unrelated"), ("command", ["/bin/cat"])):
+                    with patch.object(ws, key, wrong), self.assertRaisesRegex(AssertionError, "generation"):
+                        ws.shutdown()
+                ws.cli.assert_not_called()
+                with patch("linux_tui_acceptance.time.monotonic", side_effect=[0, 21]), \
+                        self.assertRaisesRegex(AssertionError, "Unresolved"):
+                    ws.shutdown()
+                self.assertIsNone(child.poll())
+                with self.assertRaisesRegex(AssertionError, "reconciliation"):
+                    ws.shutdown()
+                ws.cli.assert_called_once_with("--if-revision", "3", "quit")
 
     def test_install_is_explicit_and_never_part_of_a_matrix(self):
         guest.validate_options(self.args)
@@ -332,6 +516,90 @@ class GuestTest(unittest.TestCase):
 
 
 class TerminalTest(unittest.TestCase):
+    def test_recorder_rejects_mismatched_and_exited_processes(self):
+        from linux_tui_xterm import Recorder
+
+        with tempfile.TemporaryDirectory() as work, patch("linux_tui_xterm.signal.pidfd_send_signal") as send:
+            root = Path(work)
+            parent = Mock(pid=os.getpid())
+            parent.poll.return_value = None
+            command = ["/bin/cat"]
+            with subprocess.Popen(command, cwd=root, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                  start_new_session=True) as child:
+                marker = root / "recorder"
+                marker.write_text(str(child.pid))
+                with self.assertRaisesRegex(AssertionError, "parent"):
+                    Recorder(Mock(pid=0), marker, command, root)
+                for args, cwd in ((command, root.parent), (["/bin/sh"], root), ([*command, "other"], root)):
+                    with self.assertRaisesRegex(AssertionError, "identity"):
+                        Recorder(parent, marker, args, cwd)
+                changed = Recorder(parent, marker, command, root)
+                changed.command = [*command, "different"]
+                with self.assertRaisesRegex(AssertionError, "identity"):
+                    changed.close()
+                self.assertIsNone(child.poll())
+                original = Recorder(parent, marker, command, root)
+                child.stdin.close()
+                child.wait(timeout=3)
+                original.close()
+                send.assert_not_called()
+
+    def test_failed_xterm_releases_private_recorder_and_foreground(self):
+        from linux_tui_xterm import Xterm
+
+        # Stand in for the display only. Retain the real recorder, nested
+        # PTY, waiting shell and a foreground program that never reads keys.
+        foreground = """
+import os, signal, time
+def detached(signum, frame):
+    with open('detached', 'x') as out:
+        print(signum, file=out)
+    os._exit(0)
+signal.signal(signal.SIGHUP, detached)
+with open('foreground', 'x') as out:
+    print(os.getpid(), os.getppid(), os.tcgetpgrp(0), file=out)
+time.sleep(20)
+"""
+        with tempfile.TemporaryDirectory() as work, ExitStack() as display, ExitStack() as children:
+            root = Path(work)
+            master, slave = os.openpty()
+            display.callback(os.close, master)
+            display.callback(os.close, slave)
+            env = dict(PATH=os.environ["PATH"], HOME=work, LC_ALL="C.UTF-8", TERM="xterm-256color", SHELL="/bin/sh")
+            popen = subprocess.Popen
+            outer = Mock(pid=os.getpid())
+            outer.poll.return_value = None
+            outer.terminate.side_effect = display.close
+
+            def launch(argv, **kwargs):
+                self.assertEqual("xterm", argv[0])
+                recorder = popen(argv[argv.index("-e") + 1:], cwd=root, env=env, stdin=slave, stdout=slave,
+                                 stderr=slave, start_new_session=True)
+                children.callback(recorder.wait, timeout=7)
+                children.callback(recorder.terminate)
+                outer.recorder = recorder
+                return outer
+
+            native = [sys.executable, "-IB", "-c", foreground]
+            with patch("linux_tui_xterm.subprocess.Popen", side_effect=launch), \
+                    patch.object(Xterm, "xdo", side_effect=["1", "WIDTH=720\nHEIGHT=456"]):
+                with self.assertRaises(Checked):
+                    with Terminal(Xterm, native, root, env, root / "client"):
+                        until = time.monotonic() + 5
+                        while not (root / "foreground").exists() or not (root / "foreground").stat().st_size:
+                            self.assertLess(time.monotonic(), until)
+                            time.sleep(.01)
+                        app, shell, group = map(int, (root / "foreground").read_text().split())
+                        self.assertEqual(group, shell)
+                        self.assertEqual(int((root / "client/app").read_text()), app)
+                        actors = [os.pidfd_open(pid) for pid in (app, shell, outer.recorder.pid)]
+                        for fd in actors:
+                            children.callback(os.close, fd)
+                        raise Checked()
+            self.assertEqual(len(actors), len(select.select(actors, [], [], .5)[0]),
+                             "Lost the display but left the foreground client, shell or recorder running")
+            self.assertEqual(signal.SIGHUP, int((root / "detached").read_text()))
+
     def test_fragmented_complete_paints_and_real_focus(self):
         screen = Screen()
         data = modes(True) + paint("▲ 東京") + paint("● ☑ Option")

@@ -11,6 +11,8 @@ import com.kardinal.vpncontrol.SelectionCandidate
 import com.kardinal.vpncontrol.SelectionMappingLogic
 import com.kardinal.vpncontrol.SaveLocationDecision
 import com.kardinal.vpncontrol.model.ProfileSourceMode
+import com.kardinal.vpncontrol.model.ProxyProtocol
+import com.kardinal.vpncontrol.model.activeSubscriptionUrls
 import com.kardinal.vpncontrol.data.LocationConfigs
 import com.kardinal.vpncontrol.control.ControlLocationResolution
 import com.kardinal.vpncontrol.control.ControlLocationSelection
@@ -27,20 +29,14 @@ internal class DesktopLocationService(
     private val stopConnection: suspend (String?) -> Result<Unit>,
     private val commitState: (MainUiState, List<DesktopLocationRecord>) -> Result<Unit>,
     private val updateState: ((MainUiState) -> MainUiState) -> Unit,
-    private val isActiveLocation: (DesktopLocationRecord) -> Boolean = { it.rawLink == stateProvider().selectedProfileRawLink },
+    private val isActiveLocation: (DesktopLocationRecord) -> Boolean = { it.matchesSelectedLocation(stateProvider()) },
     private val captureRestore: () -> (suspend () -> Result<Unit>) = {
         { Result.failure(IllegalStateException("ROLLBACK_FAILED")) }
     },
 ) {
-    fun visibleLocations(): List<DesktopLocationRecord> {
-        return locationsProvider().filter { it.rawLink in stateProvider().currentLocations }
-    }
+    fun visibleLocations(): List<DesktopLocationRecord> = locationsProvider().visibleFor(stateProvider())
 
-    fun selectedLocation(): DesktopLocationRecord? {
-        val state = stateProvider()
-        return locationsProvider().firstOrNull { it.matchesSelectedLocation(state) }
-            ?: visibleLocations().firstOrNull { it.isSelected }
-    }
+    fun selectedLocation(): DesktopLocationRecord? = locationsProvider().selectedFor(stateProvider())
 
     fun saveLocation(raw: String, index: Int? = null, expectedRaw: String? = null): Result<DesktopLocationRecord> {
         val state = stateProvider()
@@ -72,7 +68,7 @@ internal class DesktopLocationService(
             ).single()
         }
         val saved = nextManual.first { it.rawLink == plan.normalizedLocation }
-        val nextState = if (edited != null && state.selectedProfileRawLink == edited.rawLink) {
+        val nextState = if (edited != null && locations.selectedFor(state) === edited) {
             state.copy(selectedProfileRawLink = saved.rawLink, selectedProfileJson = saved.rawLink,
                 selectedProfileName = saved.name, selectedProfileServer = saved.server, selectedProfileSourceUrl = "")
         } else state
@@ -96,7 +92,7 @@ internal class DesktopLocationService(
         if (expectedLocation != null && (removed.rawLink != expectedLocation.rawLink || removed.sourceUrl != expectedLocation.sourceUrl))
             return Result.failure(IllegalStateException("CONFLICT"))
         if (removed.sourceUrl.isNotBlank()) return Result.failure(IllegalArgumentException("READ_ONLY"))
-        val removedSelected = removed.rawLink == state.selectedProfileRawLink
+        val removedSelected = locations.selectedFor(state) === removed
         return commitDesktopRuntimeMutation(
             stopRequired = isActiveLocation(removed) && state.isVpnRunning,
             captureRestore = captureRestoreAction,
@@ -120,6 +116,8 @@ internal class DesktopLocationService(
         val locations = locationsProvider()
         val selected = locations.firstOrNull { it.index == index }
             ?: return Result.failure(IllegalArgumentException("NOT_FOUND"))
+        if (locations.any { it !== selected && it.sourceUrl == selected.sourceUrl && it.rawLink == selected.rawLink })
+            return Result.failure(IllegalArgumentException(ControlCode.AMBIGUOUS_LOCATION.wireName))
         if (selected.rawLink == state.selectedProfileRawLink && selected.sourceUrl == state.selectedProfileSourceUrl &&
             selected.name == state.selectedProfileName && selected.server == state.selectedProfileServer &&
             locations.all { it.isSelected == (it.index == index) }) return Result.success(Unit)
@@ -245,21 +243,31 @@ internal class DesktopLocationService(
         captureRestoreAction: () -> (suspend () -> Result<Unit>),
     ): Result<Unit> {
         val state = stateProvider()
-        val preservedSubscriptionLocations = locationsProvider().filter { it.sourceUrl.isNotBlank() }
-        val existingManualReferences = locationsProvider().filter { it.sourceUrl.isBlank() }.associateBy {
-            LocationConfigs.normalizeStoredReference(it.rawLink)
+        val locations = locationsProvider()
+        val preservedSubscriptionLocations = locations.filter { it.sourceUrl.isNotBlank() }
+        val existingManualReferences = locations.filter { it.sourceUrl.isBlank() }.groupBy {
+            it.normalizedStorageKey()
+        }.mapValues { (_, rows) ->
+            // Legacy direct links can coexist with equivalent JSON. Retain the
+            // live reference first if the import contains fewer copies.
+            ArrayDeque(rows.sortedBy { row ->
+                when {
+                    isActiveLocation(row) -> 0
+                    row.matchesSelectedLocation(state) -> 1
+                    else -> 2
+                }
+            })
         }
         val importedLocations = decision.importedLocations.toDesktopLocationRecords(
             startIndex = nextLocationIndex(preservedSubscriptionLocations),
         ).map { imported ->
-            val existing = existingManualReferences[LocationConfigs.normalizeStoredReference(imported.rawLink)]
+            val existing = existingManualReferences[imported.normalizedStorageKey()]?.removeFirstOrNull()
             // A format-only round trip must retain the reference used by the active runtime.
             if (existing == null) imported else imported.copy(rawLink = existing.rawLink)
         }
         val nextLocations = preservedSubscriptionLocations + importedLocations
-        val removedSelected = state.selectedProfileRawLink.isNotBlank() &&
-            nextLocations.none { it.rawLink == state.selectedProfileRawLink }
-        val removedActive = locationsProvider().any(isActiveLocation) && nextLocations.none(isActiveLocation)
+        val removedSelected = state.selectedProfileRawLink.isNotBlank() && nextLocations.selectedFor(state) == null
+        val removedActive = locations.any(isActiveLocation) && nextLocations.none(isActiveLocation)
         validateAdmission().getOrElse { return Result.failure(it) }
         return commitDesktopRuntimeMutation(
             stopRequired = removedActive && state.isVpnRunning,
@@ -289,6 +297,7 @@ internal fun MainUiState.clearSelectedLocationIf(shouldClear: Boolean): MainUiSt
         selectedProfileName = "",
         selectedProfileServer = "",
         selectedProfileRawLink = "",
+        selectedProfileJson = "",
         selectedProfileSourceUrl = "",
     )
 }
@@ -309,7 +318,59 @@ internal fun List<String>.toDesktopLocationRecords(startIndex: Int): List<Deskto
     }
 }
 
-internal fun DesktopLocationRecord.matchesSelectedLocation(state: MainUiState): Boolean {
+/** Follow the same ordered references as export. A link shared by several
+ * sources belongs to the active one, or the first subscription in All. */
+internal fun List<DesktopLocationRecord>.visibleFor(state: MainUiState): List<DesktopLocationRecord> {
+    val sources = if (state.profileSourceMode == ProfileSourceMode.CURRENT_LOCATIONS) setOf("")
+        else activeSubscriptionUrls(state.activeSubscriptionId, state.subscriptions)
+    val priority = sources.withIndex().associate { it.value to it.index }
+    val byLink = groupBy(DesktopLocationRecord::rawLink)
+    return state.currentLocations.mapNotNull { link ->
+        val rows = byLink[link] ?: return@mapNotNull null
+        rows.singleOrNull() ?: rows.filter { it.sourceUrl in priority }.minByOrNull { priority.getValue(it.sourceUrl) }
+    }
+}
+
+/** Source and stored configuration identify the committed row. Resolve each
+ * rank across the whole source before considering any lower-priority match. */
+internal fun List<DesktopLocationRecord>.selectedFor(
+    state: MainUiState,
+    restoring: Boolean = false,
+    refreshedFrom: List<DesktopLocationRecord>? = null,
+): DesktopLocationRecord? {
+    val raw = state.selectedProfileRawLink.takeIf(String::isNotBlank) ?: return null
+    val source = state.selectedProfileSourceUrl
+    val scoped = filter { it.sourceUrl == source }
+    val exact = scoped.filter { it.rawLink == raw }
+    if (exact.isNotEmpty()) return exact.singleOrNull()
+    val key = SelectionMappingLogic.normalizedStoredKey(raw)
+    val equivalent = scoped.filter { it.normalizedStorageKey() == key }
+    if (equivalent.isNotEmpty()) return equivalent.singleOrNull()
+
+    // Older workspaces did not always record a subscription's source URL.
+    // A removed saved entry must never acquire a subscription during a write.
+    if (source.isBlank()) return if (restoring) singleOrNull { it.normalizedStorageKey() == key } else null
+    if (!restoring && refreshedFrom == null) return null
+    if (state.selectedProfileName.isBlank() || state.selectedProfileServer.isBlank()) return null
+    val replacement = scoped.singleOrNull { it.matchesSubscriptionIdentity(state) } ?: return null
+    if (refreshedFrom != null && refreshedFrom.singleOrNull { it.matchesSubscriptionIdentity(state) }?.rawLink != raw)
+        return null
+
+    // Legacy references can be opaque. For a known endpoint, allow subscription
+    // renewal only on refresh and never migrate a custom outbound by its label.
+    val old = runCatching { LocationConfigs.decodeStoredLocation(raw) }.getOrNull() ?: return replacement
+    if (refreshedFrom == null || old.protocol == ProxyProtocol.CUSTOM) return null
+    val next = runCatching { LocationConfigs.decodeStoredLocation(replacement.rawLink) }.getOrNull() ?: return null
+    return replacement.takeIf {
+        old.protocol == next.protocol && old.server == next.server && old.serverPort == next.serverPort
+    }
+}
+
+internal fun DesktopLocationRecord.matchesSelectedLocation(state: MainUiState): Boolean =
+    sourceUrl == state.selectedProfileSourceUrl && rawLink.isNotBlank() && rawLink == state.selectedProfileRawLink
+
+private fun DesktopLocationRecord.matchesSubscriptionIdentity(state: MainUiState): Boolean {
+    if (sourceUrl != state.selectedProfileSourceUrl) return false
     return SelectionMappingLogic.matchesSelectedLocation(
         candidate = SelectionCandidate(
             rawLink = rawLink,

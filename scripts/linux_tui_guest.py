@@ -297,6 +297,50 @@ def prepare(ws, p, validation, link):
     ws.disconnected()
 
 
+def live_statistics(ws, p, current, previous_starts=0):
+    """Correlate the displayed session with the pinned CLI and its actual typed start event."""
+    p.tab(4)
+    stats = ws.data("stats")
+    started = stats["startedAtEpochMillis"]
+    starts, stops = stats["successfulStarts"], stats["successfulStops"]
+    need(stats["running"] is True and started == current["runtimeStartedAt"] and started > 0
+         and stats["stoppedAtEpochMillis"] is None and stats["elapsedMillis"] >= 0
+         and starts > previous_starts and starts >= 2 and stops >= 1, "Wrong running session statistics")
+    mode = current["activeMode"]
+    wire, display = {"proxy-only": ("PROXY_ONLY", "Proxy"), "vpn": ("VPN", "VPN")}[mode]
+    logs = ws.data("logs", "--limit", "20")
+    events = [row for row in logs["entries"] if row["createdAtEpochMillis"] >= started
+              and row.get("status", {}).get("key") == "CONNECTION_STARTED_ON_TARGET"]
+    need(not logs["gap"] and len(events) == 1, "Missing or ambiguous live start event")
+    event = events[0]
+    args = event["status"]["args"]
+    need(len(args) == 2 and args[0] == wire and args[1], "Wrong start event for active mode")
+
+    def stamp(millis):
+        return time.strftime("%Y-%m-%d %H:%M", time.localtime(millis / 1000))
+
+    summary = f"Successful starts: {starts} • Successful stops: {stops}"
+    log = f'{stamp(event["createdAtEpochMillis"])} {display} started on {args[1]}'
+
+    def seconds(frame):
+        lines = [span.label for span in frame.spans if not span.control]
+        if (f"Started: {stamp(started)}" not in lines or summary not in lines or "Connection Log" not in lines
+                or log not in lines[lines.index("Connection Log") + 1:]):
+            return -1
+        for line in lines:
+            match = re.fullmatch(r"Running for (\d{2,}):([0-5]\d):([0-5]\d)", line)
+            if match:
+                h, m, s = map(int, match.groups())
+                return (h * 60 + m) * 60 + s
+        return -1
+
+    p.wait(lambda frame: seconds(frame) >= stats["elapsedMillis"] // 1000)
+    first = seconds(p.frame)
+    p.wait(lambda frame: seconds(frame) > first)
+    ws.record("live-statistics", mode=mode, starts=starts, stops=stops, first=first, last=seconds(p.frame))
+    return starts
+
+
 def runtime(ws, args, validation, source, link):
     # Reuse the repository's verified runtime extraction and scoped
     # capability grant. An uncertain or active runtime is never torn down.
@@ -322,8 +366,7 @@ def runtime(ws, args, validation, source, link):
         prior = active(ws, "proxy-only")
         with continuous(ws, args.traffic_dir, "proxy"):
             with ws.client() as second:
-                second.tab(4)
-                second.wait("Running for")
+                starts = live_statistics(ws, second, prior)
                 second.detached()
                 second.verify()
             p.detached()
@@ -342,8 +385,7 @@ def runtime(ws, args, validation, source, link):
         changed = active(ws, "vpn")
         need(changed["runtimeId"] != prior["runtimeId"] and not changed["restartRequired"], "Restart ineffective")
         with continuous(ws, args.traffic_dir, "vpn"):
-            p.tab(4)
-            p.wait("Connection Log")
+            live_statistics(ws, p, changed, starts)
             p.tab(1)
             with ws.client() as other:
                 other.tab(2)
@@ -358,16 +400,45 @@ def runtime(ws, args, validation, source, link):
     need(not util("ip", "-o", "link", "show", "type", "tun").strip(), "Residual tunnel after disconnect")
 
 
+def verify_refresh(ws, seen, targets, witnesses, digest):
+    count = len(targets)
+    need(len(witnesses) == count and all(row["sha"] == digest and row["via"] == "local" and row["path"] == "/sub"
+                                         for row in witnesses), "Wrong closed-source fetch count or response")
+    jobs = [job for job in ws.data("operations", "list")["operations"]
+            if job["operation"] == "subscriptions.refresh" and job["id"] not in seen]
+    need(len(jobs) == 1, "Expected exactly one new subscription refresh")
+    job = jobs[0]
+    need(job["final"] is True and job["phase"] == "succeeded" and job["code"] == "OK"
+         and job["completedUnits"] == job["totalUnits"] == count, "Wrong refresh completion or progress")
+    result = ws.cli("operations", "status", job["id"])
+    sources = result["data"]["sources"]
+    need(result["operationId"] == job["id"] and result["data"]["code"] == "OK"
+         and len(sources) == count and {item["id"] for item in sources} == targets
+         and all(item["ok"] is True and item["locationCount"] == 2 and item["failureReason"] is None
+                 for item in sources), "Wrong subscription refresh targets or outcomes")
+    seen.add(job["id"])
+
+
 def subscription(ws, args, validation, source, link):
+    from linux_tui_scenarios import configuration, private_file
+
     log = args.traffic_dir / "subscription.jsonl"
     with ws.client() as p:
         p.tab(2)
+        # Fragments distinguish the persisted sources without changing the one HTTPS request target.
         subscribe(p, source, "Local")
+        subscribe(p, source + "#mirror", "Mirror")
+        rows = ws.data("subscriptions", "list")["subscriptions"]
+        ids = {row["name"]: row["id"] for row in rows}
+        need(len(rows) == len(set(ids.values())) == 2 and set(ids) == {"Local", "Mirror"}
+             and all(row["cachedLocations"] == 0 for row in rows), "Expected two independent empty sources")
         p.act(prefix("Local ·"), visible("Tap to use this source"))
-        p.act("Tap to use this source", committed)
-        for kind in ("one", "active", "all"):
+        p.act("Tap to use this source", lambda f: committed(f) and f.selected(prefix("Local ·")))
+        seen = set()
+        digest = hashlib.sha256((args.traffic_dir / "subscription").read_bytes()).hexdigest()
+        for kind, targets in (("one", {ids["Mirror"]}), ("active", {ids["Local"]}), ("all", set(ids.values()))):
             if kind == "one":
-                p.act(prefix("Local ·"), visible("Refresh Active"))
+                p.act(prefix("Mirror ·"), visible("Refresh Active"))
             offset = log.stat().st_size if log.is_file() else 0
             p.act("Refresh All" if kind == "all" else "Refresh Active", committed, timeout=90)
             if kind == "one":
@@ -375,12 +446,31 @@ def subscription(ws, args, validation, source, link):
             with log.open("rb") as stream:
                 stream.seek(offset)
                 witnesses = [json.loads(line) for line in stream]
-            digest = hashlib.sha256((args.traffic_dir / "subscription").read_bytes()).hexdigest()
-            need(any(row["sha"] == digest and row["via"] == "local" and row["path"] == "/sub"
-                     for row in witnesses), "Refresh did not fetch the expected source")
-            need([item["name"] for item in ws.data("locations", "list")["locations"]] == ["A", "B"],
-                 "Subscription refresh did not commit the supplied locations")
+            verify_refresh(ws, seen, targets, witnesses, digest)
+            rows = ws.data("subscriptions", "list")["subscriptions"]
+            need(len(rows) == 2 and {row["id"]: row["cachedLocations"] for row in rows} ==
+                 {ids["Mirror"]: 2, ids["Local"]: 0 if kind == "one" else 2}, "Wrong per-source cache")
+            need(ws.data("source", "show")["subscriptionId"] == ids["Local"], "Refresh switched source")
+            ws.record("subscription-refresh", scope=kind, requests=len(witnesses), locations=2 * len(targets))
+        # Both endpoints serve identical links. Keep one fixture for the unambiguous row actions below.
+        p.act(prefix("Mirror ·"), visible("Delete subscription"))
+        p.act("Delete subscription", visible("Confirm"))
+        p.act("Confirm", lambda f: committed(f) and not f.find(prefix("Mirror ·")))
+        need([item["name"] for item in ws.data("locations", "list")["locations"]] == ["A", "B"],
+             "Subscription refresh did not commit the supplied locations")
         p.tab(3)
+        need(p.frame.find("Export · QR") and not any(p.frame.find(label) for label in
+             ("Add Location", "Import · File", "Import · QR")), "Wrong read-only subscription actions")
+        before = ws.cli("source", "show")
+        p.act("Export · JSON", "File name")
+        p.act("Save", committed)
+        oracle = ws.files / "CLI subscription.json"
+        ws.cli("locations", "export", "--output", str(oracle))
+        need(configuration(private_file(ws.files / "locations.json")) == configuration(private_file(oracle)),
+             "Subscription export differed from the CLI")
+        after = ws.cli("source", "show")
+        need(before["configurationRevision"] == after["configurationRevision"] and before["data"] == after["data"],
+             "Export changed subscription selection or configuration")
         p.act(location("A"), visible("Show private data"))
         need(not p.frame.find("Delete location") and not p.frame.find("Edit location"), "Subscription editable")
         p.act("Show private data", lambda f: f.has("28081") and not f.find("Select this location"))
@@ -397,7 +487,7 @@ def autostart(ws):
         settings(user)
         for expected in (True, False):
             user.act("Start on Login", lambda f: f.selected("Start on Login") == expected and committed(f))
-            need(ws.data("settings", "show")["autostart"] is expected and path.is_file() == expected,
+            need(ws.data("settings", "show", "autostart")["autostart"] is expected and path.is_file() == expected,
                  "Autostart did not apply to this isolated user")
             if expected:
                 text = path.read_text()
@@ -554,6 +644,7 @@ def ssh_drop(ws, args, validation, source, link):
 def scenario(args):
     def run(ws):
         admit(Path(ws.command[0]), args.guest_boot_id)
+        ws.installed_guest = True
         ws.record("guest", boot=args.guest_boot_id, case=args.guest_case)
         if args.guest_case == "autostart":
             autostart(ws)

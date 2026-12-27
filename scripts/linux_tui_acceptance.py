@@ -63,6 +63,17 @@ def isolated_environment(root):
     }
 
 
+def owner_present(owner):
+    """Include unreaped exits, which still appear in the guest process census."""
+    if owner is None:
+        return False
+    try:
+        row = Path(f"/proc/{owner['pid']}/stat").read_text().rsplit(")", 1)[1].split()
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+    return int(row[19]) == owner["startTicks"]
+
+
 class Workspace:
     """One new workspace, private home and epoch-pinned public CLI per case."""
 
@@ -78,6 +89,7 @@ class Workspace:
         self.epoch = None
         self.closing = False
         self.native_prompt = False
+        self.installed_guest = False
         self.backend = Pty
         self.clients = 0
 
@@ -106,13 +118,35 @@ class Workspace:
         need(not self.endpoint.exists() and not (self.state / "workspace.json").exists(),
              "Help or redirected input started a controller")
 
-    def guard(self):
+    def descriptor(self):
         info = self.endpoint.lstat()
         need(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and not info.st_mode & 0o077,
              "Expected a private controller endpoint")
-        identity = json.loads(self.endpoint.read_bytes())["controllerId"]
-        need(identity and identity == self.epoch, "Controller identity changed unexpectedly")
-        return identity
+        value = json.loads(self.endpoint.read_bytes())
+        need(self.epoch and value["controllerId"] == self.epoch, "Controller identity changed unexpectedly")
+        return value
+
+    def guard(self):
+        return self.descriptor()["controllerId"]
+
+    def retiring_owner(self):
+        if not self.installed_guest:
+            return None
+        descriptor = self.descriptor()
+        if "linuxAuthorizationOwner" not in descriptor:
+            # Older endpoints have no process identity. Never guess a PID
+            # or relax the next pass's independent guest admission.
+            return None
+        owner = descriptor["linuxAuthorizationOwner"]
+        need(type(owner) is dict and all(type(owner.get(k)) is int for k in ("pid", "uid", "startTicks"))
+             and owner["pid"] > 1 and owner["uid"] == os.getuid() and owner["startTicks"] > 0,
+             "Invalid controller process identity")
+        proc = Path("/proc") / str(owner["pid"])
+        need(proc.stat().st_uid == owner["uid"] and (proc / "exe").samefile(self.command[0])
+             and b"\0--state-dir\0" + os.fsencode(self.state) + b"\0" in (proc / "cmdline").read_bytes()
+             and owner_present(owner), "Wrong controller process generation or workspace")
+        self.record("retiring", controller=self.epoch, pid=owner["pid"], startTicks=owner["startTicks"])
+        return owner
 
     def cli(self, *args, code="OK", rc=0):
         identity = self.guard()
@@ -135,9 +169,9 @@ class Workspace:
         need(status["data"]["runtimeRunning"] is False, "Unexpectedly connected runtime")
         return status["configurationRevision"]
 
-    def gone(self):
+    def gone(self, owner=None):
         deadline = time.monotonic() + 20
-        while self.endpoint.exists() or (self.state / "frontend.port").exists():
+        while self.endpoint.exists() or (self.state / "frontend.port").exists() or owner_present(owner):
             need(time.monotonic() < deadline, "Unresolved controller shutdown")
             time.sleep(0.1)
         self.record("closed", controller=self.epoch)
@@ -151,9 +185,10 @@ class Workspace:
         # Never dispatch a second quit if the first request's outcome is unknown.
         need(not self.closing, "Original shutdown requires reconciliation")
         revision = self.disconnected()
+        owner = self.retiring_owner()
         self.closing = True
         self.cli("--if-revision", str(revision), "quit")
-        self.gone()
+        self.gone(owner)
 
     @contextmanager
     def client(self):

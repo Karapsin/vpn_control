@@ -48,7 +48,7 @@ subscriptions show <id>
 subscriptions add --source URL [--name NAME]
 subscriptions add --input PATH|- [--name NAME]
 subscriptions add --qr-image PATH [--name NAME]
-subscriptions update <id> [--source URL | --input PATH|-] [--name NAME]
+subscriptions update <id> [--source URL | --input PATH|- | --qr-image PATH] [--name NAME]
 subscriptions delete <id>
 subscriptions refresh <id|active|all>
 locations list
@@ -56,6 +56,7 @@ locations show <selector>
 locations add --input PATH|-
 locations add --qr-image PATH
 locations update <selector> --input PATH|-
+locations update <selector> --qr-image PATH
 locations delete <selector>
 locations select <selector>
 locations benchmark <selector>
@@ -192,7 +193,10 @@ fields and dormant UI setters are not automatically public writable settings.
 
 Current desktop JSON entry points: `--json settings show [key]`, `--json settings
 set <key> <value>` and `--json settings apply --input PATH|-`. Show returns the
-settings in `data` with metadata captured under the same commit monitor. Settings
+settings in `data` with metadata captured under the same commit monitor. On Linux
+and Windows, `settings show autostart` reads the owner’s current login registration
+state. Unkeyed `settings show` keeps the portable settings separate from this OS
+transaction so callers can reapply them without changing login behavior. Settings
 writes return the normalized public patch in `data`, with their own commit
 metadata captured before releasing that monitor. Retried accepted requests retain
 the original result even after subsequent commits. Other mutation result data is

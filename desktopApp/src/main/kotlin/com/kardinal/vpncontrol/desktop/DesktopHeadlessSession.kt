@@ -22,7 +22,7 @@ internal class DesktopHeadlessSession(
     val controllerId: String = java.util.UUID.randomUUID().toString(),
     private val metadataProvider: () -> DesktopControlMetadata = { DesktopControlMetadata(0, false) },
     private val applySettings: ((Map<String, com.kardinal.vpncontrol.model.ControlValue>, Long?) -> DesktopControlWriteResponse)? = null,
-    private val inspectSettings: (() -> DesktopControlSettingsSnapshot)? = null,
+    private val inspectSettings: ((String?) -> DesktopControlSettingsSnapshot)? = null,
     private val inspectStatus: ((String) -> com.kardinal.vpncontrol.model.ControlSnapshot)? = null,
     private val inspectRead: ((com.kardinal.vpncontrol.model.ControlCommand) -> DesktopControlReadSnapshot)? = null,
     private val inspectPresentation: ((String) -> DesktopPresentationSnapshot)? = null,
@@ -283,13 +283,13 @@ internal class DesktopHeadlessSession(
             if (arguments.keys.any { it != "key" } || arguments.values.any {
                     it !is com.kardinal.vpncontrol.model.ControlValue.Text || it.value.isBlank()
                 }) return DesktopCliResponse.failure("INVALID_ARGUMENT")
-            val snapshot = inspectSettings?.invoke() ?: return DesktopCliResponse.failure("UNSUPPORTED")
             val key = (arguments["key"] as? com.kardinal.vpncontrol.model.ControlValue.Text)?.value
+            val snapshot = inspectSettings?.invoke(key) ?: return DesktopCliResponse.failure("UNSUPPORTED")
             val code = if (key != null && key !in snapshot.values) com.kardinal.vpncontrol.model.ControlCode.NOT_FOUND
                 else com.kardinal.vpncontrol.model.ControlCode.OK
             val result = com.kardinal.vpncontrol.model.ControlResult(controllerId, request.requestId, code,
                 snapshot.metadata.configurationRevision, restartRequired = snapshot.metadata.restartRequired,
-                data = if (key == null) snapshot.values else snapshot.values.filterKeys { it == key })
+                data = snapshot.values)
             return DesktopCliResponse(result.ok,
                 com.kardinal.vpncontrol.control.ControlDocumentCodec.encodeResult(result), result.exitCode)
         }

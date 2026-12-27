@@ -100,18 +100,34 @@ internal object DesktopTui {
         return runBlocking { pending.await() }
     }
 
+    private class Read(val request: ControlRequest, val result: Deferred<ControlResult>)
+
     private fun runLoop(terminal: LinuxTerminal, scope: CoroutineScope, session: DesktopRemoteControlSession): Boolean {
         val app = TuiApp(requireNotNull(session.presentations.value), fileIO = TuiFileIO(scope))
         var previous: String? = null
         var pending: Deferred<ControlResult>? = null
-        var logRead: Deferred<ControlResult>? = null
+        var logRead: Read? = null
         var lastLog = Long.MIN_VALUE
         var lastStatus = Long.MIN_VALUE
-        var status: Deferred<ControlResult>? = null
+        var status: Read? = null
         val start = System.nanoTime()
-        fun read(operation: ControlOperationId): Deferred<ControlResult>? {
+        fun read(operation: ControlOperationId): Read? {
             val request = app.backgroundRequest(operation) ?: return null
-            return scope.async { session.submit(request) }
+            return Read(request, scope.async {
+                try {
+                    session.submit(request)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    val code = (error as? ControlProtocolException)?.code ?: ControlCode.UNAVAILABLE
+                    ControlResult(null, request.requestId, code, 0)
+                }
+            })
+        }
+        fun poll(read: Read?): Read? {
+            if (read == null || !read.result.isCompleted) return read
+            app.completeRead(read.request, runBlocking { read.result.await() })
+            return null
         }
         var shown: TuiPane? = null
         var shownSize = terminal.size()
@@ -129,26 +145,12 @@ internal object DesktopTui {
                 val time = (System.nanoTime() - start) / 1_000_000
                 app.observe(session.presentations.value, session.snapshots.value.operations,
                     session.connectionFailure.value ?: session.presentationFailure.value)
-                if (status?.isCompleted == true) {
-                    val result = runBlocking { status.await() }
-                    if (result.ok) {
-                        app.unreadable = "UNREADABLE_WORKSPACE_KEPT" in result.warnings
-                        app.redraw = true
-                    }
-                    status = null
-                }
+                status = poll(status)
                 if (status == null && time >= lastStatus && app.failure == null) {
                     status = read(ControlOperationId.STATUS)
                     lastStatus = time + 5_000
                 }
-                if (logRead?.isCompleted == true) {
-                    val result = runBlocking { logRead.await() }
-                    if (result.ok) {
-                        app.logs = desktopFrontendLogs(result)
-                        app.redraw = true
-                    }
-                    logRead = null
-                }
+                logRead = poll(logRead)
                 if (logRead == null && time >= lastLog && app.failure == null && app.tab == 3) {
                     logRead = read(LOGS)
                     lastLog = time + 1_000
@@ -193,8 +195,8 @@ internal object DesktopTui {
                 }
             }
         } finally {
-            logRead?.cancel()
-            status?.cancel()
+            logRead?.result?.cancel()
+            status?.result?.cancel()
             pending?.cancel()
         }
         return app.reconnect && !app.done
@@ -205,6 +207,35 @@ internal object DesktopTui {
         DesktopLinuxInstallAdmission.enter(allowPendingControl = true, onPendingControl = { pending = true }).close()
         pending
     }.getOrDefault(false)
+}
+
+/** Background reads are independent of edits. No raw owner errors or unverified history reach the screen. */
+internal fun TuiApp.completeRead(request: ControlRequest, result: ControlResult) {
+    val error = when {
+        request.controllerId != presentation.controllerId -> ControlCode.CONFLICT
+        result.requestId != request.requestId ||
+            result.controllerId != null && result.controllerId != request.controllerId -> ControlCode.INCOMPATIBLE_PROTOCOL
+        !result.ok -> result.code
+        result.controllerId == null || result.code != ControlCode.OK || !result.final -> ControlCode.INCOMPATIBLE_PROTOCOL
+        else -> null
+    }
+    when (request.command.operation) {
+        ControlOperationId.STATUS -> {
+            statusFailure = error
+            if (error == null) unreadable = "UNREADABLE_WORKSPACE_KEPT" in result.warnings
+        }
+        LOGS -> {
+            logFailure = error
+            logs = if (error != null) emptyList() else try {
+                desktopFrontendLogs(result)
+            } catch (_: RuntimeException) {
+                logFailure = ControlCode.INCOMPATIBLE_PROTOCOL
+                emptyList()
+            }
+        }
+        else -> error("Unexpected background request")
+    }
+    redraw = true
 }
 
 internal fun TuiApp.dispatchInput(

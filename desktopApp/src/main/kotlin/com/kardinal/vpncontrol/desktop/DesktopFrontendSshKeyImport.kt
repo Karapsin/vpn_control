@@ -17,6 +17,21 @@ internal data class DesktopSshKeyImportAction(
     override fun toString() = "DesktopSshKeyImportAction(revision=$revision, content=<redacted>)"
 }
 
+/** A nested key write changes only the credential. Keep edits from this opening
+ * and advance its guard only to the owner's receipt for this exact request. */
+internal fun DesktopSettingsDraft.afterSshKeyImport(
+    parentOpeningId: String,
+    request: ControlRequest,
+    result: ControlResult,
+): DesktopSettingsDraft? {
+    if (group != DesktopSettingsDraftGroup.SSH || openingId != parentOpeningId ||
+        request.command.operation != ControlOperationId.SSH_KEY_IMPORT ||
+        controllerId == null || request.controllerId != controllerId || request.ifRevision != revision ||
+        result.controllerId != controllerId || result.requestId != request.requestId ||
+        !result.final || result.code != ControlCode.OK || result.configurationRevision < revision) return null
+    return copy(revision = result.configurationRevision, failure = null)
+}
+
 internal suspend fun submitFrontendSshKeyImport(
     action: DesktopSshKeyImportAction, session: ControlSession?,
     previewWrite: (String, Long?) -> DesktopControlWriteResponse,

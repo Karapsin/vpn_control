@@ -27,6 +27,8 @@ internal class TuiApp(
     var operations = emptyList<ControlOperation>()
         private set
     var logs = emptyList<ConnectionLogEntry>()
+    var logFailure: ControlCode? = null
+    var statusFailure: ControlCode? = null
     var failure: ControlCode? = null
         private set
     var unreadable = false
@@ -78,7 +80,7 @@ internal class TuiApp(
             val op = jobs.singleOrNull { it.id == id } ?: return@let
             if (op.phase.terminal) {
                 tracking = null
-                notice = outcome(requireNotNull(op.result))
+                notice = operationFeedback(op.operation, requireNotNull(op.result))
                 redraw = true
             }
         }
@@ -123,27 +125,29 @@ internal class TuiApp(
         if (done || reconnect) return
         val focused = actions[pane.focus]
         val field = focused?.field
-        // Saving snapshots a form. No subsequent edit may be swallowed by its completion.
-        // Permit detachment and returning to the covered page during a slow owner call.
-        if (pending?.let { it.pane === pane && it.freezeDraft } == true) {
-            when {
-                event == TuiEvent.End -> done = true
-                event == TuiEvent.Key(TuiKey.INTERRUPT) -> exit()
-                event == TuiEvent.Key(TuiKey.ESCAPE) -> back()
-                event is TuiEvent.Click -> when (target(event)) {
-                    "exit" -> exit()
-                    "back" -> back()
+        val hit = (event as? TuiEvent.Click)?.let(::target)
+        // A pending save freezes the draft. Back and Exit may be in the scrollable
+        // rows on a small terminal, so viewport movement must remain available.
+        val frozen = pending?.let { it.pane === pane && it.freezeDraft } == true
+        if (frozen) {
+            when (event) {
+                TuiEvent.End, is TuiEvent.Scroll -> Unit
+                is TuiEvent.Key -> if (event.key !in pendingNavigation) return
+                is TuiEvent.Text -> if (field != null || event != TuiEvent.Text("q")) return
+                is TuiEvent.Click -> when (hit) {
+                    "exit" -> return exit()
+                    "back" -> return back()
+                    "scroll.up", "scroll.down" -> Unit
+                    else -> return
                 }
-                event == TuiEvent.Text("q") && field == null -> exit()
             }
-            return
         }
         redraw = true
         when (event) {
             TuiEvent.End -> done = true
             is TuiEvent.Scroll -> scroll(event.lines)
             is TuiEvent.Click -> {
-                val id = target(event) ?: return
+                val id = hit ?: return
                 when (id) {
                     "scroll.up" -> scroll(-1)
                     "scroll.down" -> scroll(1)
@@ -190,6 +194,7 @@ internal class TuiApp(
                     TuiKey.PAGE_UP, TuiKey.PAGE_DOWN -> {
                         val direction = if (event.key == TuiKey.PAGE_UP) -1 else 1
                         scroll(direction * ((frame?.viewportHeight ?: 1) - 1).coerceAtLeast(1))
+                        if (frozen) return
                         // Keep keyboard activation visible, also on pages consisting largely of prose.
                         val visible = render(checkNotNull(size)).targets.map { it.id }.filter { it in actions }
                         val body = visible.filterNot { it.startsWith("tab.") || it in chrome }
@@ -277,11 +282,13 @@ internal class TuiApp(
 
     fun help() {
         if (pane.name == "help") return
-        val context = pane.title
+        val source = pane
+        val context = source.title
         push(TuiPane("help", TUI_HELP, modal = true) {
             line(context, TuiTone.TITLE)
             when (context) {
                 TAB_PROFILE -> line(PROFILE_DESCRIPTION)
+                ADD_NEW_SUBSCRIPTION, RENAME_SUBSCRIPTION -> line(DESKTOP_SUBSCRIPTION_URL_HELP)
                 TAB_LOCATIONS, ADD_LOCATION, EDIT_LOCATION -> line(LOCATION_CONFIG_HELP)
                 TAB_RULES, BYPASS_DOMAINS -> line(BYPASS_DOMAINS_DESCRIPTION)
                 TAB_STATS -> line(STATS_DESCRIPTION)
@@ -290,18 +297,29 @@ internal class TuiApp(
                 SETTINGS_UPDATE, UPDATE_STATUS -> line(UPDATE_INSTALL_WARNING)
                 SETTINGS_SUBSCRIPTION_REFRESH -> line(CUSTOM_INTERVAL_HELP)
                 SETTINGS_LANGUAGE -> line(SETTINGS_LANGUAGE_DIALOG_DESCRIPTION)
-                else -> line(APP_MODE_DESKTOP_CHANGE_WARNING)
+                SETTINGS_VPN_PROXY_MODE -> line(APP_MODE_DESKTOP_CHANGE_WARNING)
+                else -> Unit
             }
-            listOf("1–5" to TAB_MAIN, "Tab / Shift+Tab • ↑ ↓ ← → • PgUp / PgDn" to TUI_NAVIGATE,
-                "Enter / Space" to TUI_ACTIVATE, "Ctrl+P" to TUI_ACTIONS, "/" to TUI_SEARCH, "?" to TUI_HELP,
-                "Ctrl+U" to TUI_CLEAR, "Esc" to TUI_BACK, "q / Ctrl+C" to EXIT).forEach { (keys, text) ->
+            if (!source.modal) rows += tabKeys.mapIndexed { index, key ->
+                TuiItem("${index + 1} ${label(key)}", tone = TuiTone.ACCENT)
+            }
+            fun shortcut(keys: String, text: UiText) {
                 line("$keys   ${label(text)}", TuiTone.ACCENT)
             }
+            shortcut("Tab / Shift+Tab • ↑ ↓ ← → • PgUp / PgDn", TUI_NAVIGATE)
+            shortcut("Enter / Space", TUI_ACTIVATE)
+            if (!source.modal) shortcut("Ctrl+P", TUI_ACTIONS)
+            if (source.searchable) shortcut("/", TUI_SEARCH)
+            shortcut("?", TUI_HELP)
+            shortcut("Ctrl+U", TUI_CLEAR)
+            shortcut("Esc", TUI_BACK)
+            shortcut("q / Ctrl+C", EXIT)
             line(TUI_DETACH)
         })
     }
 
     private companion object {
+        val pendingNavigation = setOf(TuiKey.INTERRUPT, TuiKey.ESCAPE, TuiKey.PAGE_UP, TuiKey.PAGE_DOWN)
         val chrome = setOf("help", "exit", "back", "actions", "search", "diagnostics", "filter", "clear-filter", "confirm", "save")
         fun stringsFor(code: String): AppStrings {
             val language = AppLanguage.entries.singleOrNull { it.code == code } ?: AppLanguage.SYSTEM

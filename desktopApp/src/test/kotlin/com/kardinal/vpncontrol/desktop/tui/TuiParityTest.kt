@@ -259,7 +259,7 @@ class TuiParityTest {
             assertTrue("Session" in text)
             record(STATS)
             val log = assertNotNull(app.backgroundRequest(LOGS))
-            app.logs = desktopFrontendLogs(owner.submit(log))
+            app.completeRead(log, owner.submit(log))
             assertTrue("Connection Log" in text)
             record(LOGS)
             act("diagnostics", "save")

@@ -29,6 +29,7 @@ private fun TuiBuilder.home() {
         row(button("reconnect", TUI_RECONNECT) { app.reconnect = true })
         return
     }
+    app.statusFailure?.let { row(app.problem(it)) }
     line("● " + label(if (running) TUI_CONNECTED else TUI_DISCONNECTED) +
         "    " + mode(runtime.activeMode ?: runtime.configuredMode), if (running) TuiTone.SUCCESS else TuiTone.TITLE)
     if (running) line(active?.let { strings.format(ACTIVE_CONNECTION_LOCATION, it.name) }
@@ -123,6 +124,7 @@ private fun TuiBuilder.locations() {
         transfers(locations = true)
     } else {
         line(READ_ONLY_LOCATION_TITLE, TuiTone.WARNING)
+        exportButtons(LOCATIONS_EXPORT)
         row(button("saved", SAVED_LOCATIONS) { app.send(SOURCE_SET, "source" to "current-locations", opening = opening) })
     }
     val counts = current.locations.groupingBy { it.id }.eachCount()
@@ -188,6 +190,10 @@ private fun TuiBuilder.statistics() {
     line(strings.format(SUCCESSFUL_STARTS_STOPS, stats.successfulStarts, stats.successfulStops))
     row(button("operations", OPERATIONS) { app.history() })
     line(CONNECTION_LOG, TuiTone.TITLE)
+    app.logFailure?.let {
+        row(app.problem(it))
+        return
+    }
     val messages = app.logs.asReversed().map { strings.statusTime(it.createdAtEpochMillis) + "  " + strings.statusMessage(it.message) }
         .filter(::matches)
     if (messages.isEmpty()) line(if (pane.searching) TUI_EMPTY else NO_RECENT_EVENTS, TuiTone.MUTED)

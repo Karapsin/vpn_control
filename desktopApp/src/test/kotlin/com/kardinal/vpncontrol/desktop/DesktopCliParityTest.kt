@@ -97,6 +97,20 @@ class DesktopCliParityTest {
         }
     }
 
+    @Test fun subscriptionUpdateAcceptsQrInput() {
+        val probe = CliProbe(SUBSCRIPTIONS_UPDATE, "subscriptions update sub --qr-image code.png --name Work",
+            "id" to "sub", "input" to SOURCE, "name" to "Work")
+        execute(probe, json = false)
+        execute(probe, json = true, async = true)
+    }
+
+    @Test fun locationUpdateAcceptsQrInput() {
+        val probe = CliProbe(LOCATIONS_UPDATE, "locations update Example --qr-image code.png",
+            "selector" to "Example", "input" to LOCATION)
+        execute(probe, json = false)
+        execute(probe, json = true)
+    }
+
     private fun execute(probe: CliProbe, json: Boolean, async: Boolean = false) {
         val command = probe.command
         val owner = OWNER.takeUnless { probe.id == CAPABILITIES }
@@ -132,7 +146,10 @@ class DesktopCliParityTest {
         val exit = DesktopCli.handleArgs(args.toTypedArray(), printLine = stdout::add, printProgress = stderr::add,
             requestCommand = { submit(it) }, requestExport = ::submit,
             readInput = { Result.success(when (it) { "link" -> LOCATION; "settings" -> SETTINGS; else -> "$it-content" }) },
-            readQrImage = { assertEquals("code.png", it); Result.success(SOURCE) },
+            readQrImage = {
+                assertEquals("code.png", it)
+                Result.success(if (probe.id == LOCATIONS_UPDATE) LOCATION else SOURCE)
+            },
             startHeadlessController = { error("Unexpected bootstrap") },
             startHeadlessExport = { _, _ -> error("Unexpected export bootstrap") },
             androidRequest = { _, _, _ -> error("Unexpected Android dispatch") },

@@ -15,7 +15,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 
 /** As in the CLI, a path is meaningful only to the client. Never overwrite an existing name. */
-internal class TuiOutput(private val destination: Path, private val qr: Boolean) {
+internal class TuiOutput(private val destination: Path, val qr: Boolean) {
     suspend fun export(request: ControlRequest, session: ControlSession): ControlResult {
         val path = destination.toString()
         val response = if (qr) {
@@ -200,6 +200,10 @@ internal fun TuiBuilder.transfers(locations: Boolean, enabled: Boolean = true) {
     }
     row(button("import", label(IMPORT) + " · " + label(FILE), enabled) { import(false) },
         button("import.qr", label(IMPORT) + " · " + label(QR), enabled) { import(true) })
+    exportButtons(write, enabled)
+}
+
+internal fun TuiBuilder.exportButtons(write: ControlOperationId, enabled: Boolean = true) {
     row(button("export", label(EXPORT) + " · JSON", enabled) { app.saveFile(write) },
         button("export.qr", label(EXPORT) + " · " + label(QR), enabled) { app.saveFile(write, true) })
 }

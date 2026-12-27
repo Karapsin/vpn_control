@@ -8,6 +8,20 @@ import kotlin.test.assertIs
 
 class ControlCliParserTest {
     @Test
+    fun qrUpdatesUseExactlyOneInputAndRetainTheTargetId() {
+        for (resource in listOf("subscriptions", "locations")) {
+            val prefix = listOf(resource, "update", "existing")
+            val qr = listOf("--qr-image", "code.png")
+            val parsed = assertIs<ControlCliParseResult.Invocation>(ControlCliParser.parse(prefix + qr))
+            assertEquals(listOf("existing"), parsed.positional)
+            assertEquals(mapOf("--qr-image" to "code.png"), parsed.options)
+            for (extra in listOf(listOf("--input", "-"), listOf("--source", "https://example.test/"), qr)) {
+                assertIs<ControlCliParseResult.Invalid>(ControlCliParser.parse(prefix + qr + extra))
+            }
+        }
+    }
+
+    @Test
     fun subscriptionNameCanBeExplicitlyClearedWithoutAcceptingEmptyInputs() {
         val invocation = assertIs<ControlCliParseResult.Invocation>(ControlCliParser.parse(
             listOf("subscriptions", "update", "id", "--name", "")))

@@ -415,7 +415,7 @@ class RepositoryTests(unittest.TestCase):
         manifest = json.loads((REPOSITORY / visual.MANIFEST).read_text(encoding="utf-8"))
         scenes = [scene["id"] for scene in manifest["scenes"] if "windows" in scene["platforms"]]
         secure = set(manifest["capture_contract"]["secure_scene_ids"]) & set(scenes)
-        self.assertEqual((58, {"windows-uac"}), (len(scenes), secure), "57 hosted-capable scenes plus the UAC scene of an owned clone")
+        self.assertEqual((69, {"windows-uac"}), (len(scenes), secure), "68 hosted-capable scenes plus the UAC scene of an owned clone")
         for scene in scenes:
             self.assertTrue((REPOSITORY / visual.BASELINES / (scene + ".png")).exists(), scene)
 

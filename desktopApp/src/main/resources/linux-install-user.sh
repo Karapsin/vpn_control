@@ -7,6 +7,9 @@ unset ENV BASH_ENV CDPATH _JPACKAGE_LAUNCHER
 umask 077
 
 relaunch_after_install() {
+    # Keep receipt validation in the C locale. Java decodes --state-dir
+    # and opens the workspace with the native encoding at process launch.
+    export LC_ALL=C.UTF-8
     # The captured authenticated frontend records whether this install should
     # return to a window. CLI-only owners resume their persistent service.
     if [ "$frontend_pid" = 0 ]; then

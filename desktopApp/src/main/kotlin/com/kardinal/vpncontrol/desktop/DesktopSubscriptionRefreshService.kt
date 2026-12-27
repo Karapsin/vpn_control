@@ -156,9 +156,10 @@ internal class DesktopSubscriptionRefreshService(
         scheduled: Boolean,
     ): Result<DesktopSubscriptionRefreshPayload> {
         val state = stateProvider()
-        val removedSelected = state.selectedProfileRawLink.isNotBlank() &&
-            refreshed.locations.none { it.matchesSelectedLocation(state) }
-        val removedActive = locationsProvider().any(isActiveLocation) && refreshed.locations.none(isActiveLocation)
+        val previous = locationsProvider()
+        val selected = refreshed.locations.selectedFor(state, refreshedFrom = previous)
+        val removedSelected = state.selectedProfileRawLink.isNotBlank() && selected == null
+        val removedActive = previous.any(isActiveLocation) && refreshed.locations.none(isActiveLocation)
         var restore: (suspend () -> Result<Unit>)? = null
         try {
             // A timer replaces cached entries. The running configuration is independently
@@ -186,16 +187,20 @@ internal class DesktopSubscriptionRefreshService(
             }
 
             val latestState = stateProvider()
+            val remapped = when {
+                latestState.selectedProfileRawLink != state.selectedProfileRawLink ||
+                    latestState.selectedProfileSourceUrl != state.selectedProfileSourceUrl -> latestState
+                selected == null -> latestState.clearSelectedLocationIf(removedSelected && stopVpnIfSelectedRemoved)
+                else -> latestState.copy(selectedProfileRawLink = selected.rawLink)
+            }
             val committed = try {
                 commitState(
-                    latestState.clearSelectedLocationIf(removedSelected && stopVpnIfSelectedRemoved)
-                        .copy(
-                            isBusy = false,
-                            isRefreshing = false,
-                            subscriptionHwid = refreshed.subscriptionHwid,
-                            subscriptions = refreshed.subscriptions,
-                        )
-                        .withStatus(refreshed.statusMessage),
+                    remapped.copy(
+                        isBusy = false,
+                        isRefreshing = false,
+                        subscriptionHwid = refreshed.subscriptionHwid,
+                        subscriptions = refreshed.subscriptions,
+                    ).withStatus(refreshed.statusMessage),
                     refreshed.locations,
                 )
             } catch (cancelled: kotlinx.coroutines.CancellationException) {

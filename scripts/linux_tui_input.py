@@ -146,7 +146,7 @@ class Pilot:
         self.act(label, expected, shortcut="Escape")
 
     def help(self, context):
-        self.act("Help", "Ctrl+P", shortcut="question")
+        self.act("Help", "q / Ctrl+C", shortcut="question")
         need(self.frame.has(context) and self.frame.has("q / Ctrl+C"), "Contextual help did not match its owner")
         need(not self.frame.find("1 Main"), "Primary controls leaked through a help dialog")
 

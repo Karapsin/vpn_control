@@ -9,6 +9,7 @@ import com.kardinal.vpncontrol.data.SelectionWorkflowService
 import com.kardinal.vpncontrol.data.UnsupportedRemoteSourceResolution
 import com.kardinal.vpncontrol.data.displayRemoteSourceHost
 import com.kardinal.vpncontrol.data.parseDirectRemoteSource
+import com.kardinal.vpncontrol.model.ControlOperationId
 import com.kardinal.vpncontrol.model.ProxyProfile
 import com.kardinal.vpncontrol.model.ProxyProtocol
 import com.kardinal.vpncontrol.model.SubscriptionRefreshFailureReason
@@ -100,7 +101,8 @@ internal class DesktopSubscriptionService(
         }
         val rebuiltLocations = buildList {
             addAll(preservedLocations)
-            var nextIndex = nextLocationIndex(preservedLocations)
+            // Refreshed rows retain their indices even when a new row precedes them.
+            var nextIndex = nextLocationIndex(locations)
             loadedByUrl.forEach { (sourceUrl, profiles) ->
                 val (mapped, updatedNextIndex) = profilesToDesktopLocations(
                     sourceUrl = sourceUrl,
@@ -143,7 +145,7 @@ internal class DesktopSubscriptionService(
         val progress = coroutineContext[DesktopOperationProgress]
         val total = subscriptionsToRefresh.size.toLong()
         val completed = java.util.concurrent.atomic.AtomicLong()
-        progress?.completed(0, total)
+        progress?.completed(ControlOperationId.SUBSCRIPTIONS_REFRESH, 0, total)
         subscriptionsToRefresh.mapIndexed { index, subscription ->
             async {
                 semaphore.withPermit {
@@ -156,7 +158,9 @@ internal class DesktopSubscriptionService(
                         }.onFailure {
                             if (it is kotlinx.coroutines.CancellationException) throw it
                         },
-                    ).also { progress?.completed(completed.incrementAndGet(), total) }
+                    ).also {
+                        progress?.completed(ControlOperationId.SUBSCRIPTIONS_REFRESH, completed.incrementAndGet(), total)
+                    }
                 }
             }
         }.awaitAll().sortedBy(DesktopLoadedSubscription::index)

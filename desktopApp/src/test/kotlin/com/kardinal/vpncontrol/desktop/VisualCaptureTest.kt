@@ -949,10 +949,10 @@ private fun visualOperations(sceneId: String): List<ControlOperation> {
     if (sceneId != "operations-desktop") return emptyList()
     return listOf(
         ControlOperation("fixture-1", "request-1", ControlOperationId.SUBSCRIPTIONS_REFRESH, ControlOperationPhase.FAILED,
-            false, result = ControlResult("visual-preview", "request-1", ControlCode.RUNTIME_FAILED, 1,
+            false, result = ControlResult(DESKTOP_PREVIEW_CONTROLLER_ID, "request-1", ControlCode.RUNTIME_FAILED, 1,
                 operationId = "fixture-1")),
         ControlOperation("fixture-2", "request-2", ControlOperationId.DIAGNOSTICS_EXPORT, ControlOperationPhase.SUCCEEDED,
-            false, result = ControlResult("visual-preview", "request-2", ControlCode.OK, 1, operationId = "fixture-2")),
+            false, result = ControlResult(DESKTOP_PREVIEW_CONTROLLER_ID, "request-2", ControlCode.OK, 1, operationId = "fixture-2")),
         ControlOperation("fixture-3", "request-3", ControlOperationId.FIND_BEST, ControlOperationPhase.RUNNING,
             true, completedUnits = 3, totalUnits = 8),
     )

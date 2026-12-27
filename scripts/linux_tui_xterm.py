@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import os
+from pathlib import Path
 import secrets
 import select
 import shlex
 import shutil
+import signal
 import struct
 import subprocess
 import time
@@ -55,6 +57,47 @@ def display(directory, env):
         authority.unlink()
 
 
+class Recorder:
+    """Own only the util-linux script process started by this xterm."""
+
+    def __init__(self, process, marker, command, cwd):
+        deadline = time.monotonic() + 10
+        while not marker.is_file() or not marker.stat().st_size:
+            need(process.poll() is None and time.monotonic() < deadline, "Missing private terminal recorder")
+            time.sleep(.01)
+        pid = int(marker.read_text())
+        self.proc = Path("/proc") / str(pid)
+        self.command, self.cwd = command, cwd
+        self.fd = os.pidfd_open(pid)
+        try:
+            parent = self.proc.joinpath("stat").read_text().rsplit(")", 1)[1].split()[1]
+            need(int(parent) == process.pid and process.poll() is None, "Unexpected terminal recorder parent")
+            self.verify()
+        except BaseException:
+            os.close(self.fd)
+            raise
+
+    def verify(self):
+        need(self.proc.stat().st_uid == os.getuid() and (self.proc / "cwd").samefile(self.cwd)
+             and (self.proc / "exe").samefile(self.command[0])
+             and (self.proc / "cmdline").read_bytes() == b"\0".join(map(os.fsencode, [*self.command, ""])),
+             "Private terminal recorder identity changed")
+
+    def close(self):
+        try:
+            if not select.select([self.fd], [], [], 0)[0]:
+                try:
+                    self.verify()
+                    # xterm alone can leave script holding its nested PTY
+                    # open. Let the original recorder hang up its own tty.
+                    signal.pidfd_send_signal(self.fd, signal.SIGTERM)
+                except (ProcessLookupError, FileNotFoundError):
+                    pass
+                need(select.select([self.fd], [], [], 7)[0], "Private terminal recorder did not exit")
+        finally:
+            os.close(self.fd)
+
+
 class Xterm:
     """util-linux script relays bytes unmodified and follows SIGWINCH.
 
@@ -64,18 +107,23 @@ class Xterm:
 
     def __init__(self, command, cwd, env, directory):
         self.env = env
+        self.recorder = None
         self.capture = directory / "output.ansi"
         self.offset = 0
         title = "TUI-" + secrets.token_hex(12)
-        # The relay creates its output file before launching the command.
-        relay = ["env", "-u", "LD_LIBRARY_PATH", "script", "-qef", "-c", "exec " + shlex.join(command), str(self.capture)]
+        marker = directory / "recorder"
+        script = shutil.which("script", path=env["PATH"])
+        need(script, "Missing terminal recorder")
+        child = 'echo "$PPID" > ' + shlex.quote(str(marker)) + " && exec " + shlex.join(command)
+        relay = [script, "-qef", "-c", child, str(self.capture)]
         terminal = ["xterm", "-u8", "-fn", "fixed", "-b", "0", "+sb", "-T", title,
-                    "-geometry", f"{COLUMNS}x{ROWS}+0+0", "-e", *relay]
+                    "-geometry", f"{COLUMNS}x{ROWS}+0+0", "-e", "env", "-u", "LD_LIBRARY_PATH", *relay]
         with (directory / "xterm.log").open("xb") as log:
             native = {**env, "LD_LIBRARY_PATH": os.getenv("LD_LIBRARY_PATH", "")}
             self.process = subprocess.Popen(terminal, cwd=cwd, env=native, stdin=subprocess.DEVNULL,
                                             stdout=log, stderr=log)
         try:
+            self.recorder = Recorder(self.process, marker, relay, cwd)
             self.window = self.xdo("search", "--sync", "--onlyvisible", "--name", "^" + title + "$")
             need(self.window.isdigit(), "Could not identify one private xterm window")
             geom = dict(line.split("=", 1) for line in self.xdo("getwindowgeometry", "--shell", self.window).splitlines())
@@ -131,6 +179,11 @@ class Xterm:
         self.key("Return")
 
     def close(self):
-        if self.process.poll() is None:
-            self.process.terminate()
-        self.process.wait(timeout=5)
+        try:
+            if self.recorder is not None:
+                recorder, self.recorder = self.recorder, None
+                recorder.close()
+        finally:
+            if self.process.poll() is None:
+                self.process.terminate()
+            self.process.wait(timeout=5)

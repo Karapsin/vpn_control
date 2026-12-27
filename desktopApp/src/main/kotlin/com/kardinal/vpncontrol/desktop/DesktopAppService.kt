@@ -9,6 +9,7 @@ import com.kardinal.vpncontrol.AppScreen
 import com.kardinal.vpncontrol.MainCommandLogic
 import com.kardinal.vpncontrol.MainUiState
 import com.kardinal.vpncontrol.MainUiStateProjector
+import com.kardinal.vpncontrol.control.ControlOperationRegistry
 import com.kardinal.vpncontrol.control.ControlRuntimeConfiguration
 import com.kardinal.vpncontrol.control.ControlSettingsLogic
 import com.kardinal.vpncontrol.control.ControlSettingsPlan
@@ -650,7 +651,7 @@ class DesktopAppService internal constructor(
     suspend fun restartConnection(): Result<Unit> {
         if (state.isBusy) return Result.failure(IllegalStateException("BUSY"))
         if (!state.isVpnRunning) return Result.failure(IllegalStateException("NOT_RUNNING"))
-        val location = desktopLocations.firstOrNull { it.matchesSelectedLocation(state) }
+        val location = selectedDesktopLocation()
             ?: return Result.failure(IllegalStateException("NOT_FOUND"))
         val result = connectionActions.start(location, state.lastBenchmarkSummary)
         if (result.isSuccess) settingsService.markHomeSshRestartApplied()
@@ -1061,8 +1062,15 @@ class DesktopAppService internal constructor(
         state = transform(state)
     }
 
-    @Synchronized internal fun inspectControlSettings(): Map<String, ControlValue> =
-        ControlSettingsLogic.inspect(state.toPersistedState(desktopLocations))
+    @Synchronized internal fun inspectControlSettings(key: String? = null): Map<String, ControlValue> {
+        // Login registration is an OS transaction. Keep the unkeyed export portable and re-applicable.
+        if (key == "autostart") {
+            if (controlPlatform == null || !ControlOperationRegistry.platformSupports(key, controlPlatform)) return emptyMap()
+            return mapOf(key to ControlValue.BooleanValue(state.startOnBootEnabled))
+        }
+        val values = ControlSettingsLogic.inspect(state.toPersistedState(desktopLocations))
+        return if (key == null) values else values.filterKeys { it == key }
+    }
 
     @Synchronized internal fun controlMetadata(): DesktopControlMetadata =
         DesktopControlMetadata(configurationRevision, hasPendingRuntimeChanges())
@@ -1072,8 +1080,8 @@ class DesktopAppService internal constructor(
         if (desktopStore.keptUnreadableWorkspaces().isEmpty()) emptyList()
         else listOf(DESKTOP_UNREADABLE_WORKSPACE_KEPT_WARNING)
 
-    @Synchronized internal fun controlSettingsSnapshot(): DesktopControlSettingsSnapshot =
-        DesktopControlSettingsSnapshot(controlMetadata(), inspectControlSettings())
+    @Synchronized internal fun controlSettingsSnapshot(key: String? = null): DesktopControlSettingsSnapshot =
+        DesktopControlSettingsSnapshot(controlMetadata(), inspectControlSettings(key))
 
     @Synchronized internal fun controlPresentationSnapshot(controllerId: String): DesktopPresentationSnapshot =
         captureDesktopPresentation(this, controllerId)

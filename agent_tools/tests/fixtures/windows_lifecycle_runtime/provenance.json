@@ -21,9 +21,12 @@
       "sha256": "50239b25bb1c63e7c86baaea8683f188426e87d6a1c6090b505c38d567e70210"
     },
     "shared/core/src/commonMain/kotlin/com/kardinal/vpncontrol/data/SingBoxRouteDnsBuilder.kt": {
-      "bytes": 12404,
+      "bytes": 12550,
+      "currentRoleAdjustment": "The shared route builder adds the optional UDP 443 block after leading management rules. The management inbound and its sniff and route rules used by the original controls are unchanged.",
       "originalPath": "/Users/karapsin_de/projects/vpn_control/shared/core/src/commonMain/kotlin/com/kardinal/vpncontrol/data/SingBoxRouteDnsBuilder.kt",
-      "sha256": "38e200a4855625816875f44123760fadd387dbf2af0db68b8a461d3713d87a2a"
+      "originalSourceBytes": 12404,
+      "originalSourceSha256": "38e200a4855625816875f44123760fadd387dbf2af0db68b8a461d3713d87a2a",
+      "sha256": "2b435e1c2fa30dadadc63ed0bed48b1d1e7cad6de10fb9927082de203be6589b"
     }
   },
   "fixtures": {

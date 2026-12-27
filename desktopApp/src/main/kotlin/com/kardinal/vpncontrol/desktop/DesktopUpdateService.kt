@@ -7,6 +7,7 @@ import com.kardinal.vpncontrol.MainUiState
 import com.kardinal.vpncontrol.UpdateAsset
 import com.kardinal.vpncontrol.UpdatePackageType
 import com.kardinal.vpncontrol.UpdatePlatform
+import com.kardinal.vpncontrol.model.ControlOperationId
 import java.io.InputStream
 import java.net.URI
 import java.net.http.HttpClient
@@ -594,7 +595,7 @@ internal class DesktopUpdateService(
                 val progress = operationContext[DesktopOperationProgress]
                 val step = (asset.sizeBytes / 100).coerceAtLeast(1L)
                 var reported = 0L
-                progress?.completed(0, asset.sizeBytes)
+                progress?.completed(ControlOperationId.UPDATES_DOWNLOAD, 0, asset.sizeBytes)
                 Files.newOutputStream(partial, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).buffered().use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
@@ -605,7 +606,7 @@ internal class DesktopUpdateService(
                         output.write(buffer, 0, read)
                         copied += read
                         if (copied == asset.sizeBytes || copied - reported >= step) {
-                            progress?.completed(copied, asset.sizeBytes)
+                            progress?.completed(ControlOperationId.UPDATES_DOWNLOAD, copied, asset.sizeBytes)
                             reported = copied
                         }
                         updateAppState { it.copy(downloadedBytes = copied, totalBytes = asset.sizeBytes) }

@@ -429,7 +429,9 @@ internal class DesktopOperationRunner(
         changed()
         // Progress belongs to this job, including child coroutines. Never infer ownership
         // from a global download phase or use an earlier operation's counters.
-        fun reportUnits(count: Long, total: Long) {
+        fun reportUnits(producer: ControlOperationId, count: Long, total: Long) {
+            // A subscription refresh can be just the first step of Find Best.
+            if (producer != operation) return
             synchronized(guard) {
                 val current = ledger.get(id, now()) ?: return
                 if (current.phase != ControlOperationPhase.RUNNING || count !in 0..total ||

@@ -17,7 +17,11 @@ internal fun TuiApp.settings() {
             if (matches(text)) row(button(id, text, action = run))
         }
         entry("mode", SETTINGS_VPN_PROXY_MODE, mode(app.state.runtime.configuredMode)) { app.settingsGroup(MODE) }
-        entry("dns", SETTINGS_CUSTOM_DNS, s.dnsMode) { app.dnsSettings() }
+        entry("dns", SETTINGS_CUSTOM_DNS, label(when (s.dnsMode) {
+            "custom-doh" -> DNS_MODE_DOH
+            "custom-dot" -> DNS_MODE_DOT
+            else -> DNS_MODE_AUTOMATIC
+        })) { app.dnsSettings() }
         entry("ssh", SETTINGS_HOME_SSH_ROUTE, label(if (s.sshEnabled) SETTINGS_ENABLED else SETTINGS_DISABLED)) {
             app.settingsGroup(SSH)
         }
@@ -70,7 +74,7 @@ private fun TuiApp.languages() {
     }
 }
 
-internal fun TuiApp.keyStatus() {
+internal fun TuiApp.keyStatus(onImported: ((ControlRequest, ControlResult) -> Unit)? = null) {
     send(SSH_KEY_STATUS) { result ->
         val present = result.data["present"] == ControlValue.BooleanValue(true)
         val opening = TuiGuard(requireNotNull(result.controllerId), result.configurationRevision)
@@ -80,7 +84,8 @@ internal fun TuiApp.keyStatus() {
             row(button("import.key", IMPORT_PRIVATE_KEY, !pane.blocked) {
                 app.openFile(IMPORT_PRIVATE_KEY) { content ->
                     app.confirm(IMPORT_PRIVATE_KEY) {
-                        app.saveDraft(DesktopSshKeyImportAction(opening.owner, opening.revision, content).request())
+                        val request = DesktopSshKeyImportAction(opening.owner, opening.revision, content).request()
+                        app.saveDraft(request, committed = onImported)
                     }
                 }
             })
@@ -113,7 +118,7 @@ private fun TuiApp.settingsGroup(group: DesktopSettingsDraftGroup) {
         LANGUAGE -> SETTINGS_LANGUAGE
     }
     send(SETTINGS_SHOW) { result ->
-        val original = DesktopSettingsDraft.from(group, result)
+        var original = DesktopSettingsDraft.from(group, result)
         val fields = original.fields.mapValues { (key, value) ->
             TuiField(value, secret = key in setOf("ssh.host-keys", "validation.test-url"), multiline = key == "ssh.host-keys")
         }
@@ -149,7 +154,15 @@ private fun TuiApp.settingsGroup(group: DesktopSettingsDraftGroup) {
                     field("ssh.host-keys", HOME_SSH_HOST_KEYS, fields.getValue("ssh.host-keys"))
                     line(HOME_SSH_HOST_KEYS_HELP, TuiTone.MUTED)
                     number("ssh.relay-port", HOME_SSH_RELAY_PORT)
-                    row(button("key", HOME_SSH_PRIVATE_KEY) { app.keyStatus() })
+                    row(button("key", HOME_SSH_PRIVATE_KEY) {
+                        val parent = pane
+                        val openingId = original.openingId
+                        app.keyStatus { request, saved ->
+                            if (parent in app.stack) {
+                                original = original.afterSshKeyImport(openingId, request, saved) ?: original
+                            }
+                        }
+                    })
                 }
                 REFRESH -> {
                     option("refresh.policy", SETTINGS_SUBSCRIPTION_REFRESH, listOf("off" to REFRESH_POLICY_OFF,

@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import sys
 import tarfile
 import tempfile
 from types import SimpleNamespace
@@ -136,6 +137,25 @@ class PackageTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Active"):
                     guest.idle(fresh=True)
 
+    def test_packagekit_must_retire_naturally_before_the_next_stage(self):
+        observations = ["sshd\npackagekitd\n", "", "sshd\n", ""]
+        with patch.object(guest.sp, "check_output", side_effect=observations) as read, \
+                patch.object(guest.time, "sleep") as pause:
+            guest.idle()
+            self.assertEqual(read.call_count, 4)
+            pause.assert_called_once()
+
+    def test_wait_for_packagekit_is_bounded_and_stops_on_other_activity(self):
+        with patch.object(guest.sp, "check_output", side_effect=["packagekitd", "", "dpkg", ""]), \
+                patch.object(guest.time, "sleep") as pause:
+            with self.assertRaisesRegex(ValueError, "Active"):
+                guest.idle()
+            pause.assert_called_once()
+        with patch.object(guest.sp, "check_output", side_effect=["packagekitd", ""]), \
+                patch.object(guest.time, "monotonic", side_effect=[100, 500]):
+            with self.assertRaisesRegex(ValueError, "PackageKit"):
+                guest.idle()
+
     def test_wrong_native_version_blocks_package_manager(self):
         for family, metadata in (("rpm", "vpn-control 2.3.19 1 x86_64 sha"),
                                  ("deb", "Package: vpn-control\nVersion: 2.3.19-1\nArchitecture: amd64")):
@@ -235,6 +255,12 @@ class PackageTest(unittest.TestCase):
         for value in (9, 7):
             folder = self.args.evidence / str(value)
             folder.mkdir()
+            # DEB and RPM both journal a package ownership lookup before starting serve.
+            # Exercise the real exclusive receipt writer for both actors in that same folder.
+            with patch.object(guest, "BOOT") as boot:
+                boot.read_text.return_value = self.boot
+                guest.Journal(folder, self.boot).run("owner", sys.executable, "-c", "pass")
+            query = (folder / "owner.pid").read_bytes()
             previous = dict(sentinel=value, controller="old")
             with patch.object(guest.sp, "Popen", return_value=owner):
                 args = (SimpleNamespace(run=cli, directory=folder), guest.BIN, self.root, guest.TARGET, previous)
@@ -245,6 +271,8 @@ class PackageTest(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, "sentinel"):
                         guest.round_trip(*args)
+            self.assertEqual(query, (folder / "owner.pid").read_bytes())
+            self.assertEqual(owner.pid, json.loads((folder / "controller.pid").read_bytes())["pid"])
         self.assertNotIn("save", [row[0] for row in calls])
 
     @unittest.skipUnless(os.name == "posix", "Private guest evidence")

@@ -124,19 +124,29 @@ internal fun TuiBuilder.operationRow(job: ControlOperation) {
 
 private fun TuiApp.operationDetails(job: ControlOperation) {
     val id = job.id
+    var cancellationRequested = false
     push(TuiPane("operation", OPERATIONS, modal = true) {
         val current = app.operations.singleOrNull { it.id == id } ?: job
         line(current.operation.wireName, TuiTone.TITLE)
         line(id, TuiTone.MUTED)
-        line(strings.operationPhase(current.phase, current.result?.code), TuiTone.ACCENT)
+        val phase = if (cancellationRequested && !current.phase.terminal) ControlOperationPhase.CANCELLING else current.phase
+        line(strings.operationPhase(phase, current.result?.code), TuiTone.ACCENT)
         current.completedUnits?.let { progress(it, current.totalUnits) }
         row(button("status", UiText.STATUS) { app.send(OPERATIONS_STATUS, "id" to id) },
             button("wait", OPERATION_WAIT, pane.waitingFor == null) {
                 if (current.phase.terminal) app.send(OPERATIONS_WAIT, "id" to id)
                 else pane.waitingFor = id
             })
-        if (current.cancellable) row(button("cancel", CANCEL, tone = TuiTone.WARNING) {
-            app.confirm(CANCEL, current.operation.wireName) { app.send(OPERATIONS_CANCEL, "id" to id) }
+        if (current.cancellable) row(button("cancel", CANCEL,
+            enabled = phase != ControlOperationPhase.CANCELLING && app.pending?.request?.command?.operation != OPERATIONS_CANCEL,
+            tone = TuiTone.WARNING) {
+            app.confirm(CANCEL, current.operation.wireName) {
+                app.send(OPERATIONS_CANCEL, "id" to id) { result ->
+                    // This acknowledges only the request. The live job decides how it ends.
+                    if (result.final && result.data["id"] == ControlValue.Text(id)) cancellationRequested = true
+                    else app.notice = app.problem(ControlCode.INCOMPATIBLE_PROTOCOL)
+                }
+            }
         })
         if (current.operation == DIAGNOSTICS_EXPORT && current.phase == ControlOperationPhase.SUCCEEDED) {
             row(button("export", EXPORT_DIAGNOSTICS) { app.saveFile(OPERATIONS_WAIT, operationId = id) })

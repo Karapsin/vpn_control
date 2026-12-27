@@ -770,7 +770,9 @@ internal fun DesktopVpnControlApp(
                     onOpened?.invoke(opened)
                     if (group == DesktopSettingsDraftGroup.SSH) {
                         val key = frontend.read(ControlOperationId.SSH_KEY_STATUS)
-                        sshKeyPresent = if (key.ok) (key.data["present"] as? ControlValue.BooleanValue)?.value else null
+                        if (settingsDraft?.openingId == opened.openingId && settingsDraft?.revision == opened.revision) {
+                            sshKeyPresent = if (key.ok) (key.data["present"] as? ControlValue.BooleanValue)?.value else null
+                        }
                     }
                 } else showFailure(result.code)
             } finally { settingsOpening = false }
@@ -779,7 +781,7 @@ internal fun DesktopVpnControlApp(
     fun editLocalSettings(key: String, value: String) { settingsDraft = settingsDraft?.edit(key, value) }
     fun saveLocalSettings(captured: DesktopSettingsDraft? = settingsDraft) {
         captured ?: return
-        if (settingsSaving) return
+        if (settingsSaving || captured.group == DesktopSettingsDraftGroup.SSH && sshKeyImporting) return
         val request = captured.request().getOrElse {
             settingsDraft = captured.copy(failure = com.kardinal.vpncontrol.model.ControlCode.INVALID_ARGUMENT)
             return
@@ -881,7 +883,7 @@ internal fun DesktopVpnControlApp(
                         label = { Text(appStrings.get(UiText.LOCATION_CONFIG_LABEL)) },
                     )
                     Text(appStrings.get(UiText.LOCATION_CONFIG_HELP), color = Color(0xFFD3E3EE), fontSize = 12.sp)
-                    EditorFileButtons("location-import", allowQr = locationEditorTarget == null,
+                    EditorFileButtons("location-import",
                         enabled = !readingFile && !locationEditorSaving) { qr ->
                         val opened = locationDraft
                         val original = locationEditorText
@@ -980,27 +982,31 @@ internal fun DesktopVpnControlApp(
         onHomeSshHostKeysChange = { editLocalSettings("ssh.host-keys", it) },
         onHomeSshRelayPortChange = { editLocalSettings("ssh.relay-port", it) },
         onImportHomeSshPrivateKey = {
-            if (!sshKeyImporting) {
-                val capturedSnapshot = ownerFrame
-                val revision = capturedSnapshot.configurationRevision
-                val opening = settingsDraft?.openingId
+            val opened = settingsDraft?.takeIf { it.group == DesktopSettingsDraftGroup.SSH }
+            if (opened != null && !sshKeyImporting && !settingsSaving) {
                 val retry = sshKeyImport
                 sshKeyImporting = true
                 coroutineScope.launch {
                     try {
                         val action = retry ?: desktopSshKeyInput(
                             documents.open(appStrings.get(UiText.IMPORT_PRIVATE_KEY)),
-                            capturedSnapshot.controllerId, revision, onFailure = { showFailure(it) },
+                            opened.controllerId, opened.revision,
+                            onFailure = { if (settingsDraft?.openingId == opened.openingId) showFailure(it) },
                         ) ?: return@launch
-                        if (settingsDraft?.openingId != opening) return@launch
+                        if (settingsDraft?.openingId != opened.openingId) return@launch
                         sshKeyImport = action
-                        val result = frontend.submit(action.request())
-                        if (sshKeyImport?.openingId == action.openingId) {
-                            if (result.ok) {
-                                sshKeyImport = null
-                                sshKeyPresent = true
-                                if (result.restartRequired) sshRestartDialog = true
-                            } else settingsDraft = settingsDraft?.copy(failure = result.code)
+                        val request = action.request()
+                        val result = frontend.submit(request)
+                        val current = settingsDraft ?: return@launch
+                        if (current.openingId != opened.openingId || sshKeyImport?.openingId != action.openingId) return@launch
+                        val updated = current.afterSshKeyImport(opened.openingId, request, result)
+                        if (updated != null) {
+                            settingsDraft = updated
+                            sshKeyImport = null
+                            sshKeyPresent = true
+                            if (result.restartRequired) sshRestartDialog = true
+                        } else {
+                            settingsDraft = current.copy(failure = if (result.ok) ControlCode.OUTCOME_UNKNOWN else result.code)
                         }
                     } finally { sshKeyImporting = false }
                 }
@@ -1456,7 +1462,7 @@ private fun DesktopProfileContent(
                         label = { Text(strings.get(UiText.SUBSCRIPTION_URL)) },
                         singleLine = true,
                     )
-                    EditorFileButtons("profile-rename", allowQr = false, enabled = !editorSaving, onImportSubscription)
+                    EditorFileButtons("profile-rename", enabled = !editorSaving, onImportSubscription)
                     OutlinedTextField(
                         value = state.profileHistoryRenameDraft,
                         onValueChange = onSubscriptionRenameDraftChange,
@@ -1800,7 +1806,7 @@ private fun DesktopProfileContent(
                             color = Color(0xFFD3E3EE),
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        EditorFileButtons("profile-import", allowQr = true, enabled = !editorSaving, onImportSubscription)
+                        EditorFileButtons("profile-import", enabled = !editorSaving, onImportSubscription)
                         Button(
                             onClick = onSaveSubscriptionDraft,
                             enabled = !editorSaving,
@@ -2268,7 +2274,7 @@ private fun DesktopSettingsDialogs(
                     )
                     OutlinedButton(
                         onClick = onImportHomeSshPrivateKey,
-                        enabled = !sshKeyImporting,
+                        enabled = !sshKeyImporting && !settingsSaving,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ssh-key"),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF9ED6FF)),
                     ) {
@@ -2287,7 +2293,8 @@ private fun DesktopSettingsDialogs(
                 }
             },
             confirmButton = {
-                TextButton(enabled = !settingsSaving, onClick = onSaveHomeSshRoute, modifier = Modifier.heightIn(min = 48.dp).testTag("dialog-save")) {
+                TextButton(enabled = !settingsSaving && !sshKeyImporting, onClick = onSaveHomeSshRoute,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("dialog-save")) {
                     Text(strings.get(UiText.SAVE), color = Color(0xFF9ED6FF))
                 }
             },

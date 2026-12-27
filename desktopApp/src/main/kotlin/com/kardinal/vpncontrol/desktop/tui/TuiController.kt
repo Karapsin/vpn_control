@@ -68,6 +68,7 @@ internal class TuiWork(
     val pane: TuiPane,
     val output: TuiOutput?,
     val freezeDraft: Boolean,
+    val committed: ((ControlRequest, ControlResult) -> Unit)?,
     val success: (ControlResult) -> Unit,
 ) {
     fun error(code: ControlCode) = ControlResult(null, request.requestId, code, 0,
@@ -86,6 +87,7 @@ internal fun TuiApp.submit(
     request: ControlRequest,
     output: TuiOutput? = null,
     freezeDraft: Boolean = false,
+    committed: ((ControlRequest, ControlResult) -> Unit)? = null,
     success: (ControlResult) -> Unit = { notice = outcome(it) },
 ) {
     val code = failure ?: when {
@@ -99,7 +101,7 @@ internal fun TuiApp.submit(
         if (code == ControlCode.CONFLICT) pane.blocked = true
         return
     }
-    pending = TuiWork(request, pane, output, freezeDraft, success)
+    pending = TuiWork(request, pane, output, freezeDraft, committed, success)
     notice = TuiItem(strings.get(UiText.OPERATION_RUNNING), tone = TuiTone.ACCENT)
     redraw = true
 }
@@ -120,15 +122,19 @@ internal fun TuiApp.complete(work: TuiWork, result: ControlResult) {
     if (code != null) {
         if (code in setOf(ControlCode.TIMEOUT, ControlCode.OUTCOME_UNKNOWN, ControlCode.CONFLICT) ||
             !result.final || result.code == ControlCode.INCOMPATIBLE_PROTOCOL) work.pane.blocked = true
-        val feedback = if (result.message == "QR_TOO_LARGE")
-            TuiItem(strings.get(UiText.QR_EXPORT_TOO_LARGE), tone = TuiTone.WARNING) else problem(code)
+        val feedback = if (result.requestId == work.request.requestId && result.code == code)
+            operationFeedback(work.request.command.operation, result, work.output?.qr == true) else problem(code)
         if (work.pane === pane) pane.error = feedback else notice = feedback
         return
     }
+    // A surviving parent draft may need its own commit receipt even after Back.
+    // Only the visible initiating pane can run navigation and completion actions.
+    if (result.final) work.committed?.invoke(work.request, result)
     if (work.request.command.operation == QUIT && result.final ||
         work.request.command.operation == UPDATES_INSTALL && desktopInstallHandoffIsFinal(result)) {
         done = true
-    } else if (work.pane === pane) {
+    } else if (work.pane === pane || work.request.command.operation == OPERATIONS_CANCEL) {
+        // A cancellation reply only acknowledges its target, even after leaving its detail view.
         try {
             work.success(result)
         } catch (_: IllegalArgumentException) {
@@ -137,6 +143,42 @@ internal fun TuiApp.complete(work: TuiWork, result: ControlResult) {
             pane.error = problem(ControlCode.INCOMPATIBLE_PROTOCOL)
         }
     } else notice = outcome(result)
+}
+
+/** Both immediate replies and completed jobs use the same public, typed feedback.
+ * Never echo the owner's free text, configuration, or unvalidated status arguments. */
+internal fun TuiApp.operationFeedback(operation: ControlOperationId, result: ControlResult, qr: Boolean = false): TuiItem {
+    if (result.ok || !result.final || result.controllerId != presentation.controllerId) return outcome(result)
+    val status = when (result.code) {
+        ControlCode.READ_ONLY_SOURCE -> when (operation) {
+            LOCATIONS_ADD, LOCATIONS_UPDATE -> LocationStatusMessages.subscriptionLocationSaveReadOnly()
+            LOCATIONS_DELETE -> LocationStatusMessages.subscriptionLocationDeleteReadOnly()
+            LOCATIONS_IMPORT -> LocationStatusMessages.importLocationsBlocked()
+            else -> null
+        }
+        ControlCode.NOT_FOUND -> if (operation == LOCATIONS_EXPORT) LocationStatusMessages.noLocationsToExport() else null
+        ControlCode.INVALID_ARGUMENT -> when (operation) {
+            LOCATIONS_ADD, LOCATIONS_UPDATE -> {
+                val duplicate = result.messageArgs.singleOrNull()?.takeIf {
+                    operation == LOCATIONS_ADD && result.messageKey == StatusMessageKey.LOCATION_ALREADY_SAVED.name &&
+                        it.matches(Regex("#[1-9][0-9]{0,9}"))
+                }
+                if (duplicate != null) LocationStatusMessages.locationAlreadySaved(duplicate)
+                else LocationStatusMessages.invalidLocationConfig()
+            }
+            SUBSCRIPTIONS_ADD, SUBSCRIPTIONS_UPDATE -> SubscriptionStatusMessages.invalidSubscriptionUrl()
+            LOCATIONS_IMPORT -> LocationStatusMessages.importLocationsFailed()
+            ROUTING_IMPORT -> RoutingStatusMessages.routingRulesImportFailed()
+            LOCATIONS_EXPORT, ROUTING_EXPORT -> {
+                if (qr && result.message == "QR_TOO_LARGE")
+                    return TuiItem(strings.get(UiText.QR_EXPORT_TOO_LARGE), tone = TuiTone.WARNING)
+                null
+            }
+            else -> null
+        }
+        else -> null
+    }
+    return if (status != null) TuiItem(strings.statusMessage(status), tone = TuiTone.DANGER) else problem(result.code)
 }
 
 internal fun TuiApp.backgroundRequest(operation: ControlOperationId): ControlRequest? {

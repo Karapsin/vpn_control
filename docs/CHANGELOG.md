@@ -6,6 +6,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 ## 2.4.0 - 2026-12-27
 
 - Use `vpn-control tui` on Linux with a keyboard, mouse or both. Manage connections, profiles, routing, QR transfers, operations and updates from the terminal or desktop window.
+- Keep the right location selected after subscription refreshes, edit locations and subscriptions from QR images, and reopen Linux workspaces with Unicode names after updates.
 
 ### Visual verification
 

@@ -119,8 +119,8 @@
     {"id":"update-available-desktop","platforms":["linux","windows","macos"],"required_elements":["update-message","update-download","update-check","update-dismiss","update-close"]},
     {"id":"main-restart-desktop","platforms":["linux","windows","macos"],"required_elements":["active-mode","main-restart"]},
     {"id":"locations-add-import-desktop","platforms":["linux","windows","macos"],"required_elements":["location-import-qr","location-import-file","location-draft","dialog-save"]},
-    {"id":"locations-edit-import-desktop","platforms":["linux","windows","macos"],"required_elements":["location-import-file","location-draft","dialog-save","dialog-cancel"]},
-    {"id":"profile-rename-import-desktop","platforms":["linux","windows","macos"],"required_elements":["profile-rename-file","profile-rename-name","profile-rename-url"]},
+    {"id":"locations-edit-import-desktop","platforms":["linux","windows","macos"],"required_elements":["location-import-file","location-import-qr","location-draft","dialog-save","dialog-cancel"]},
+    {"id":"profile-rename-import-desktop","platforms":["linux","windows","macos"],"required_elements":["profile-rename-file","profile-rename-qr","profile-rename-name","profile-rename-url"]},
 
     {"id":"profile-empty","platforms":["android","linux","windows","macos"],"required_elements":["tab-profile","profile-add-subscription","profile-source-mode"]},
     {"id":"profile-populated","platforms":["android","linux","windows","macos"],"required_elements":["tab-profile","profile-current-source","profile-refresh","profile-delete","profile-rename"]},

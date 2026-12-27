@@ -59,14 +59,14 @@ internal enum class DesktopGuiTool(val tag: String, val label: UiText) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun EditorFileButtons(prefix: String, allowQr: Boolean, enabled: Boolean, onPick: (Boolean) -> Unit) {
+internal fun EditorFileButtons(prefix: String, enabled: Boolean, onPick: (Boolean) -> Unit) {
     val strings = LocalAppStrings.current
     val color = if (enabled) VpnControlColors.Accent else VpnControlColors.TextMuted
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton({ onPick(false) }, Modifier.heightIn(min = 48.dp).testTag("$prefix-file"), enabled) {
             Text("${strings.get(UiText.IMPORT)} · ${strings.get(UiText.FILE)}", color = color)
         }
-        if (allowQr) OutlinedButton({ onPick(true) }, Modifier.heightIn(min = 48.dp).testTag("$prefix-qr"), enabled) {
+        OutlinedButton({ onPick(true) }, Modifier.heightIn(min = 48.dp).testTag("$prefix-qr"), enabled) {
             Text("${strings.get(UiText.IMPORT)} · ${strings.get(UiText.QR)}", color = color)
         }
     }

@@ -4,6 +4,7 @@ import errno
 import os
 import re
 import select
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -892,8 +893,8 @@ raise SystemExit(0 if result.wasSuccessful() else 1)
         self.assertEqual(["rpm", "--query", "--file", "--queryformat", "%{NAME}\\n", str(launcher)],
                          command.call_args_list[1].args[0])
 
-    @unittest.skipUnless(os.name == "posix", "POSIX shell return-dispatch execution")
-    def test_original_user_relaunch_preserves_headless_or_gui_return_intent(self):
+    @staticmethod
+    def relaunch_script():
         repository = Path(__file__).resolve().parent.parent
         watcher = (repository / "desktopApp/src/main/resources/linux-install-user.sh").read_text()
         definitions = watcher[:watcher.index("\njob_id=")]
@@ -901,6 +902,10 @@ raise SystemExit(0 if result.wasSuccessful() else 1)
         # launcher. Receipt admission and package managers are never executed.
         dispatch = watcher.split('if [ "$(od -An -tu1 "$machine_root/gate-linux"', 1)[1]
         dispatch = dispatch.split("then\n", 1)[1].split("\n        fi", 1)[0]
+        return definitions + '\nlauncher=$1; state_directory=$2; frontend_pid=$3\n' + dispatch
+
+    @unittest.skipUnless(os.name == "posix", "POSIX shell return-dispatch execution")
+    def test_original_user_relaunch_preserves_headless_or_gui_return_intent(self):
         with tempfile.TemporaryDirectory(prefix="vpn-install-return-") as temporary:
             root = Path(temporary)
             launcher = root / "fixture launcher"
@@ -908,12 +913,40 @@ raise SystemExit(0 if result.wasSuccessful() else 1)
             launcher.chmod(0o700)
             for frontend, expected in (("0", ["serve"]), ("123", [])):
                 output = root / ("return-" + frontend)
-                script = definitions + '\nlauncher=$1; state_directory=$2; frontend_pid=$3\n' + dispatch
-                result = subprocess.run(["/bin/sh", "-c", script, "fixture", str(launcher),
+                result = subprocess.run(["/bin/sh", "-c", self.relaunch_script(), "fixture", str(launcher),
                                          str(root / "state 東京"), frontend], capture_output=True,
                                         text=True, timeout=10, env={**os.environ, "VPN_FIXTURE_OUTPUT": str(output)})
                 self.assertEqual(0, result.returncode, result.stderr)
                 self.assertEqual(["--state-dir", str(root / "state 東京"), *expected], output.read_text().splitlines())
+
+    @unittest.skipUnless(sys.platform.startswith("linux") and shutil.which("javac"), "Linux JDK required")
+    def test_relaunched_jvm_opens_the_original_unicode_workspace(self):
+        # A shell can print the original bytes even when Java cannot decode
+        # its arguments or open the path with the watcher's native encoding.
+        with tempfile.TemporaryDirectory(prefix="vpn-install-return-") as directory:
+            root = Path(directory)
+            workspace = root / "TUI Москва 東京"
+            workspace.mkdir()
+            probe = root / "ReturnPath.java"
+            probe.write_text("""import java.nio.file.*;
+class ReturnPath {
+    public static void main(String[] args) throws Exception {
+        Files.createFile(Path.of(args[1]).resolve("opened"));
+    }
+}
+""")
+            launcher = root / "fixture launcher"
+            launcher.write_text('#!/bin/sh\nexec "$PROBE_JAVA" "$PROBE_SRC" "$@"\n')
+            launcher.chmod(0o700)
+            for frontend in ("0", "123"):
+                with self.subTest(frontend=frontend):
+                    result = subprocess.run(
+                        ["/bin/sh", "-c", self.relaunch_script(), "fixture", str(launcher), str(workspace), frontend],
+                        timeout=30, env={**os.environ, "LC_ALL": "C.UTF-8", "PROBE_JAVA": shutil.which("java"),
+                                         "PROBE_SRC": str(probe)},
+                    )
+                    self.assertEqual(0, result.returncode, "The replacement JVM could not open the saved workspace")
+                    (workspace / "opened").unlink()
 
     def test_timed_update_commands_use_actual_shared_parser_global_option(self):
         repository = Path(__file__).resolve().parent.parent

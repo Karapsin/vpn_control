@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from datetime import datetime
 import json
 import re
@@ -164,10 +165,65 @@ def add_location(p, link, name):
     p.act("Save", visible(location(name)))
 
 
+# ZXing 3.5.4 QRCodeWriter, UTF-8, four-module border, 148 px, binary PNG.
+# Static loopback fixtures keep the installed guest independent of encoders.
+LOCATION_QR = ("socks://127.0.0.1:1082#Scanned",
+    "iVBORw0KGgoAAAANSUhEUgAAAJQAAACUAQAAAABdRz15AAAAz0lEQVR4Xu2UwQ0DMQgE6YD+u6QDZwfLSXT5hf0kOk4643kY"
+    "w4JjfVjFldzsp1lEZNVaiWNgWlP77ThYJDGyHRMDO5mcsLFdgwI4GNK0XXT7lmFVlcedMp3cXYQ5WCl/JFcVLEyJBxK9azRh"
+    "bENBqr05C24tX8Feug2Y1Fb2GQVxMJWgqGgPtoF1DGrQjTRnp7dpdQPD6B89Os8ZnLA9g9WD7WBayV/3bZHmrJ8IYvH3sK4B"
+    "WrmY6EJ9B2NDBFrTwNBI32KmT4wJu9jN/og9AFzK3MLbOc0BAAAAAElFTkSuQmCC")
+SUBSCRIPTION_QR = ("https://127.0.0.1:4/qr-edit",
+    "iVBORw0KGgoAAAANSUhEUgAAAJQAAACUAQAAAABdRz15AAAAzklEQVR4Xu2UMQ7DMAwD+QP9/5f8gSsyaVC4W8SlRWQPwnmQ"
+    "QMrC+gpiJw/7aQagWAUnAVa6VxJgKF2VqRQjSCch5n5TrC+pnp2PmaxxbL7dZQrRMx0zlIqwFVDLc0agQVvUDwkGyUDXWQnW"
+    "7epFc65szixoH+hhzhw95JqgBCuXkUMfGgwYF/UBLW6CqUBvseVRDzCFPT+aHjN9vbZHO+zyfMKkaekXiicYtL2OVfHuecrY"
+    "GrhCiPXS7t7t/JwZU7pG2OkR7FOAbfGwP2IvIRHbHjcgYvAAAAAASUVORK5CYII=")
+
+
+def edit_qr(p, folder, fixture, selected):
+    payload, encoded = fixture
+    image = folder / "東京 QR.png"
+    image.write_bytes(base64.b64decode(encoded, validate=True))
+    p.tty.screen.masked.add(payload)
+    directory = "▸ " + folder.name + "/"
+    p.act("QR", visible(directory))
+    p.act(directory, visible(image.name))
+    p.act(image.name, lambda f: f.find("Save") and f.has("••••••••"))
+    p.act("Save", lambda f: committed(f) and f.selected(selected))
+    return image
+
+
+def compare_qr(ws, kind, selector, original, image, before, edited, *, tab, selected):
+    need(edited["configurationRevision"] == before["configurationRevision"] + 1 and
+         edited["data"] != before["data"], "QR editor did not change exactly one revision")
+    owner = ws.guard()
+    ws.shutdown()  # Requires a disconnected runtime and pins quit to the observed revision.
+    with ws.client() as p:
+        need(ws.guard() != owner and p.frame.has("Disconnected") and p.frame.selected("1 Main"),
+             "Expected a new disconnected controller")
+        revision = ws.disconnected()
+        cold = ws.cli(kind, "show", selector)
+        need(cold["configurationRevision"] == revision and cold["data"] == edited["data"],
+             "QR edit did not survive a cold restart")
+        p.tab(tab)
+        p.wait(lambda f: f.selected(selected))
+        p.detached()
+        p.verify()
+
+    # Restore the original input first so a no-op CLI edit cannot pass.
+    for option, path, expected in (("--input", original, before), ("--qr-image", image, edited)):
+        saved = ws.cli("--if-revision", str(revision), kind, "update", selector, option, str(path))
+        revision += 1
+        need(saved["configurationRevision"] == revision, f"{option} did not commit once")
+        shown = ws.cli(kind, "show", selector)
+        need(shown["configurationRevision"] == revision and shown["data"] == expected["data"],
+             f"CLI {option} and TUI saved different records")
+
+
 def locations(ws):
     folder = ws.files / "Δ directory"
     folder.mkdir()
-    (folder / "東京 edited.txt").write_text("socks://127.0.0.1:1081#Edited")
+    original = folder / "東京 edited.txt"
+    original.write_text("socks://127.0.0.1:1081#Edited")
     with ws.client() as p:
         p.tab(2)
         p.act("Saved Locations", "Completed")
@@ -201,8 +257,22 @@ def locations(ws):
 
         verify()
         file_transfers(ws, p, "locations", remove, verify)
+        if not p.frame.selected(location("Edited")):
+            p.act(location("Edited"), visible("Select this location"))
+            p.act("Select this location", lambda f: f.selected(location("Edited")))
+        before = ws.cli("locations", "show", "1")
+        p.act(location("Edited"), visible("Edit location"))
+        p.act("Edit location", visible("QR"))
+        image = edit_qr(p, folder, LOCATION_QR, location("Scanned"))
+        edited = ws.cli("locations", "show", "1")
+        need(json.loads(edited["data"]["configuration"])["raw_link"] == LOCATION_QR[0],
+             "Wrong location in the QR editor")
         p.detached()
         p.verify()
+    compare_qr(ws, "locations", "1", original, image, before, edited, tab=3, selected=location("Scanned"))
+    row, = ws.data("locations", "list")["locations"]
+    need(row["name"] == "Scanned" and row["id"] == ws.data("status")["selectedLocationId"],
+         "QR edit changed the location selection")
 
 
 def routing(ws):
@@ -270,11 +340,29 @@ def subscriptions(ws):
         p.text("Subscription URL", url, secret=True)
         p.text("Optional custom name", "New")
         p.act("Save", visible(prefix("TrialNew ·")))
-        updated = ws.data("subscriptions", "show", row["id"])
+        before = ws.cli("subscriptions", "show", row["id"])
+        updated = before["data"]
         need(updated["name"] == "TrialNew" and updated["source"] == url, "Subscription edit not durable")
         p.act("Export Diagnostics", "diagnostics.txt")
         p.act("Save", committed)
         need(b"private-edit" not in private_file(ws.files / "diagnostics.txt"), "Diagnostic leaked subscription URL")
+        folder = ws.files / "Δ directory"
+        folder.mkdir()
+        original = folder / "東京 source.txt"
+        original.write_text(url)
+        selected = prefix("TrialNew ·")
+        p.act(selected, visible("Edit"))
+        p.act("Edit", visible("QR"))
+        image = edit_qr(p, folder, SUBSCRIPTION_QR, selected)
+        edited = ws.cli("subscriptions", "show", row["id"])
+        need(edited["data"] == {**updated, "source": SUBSCRIPTION_QR[0]}, "Wrong subscription in the QR editor")
+        p.detached()
+        p.verify()
+    compare_qr(ws, "subscriptions", row["id"], original, image, before, edited, tab=2, selected=selected)
+    need(ws.data("source", "show")["subscriptionId"] == row["id"], "QR edit changed the subscription selection")
+    with ws.client() as p:
+        p.tab(2)
+        p.wait(lambda f: f.selected(selected))
         for name in ("TrialNew", "Second"):
             p.act(prefix(name + " ·"), visible("Delete subscription"))
             p.act("Delete subscription", visible("Confirm"))
@@ -347,42 +435,69 @@ def preferences(ws):
         p.verify()
 
 
-def import_key(ws, p, key):
+def import_key(ws, p, key, *, restored=committed):
     p.tty.screen.masked.add("PRIVATE KEY-----")
     p.act("SSH private key", visible("Import Private Key"))
     p.act("Import Private Key", visible(key.name))
     p.act(key.name, visible("Confirm"))
-    p.act("Confirm", committed)
-    need(ws.data("ssh", "key", "status")["present"] is True, "Imported key missing")
+    p.act("Confirm", restored)
+    status = ws.data("ssh", "key", "status")
+    need(status.get("present") is True and len(status) == 1, "Expected only the imported-key indicator")
     private = private_file(ws.state / "credentials/home-ssh-private-key")
     need(private.strip() == key.read_bytes().strip(), "Protected key import did not match selected file")
 
 
 def credentials(ws):
     key = ws.files / "fixture key"
-    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f", str(key)],
-                   cwd=ws.files, env=ws.env, check=True, stdin=subprocess.DEVNULL, timeout=15)
+    replacement = ws.files / "replacement key"
+    markers = {b"PRIVATE KEY-----"}
+    for path in (key, replacement):
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f", str(path)],
+                       cwd=ws.files, env=ws.env, check=True, stdin=subprocess.DEVNULL, timeout=15)
+        markers.update(line for line in private_file(path).splitlines()[1:-1] if len(line) >= 24)
     public = " ".join(key.with_suffix(".pub").read_text().split()[:2])
     with ws.client() as p:
+        p.tty.screen.masked.update(marker.decode("ascii") for marker in markers)
         settings(p)
         need(ws.data("ssh", "key", "status")["present"] is False, "Unexpected saved identity")
         import_key(ws, p, key)
+        opening = ws.cli("settings", "show")
         p.act(prefix("SSH Routing ·"), "Route connections through SSH")
         p.act("SSH private key", "A private key is imported")
         p.close("Route connections through SSH")
         p.text("SSH host", "127.0.0.1")
         p.text("SSH user", "fixture")
         p.text("Pinned SSH host key", public, secret=True)
-        p.act("Save", committed)
-        values = ws.data("settings", "show")
+
+        # A different key forces a revision change while all three fields are dirty.
+        # Success returns to the editor, whose Save control must remain reachable.
+        def editor_restored(frame):
+            return (frame.has("Completed") and not frame.find("Confirm") and
+                    all(frame.find(label) for label in ("SSH host 127.0.0.1", "SSH user fixture",
+                                                        "Pinned SSH host key ••••••••", "Save")))
+
+        import_key(ws, p, replacement, restored=editor_restored)
+        imported = ws.cli("settings", "show")
+        need(imported["configurationRevision"] == opening["configurationRevision"] + 1 and
+             all(imported["data"][k] == opening["data"][k] for k in ("ssh.host", "ssh.user", "ssh.host-keys", "ssh.enabled")),
+             "Nested import must commit only the credential and leave SSH fields pending")
+
+        def parent_saved(frame):
+            need(not frame.has("Settings changed in another client"), "Own key import invalidated the SSH draft")
+            return committed(frame)
+
+        p.act("Save", parent_saved)
+        saved = ws.cli("settings", "show")
+        need(saved["configurationRevision"] == imported["configurationRevision"] + 1,
+             "Expected exactly one SSH settings commit after key import")
+        values = saved["data"]
         need(values["ssh.host"] == "127.0.0.1" and values["ssh.user"] == "fixture"
              and values["ssh.host-keys"] == [public] and not values["ssh.enabled"], "SSH draft not preserved")
         p.act("Export Diagnostics", visible("Save"))
         p.act("Save", committed)
-        marker = key.read_bytes().splitlines()[1]
         for document in (private_file(ws.files / "diagnostics.txt"), (ws.state / "workspace.json").read_bytes(),
-                         json.dumps(values).encode()):
-            need(marker not in document and b"PRIVATE KEY-----" not in document, "Private key escaped credential store")
+                         json.dumps([opening, imported, saved]).encode()):
+            need(not any(marker in document for marker in markers), "Private key escaped credential store")
         p.detached()
         p.verify()
 
@@ -474,6 +589,8 @@ def operations(ws):
                 job = pending["id"]
                 need(pending["operation"] == "subscriptions.refresh" and pending["cancellable"],
                      "Refresh not represented by a cancellable operation")
+                need(pending["completedUnits"] == 0 and pending["totalUnits"] == 1,
+                     "Held refresh did not report zero of one source to the CLI")
                 # Closing the initiating terminal must not cancel or replay
                 # the operation. A fresh client observes the original ID.
                 p.detached()
@@ -481,13 +598,18 @@ def operations(ws):
                 with ws.client() as other:
                     other.act("Operations", job)
                     other.act(re.compile(re.escape(job) + "$"), visible("Wait for completion"))
+                    need(other.frame.has("0%    0 / 1"), "Terminal progress differs from the held refresh")
                     # A pending request and the old job phase both say
                     # "In progress". Only the reply includes the job ID.
                     other.act("Status", "In progress  " + job)
                     other.act("Wait for completion", visible("Cancel"))
                     other.act("Cancel", visible("Confirm"))
-                    other.act("Confirm", lambda f: f.has("Cancelling") or f.has("Operation cancelled")
-                              or f.has("Completed"))
+
+                    def cancellation_started(frame):
+                        need(not frame.has("Completed"), "Cancellation acknowledgement reported completion")
+                        return frame.has("Cancelling") or frame.has("Operation cancelled")
+
+                    other.act("Confirm", cancellation_started)
                     peer.close()
                     done = ws.cli("operations", "wait", job, code="CANCELLED", rc=130)
                     # Wait returns the operation's result. Cancellation

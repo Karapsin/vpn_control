@@ -162,10 +162,18 @@ def admit(args):
 
 def idle(fresh=False):
     occupied = {"vpn-control", "sing-box", "pkexec", "pkttyagent", "apt", "apt-get", "dpkg",
-                "dnf", "dnf5", "rpm", "pacman", "packagekitd"}
-    actors = set(sp.check_output(["ps", "-eo", "comm="], text=True).split())
-    need(not actors.intersection(occupied) and not sp.check_output(["ip", "-o", "link", "show", "type", "tun"]),
-         "Active app, tunnel, package manager or installer")
+                "dnf", "dnf5", "rpm", "pacman"}
+    # A completed apt transaction can wake PackageKit for five more minutes.
+    # Wait for its own shutdown. Keep checking for other activity throughout.
+    deadline = time.monotonic() + 360
+    while True:
+        actors = set(sp.check_output(["ps", "-eo", "comm="], text=True).split())
+        need(not actors.intersection(occupied) and not sp.check_output(["ip", "-o", "link", "show", "type", "tun"]),
+             "Active app, tunnel, package manager or installer")
+        if "packagekitd" not in actors:
+            break
+        need(time.monotonic() < deadline, "PackageKit still active, inspect the original transaction")
+        time.sleep(2)
     if fresh:
         need(not any(os.path.lexists(p) for p in (IMAGE, WRAPPER, "/usr/bin/vpn-control", HOME / ".vpn-control-desktop",
                  "/var/lib/vpn-control-install-jobs", "/var/lib/pacman/db.lck")),
@@ -312,7 +320,7 @@ def round_trip(log, launcher, state, version, previous):
          "Existing owner or wrong version")
     with (log.directory / "owner.log").open("xb") as stream:
         owner = sp.Popen([*args, "serve"], stdin=sp.DEVNULL, stdout=stream, stderr=stream)
-    save(log.directory / "owner.pid", dict(pid=owner.pid, time=time.time_ns()))
+    save(log.directory / "controller.pid", dict(pid=owner.pid, time=time.time_ns()))
     deadline = time.monotonic() + 45
     while not endpoint.is_file():
         need(owner.poll() is None and time.monotonic() < deadline, "Owner did not start")

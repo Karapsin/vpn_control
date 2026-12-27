@@ -61,10 +61,16 @@ class TuiControllerTest {
     }
 
     @Test fun terminalLaunchAndHelpAreLinuxOnlyAndSideEffectFree() = withTerminal {
-        val path = directory.resolve("new state")
+        // macOS may alias its temporary directory through /var. Exercise the
+        // same resolution on every POSIX host without creating a workspace.
+        val parent = Files.createDirectory(directory.resolve("existing"))
+        val input = if ("posix" in directory.fileSystem.supportedFileAttributeViews())
+            Files.createSymbolicLink(directory.resolve("alias"), parent.fileName)
+        else parent
+        val path = input.resolve("new state")
         val argv = listOf("--state-dir", path.toString(), "tui")
         val invocation = DesktopWorkspacePaths.parse(argv).getOrThrow()
-        assertEquals(path.toAbsolutePath(), invocation.directory)
+        assertEquals(parent.toRealPath().resolve("new state"), invocation.directory)
         assertEquals(listOf("tui"), invocation.arguments)
         assertEquals(42, DesktopTui.handleArgs(arrayOf("tui"), true, run = { 42 }))
         for (args in listOf(emptyArray(), arrayOf("serve"), arrayOf("tui", "--json"), arrayOf("tui", "--android"))) {
@@ -76,6 +82,7 @@ class TuiControllerTest {
         assertEquals(0, DesktopTui.handleArgs(help.arguments.toTypedArray(), true, print = { usage = it }, run = { fail() }))
         assertTrue("Ctrl+P" in usage && "vpn-control [--state-dir PATH] tui" in usage)
         assertFalse(Files.exists(path))
+        if (input != parent) Files.delete(input)
     }
 
     @Test fun independentTerminalLeasesBootstrapOnlyAbsentOwnerAndNeverResumeIntent() = withTerminal {

@@ -1,18 +1,19 @@
 package com.kardinal.vpncontrol.desktop
 
 import com.kardinal.vpncontrol.model.ControlCode
+import com.kardinal.vpncontrol.model.ControlOperationId
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 
 /** Owner-local progress, never a transport object or a persistent retry instruction. */
 internal class DesktopOperationProgress(
-    private val reportUnits: (Long, Long) -> Unit,
+    private val reportUnits: (ControlOperationId, Long, Long) -> Unit,
     private val publish: (ControlCode?) -> Unit,
 ) : AbstractCoroutineContextElement(Key) {
-    constructor(publish: (ControlCode?) -> Unit) : this({ _, _ -> }, publish)
+    constructor(publish: (ControlCode?) -> Unit) : this({ _, _, _ -> }, publish)
 
-    fun completed(count: Long, total: Long) = reportUnits(count, total)
+    fun completed(producer: ControlOperationId, count: Long, total: Long) = reportUnits(producer, count, total)
 
     companion object Key : CoroutineContext.Key<DesktopOperationProgress>
 

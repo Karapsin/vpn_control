@@ -113,10 +113,5 @@ internal class DesktopConnectionActionsService(
         )
     }
 
-    private fun selectedDesktopLocation(): DesktopLocationRecord? {
-        val state = stateProvider()
-        val locations = locationsProvider()
-        return locations.firstOrNull { it.matchesSelectedLocation(state) }
-            ?: locations.firstOrNull { it.rawLink in state.currentLocations && it.isSelected }
-    }
+    private fun selectedDesktopLocation(): DesktopLocationRecord? = locationsProvider().selectedFor(stateProvider())
 }

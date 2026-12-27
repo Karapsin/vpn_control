@@ -180,10 +180,9 @@ internal suspend fun DesktopAppService.executeCliCommand(command: DesktopCliComm
             onFailure = { DesktopCliResponse.failure(it.message?.takeIf { code -> code in setOf("BUSY", "NOT_FOUND", "INVALID_ARGUMENT", "PERSISTENCE_FAILED") } ?: "RUNTIME_FAILED") },
         )
         is DesktopCliCommand.SettingsShow -> {
-            val values = inspectControlSettings()
+            val values = inspectControlSettings(command.key)
             if (command.key != null && command.key !in values) DesktopCliResponse.failure("NOT_FOUND")
-            else DesktopCliResponse.success(com.kardinal.vpncontrol.control.ControlProtocolCodec.encodeValues(
-                if (command.key == null) values else values.filterKeys { it == command.key }))
+            else DesktopCliResponse.success(com.kardinal.vpncontrol.control.ControlProtocolCodec.encodeValues(values))
         }
         is DesktopCliCommand.SettingsApply -> applyControlSettingsResponse(command.values, null).response
         DesktopCliCommand.SourceShow -> DesktopCliResponse.success(

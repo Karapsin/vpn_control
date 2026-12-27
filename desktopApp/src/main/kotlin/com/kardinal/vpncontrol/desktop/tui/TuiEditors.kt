@@ -7,9 +7,13 @@ import com.kardinal.vpncontrol.shared.ui.UiText
 import com.kardinal.vpncontrol.shared.ui.UiText.*
 
 /** A draft is retained on rejection. Pending or unknown submission is never silently retried. */
-internal fun TuiApp.saveDraft(request: ControlRequest, onSaved: (ControlResult) -> Unit = {}) {
+internal fun TuiApp.saveDraft(
+    request: ControlRequest,
+    committed: ((ControlRequest, ControlResult) -> Unit)? = null,
+    onSaved: (ControlResult) -> Unit = {},
+) {
     if (pane.blocked) return
-    submit(request, freezeDraft = true) { result ->
+    submit(request, freezeDraft = true, committed = committed) { result ->
         if (result.final) {
             pop()
             notice = outcome(result)
@@ -27,7 +31,7 @@ internal fun TuiApp.subscriptionEditor(id: String?) {
         val name = TuiField(draft.name)
         push(TuiPane("subscription.edit", if (id == null) ADD_NEW_SUBSCRIPTION else RENAME_SUBSCRIPTION,
             modal = true, dirty = { url.dirty || name.dirty }) {
-            line(SUBSCRIPTION_URL_HELP, TuiTone.MUTED)
+            line(DESKTOP_SUBSCRIPTION_URL_HELP, TuiTone.MUTED)
             field("url", SUBSCRIPTION_URL, url) { pane.focus("name") }
             row(button("source.file", FILE) { app.openFile(IMPORT) { url.replace(it.trim()) } },
                 button("source.qr", QR) { app.openFile(QR, true) { url.replace(it.trim()) } })

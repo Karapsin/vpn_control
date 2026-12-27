@@ -10,6 +10,9 @@ import com.kardinal.vpncontrol.control.toControlValues
 import com.kardinal.vpncontrol.model.*
 import kotlinx.coroutines.flow.MutableStateFlow
 
+// Preview-backed parity tests also bind a real workspace owner on Windows.
+internal val DESKTOP_PREVIEW_CONTROLLER_ID = java.util.UUID.nameUUIDFromBytes("visual-preview".toByteArray()).toString()
+
 internal fun visualPreviewFrame(service: DesktopAppService, owner: String, activeMode: AppMode? = null):
     Pair<ControlSnapshot, DesktopPresentationSnapshot> {
     val realRuntime = service.controlSnapshot(owner)
@@ -58,7 +61,7 @@ internal fun DesktopVpnControlApp(windowProvider: () -> ComposeWindow, service: 
 
 internal fun visualPreviewClient(service: DesktopAppService, previewOperations: List<ControlOperation>,
     activeMode: AppMode? = null): DesktopFrontendClient {
-    val owner = "visual-preview"
+    val owner = DESKTOP_PREVIEW_CONTROLLER_ID
     val (runtimeSnapshot, snapshot) = visualPreviewFrame(service, owner, activeMode)
     val session = object : ControlSession {
         override val snapshots = MutableStateFlow(runtimeSnapshot.copy(operations = previewOperations))
@@ -87,8 +90,10 @@ internal fun visualPreviewClient(service: DesktopAppService, previewOperations: 
                     ))
             }
             if (request.command.operation == ControlOperationId.SETTINGS_SHOW) {
-                val read = service.controlSettingsSnapshot()
-                return ControlResult(owner, request.requestId, ControlCode.OK, read.metadata.configurationRevision, data = read.values)
+                val key = (request.command.arguments["key"] as? ControlValue.Text)?.value
+                val read = service.controlSettingsSnapshot(key)
+                val code = if (key == null || key in read.values) ControlCode.OK else ControlCode.NOT_FOUND
+                return ControlResult(owner, request.requestId, code, read.metadata.configurationRevision, data = read.values)
             }
             if (request.command.operation in DesktopControlInspection.operations) {
                 val read = service.controlReadSnapshot(request.command)

@@ -302,7 +302,15 @@ class DesktopGuiParityTest {
         }
     }
 
-    @Test fun everyDesktopProductOrInspectionBindingExecutes() {
+    @Test fun everyDesktopProductOrInspectionBindingExecutes() = exerciseProbes(guiProbes)
+
+    @Test fun renameSubscriptionAcceptsQrInput() = exerciseProbes(listOf(
+        GuiProbe(SUBSCRIPTIONS_UPDATE, "tab-profile profile-rename profile-rename-qr dialog-save", input = SOURCE)))
+
+    @Test fun editLocationAcceptsQrInput() = exerciseProbes(listOf(
+        GuiProbe(LOCATIONS_UPDATE, "tab-locations location-edit-0 location-import-qr dialog-save", MANUAL, input = LOCATION)))
+
+    private fun exerciseProbes(probes: List<GuiProbe>) {
         val directory = Files.createTempDirectory("vpn-gui-parity")
         try {
             val subject = mutableStateOf<Fixture?>(null)
@@ -327,7 +335,7 @@ class DesktopGuiParityTest {
                         }
                     }
                 }
-                for (probe in guiProbes) {
+                for (probe in probes) {
                     val fixture = Fixture(directory, probe)
                     runOnIdle { subject.value = fixture }
                     waitForIdle()

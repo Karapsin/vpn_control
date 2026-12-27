@@ -22,12 +22,12 @@ it starts a controller with the VPN off. You can have several terminals and
 the graphical window open at once. Run them under the same account with the
 same state directory to share the connection.
 
-1. In **Profile**, choose a subscription or **Saved Locations**. Add a URL,
-   open a file or load a QR image. A combined source is available when you
-   have at least two subscriptions.
-2. In **Locations**, select a server. Select a row to check its latency,
+1. In **Profile**, choose a subscription or **Saved Locations**. You can
+   choose **All subscriptions** when you have at least two subscriptions.
+2. In **Locations**, select a server. Open a row to check its latency,
    see its details or edit a saved location. Subscription locations are
-   read-only.
+   read-only. To add or edit a subscription or saved location, paste the
+   details, open a file or choose a QR image.
 3. In **Main**, choose **Connect** or **Find Best Location**. Compare the
    active and selected locations here. If a change requires a restart,
    choose **Restart Now** when you can briefly interrupt traffic.
@@ -75,6 +75,9 @@ suspends the interface and `fg` resumes it.
 Open **Additional settings** to choose VPN or proxy-only mode, configure
 DNS and [SSH Routing](ssh-routing.md), import a private key, set validation
 and refresh preferences, change the language or choose **Start on Login**.
+Run `vpn-control settings show autostart` to check the login setting from
+another terminal. Importing ordinary connection settings leaves it unchanged.
+
 The **Rules** tab manages direct domains, TCP fallback and rule import or
 export. **Capabilities** describes supported commands and features.
 It cannot confirm that this machine has VPN privileges.

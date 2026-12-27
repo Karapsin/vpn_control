@@ -4,6 +4,7 @@ import com.kardinal.vpncontrol.model.ConnectionStatusMessages
 import com.kardinal.vpncontrol.AppScreen
 import com.kardinal.vpncontrol.MainUiState
 import com.kardinal.vpncontrol.MainUiStateProjector
+import com.kardinal.vpncontrol.data.LocationConfigs
 import com.kardinal.vpncontrol.model.ALL_SUBSCRIPTIONS_ID
 import com.kardinal.vpncontrol.model.BenchmarkValidationSettings
 import com.kardinal.vpncontrol.model.PersistedState
@@ -55,6 +56,7 @@ internal fun restoreDesktopUiState(
             routingRuleSetsDraft = emptyList(),
         ),
         locations = locations,
+        restoring = true,
     )
 }
 
@@ -70,6 +72,7 @@ internal fun BenchmarkValidationSettings.toDesktopValidationSettings(): DesktopV
 internal fun syncDesktopUiStateWithLocations(
     state: MainUiState,
     locations: List<DesktopLocationRecord>,
+    restoring: Boolean = false,
 ): MainUiState {
     val syncedSubscriptions = syncSubscriptionsWithLocations(state.subscriptions, locations)
     val savedLocations = locations.filter { it.sourceUrl.isBlank() }
@@ -90,7 +93,13 @@ internal fun syncDesktopUiStateWithLocations(
         }
         ProfileSourceMode.CURRENT_LOCATIONS -> savedLocations.map(DesktopLocationRecord::rawLink)
     }
-    val selectedLocation = locations.firstOrNull { it.matchesSelectedLocation(state) }
+    val selectedLocation = locations.selectedFor(state, restoring)
+    // The source and raw reference identify the row. Shared readers can prefer
+    // the JSON copy, so never carry an older profile through a selection change.
+    val selectedJson = selectedLocation?.let { row ->
+        runCatching { LocationConfigs.encodeStoredLocation(LocationConfigs.decodeStoredLocation(row.rawLink)) }
+            .getOrNull()
+    }
     return state.copy(
         subscriptions = syncedSubscriptions,
         activeSubscriptionId = effectiveActiveSubscriptionId,
@@ -104,14 +113,11 @@ internal fun syncDesktopUiStateWithLocations(
             .associate { it.url to it.customName },
         currentLocations = visibleCurrentLocations,
         locationBenchmarkDetails = locations.associate { it.rawLink to it.benchmarkDetail },
-        selectedProfileName = selectedLocation?.name ?: state.selectedProfileName.takeIf { it.isNotBlank() }.orEmpty(),
-        selectedProfileServer = selectedLocation?.server ?: state.selectedProfileServer.takeIf { it.isNotBlank() }.orEmpty(),
-        selectedProfileRawLink = selectedLocation?.rawLink ?: state.selectedProfileRawLink.takeIf { raw ->
-            raw.isNotBlank() && locations.any { it.rawLink == raw }
-        }.orEmpty(),
-        selectedProfileSourceUrl = selectedLocation?.sourceUrl ?: state.selectedProfileSourceUrl.takeIf { url ->
-            url.isNotBlank() && locations.any { it.sourceUrl == url }
-        }.orEmpty(),
+        selectedProfileName = selectedLocation?.name.orEmpty(),
+        selectedProfileServer = selectedLocation?.server.orEmpty(),
+        selectedProfileRawLink = selectedLocation?.rawLink.orEmpty(),
+        selectedProfileJson = selectedJson.orEmpty(),
+        selectedProfileSourceUrl = selectedLocation?.sourceUrl.orEmpty(),
     )
 }
 
@@ -119,16 +125,17 @@ internal fun syncDesktopLocationsWithSelection(
     state: MainUiState,
     locations: List<DesktopLocationRecord>,
 ): List<DesktopLocationRecord> {
-    var selectedApplied = false
+    val selected = locations.selectedFor(state)
+    // Older refreshes could assign the same row index to two different sources.
+    val indices = mutableSetOf<Int>()
+    var next = nextLocationIndex(locations)
     return locations.map { location ->
-        val isSelected = !selectedApplied && location.matchesSelectedLocation(state)
-        if (isSelected) {
-            selectedApplied = true
-        }
-        if (location.isSelected == isSelected) {
+        val isSelected = location === selected
+        val index = if (indices.add(location.index)) location.index else next++
+        if (location.isSelected == isSelected && index == location.index) {
             location
         } else {
-            location.copy(isSelected = isSelected)
+            location.copy(index = index, isSelected = isSelected)
         }
     }
 }

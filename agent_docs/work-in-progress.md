@@ -40,9 +40,39 @@ localization passed for 66 catalogs. Shared model, core, UI and Android passed
 1,112 tests. Release hygiene passed after classifying the prebuilt Arch fixture
 and validating the actual hosted scene lists.
 
-Next, run installed native comparisons and review baselines. The published
-v2.3.19 DEB, RPM and Arch bundle have been verified against the manifest and
-checksums. Release CI, exhaustive integration, exact visual review and
+The first development candidate `a8ec2ceb` built for Android and Linux.
+The macOS and Windows test failures exposed temporary directory aliases
+and a non-UUID visual owner. Focused before/after tests cover both.
+Fast Checks exposed the updated shared route builder pin, tray exit guard
+and missing native Windows baselines. Baseline recording and a green
+five-workflow development gate are still required.
+
+The published v2.3.19 DEB, RPM and Arch bundle match the manifest and
+checksums. During discovery each of the three upgrades and fresh DEB and
+Arch installs passed 27 PTY and 27 xterm cases, with 66 shell restorations.
+The DEB also passed multi-client, proxy/VPN restart, subscription and SSH
+disconnect cases. Six SSH detach cases collected 38 traffic probes. Six
+independent routing cases proved traffic reached the isolated SSH peer.
+Native failures led to regressions for the migration
+journal name collision, installer quiescence, terminal recorder cleanup,
+controller exit and login registration inspection. The SSH draft revision,
+active-source exports, read failures, cancellation, progress and contextual
+help have separate before/after coverage. QR edits in all three clients
+agree after reopening the workspace. Selection tests cover identical
+links across sources, different ports on a shared server, refreshed
+credentials and changes to a saved selection during an active connection.
+
+On the Ubuntu update fixture, six download, cancellation and dismissal
+passes succeeded. The protected keyboard install succeeded and restored
+the terminal but the original-user watcher launched Java in the C locale.
+Java rejected the Cyrillic workspace. A manual UTF-8 start of the target
+recovered the exact original operation. The JVM regression failed for
+headless and graphical returns on the old script. Both pass with UTF-8
+set just before execution. Repeat the real automatic handoff on a new guest.
+
+Next, complete the fresh RPM install and the update fixtures,
+repeat direct and managed acceptance on the verified artifacts and review
+the new baselines. Exhaustive integration, exact visual review and stable
 publication remain outstanding. Only the v2.4.0 macOS visual review is
 excepted from this release.
 
