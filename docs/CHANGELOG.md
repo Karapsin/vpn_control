@@ -12,6 +12,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Finish translations for updates, secure DNS and connection checks, clarify routing rules, and show Latin-script Kurdish left to right.
 - Clarify empty profile and location selections in 12 languages and verify localized status text in German and Arabic.
 - Correct routing switch descriptions in 19 languages and clarify location counts, import help and file errors across translations.
+- Clarify subscription scope in desktop settings and correct session history and restart prompts in visual tests.
 
 ## 2.3.17 - 2026-12-26
 

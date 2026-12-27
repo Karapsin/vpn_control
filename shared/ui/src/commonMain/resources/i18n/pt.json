@@ -102,7 +102,7 @@
   "APP_MODE_DESKTOP_CHANGE_WARNING": "Alterar o modo enquanto conectado não interrompe a sessão atual. Reinicie a conexão para aplicar o novo modo.",
   "REFRESH_DESCRIPTION_ALL": "Funciona apenas quando a Fonte do perfil está em Assinatura. O app baixará periodicamente cada assinatura salva e atualizará a lista mesclada.",
   "REFRESH_DESCRIPTION_SELECTED": "Funciona apenas quando a Fonte do perfil está em Assinatura. O app baixará periodicamente a assinatura selecionada e atualizará a lista salva.",
-  "REFRESH_DESCRIPTION_DESKTOP": "Enquanto o app no computador estiver aberto, ele pode baixar novamente {0} periodicamente e atualizar localizações em cache.",
+  "REFRESH_DESCRIPTION_DESKTOP": "Enquanto estiver aberto, o aplicativo para computador pode baixar as assinaturas periodicamente e atualizar as localizações em cache. Origem: {0}.",
   "REFRESH_POLICY_OFF": "Desligado",
   "REFRESH_POLICY_HOURLY": "A cada hora",
   "REFRESH_POLICY_CUSTOM": "Intervalo personalizado",

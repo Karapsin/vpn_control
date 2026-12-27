@@ -102,7 +102,7 @@
   "APP_MODE_DESKTOP_CHANGE_WARNING": "Cambiar el modo mientras está conectado no detiene la sesión actual. Reinicia la conexión para aplicar el nuevo modo.",
   "REFRESH_DESCRIPTION_ALL": "Funciona solo cuando Fuente de perfil está en Suscripción. La app volverá a descargar periódicamente cada suscripción guardada y actualizará la lista combinada.",
   "REFRESH_DESCRIPTION_SELECTED": "Funciona solo cuando Fuente de perfil está en Suscripción. La app volverá a descargar periódicamente la suscripción seleccionada y actualizará la lista guardada.",
-  "REFRESH_DESCRIPTION_DESKTOP": "Mientras la app en este equipo está abierta, puede volver a descargar periódicamente {0} y actualizar ubicaciones en caché.",
+  "REFRESH_DESCRIPTION_DESKTOP": "Mientras la aplicación de escritorio esté abierta, puede volver a descargar las suscripciones periódicamente y actualizar las ubicaciones en caché. Origen: {0}.",
   "REFRESH_POLICY_OFF": "Apagado",
   "REFRESH_POLICY_HOURLY": "Cada hora",
   "REFRESH_POLICY_CUSTOM": "Intervalo personalizado",

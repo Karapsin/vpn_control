@@ -102,7 +102,7 @@
   "APP_MODE_DESKTOP_CHANGE_WARNING": "Hvis tilstanden ændres, mens der er forbindelse, stoppes den aktuelle session ikke. Genstart forbindelsen for at anvende den nye tilstand.",
   "REFRESH_DESCRIPTION_ALL": "Virker kun, når Profilkilde er sat til Abonnement. Appen downloader med jævne mellemrum hvert gemt abonnement igen og opdaterer den flettede placeringsliste.",
   "REFRESH_DESCRIPTION_SELECTED": "Virker kun, når Profilkilde er sat til Abonnement. Appen downloader med jævne mellemrum det valgte abonnement igen og opdaterer den gemte placeringsliste.",
-  "REFRESH_DESCRIPTION_DESKTOP": "Mens computerappen er åben, kan den hente {0} igen med jævne mellemrum og opdatere de lokalt gemte placeringer.",
+  "REFRESH_DESCRIPTION_DESKTOP": "Når computerappen er åben, kan den med jævne mellemrum hente abonnementer igen og opdatere de gemte placeringer. Kilde: {0}.",
   "REFRESH_POLICY_OFF": "Fra",
   "REFRESH_POLICY_HOURLY": "Hver time",
   "REFRESH_POLICY_CUSTOM": "Brugerdefineret interval",

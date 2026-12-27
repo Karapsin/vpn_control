@@ -65,6 +65,39 @@ class AppStringsCoverageTest {
     }
 
     @Test
+    fun desktopSubscriptionScopeDoesNotEmbedAMenuFragmentAsANounPhrase() {
+        // These catalogs display a standalone scope because a menu label may need an article
+        // or an inflected ending when embedded in a sentence.
+        val languages = setOf(
+            "da", "de", "el", "en", "es", "et", "fi", "fr", "hu", "it", "lv", "nb", "nl", "pt", "sv", "ta", "te", "tr",
+        )
+        checkDesktopSubscriptionScopes(languages) { text, label ->
+            text.removeSuffix(".").endsWith(": $label")
+        }
+    }
+
+    @Test
+    fun desktopSubscriptionScopeAvoidsGapsBetweenCjkWords() {
+        checkDesktopSubscriptionScopes(setOf("ja", "zh")) { text, label ->
+            label in text && " $label" !in text && "$label " !in text
+        }
+    }
+
+    private fun checkDesktopSubscriptionScopes(languages: Set<String>, valid: (String, String) -> Boolean) {
+        val failures = generatedUiTextTranslations.keys.filter { it.code in languages }.flatMap { language ->
+            val strings = AppStrings(language)
+            listOf(UiText.SETTINGS_SELECTED_SUBSCRIPTION, UiText.SETTINGS_ALL_SUBSCRIPTIONS).flatMap { scope ->
+                val label = strings.get(scope)
+                listOf(UiText.REFRESH_DESCRIPTION_DESKTOP, UiText.VALIDATION_DESCRIPTION_DESKTOP).mapNotNull { description ->
+                    val text = strings.format(description, label)
+                    if (valid(text, label)) null else "$language $description: $text"
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), "Invalid subscription scope in desktop settings: $failures")
+    }
+
+    @Test
     fun emptyProfileAndSubscriptionLabelsAvoidGenderSpecificFallbacks() {
         // NONE is shared by the profile and selection labels, whose grammatical genders can differ.
         val inflectedFallbacks = setOf(

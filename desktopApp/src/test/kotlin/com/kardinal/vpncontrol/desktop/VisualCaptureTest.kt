@@ -184,6 +184,37 @@ class VisualCaptureTest {
     }
 
     @Test
+    fun pendingSshRestartUsesTheConnectedScreen() {
+        val pending = visualState("settings-ssh-pending-restart")
+        val connected = visualState("main-connected")
+        check(pending.homeSshRestartPending && pending.showHomeSshRestartDialog)
+        check(pending.isVpnRunning && pending.statusMessage == connected.statusMessage)
+    }
+
+    @Test
+    fun emptyStatisticsHaveNoSessionHistory() {
+        val empty = visualState("stats-empty")
+        check(!empty.isVpnRunning && empty.sessionStartedAtEpochMillis == 0L && empty.sessionStoppedAtEpochMillis == 0L)
+        check(empty.successfulStarts == 0 && empty.successfulStops == 0 && empty.connectionLog.isEmpty())
+    }
+
+    @Test
+    fun stoppedStatisticsPairEveryStartWithALaterStop() {
+        val stopped = visualState("stats-stopped")
+        check(!stopped.isVpnRunning && stopped.sessionStartedAtEpochMillis > 0L)
+        check(stopped.sessionStoppedAtEpochMillis > stopped.sessionStartedAtEpochMillis)
+        check(stopped.successfulStops > 0 && stopped.successfulStarts == stopped.successfulStops)
+    }
+
+    @Test
+    fun currentConnectionLogMatchesTheActiveSession() {
+        val logged = visualState("stats-connection-log")
+        check(logged.isVpnRunning && logged.successfulStarts == logged.successfulStops + 1)
+        check(logged.sessionStartedAtEpochMillis > logged.sessionStoppedAtEpochMillis)
+        check(logged.connectionLog.single().createdAtEpochMillis == logged.sessionStartedAtEpochMillis)
+    }
+
+    @Test
     fun localizedVisualScenesExerciseTheLanguageStatus() {
         val failures = listOf("stress-narrow-long-german", "stress-arabic-rtl").mapNotNull { scene ->
             val state = visualState(scene)
@@ -934,7 +965,15 @@ internal fun visualState(sceneId: String): MainUiState {
     )
 
     state = when (sceneId) {
-        "main-connected" -> state.copy(isVpnRunning = true, statusMessage = "Connected through Berlin")
+        "main-connected", "settings-ssh-pending-restart" -> {
+            val restartPending = sceneId == "settings-ssh-pending-restart"
+            state.copy(
+                isVpnRunning = true,
+                statusMessage = "Connected through Berlin",
+                showHomeSshRestartDialog = restartPending,
+                homeSshRestartPending = restartPending,
+            )
+        }
         "main-proxy-only" -> state.copy(appMode = AppMode.PROXY_ONLY, statusMessage = "Proxy-only mode ready")
         "main-busy-progress" -> state.copy(isRefreshing = true, isBusy = true, statusMessage = "Checking locations…")
         "main-subscription-mismatch" -> state.copy(selectedProfileSourceUrl = subscriptions[1].url)
@@ -993,13 +1032,24 @@ internal fun visualState(sceneId: String): MainUiState {
         "routing-search-results" -> state.copy(routingAppSearch = "browser")
         "routing-error" -> state.copy(routingDirectDomainsDraft = List(180) { "domain-$it.example" }.joinToString("\n"))
         "stats-disabled" -> state.copy(sessionStatsEnabled = false)
+        "stats-empty" -> state.copy(
+            sessionStartedAtEpochMillis = 0L,
+            sessionStoppedAtEpochMillis = 0L,
+            successfulStarts = 0,
+            successfulStops = 0,
+        )
         "stats-active" -> state.copy(isVpnRunning = true, sessionStatsEnabled = true, liveTrafficStatsEnabled = true)
-        "stats-stopped" -> state.copy(sessionStatsEnabled = true)
+        "stats-stopped" -> state.copy(
+            sessionStatsEnabled = true,
+            sessionStoppedAtEpochMillis = state.sessionStartedAtEpochMillis + 600_000L,
+            successfulStops = state.successfulStarts,
+        )
         "stats-profile-totals" -> state.copy(profileTotalsEnabled = true)
         "stats-latency" -> state.copy(latencyHistoryEnabled = true)
         "stats-connection-log" -> state.copy(
+            isVpnRunning = true,
             connectionLogEnabled = true,
-            connectionLog = listOf(ConnectionLogEntry("0", "Connected through synthetic Berlin", 1_700_000_000_000L)),
+            connectionLog = listOf(ConnectionLogEntry("0", "Connected through synthetic Berlin", state.sessionStartedAtEpochMillis)),
         )
         "settings-language", "settings-language-english" -> state.copy(showLanguageDialog = true)
         "settings-dns-automatic" -> state.copy(showDnsDialog = true, dnsModeDraft = DnsMode.AUTOMATIC)
@@ -1009,10 +1059,6 @@ internal fun visualState(sceneId: String): MainUiState {
             customDnsEndpointDraft = "http://insecure.invalid",
         )
         "settings-ssh-disabled", "settings-ssh-key" -> state.copy(showHomeSshRouteDialog = true)
-        "settings-ssh-pending-restart" -> state.copy(
-            showHomeSshRestartDialog = true,
-            homeSshRestartPending = true,
-        )
         "settings-app-mode" -> state.copy(showAppModeDialog = true)
         "settings-refresh-policy" -> state.copy(
             showRefreshPolicyDialog = true,

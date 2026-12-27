@@ -102,7 +102,7 @@
   "APP_MODE_DESKTOP_CHANGE_WARNING": "Cambiare modalità durante la connessione non arresta la sessione corrente. Riavvia la connessione per applicare la nuova modalità.",
   "REFRESH_DESCRIPTION_ALL": "Funziona solo quando Origine profilo è Abbonamento. L’app riscarica periodicamente tutti gli abbonamenti salvati e aggiorna l’elenco unito.",
   "REFRESH_DESCRIPTION_SELECTED": "Funziona solo quando Origine profilo è Abbonamento. L’app riscarica periodicamente l’abbonamento selezionato e aggiorna le posizioni salvate.",
-  "REFRESH_DESCRIPTION_DESKTOP": "Mentre l’app desktop è aperta, può riscaricare periodicamente {0} e aggiornare le posizioni in cache.",
+  "REFRESH_DESCRIPTION_DESKTOP": "Quando è aperta, l’app desktop può scaricare periodicamente gli abbonamenti e aggiornare le posizioni nella cache. Origine: {0}.",
   "REFRESH_POLICY_OFF": "Disattivato",
   "REFRESH_POLICY_HOURLY": "Ogni ora",
   "REFRESH_POLICY_CUSTOM": "Intervallo personalizzato",

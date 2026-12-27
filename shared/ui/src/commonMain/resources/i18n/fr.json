@@ -102,7 +102,7 @@
   "APP_MODE_DESKTOP_CHANGE_WARNING": "Changer de mode pendant une connexion n'arrête pas la session actuelle. Redémarrez la connexion pour appliquer le nouveau mode.",
   "REFRESH_DESCRIPTION_ALL": "Fonctionne uniquement lorsque la source du profil est définie sur Abonnement. L'app retélécharge périodiquement chaque abonnement enregistré et met à jour la liste fusionnée.",
   "REFRESH_DESCRIPTION_SELECTED": "Fonctionne uniquement lorsque la source du profil est définie sur Abonnement. L'app retélécharge périodiquement l'abonnement sélectionné et met à jour la liste enregistrée.",
-  "REFRESH_DESCRIPTION_DESKTOP": "Lorsque l'app sur ordinateur est ouverte, elle peut retélécharger périodiquement {0} et mettre à jour les emplacements en cache.",
+  "REFRESH_DESCRIPTION_DESKTOP": "Lorsque l’application de bureau est ouverte, elle peut télécharger à nouveau les abonnements à intervalles réguliers et mettre à jour les emplacements en cache. Source : {0}.",
   "REFRESH_POLICY_OFF": "Désactivé",
   "REFRESH_POLICY_HOURLY": "Toutes les heures",
   "REFRESH_POLICY_CUSTOM": "Intervalle personnalisé",

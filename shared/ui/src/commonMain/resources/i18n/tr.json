@@ -102,7 +102,7 @@
   "APP_MODE_DESKTOP_CHANGE_WARNING": "Bağlıyken modu değiştirmek geçerli oturumu durdurmaz. Yeni modu uygulamak için bağlantıyı yeniden başlatın.",
   "REFRESH_DESCRIPTION_ALL": "Yalnızca Profil Kaynağı Abonelik olduğunda çalışır. Uygulama tüm kayıtlı abonelikleri düzenli olarak yeniden indirir ve birleştirilmiş konum listesini günceller.",
   "REFRESH_DESCRIPTION_SELECTED": "Yalnızca Profil Kaynağı Abonelik olduğunda çalışır. Uygulama seçili aboneliği düzenli olarak yeniden indirir ve kayıtlı konum listesini günceller.",
-  "REFRESH_DESCRIPTION_DESKTOP": "Masaüstü uygulaması açıkken {0} düzenli olarak yeniden indirilebilir ve önbellekteki konumlar güncellenebilir.",
+  "REFRESH_DESCRIPTION_DESKTOP": "Masaüstü uygulaması açıkken abonelikler düzenli olarak yeniden indirilebilir ve önbellekteki konumlar güncellenebilir. Kaynak: {0}.",
   "REFRESH_POLICY_OFF": "Kapalı",
   "REFRESH_POLICY_HOURLY": "Her saat",
   "REFRESH_POLICY_CUSTOM": "Özel aralık",

@@ -102,7 +102,7 @@
   "APP_MODE_DESKTOP_CHANGE_WARNING": "Om läget ändras medan du är ansluten stoppas inte den aktuella sessionen. Starta om anslutningen för att tillämpa det nya läget.",
   "REFRESH_DESCRIPTION_ALL": "Fungerar bara när Profilkälla är inställd på Prenumeration. Appen hämtar regelbundet varje sparad prenumeration på nytt och uppdaterar den sammanslagna platslistan.",
   "REFRESH_DESCRIPTION_SELECTED": "Fungerar bara när Profilkälla är inställd på Prenumeration. Appen hämtar regelbundet den valda prenumerationen på nytt och uppdaterar den sparade platslistan.",
-  "REFRESH_DESCRIPTION_DESKTOP": "När desktopappen är öppen kan den regelbundet hämta {0} på nytt och uppdatera cachade platser.",
+  "REFRESH_DESCRIPTION_DESKTOP": "När datorappen är öppen kan den regelbundet hämta prenumerationer på nytt och uppdatera de lagrade platserna. Källa: {0}.",
   "REFRESH_POLICY_OFF": "Av",
   "REFRESH_POLICY_HOURLY": "Varje timme",
   "REFRESH_POLICY_CUSTOM": "Anpassat intervall",

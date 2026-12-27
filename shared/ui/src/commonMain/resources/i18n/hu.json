@@ -102,7 +102,7 @@
   "APP_MODE_DESKTOP_CHANGE_WARNING": "Ha kapcsolódás közben módot váltasz, az aktuális munkamenet nem áll le. Az új mód alkalmazásához indítsd újra a kapcsolatot.",
   "REFRESH_DESCRIPTION_ALL": "Csak akkor működik, ha a Profilforrás Előfizetésre van állítva. Az alkalmazás időnként újra letölti az összes mentett előfizetést, és frissíti az egyesített helylistát.",
   "REFRESH_DESCRIPTION_SELECTED": "Csak akkor működik, ha a Profilforrás Előfizetésre van állítva. Az alkalmazás időnként újra letölti a kiválasztott előfizetést, és frissíti a mentett helylistát.",
-  "REFRESH_DESCRIPTION_DESKTOP": "Amíg az asztali alkalmazás nyitva van, időnként újra letöltheti ezt: {0}, és frissítheti a gyorsítótárazott helyeket.",
+  "REFRESH_DESCRIPTION_DESKTOP": "Amíg az asztali alkalmazás nyitva van, rendszeres időközönként újra letöltheti az előfizetéseket, és frissítheti a gyorsítótárazott helyeket. Forrás: {0}.",
   "REFRESH_POLICY_OFF": "Ki",
   "REFRESH_POLICY_HOURLY": "Óránként",
   "REFRESH_POLICY_CUSTOM": "Egyéni időköz",

@@ -102,7 +102,7 @@
   "APP_MODE_DESKTOP_CHANGE_WARNING": "接続中にモードを変更しても、現在のセッションは停止しません。新しいモードを適用するには、接続を再起動してください。",
   "REFRESH_DESCRIPTION_ALL": "プロファイルソースがサブスクリプションの場合のみ動作します。保存済みサブスクリプションを定期的に再取得し、統合ロケーション一覧を更新します。",
   "REFRESH_DESCRIPTION_SELECTED": "プロファイルソースがサブスクリプションの場合のみ動作します。選択中のサブスクリプションを定期的に再取得し、保存済みロケーション一覧を更新します。",
-  "REFRESH_DESCRIPTION_DESKTOP": "デスクトップアプリが開いている間、{0} を定期的に再取得してキャッシュ済みロケーションを更新できます。",
+  "REFRESH_DESCRIPTION_DESKTOP": "デスクトップアプリが開いている間、{0}を定期的に再取得してキャッシュ済みロケーションを更新できます。",
   "REFRESH_POLICY_OFF": "オフ",
   "REFRESH_POLICY_HOURLY": "毎時",
   "REFRESH_POLICY_CUSTOM": "カスタム間隔",

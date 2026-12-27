@@ -222,6 +222,14 @@ class VisualCaptureInstrumentedTest {
     }
 
     @Test
+    fun pendingSshRestartUsesTheConnectedScreen() {
+        val pending = androidVisualState("settings-ssh-pending-restart")
+        val connected = androidVisualState("main-connected")
+        check(pending.homeSshRestartPending && pending.showHomeSshRestartDialog)
+        check(pending.isVpnRunning && pending.statusMessage == connected.statusMessage)
+    }
+
+    @Test
     fun emptyAndStoppedStatisticsHaveDistinctConsistentHistories() {
         val empty = androidVisualState("stats-empty")
         check(!empty.isVpnRunning && empty.sessionStartedAtEpochMillis == 0L && empty.sessionStoppedAtEpochMillis == 0L)
@@ -802,7 +810,15 @@ private fun androidVisualState(sceneId: String): MainUiState {
         successfulStops = 3,
     )
     state = when (sceneId) {
-        "main-connected" -> state.copy(isVpnRunning = true, statusMessage = "Connected through Berlin")
+        "main-connected", "settings-ssh-pending-restart" -> {
+            val restartPending = sceneId == "settings-ssh-pending-restart"
+            state.copy(
+                isVpnRunning = true,
+                statusMessage = "Connected through Berlin",
+                showHomeSshRestartDialog = restartPending,
+                homeSshRestartPending = restartPending,
+            )
+        }
         "main-proxy-only" -> state.copy(appMode = AppMode.PROXY_ONLY, statusMessage = "Proxy-only mode ready")
         "main-busy-progress" -> state.copy(isRefreshing = true, isBusy = true, statusMessage = "Checking locations…")
         "main-subscription-mismatch" -> state.copy(selectedProfileSourceUrl = subscriptions[1].url)
@@ -898,7 +914,6 @@ private fun androidVisualState(sceneId: String): MainUiState {
             customDnsEndpointDraft = "http://insecure.invalid",
         )
         "settings-ssh-disabled", "settings-ssh-key" -> state.copy(showHomeSshRouteDialog = true)
-        "settings-ssh-pending-restart" -> state.copy(showHomeSshRestartDialog = true, homeSshRestartPending = true)
         "settings-app-mode" -> state.copy(showAppModeDialog = true)
         "settings-refresh-policy" -> state.copy(
             showRefreshPolicyDialog = true,

@@ -102,7 +102,7 @@
   "APP_MODE_DESKTOP_CHANGE_WARNING": "Als u de modus wijzigt terwijl er verbinding is, wordt de huidige sessie niet gestopt. Start de verbinding opnieuw om de nieuwe modus toe te passen.",
   "REFRESH_DESCRIPTION_ALL": "Werkt alleen wanneer Profielbron is ingesteld op Abonnement. De app downloadt periodiek elk opgeslagen abonnement opnieuw en werkt de samengevoegde locatielijst bij.",
   "REFRESH_DESCRIPTION_SELECTED": "Werkt alleen wanneer Profielbron is ingesteld op Abonnement. De app downloadt periodiek het geselecteerde abonnement opnieuw en werkt de opgeslagen locatielijst bij.",
-  "REFRESH_DESCRIPTION_DESKTOP": "Terwijl de desktop-app geopend is, kan deze periodiek {0} opnieuw downloaden en locaties in de cache bijwerken.",
+  "REFRESH_DESCRIPTION_DESKTOP": "Zolang de desktopapp open is, kan deze periodiek abonnementen opnieuw downloaden en de locaties in de cache bijwerken. Bron: {0}.",
   "REFRESH_POLICY_OFF": "Uit",
   "REFRESH_POLICY_HOURLY": "Elk uur",
   "REFRESH_POLICY_CUSTOM": "Aangepast interval",

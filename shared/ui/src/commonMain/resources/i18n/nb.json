@@ -102,7 +102,7 @@
   "APP_MODE_DESKTOP_CHANGE_WARNING": "Hvis du endrer modus mens du er tilkoblet, stoppes ikke gjeldende økt. Start tilkoblingen på nytt for å bruke den nye modusen.",
   "REFRESH_DESCRIPTION_ALL": "Fungerer bare når Profilkilde er satt til Abonnement. Appen laster med jevne mellomrom ned hvert lagrede abonnement på nytt og oppdaterer den sammenslåtte lokasjonslisten.",
   "REFRESH_DESCRIPTION_SELECTED": "Fungerer bare når Profilkilde er satt til Abonnement. Appen laster med jevne mellomrom ned det valgte abonnementet på nytt og oppdaterer listen over lagrede lokasjoner.",
-  "REFRESH_DESCRIPTION_DESKTOP": "Mens skrivebordsappen er åpen, kan den med jevne mellomrom laste ned {0} på nytt og oppdatere bufrede lokasjoner.",
+  "REFRESH_DESCRIPTION_DESKTOP": "Når skrivebordsappen er åpen, kan den jevnlig laste ned abonnementer på nytt og oppdatere de mellomlagrede lokasjonene. Kilde: {0}.",
   "REFRESH_POLICY_OFF": "Av",
   "REFRESH_POLICY_HOURLY": "Hver time",
   "REFRESH_POLICY_CUSTOM": "Egendefinert intervall",
