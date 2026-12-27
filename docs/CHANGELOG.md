@@ -3,6 +3,14 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
+## 2.4.0 - 2026-12-27
+
+- Use `vpn-control tui` on Linux with a keyboard, mouse or both. Manage connections, profiles, routing, QR transfers, operations and updates from the terminal or desktop window.
+
+### Visual verification
+
+- The macOS visual review was skipped for v2.4.0.
+
 ## 2.3.19 - 2026-12-27
 
 - Fix false installation errors on Arch Linux and restore automatic relaunch after updates from older versions.

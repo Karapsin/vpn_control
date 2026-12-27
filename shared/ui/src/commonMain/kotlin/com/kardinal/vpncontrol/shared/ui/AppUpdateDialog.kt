@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -19,6 +21,15 @@ import com.kardinal.vpncontrol.AppUpdatePhase
 import com.kardinal.vpncontrol.AppUpdateState
 import com.kardinal.vpncontrol.AppInstallSessionPhase
 
+/** An independently opened status view can be closed without cancelling the owner's work. */
+class UpdateInspectionActions(
+    val onCheck: () -> Unit,
+    val onDownload: (() -> Unit)?,
+    val onDiscard: (() -> Unit)?,
+    val onCancel: (() -> Unit)?,
+    val enabled: Boolean,
+)
+
 @Composable
 fun AppUpdateDialog(
     state: AppUpdateState,
@@ -26,9 +37,12 @@ fun AppUpdateDialog(
     onRetry: () -> Unit,
     onInstall: () -> Unit,
     onOpenReleaseNotes: () -> Unit,
+    inspection: UpdateInspectionActions? = null,
 ) {
     if (!state.showDialog) return
     val strings = LocalAppStrings.current
+    val actionsEnabled = inspection?.enabled != false
+    val onDownload = inspection?.onDownload
     val busy = (state.phase != AppUpdatePhase.INSTALLING || state.installSession == null) && state.phase in setOf(
         AppUpdatePhase.CHECKING,
         AppUpdatePhase.DOWNLOADING,
@@ -36,17 +50,20 @@ fun AppUpdateDialog(
         AppUpdatePhase.INSTALLING,
     )
     AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
+        onDismissRequest = { if (inspection != null || !busy) onDismiss() },
         containerColor = VpnControlColors.Surface,
         title = { Text(strings.get(UiText.UPDATE_DIALOG_TITLE)) },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = if (inspection == null) Modifier.fillMaxWidth()
+                    else Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     if (state.phase == AppUpdatePhase.INSTALLING && state.installSession != null)
                         strings.format(UiText.SETTINGS_CURRENT_VERSION, state.currentVersion)
+                    else if (state.phase == AppUpdatePhase.IDLE && onDownload != null)
+                        strings.format(UiText.UPDATE_AVAILABLE, state.availableVersion)
                     else updatePhaseText(state, strings),
                     modifier = Modifier.testTag(if (busy) "update-progress" else "update-message"),
                 )
@@ -65,6 +82,9 @@ fun AppUpdateDialog(
                 if (state.phase == AppUpdatePhase.READY) {
                     Text(strings.get(UiText.UPDATE_INSTALL_WARNING))
                 }
+                if (state.phase == AppUpdatePhase.FAILED && onDownload != null) {
+                    Text(strings.format(UiText.UPDATE_AVAILABLE, state.availableVersion))
+                }
                 if (state.message.isNotBlank()) {
                     Text(updateDetailText(state.message, strings))
                 }
@@ -77,15 +97,44 @@ fun AppUpdateDialog(
                         Text(strings.get(UiText.UPDATE_RELEASE_NOTES))
                     }
                 }
+                if (!busy && inspection != null && (onDownload != null ||
+                        state.phase !in setOf(AppUpdatePhase.FAILED, AppUpdatePhase.UNSUPPORTED))) {
+                    OutlinedButton(onClick = inspection.onCheck, enabled = actionsEnabled,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("update-check"),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = VpnControlColors.Accent)) {
+                        Text(strings.get(UiText.UPDATE_CHECK))
+                    }
+                }
+                if (!busy && inspection?.onDiscard != null) {
+                    OutlinedButton(onClick = inspection.onDiscard, enabled = actionsEnabled,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("update-dismiss"),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = VpnControlColors.Accent)) {
+                        Text(strings.get(UiText.UPDATE_DISMISS))
+                    }
+                }
             }
         },
         confirmButton = {
-            if (state.installSession?.resumable == true) Button(onClick = onInstall,
+            if (busy && inspection != null) {
+                inspection.onCancel?.let { cancel ->
+                    OutlinedButton(onClick = cancel, enabled = actionsEnabled,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("update-cancel"),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = VpnControlColors.Accent)) {
+                        Text(strings.get(UiText.CANCEL))
+                    }
+                }
+            } else if (state.installSession?.resumable == true) Button(onClick = onInstall,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("update-install"), colors = darkButtonColors()) {
                 Text(strings.get(UiText.UPDATE_INSTALL))
+            } else if (onDownload != null && state.phase in setOf(AppUpdatePhase.IDLE, AppUpdatePhase.FAILED)) {
+                Button(onClick = onDownload, enabled = actionsEnabled,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("update-download"), colors = darkButtonColors()) {
+                    Text(strings.get(UiText.UPDATE_DOWNLOAD))
+                }
             } else when (state.phase) {
                 AppUpdatePhase.READY -> Button(
                     onClick = onInstall,
+                    enabled = actionsEnabled,
                     modifier = Modifier.heightIn(min = 48.dp).testTag("update-install"),
                     colors = darkButtonColors(),
                 ) {
@@ -95,6 +144,7 @@ fun AppUpdateDialog(
                 AppUpdatePhase.UNSUPPORTED,
                 -> Button(
                     onClick = onRetry,
+                    enabled = actionsEnabled,
                     modifier = Modifier.heightIn(min = 48.dp).testTag("update-retry"),
                     colors = darkButtonColors(),
                 ) {
@@ -104,19 +154,20 @@ fun AppUpdateDialog(
             }
         },
         dismissButton = {
+            val cancel = busy && inspection == null
             OutlinedButton(
                 onClick = onDismiss,
-                enabled = state.phase != AppUpdatePhase.INSTALLING || state.installSession != null,
+                enabled = inspection != null || state.phase != AppUpdatePhase.INSTALLING || state.installSession != null,
                 modifier = Modifier
                     .padding(end = 4.dp)
                     .heightIn(min = 48.dp)
-                    .testTag(if (busy) "update-cancel" else "update-close"),
+                    .testTag(if (cancel) "update-cancel" else "update-close"),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = VpnControlColors.Accent,
                     disabledContentColor = VpnControlColors.TextMuted,
                 ),
             ) {
-                Text(strings.get(if (busy) UiText.CANCEL else UiText.CLOSE))
+                Text(strings.get(if (cancel) UiText.CANCEL else UiText.CLOSE))
             }
         },
     )

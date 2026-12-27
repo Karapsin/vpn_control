@@ -65,6 +65,10 @@ GRADLE_TEXT_ONLY = frozenset((
     "scripts/integration/linux_acceptance_arch.py",
     "scripts/integration/linux_acceptance_rpm_fixture.py",
     "scripts/integration/linux_acceptance_terminal_contract.py",
+    # The TUI installer uses arch_install.sh --skip-build on an already packaged bundle.
+    # Its tests create inert scripts and never invoke the installation command.
+    "scripts/integration/linux_tui_package.py",
+    "scripts/test_linux_tui_package.py",
     # Imports check_launcher to inspect the packaged CLI configuration.
     "scripts/test_android_parity.py",
     "scripts/test_ci_failure_discovery.py",

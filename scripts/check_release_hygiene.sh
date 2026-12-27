@@ -74,6 +74,8 @@ run_check python3 scripts/test_package_linux_deb.py
 run_check python3 scripts/test_package_linux_rpm.py
 run_check python3 scripts/test_linux_public_install_harness.py
 run_check python3 scripts/test_linux_public_install_negative.py -k test_arch_
+run_check python3 scripts/test_linux_tui.py
+run_check python3 scripts/test_linux_tui_package.py
 run_check python3 scripts/test_linux_acceptance_common.py
 run_check python3 scripts/test_linux_acceptance_arch.py
 run_check python3 scripts/test_linux_acceptance_desktop.py

@@ -169,17 +169,24 @@ class DesktopSubscriptionServiceTest {
             hwidGenerator = { "0123456789abcdef0123456789abcdef" },
         )
 
-        val payload = service.refreshSubscriptions(
-            state = MainUiState(subscriptions = subscriptions),
-            locations = emptyList(),
-            subscriptionsToRefresh = subscriptions,
-            onProgress = {},
-            concurrency = 2,
-        ).getOrThrow()
-
-        assertEquals(3, payload.refreshedCount)
+        val runner = DesktopOperationRunner(this, "isolated")
+        runner.execute(com.kardinal.vpncontrol.model.ControlOperationId.SUBSCRIPTIONS_REFRESH,
+            DesktopCliCommand.SubscriptionRefresh("all")) {
+            val payload = service.refreshSubscriptions(
+                state = MainUiState(subscriptions = subscriptions),
+                locations = emptyList(),
+                subscriptionsToRefresh = subscriptions,
+                onProgress = {},
+                concurrency = 2,
+            ).getOrThrow()
+            assertEquals(3, payload.refreshedCount)
+            assertEquals(subscriptions.map(SubscriptionSource::url), payload.locations.map(DesktopLocationRecord::sourceUrl).distinct())
+            DesktopCliResponse.success("OK")
+        }
+        val operation = runner.snapshot().single()
+        assertEquals(3L, operation.completedUnits)
+        assertEquals(3L, operation.totalUnits)
         assertEquals(2, maxRunning)
-        assertEquals(subscriptions.map(SubscriptionSource::url), payload.locations.map(DesktopLocationRecord::sourceUrl).distinct())
     }
 
     @Test

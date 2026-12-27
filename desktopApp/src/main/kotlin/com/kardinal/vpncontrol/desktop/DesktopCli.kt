@@ -3,11 +3,12 @@ package com.kardinal.vpncontrol.desktop
 import com.kardinal.vpncontrol.control.ControlCliParser
 import com.kardinal.vpncontrol.control.ControlCliParseResult
 import com.kardinal.vpncontrol.model.ControlOperationId
+import com.kardinal.vpncontrol.model.ControlPlatform
 import com.kardinal.vpncontrol.model.ControlCode
 import com.kardinal.vpncontrol.model.ControlValue
 
 internal sealed interface DesktopCliCommand {
-    data class ControlServe(val requestId: String, val controllerId: String) : DesktopCliCommand
+    data class ControlServe(val requestId: String, val controllerId: String, val restoreIntent: Boolean = true) : DesktopCliCommand
     data class ControlFrontendIdentityRead(val requestId: String, val frontendId: String) : DesktopCliCommand
     data class ControlFrontendLease(val requestId: String, val controllerId: String, val frontendId: String,
         val action: DesktopFrontendLeaseAction) : DesktopCliCommand
@@ -146,7 +147,10 @@ internal object DesktopCli {
         val invocation = when (val parsed = ControlCliParser.parse(args.toList())) {
             is ControlCliParseResult.Gui -> return null
             is ControlCliParseResult.Help -> {
-                printLine(com.kardinal.vpncontrol.control.ControlCliHelp.render("vpn-control", parsed.operation))
+                val usage = com.kardinal.vpncontrol.control.ControlCliHelp.render("vpn-control", parsed.operation)
+                val terminal = parsed.operation == null && currentDesktopControlPlatform() == ControlPlatform.LINUX &&
+                    "--android" !in args
+                printLine(if (terminal) "$usage\n  vpn-control [--state-dir PATH] tui [--help]" else usage)
                 return 0
             }
             is ControlCliParseResult.Version -> { printLine(DesktopBuildInfo.current().displayVersion); return 0 }

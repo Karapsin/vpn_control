@@ -1,0 +1,504 @@
+"""Observable workflows shared by keyboard-only, mixed and mouse-only passes."""
+
+from __future__ import annotations
+
+from datetime import datetime
+import json
+import re
+import socket
+import subprocess
+
+from linux_tui_input import prefix, visible
+from linux_tui_terminal import Pty, need
+
+
+def scroll_position(frame):
+    progress = next((s.text for s in frame.spans if re.fullmatch(r"\d+–\d+ / \d+", s.text)), None)
+    need(progress, "Expected a visible scroll indicator")
+    return int(progress.split("–")[0])
+
+
+def interaction(p):
+    """Disabled control, covered action, focus, double click, scroll and resize."""
+    need(p.frame.has("Disconnected") and p.frame.selected("1 Main"), "Unexpected startup state")
+    covered = p.frame.find("2 Profile").point
+    if p.method != "mouse":
+        p.key("Down", lambda f: f.focus and f.focus.label == "Find Best Location")
+        p.key("shift+Tab", lambda f: f.focus and f.focus.label == "Connect")
+        if isinstance(p.tty.driver, Pty):
+            p.tty.suspend()
+    if p.method != "keyboard":
+        p.point(p.target("Restart Now").point)
+    p.act("Help", "Ctrl+P", shortcut="question", repeat=2)
+    need(not p.frame.find("1 Main") and not p.frame.has("Operation failed"), "Disabled or covered action fired")
+    if p.method != "mouse":
+        p.key("2")
+        p.key("ctrl+p")
+    if p.method != "keyboard":
+        p.point(covered)
+    p.resize(64, 11)
+    need(p.frame.has("Help") and p.frame.find("Close"), "Input leaked through the help modal")
+    first = scroll_position(p.frame)
+    if p.method != "mouse":
+        p.key("Page_Down", lambda f: scroll_position(f) > first)
+        p.key("Page_Up", lambda f: scroll_position(f) == first)
+    if p.method != "keyboard":
+        p.point(p.target("▼").point, expected=lambda f: scroll_position(f) == first + 1)
+        p.point(p.target("▲").point, expected=lambda f: scroll_position(f) == first)
+        p.point(p.target("▼").point, 5, expected=lambda f: scroll_position(f) > first)
+        p.point(p.target("▲").point, 4, expected=lambda f: scroll_position(f) == first)
+    p.close("Additional settings")
+    p.resize()
+    need(p.frame.selected("1 Main") and p.frame.find("Actions"), "Modal changed parent page")
+
+
+def choose(p, group, option):
+    p.act(prefix(group + " ·"), visible(prefix(group + " ‹")))
+    p.act(prefix(group + " ‹"), visible(option))
+    p.act(option, group + "  ‹ " + option + " ›")
+
+
+def smoke(ws):
+    ws.preflight()
+    with ws.client() as p:
+        before = ws.disconnected()
+        interaction(p)
+        p.tab(2)
+        p.act("Search", visible("Clear"), shortcut="slash")
+        p.text("Search", "q?15 /")
+        p.act("Clear", lambda f: not f.find("Clear"))
+        p.act("Add new subscription", "Subscription URL")
+        p.text("Subscription URL", "https://127.0.0.1:1/private", secret=True)
+        p.close("Discard unsaved changes?", "Cancel")
+        p.act("Cancel", "••••••••")
+        p.close("Discard unsaved changes?", "Cancel")
+        p.act("Confirm", "Add new subscription")
+        p.act("Saved Locations", "Completed")
+        p.tab(3)
+        p.act("Import · File", visible("↑ Parent directory"))
+        p.close(visible("Add Location"))
+        p.tab(4)
+        need(p.frame.has("Session") and p.frame.has("Connection Log"), "Missing statistics or logs")
+        p.act("Operations", visible("Close"))
+        p.close("Connection Log")
+        p.tab(5)
+        expected = not p.frame.selected("Force TCP fallback")
+        p.act("Force TCP fallback", lambda f: f.selected("Force TCP fallback") == expected and f.has("Completed"),
+              repeat=2)
+        p.tab(1)
+        p.act("Actions", visible("Capabilities"), shortcut="ctrl+p")
+        p.text("Search", "Capabilities")
+        p.act("Capabilities", "Supported features")
+        p.close("Additional settings")
+        p.act("Update", "Current version")
+        p.act("Update status", "Completed")
+        p.close("Additional settings")
+        p.act("Additional settings", visible(prefix("VPN / Proxy Mode ·")))
+        choose(p, "VPN / Proxy Mode", "Proxy Only")
+        p.act("Save", lambda f: f.find(prefix("VPN / Proxy Mode · Proxy-only mode")) and f.has("Completed"))
+        p.close(visible("Connect"), "Back")
+        p.detached()
+        p.verify()
+    # A pinned read after exit cannot start a new owner. Compare committed
+    # state, including an effect that distinguishes one click from two.
+    need(ws.disconnected() > before, "No durable revision change")
+    need(ws.data("settings", "show")["mode"] == "proxy-only", "Mode did not persist")
+    rules = ws.data("routing", "show")["routing"]["rules"]
+    need(rules.get("block_quic_udp_443", False) == expected, "Toggle did not commit exactly once")
+    need((ws.state / "workspace.json").is_file(), "Controller did not write the workspace")
+
+
+def committed(f):
+    return f.has("Completed") and not f.find("Save") and not f.find("Confirm")
+
+
+def private_file(path):
+    meta = path.lstat()
+    need(path.is_file() and not path.is_symlink() and not meta.st_mode & 0o077 and meta.st_size > 0,
+         "Expected non-empty, owner-private export")
+    return path.read_bytes()
+
+
+def configuration(content):
+    document = json.loads(content)
+    timestamp = document.pop("exported_at", None)
+    need(isinstance(timestamp, str) and timestamp.endswith("Z"), "Missing UTC export timestamp")
+    try:
+        datetime.fromisoformat(timestamp[:-1] + "+00:00")
+    except ValueError as error:
+        raise AssertionError("Invalid export timestamp") from error
+    return document
+
+
+def file_transfers(ws, p, kind, remove, verify):
+    for button, suffix in (("JSON", "json"), ("QR", "png")):
+        name = f"{kind}.{suffix}"
+        p.act("Export · " + button, "File name")
+        need(p.frame.has(name), "Incorrect default export path")
+        p.act("Save", committed)
+        content = private_file(ws.files / name)
+        if button == "QR":
+            need(content.startswith(b"\x89PNG\r\n\x1a\n"), "Missing QR image")
+        else:
+            oracle = ws.files / "CLI export.json"
+            ws.cli(kind, "export", "--output", str(oracle))
+            need(configuration(content) == configuration(private_file(oracle)), "CLI and TUI exported different documents")
+            p.act("Export · JSON", "File name")
+            p.act("Save", "PERSISTENCE_FAILED")
+            need(content == private_file(ws.files / name), "An existing document was overwritten")
+            p.close(visible("Export · JSON"), "Cancel")
+        remove()
+        p.act("Import · " + ("QR" if button == "QR" else "File"), visible(name))
+        p.act(name, visible("Confirm"))
+        p.act("Confirm", committed)
+        verify()
+
+
+def location(name):
+    return re.compile(r"^\d+ " + re.escape(name) + r"(?: ·|$)")
+
+
+def add_location(p, link, name):
+    p.act("Add Location", "Location config")
+    p.text("Location config (proxy link or JSON)", link, secret=True)
+    p.act("Save", visible(location(name)))
+
+
+def locations(ws):
+    folder = ws.files / "Δ directory"
+    folder.mkdir()
+    (folder / "東京 edited.txt").write_text("socks://127.0.0.1:1081#Edited")
+    with ws.client() as p:
+        p.tab(2)
+        p.act("Saved Locations", "Completed")
+        p.tab(3)
+        add_location(p, "socks://127.0.0.1:1080#First", "First")
+        p.act(location("First"), visible("Select this location"))
+        p.act("Select this location", lambda f: f.selected(location("First")))
+        p.act(location("First"), visible("Edit location"))
+        p.act("Edit location", visible("File"))
+        p.act("File", visible("▸ Δ directory/"))
+        p.act("▸ Δ directory/", visible("東京 edited.txt"))
+        p.act("↑ Parent directory", visible("▸ Δ directory/"))
+        p.act("▸ Δ directory/", visible("東京 edited.txt"))
+        p.act("東京 edited.txt", visible("Save"))
+        p.act("Save", visible(location("Edited")))
+        row, = ws.data("locations", "list")["locations"]
+        need(row["id"] == ws.data("status")["selectedLocationId"], "Edited selection lost")
+
+        def remove():
+            p.act(location("Edited"), visible("Delete location"))
+            p.act("Delete location", visible("Confirm"))
+            p.act("Cancel", visible("Delete location"))
+            p.act("Delete location", visible("Confirm"))
+            p.act("Confirm", lambda f: committed(f) and not f.find(location("Edited")))
+            need(not ws.data("locations", "list")["locations"], "Deletion did not commit")
+
+        def verify():
+            row, = ws.data("locations", "list")["locations"]
+            need(row["name"] == "Edited" and "1081" in ws.data("locations", "show", "Edited")["configuration"],
+                 "Edited location was not preserved")
+
+        verify()
+        file_transfers(ws, p, "locations", remove, verify)
+        p.detached()
+        p.verify()
+
+
+def routing(ws):
+    with ws.client() as p:
+        p.tab(5)
+        need(p.frame.selected("Use Rules"), "Unexpected initial rules state")
+        if p.method == "keyboard":
+            p.focus("Use Rules")
+            p.key("space", "Completed")
+        else:
+            p.act("Use Rules", "Completed")
+        need(ws.data("routing", "show")["routing"]["rules"]["ignore_rules"] is True, "Rules stayed active")
+        p.act("Use Rules", lambda f: f.selected("Use Rules") and f.has("Completed"))
+        p.act(prefix("Direct Domains ·"), visible("Clear All"))
+        p.text("Direct Domains", "*.EXAMPLE.test, second.test")
+        p.act("+", visible("− example.test"))
+        p.act("− second.test", lambda f: not f.find("− second.test"))
+        p.act("Save", committed)
+
+        def domains():
+            return ws.data("routing", "show")["routing"]["rules"]["direct_domain_suffixes"]
+
+        def remove():
+            p.act(prefix("Direct Domains ·"), visible("− example.test"))
+            p.act("Clear All", visible("Confirm"))
+            p.act("Confirm", "No matches")
+            p.act("Save", committed)
+            need(not domains(), "Direct domains remained after clearing")
+
+        def verify():
+            need(domains() == ["example.test"], "Domain normalization or save failed")
+
+        verify()
+        file_transfers(ws, p, "routing", remove, verify)
+        p.detached()
+        p.verify()
+
+
+def subscribe(p, url, name):
+    p.act("Add new subscription", "Subscription URL")
+    p.text("Subscription URL", url, secret=True)
+    p.text("Optional custom name", name)
+    p.act("Save", visible(prefix(name + " ·")))
+
+
+def subscriptions(ws):
+    with ws.client() as p:
+        p.tab(2)
+        subscribe(p, "https://127.0.0.1:1/keep-private", "Trial")
+        row, = ws.data("subscriptions", "list")["subscriptions"]
+        need(row["name"] == "Trial", "Unexpected subscription name")
+        subscribe(p, "https://127.0.0.1:3/other", "Second")
+        p.act("All subscriptions", lambda f: f.selected("All subscriptions") and f.has("Completed"))
+        need(ws.data("source", "show")["subscriptionId"] == "__all_subscriptions__", "Merged source not selected")
+        p.act(prefix("Trial ·"), visible("Tap to use this source"))
+        p.act("Tap to use this source", lambda f: f.selected(prefix("Trial ·")) and f.has("Completed"))
+        need(ws.data("source", "show")["subscriptionId"] == row["id"], "Wrong subscription selected")
+        p.tab(3)
+        need(p.frame.has("Read-only location") and not p.frame.find("Add Location"), "Writable subscription list")
+        p.tab(2)
+        p.act(prefix("Trial ·"), visible("Edit"))
+        p.act("Edit", visible("Clear"))
+        p.act("Clear", lambda f: not f.has("••••••••"))
+        url = "https://127.0.0.1:2/private-edit"
+        p.text("Subscription URL", url, secret=True)
+        p.text("Optional custom name", "New")
+        p.act("Save", visible(prefix("TrialNew ·")))
+        updated = ws.data("subscriptions", "show", row["id"])
+        need(updated["name"] == "TrialNew" and updated["source"] == url, "Subscription edit not durable")
+        p.act("Export Diagnostics", "diagnostics.txt")
+        p.act("Save", committed)
+        need(b"private-edit" not in private_file(ws.files / "diagnostics.txt"), "Diagnostic leaked subscription URL")
+        for name in ("TrialNew", "Second"):
+            p.act(prefix(name + " ·"), visible("Delete subscription"))
+            p.act("Delete subscription", visible("Confirm"))
+            p.act("Confirm", lambda f: committed(f) and not f.find(prefix(name + " ·")))
+        need(not ws.data("subscriptions", "list")["subscriptions"], "Subscription deletion failed")
+        p.detached()
+        p.verify()
+
+
+def settings(p):
+    p.act("Additional settings", visible(prefix("VPN / Proxy Mode ·")))
+
+
+def back_home(p):
+    p.close(visible("Connect"), "Back")
+
+
+def preferences(ws):
+    patch = {"validation.batch-size": 7, "validation.retry-count": 2,
+             "validation.subscription-refresh-concurrency": 4, "validation.active-verification-window-size": 3}
+    (ws.files / "settings.json").write_text(json.dumps(patch))
+    with ws.client() as p:
+        settings(p)
+        p.act("Import settings", visible("settings.json"))
+        p.act("settings.json", visible("Confirm"))
+        p.act("Confirm", committed)
+        values = ws.data("settings", "show")
+        need(all(values[k] == v for k, v in patch.items()), "Settings import did not preserve validation settings")
+        p.act(prefix("Location Test Settings ·"), visible("Save"))
+        p.act((prefix("Batch size"), "+"), visible("Batch size 8"))
+        p.act((prefix("Retry count"), "−"), visible("Retry count 1"))
+        p.act("Save", committed)
+        values = ws.data("settings", "show")
+        need(values["validation.batch-size"] == 8 and values["validation.retry-count"] == 1,
+             "Adjusted the wrong validation field")
+
+        choose(p, "Subscription Auto-Refresh", "Custom interval")
+        p.act("Find best after refresh", lambda f: f.selected("Find best after refresh")
+              != values["refresh.find-best-after-refresh"])
+        p.act("Save", committed)
+        refresh = ws.data("settings", "show")
+        need(refresh["refresh.policy"] == "custom" and refresh["refresh.find-best-after-refresh"]
+             != values["refresh.find-best-after-refresh"], "Custom refresh did not persist")
+        for option in ("Every hour", "Off"):
+            choose(p, "Subscription Auto-Refresh", option)
+            p.act("Save", committed)
+        need(ws.data("settings", "show")["refresh.policy"] == "off", "Scheduled refresh was not disabled")
+
+        for option, value, stored in (
+            ("Custom DNS over HTTPS (DoH)", "https://127.0.0.1/dns-query", "custom-doh"),
+            ("Custom DNS over TLS (DoT)", "tls://127.0.0.1", "custom-dot"),
+        ):
+            choose(p, "Custom DNS", option)
+            p.help("Custom DNS")
+            p.close("Secure DNS endpoint")
+            if stored == "custom-doh":
+                p.text("Secure DNS endpoint", "bad://localhost", secret=True)
+                p.act("Save", "INVALID_ARGUMENT")
+                need(ws.data("settings", "show")["dns.mode"] == "automatic", "Invalid DNS committed")
+            p.act("Clear", lambda f: not f.has("••••••••"))
+            p.text("Secure DNS endpoint", value, secret=True)
+            p.act("Save", committed)
+            dns = ws.data("settings", "show")
+            need(dns["dns.mode"] == stored and dns["dns.endpoint"] == value, "DNS did not persist")
+        choose(p, "Custom DNS", "Automatic secure DNS")
+        p.act("Save", committed)
+        need(ws.data("settings", "show")["dns.mode"] == "automatic", "Automatic DNS did not persist")
+        back_home(p)
+        p.detached()
+        p.verify()
+
+
+def import_key(ws, p, key):
+    p.tty.screen.masked.add("PRIVATE KEY-----")
+    p.act("SSH private key", visible("Import Private Key"))
+    p.act("Import Private Key", visible(key.name))
+    p.act(key.name, visible("Confirm"))
+    p.act("Confirm", committed)
+    need(ws.data("ssh", "key", "status")["present"] is True, "Imported key missing")
+    private = private_file(ws.state / "credentials/home-ssh-private-key")
+    need(private.strip() == key.read_bytes().strip(), "Protected key import did not match selected file")
+
+
+def credentials(ws):
+    key = ws.files / "fixture key"
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f", str(key)],
+                   cwd=ws.files, env=ws.env, check=True, stdin=subprocess.DEVNULL, timeout=15)
+    public = " ".join(key.with_suffix(".pub").read_text().split()[:2])
+    with ws.client() as p:
+        settings(p)
+        need(ws.data("ssh", "key", "status")["present"] is False, "Unexpected saved identity")
+        import_key(ws, p, key)
+        p.act(prefix("SSH Routing ·"), "Route connections through SSH")
+        p.act("SSH private key", "A private key is imported")
+        p.close("Route connections through SSH")
+        p.text("SSH host", "127.0.0.1")
+        p.text("SSH user", "fixture")
+        p.text("Pinned SSH host key", public, secret=True)
+        p.act("Save", committed)
+        values = ws.data("settings", "show")
+        need(values["ssh.host"] == "127.0.0.1" and values["ssh.user"] == "fixture"
+             and values["ssh.host-keys"] == [public] and not values["ssh.enabled"], "SSH draft not preserved")
+        p.act("Export Diagnostics", visible("Save"))
+        p.act("Save", committed)
+        marker = key.read_bytes().splitlines()[1]
+        for document in (private_file(ws.files / "diagnostics.txt"), (ws.state / "workspace.json").read_bytes(),
+                         json.dumps(values).encode()):
+            need(marker not in document and b"PRIVATE KEY-----" not in document, "Private key escaped credential store")
+        p.detached()
+        p.verify()
+
+
+def language(ws):
+    with ws.client() as p:
+        settings(p)
+        p.act(prefix("Language ·"), visible("English"))
+        p.act("Search", visible("Clear"), shortcut="slash")
+        p.text("Search", "ar")
+        p.act("العربية", visible(prefix("اللغة ·")))
+        need(ws.data("settings", "show")["language"] == "ar", "Arabic language did not commit")
+        p.resize(58, 20)
+        # Native labels, live geometry and the selected marker are all mirrored.
+        need(p.frame.find("1 الرئيسية").x > p.frame.find("2 الملف").x, "RTL tabs not mirrored")
+        p.act(prefix("اللغة ·"), visible("English"))
+        p.act("English", visible(prefix("Language ·")))
+        p.resize()
+        need(ws.data("settings", "show")["language"] == "en", "English language did not commit")
+        back_home(p)
+        p.detached()
+        p.verify()
+
+
+def conflict(ws):
+    with ws.client() as first:
+        original = ws.epoch
+        settings(first)
+        choose(first, "Custom DNS", "Custom DNS over HTTPS (DoH)")
+        first.text("Secure DNS endpoint", "https://127.0.0.1/dns-query", secret=True)
+        with ws.client() as second:
+            settings(second)
+            choose(second, "VPN / Proxy Mode", "Proxy Only")
+            second.act("Save", committed)
+            saved = ws.disconnected()
+            first.act("Save", "Settings changed in another client")
+            need(first.frame.has("••••••••"), "Conflict lost the draft")
+            first.close("Discard unsaved changes?", "Cancel")
+            first.act("Confirm", visible(prefix("Custom DNS ·")))
+            back_home(first)
+            need(saved == ws.disconnected(), "Stale settings modified committed state")
+            if second.method == "mouse":
+                second.detached()
+            else:
+                second.key("ctrl+c")
+                second.tty.finish()
+            second.verify()
+        need(ws.guard() == original, "Second client changed controller")
+        data = ws.data("settings", "show")
+        need(data["mode"] == "proxy-only" and data["dns.mode"] == "automatic", "Stale save overwrote settings")
+        ws.shutdown()
+        first.wait("Reconnect to the controller", timeout=35)
+        first.act("Reconnect to the controller", visible("Connect"), timeout=40)
+        ws.epoch = json.loads(ws.endpoint.read_bytes())["controllerId"]
+        need(ws.guard() != original and ws.data("settings", "show") == data, "Replacement lost persisted settings")
+        ws.disconnected()
+        for confirm in (False, True):
+            first.act("Actions", visible("Stop the controller and disconnect"), shortcut="ctrl+p")
+            first.act("Stop the controller and disconnect", visible("Confirm"))
+            if not confirm:
+                first.act("Cancel", visible("Connect"))
+                ws.disconnected()
+        ws.closing = True
+        first.act("Confirm")
+        first.tty.finish()
+        ws.gone()
+        first.verify()
+
+
+def operations(ws):
+    # The listener deliberately holds a TLS client hello on loopback. No
+    # external traffic, trust overrides or timing-based "slow" server.
+    with socket.socket() as gate:
+        gate.bind(("127.0.0.1", 0))
+        gate.listen(1)
+        gate.settimeout(8)
+        with ws.client() as p:
+            p.tab(2)
+            subscribe(p, f"https://127.0.0.1:{gate.getsockname()[1]}/hold", "Stalled")
+            p.act(prefix("Stalled ·"), visible("Tap to use this source"))
+            p.act("Tap to use this source", lambda f: f.selected(prefix("Stalled ·")) and f.has("Completed"))
+            saved = ws.disconnected()
+            p.act("Refresh Active", "In progress")
+            peer, _ = gate.accept()
+            with peer:
+                peer.settimeout(5)
+                need(peer.recv(2, socket.MSG_PEEK) == b"\x16\x03", "Expected a gated TLS refresh")
+                pending, = [job for job in ws.data("operations", "list")["operations"] if not job["final"]]
+                job = pending["id"]
+                need(pending["operation"] == "subscriptions.refresh" and pending["cancellable"],
+                     "Refresh not represented by a cancellable operation")
+                # Closing the initiating terminal must not cancel or replay
+                # the operation. A fresh client observes the original ID.
+                p.detached()
+                p.verify()
+                with ws.client() as other:
+                    other.act("Operations", job)
+                    other.act(re.compile(re.escape(job) + "$"), visible("Wait for completion"))
+                    # A pending request and the old job phase both say
+                    # "In progress". Only the reply includes the job ID.
+                    other.act("Status", "In progress  " + job)
+                    other.act("Wait for completion", visible("Cancel"))
+                    other.act("Cancel", visible("Confirm"))
+                    other.act("Confirm", lambda f: f.has("Cancelling") or f.has("Operation cancelled")
+                              or f.has("Completed"))
+                    peer.close()
+                    done = ws.cli("operations", "wait", job, code="CANCELLED", rc=130)
+                    # Wait returns the operation's result. Cancellation
+                    # has no payload; identity belongs to the envelope.
+                    need(done["operationId"] == job, "Cancellation lost identity")
+                    other.wait("Operation cancelled")
+                    other.close(visible(prefix("subscriptions.refresh")))
+                    other.close(visible("Connect"))
+                    other.detached()
+                    other.verify()
+        need(saved == ws.disconnected(), "Cancelled refresh changed the saved configuration")
+
+
+extended = (locations, routing, subscriptions, preferences, credentials, language, conflict, operations)

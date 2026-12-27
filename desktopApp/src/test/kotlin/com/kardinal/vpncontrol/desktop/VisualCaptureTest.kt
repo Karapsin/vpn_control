@@ -49,6 +49,11 @@ import com.kardinal.vpncontrol.model.ALL_SUBSCRIPTIONS_ID
 import com.kardinal.vpncontrol.model.AppLanguage
 import com.kardinal.vpncontrol.model.AppMode
 import com.kardinal.vpncontrol.model.ConnectionLogEntry
+import com.kardinal.vpncontrol.model.ControlCode
+import com.kardinal.vpncontrol.model.ControlOperation
+import com.kardinal.vpncontrol.model.ControlOperationId
+import com.kardinal.vpncontrol.model.ControlOperationPhase
+import com.kardinal.vpncontrol.model.ControlResult
 import com.kardinal.vpncontrol.model.DnsMode
 import com.kardinal.vpncontrol.model.GeneralStatusMessages
 import com.kardinal.vpncontrol.model.InstalledApp
@@ -363,6 +368,33 @@ class VisualCaptureTest {
         assertTrue(low.isEmpty(), "Settings menu subtitles below 4.5:1: $low")
     }
 
+    @Test
+    fun pendingRestartShowsTheActiveModeWithoutContradictoryOrDuplicateRuntimeLabels() {
+        val strings = AppStrings(AppLanguage.ENGLISH)
+        renderVisualScene("main-restart-desktop") {
+            onNodeWithTag("active-mode").assertTextContains(
+                strings.format(UiText.ACTIVE_MODE, strings.get(UiText.SETTINGS_VPN_MODE)), substring = true)
+            onNodeWithTag("disconnect").assertExists()
+            onNodeWithTag("stop-proxy").assertDoesNotExist()
+            for (mode in AppMode.entries) {
+                onNodeWithText(strings.statusMessage(RuntimeStatusMessages.runtimeMode(mode.name))).assertDoesNotExist()
+            }
+            onNodeWithTag("export-diagnostics").assertHeightIsAtLeast(48.dp)
+        }
+    }
+
+    @Test
+    fun historySceneShowsAllThreeStatusActionsWithoutClipping() {
+        renderVisualScene("operations-desktop") {
+            val buttons = onAllNodes(hasTestTag("operation-status")).fetchSemanticsNodes()
+            assertEquals(3, buttons.size)
+            for (button in buttons) {
+                val bounds = button.boundsInWindow
+                assertTrue(bounds.height >= 48f, "Clipped status action at ${bounds}")
+            }
+        }
+    }
+
     private fun <T> renderVisualScene(sceneId: String, read: ComposeUiTest.(BufferedImage) -> T): T {
         val directory = Files.createTempDirectory("vpn-control-visual-$sceneId")
         val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory))
@@ -377,6 +409,8 @@ class VisualCaptureTest {
                         DesktopVpnControlApp(
                             windowProvider = { error("Native file dialogs are not used by visual tests") },
                             service = service,
+                            previewOperations = visualOperations(sceneId),
+                            activeMode = AppMode.VPN.takeIf { sceneId == "main-restart-desktop" },
                             onCheckAndDownloadUpdate = {},
                             onDismissOrCancelUpdate = {},
                             onInstallUpdate = {},
@@ -601,6 +635,8 @@ class VisualCaptureTest {
                                     error("Native file dialogs are not invoked during app-owned visual capture")
                                 },
                                 service = service,
+                                previewOperations = visualOperations(sceneKey.value),
+                                activeMode = AppMode.VPN.takeIf { sceneKey.value == "main-restart-desktop" },
                                 onCheckAndDownloadUpdate = {},
                                 onDismissOrCancelUpdate = {},
                                 onInstallUpdate = {},
@@ -656,6 +692,19 @@ class VisualCaptureTest {
     }
 
     private fun openSceneMenu(sceneId: String) {
+        val tool = when (sceneId) {
+            "operations-desktop", "controller-shutdown-desktop" -> DesktopGuiTool.OPERATIONS
+            "capabilities-desktop" -> DesktopGuiTool.CAPABILITIES
+            "update-status-desktop", "update-available-desktop", "update-transfer-desktop",
+            "update-retry-desktop" -> DesktopGuiTool.UPDATE_STATUS
+            else -> null
+        }
+        if (tool != null) {
+            compose.onNodeWithTag("main-settings").performClick()
+            compose.onNodeWithTag(tool.tag).performScrollTo().performClick()
+            compose.waitForIdle()
+            if (sceneId == "controller-shutdown-desktop") compose.onNodeWithTag("operation-shutdown").performClick()
+        }
         val scrollTarget = when (sceneId) {
             "profile-add-editor-desktop" -> "profile-save"
             "settings-language-english" -> "language-en"
@@ -868,6 +917,7 @@ private fun visualScenes(manifestPath: Path, platform: String, requested: Set<St
         .map { it.jsonObject }
         .filter { scene -> platform in scene.getValue("platforms").jsonArray.map { it.jsonPrimitive.content } }
         .filter { scene -> scene["geometry_required"]?.jsonPrimitive?.content != "false" }
+        .filterNot { scene -> scene.getValue("id").jsonPrimitive.content.startsWith("terminal-") }
         .filter { scene -> requested.isEmpty() || scene.getValue("id").jsonPrimitive.content in requested }
 }
 
@@ -894,6 +944,19 @@ internal fun visualLocations(): List<DesktopLocationRecord> = listOf(
         isValid = false,
     ),
 )
+
+private fun visualOperations(sceneId: String): List<ControlOperation> {
+    if (sceneId != "operations-desktop") return emptyList()
+    return listOf(
+        ControlOperation("fixture-1", "request-1", ControlOperationId.SUBSCRIPTIONS_REFRESH, ControlOperationPhase.FAILED,
+            false, result = ControlResult("visual-preview", "request-1", ControlCode.RUNTIME_FAILED, 1,
+                operationId = "fixture-1")),
+        ControlOperation("fixture-2", "request-2", ControlOperationId.DIAGNOSTICS_EXPORT, ControlOperationPhase.SUCCEEDED,
+            false, result = ControlResult("visual-preview", "request-2", ControlCode.OK, 1, operationId = "fixture-2")),
+        ControlOperation("fixture-3", "request-3", ControlOperationId.FIND_BEST, ControlOperationPhase.RUNNING,
+            true, completedUnits = 3, totalUnits = 8),
+    )
+}
 
 internal fun visualState(sceneId: String): MainUiState {
     val locations = visualLocations()
@@ -965,10 +1028,11 @@ internal fun visualState(sceneId: String): MainUiState {
     )
 
     state = when (sceneId) {
-        "main-connected", "settings-ssh-pending-restart" -> {
+        "main-connected", "settings-ssh-pending-restart", "main-restart-desktop" -> {
             val restartPending = sceneId == "settings-ssh-pending-restart"
             state.copy(
                 isVpnRunning = true,
+                appMode = if (sceneId == "main-restart-desktop") AppMode.PROXY_ONLY else state.appMode,
                 statusMessage = "Connected through Berlin",
                 showHomeSshRestartDialog = restartPending,
                 homeSshRestartPending = restartPending,
@@ -990,7 +1054,7 @@ internal fun visualState(sceneId: String): MainUiState {
             profileDraft = "vpn://invalid",
             profileTitleDraft = "Unsupported visual fixture",
         )
-        "profile-rename-dialog" -> state.copy(
+        "profile-rename-dialog", "profile-rename-import-desktop" -> state.copy(
             showProfileHistoryRenameDialog = true,
             profileHistoryRenameSource = subscriptions.first().url,
             profileHistoryRenameUrlDraft = subscriptions.first().url,
@@ -1012,12 +1076,13 @@ internal fun visualState(sceneId: String): MainUiState {
             selectedProfileJson = "",
         )
         "locations-selected" -> state.copy(isVpnRunning = true)
-        "locations-add-dialog" -> state.copy(
+        "locations-add-dialog", "locations-add-import-desktop" -> state.copy(
             profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS,
             showLocationDialog = true,
             locationDraft = "vless://visual@example.invalid:443#New",
         )
-        "locations-edit-dialog" -> state.copy(showLocationDialog = true, editingLocationIndex = 0, locationDraft = first.rawLink)
+        "locations-edit-dialog", "locations-edit-import-desktop" -> state.copy(
+            showLocationDialog = true, editingLocationIndex = 0, locationDraft = first.rawLink)
         "locations-mutation-blocked" -> state.copy(
             showLocationMutationBlockedDialog = true,
             locationMutationBlockedMessage = "Disconnect before changing this active location.",
@@ -1075,6 +1140,12 @@ internal fun visualState(sceneId: String): MainUiState {
             subscriptionRefreshCustomHoursDraft = "2.5",
         )
         "settings-validation" -> state.copy(showValidationSettingsDialog = true)
+        "update-status-desktop" -> state.copy(appUpdate = AppUpdateState(currentVersion = "2.0.0"))
+        "update-available-desktop" -> state.copy(appUpdate = AppUpdateState(currentVersion = "2.0.0", availableVersion = "2.0.1"))
+        "update-transfer-desktop" -> state.copy(appUpdate = visualUpdate(AppUpdatePhase.DOWNLOADING)
+            .copy(showDialog = false, availableVersion = "2.0.1", message = ""))
+        "update-retry-desktop" -> state.copy(appUpdate = visualUpdate(AppUpdatePhase.FAILED)
+            .copy(showDialog = false, availableVersion = "2.0.1", message = ""))
         "update-checking" -> state.copy(appUpdate = visualUpdate(AppUpdatePhase.CHECKING))
         "update-downloading" -> state.copy(appUpdate = visualUpdate(AppUpdatePhase.DOWNLOADING))
         "update-verifying" -> state.copy(appUpdate = visualUpdate(AppUpdatePhase.VERIFYING))

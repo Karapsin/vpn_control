@@ -46,6 +46,7 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     headerActions: @Composable () -> Unit = {},
     connectionConfiguration: ConnectionConfigurationPresentation? = null,
+    connectedActions: @Composable () -> Unit = {},
 ) {
     val activeMode = state.profileSourceMode
     val actionMode = connectionConfiguration?.actionMode(state.appMode) ?: state.appMode
@@ -107,6 +108,7 @@ fun MainScreen(
                     connectionConfiguration = connectionConfiguration,
                     modifier = Modifier.testTag("status"),
                 )
+                if (state.isVpnRunning) connectedActions()
                 MainActionButton(
                     icon = powerIcon,
                     label = when {

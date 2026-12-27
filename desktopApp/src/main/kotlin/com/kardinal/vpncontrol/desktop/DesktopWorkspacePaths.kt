@@ -46,7 +46,9 @@ internal object DesktopWorkspacePaths {
         val internalFrontend = remaining.size == 2 && remaining[0] == DESKTOP_FRONTEND_OWNER_ARGUMENT &&
             runCatching { java.util.UUID.fromString(remaining[1]).toString() == remaining[1] }.getOrDefault(false)
         val gui = remaining.all { it in setOf("--autostart", "--tray", "--minimized") }
-        if (!internalOwner && !internalFrontend && !gui) {
+        val tui = remaining == listOf("tui")
+        if (remaining == listOf("tui", "--help")) return@runCatching DesktopWorkspaceInvocation(remaining, null)
+        if (!internalOwner && !internalFrontend && !gui && !tui) {
             val parsed = ControlCliParser.parse(arguments)
             if (parsed is ControlCliParseResult.Help || parsed is ControlCliParseResult.Version)
                 return@runCatching DesktopWorkspaceInvocation(remaining, null)

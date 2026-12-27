@@ -738,6 +738,9 @@ class WorkflowWatchTest(unittest.TestCase):
     def test_visual_attestation_requires_declared_2319_scope_and_every_included_scene(self) -> None:
         self._check_declared_omission("2.3.19", "2.3.18")
 
+    def test_visual_attestation_requires_declared_240_scope_and_every_included_scene(self) -> None:
+        self._check_declared_omission("2.4.0", "2.3.19")
+
     def _check_declared_omission(self, version: str, other: str) -> None:
         sha = "a" * 40
         with tempfile.TemporaryDirectory() as temporary:

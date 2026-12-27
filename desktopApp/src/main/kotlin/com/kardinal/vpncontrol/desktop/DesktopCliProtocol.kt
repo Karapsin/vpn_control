@@ -13,7 +13,11 @@ internal object DesktopCliProtocol {
     fun encodeCommandDocument(command: DesktopCliCommand): String = encodeCommand(command, true)
     private fun encodeCommand(command: DesktopCliCommand, document: Boolean): String {
         return when (command) {
-            is DesktopCliCommand.ControlServe -> "$COMMAND_PREFIX\tcontrol-serve\t${encodeText(command.requestId)}\t${encodeText(command.controllerId)}"
+            is DesktopCliCommand.ControlServe -> {
+                // Older owners must never mistake a terminal attachment for a reconnect request.
+                val verb = if (command.restoreIntent) "control-serve" else "control-terminal"
+                "$COMMAND_PREFIX\t$verb\t${encodeText(command.requestId)}\t${encodeText(command.controllerId)}"
+            }
             is DesktopCliCommand.ControlFrontendIdentityRead -> "$COMMAND_PREFIX\tfrontend-identity\t${encodeText(command.requestId)}\t${encodeText(command.frontendId)}"
             is DesktopCliCommand.ControlPresentationRead -> "$COMMAND_PREFIX\tcontrol-presentation\t${encodeText(command.requestId)}\t${encodeText(command.controllerId.orEmpty())}"
             is DesktopCliCommand.ControlSnapshotRead -> "$COMMAND_PREFIX\tcontrol-snapshot\t${encodeText(command.controllerId.orEmpty())}"
@@ -74,9 +78,10 @@ internal object DesktopCliProtocol {
                 throw IllegalArgumentException("Unsupported activation command.")
             }
             when (parts.getOrNull(1)) {
-                "control-serve" -> {
+                "control-serve", "control-terminal" -> {
                     require(parts.size == 4)
-                    DesktopCliCommand.ControlServe(decodeText(parts[2]), decodeText(parts[3])).also { require(it.valid()) }
+                    DesktopCliCommand.ControlServe(decodeText(parts[2]), decodeText(parts[3]),
+                        restoreIntent = parts[1] == "control-serve").also { require(it.valid()) }
                 }
                 "frontend-identity" -> {
                     require(parts.size == 4)

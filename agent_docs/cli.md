@@ -1,10 +1,29 @@
-# GUI/CLI Control Development
+# GUI, CLI and Linux Terminal Control Development
 
 Authoritative requirements: `CLI-001` through `CLI-008`, `STATE-001` through
-`STATE-005`, and `DESKTOP-001` through `DESKTOP-008` in `contracts.md`.
+`STATE-005`, and `DESKTOP-001` through `DESKTOP-010` in `contracts.md`.
 Read `state-ownership.md` before moving actions and `desktop-lifecycle.md` before
 moving process ownership. Implementation progress is in `work-in-progress.md`;
 this implementation specification is not a claim of packaged availability.
+
+## Linux terminal interface
+
+Dispatch `tui` after workspace and process admission and before graphical
+startup. [Terminal usage](../docs/linux-terminal.md) covers controls and
+compatibility. The signed `control-terminal` message pins the controller
+without restoring reconnect intent. A public `serve` retains its distinct
+startup behavior. Stop on ambiguous attachment or a changed controller.
+Never retry an uncertain write. Keep file paths and QR encoding on the client.
+
+`TuiParityTest` compares the Linux registry and actual probes in
+`DesktopCliParityTest`, `DesktopGuiParityTest` and the terminal driver.
+The six Android application-routing commands stay in the ADB adapter.
+Of the 51 Linux commands, 47 are shared, including confirmed shutdown.
+The CLI and terminal can also show and hide the graphical window. Starting
+a supervised service and the correlated update transport probe are CLI
+service commands. The probe belongs to installer acceptance. They are
+separate from user-facing operations. Presentation reads prove the same
+displayed data when the owner already publishes it in a snapshot.
 
 ## Command Inventory
 

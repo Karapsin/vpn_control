@@ -1,0 +1,16 @@
+╭ VPN Control ────────────────────────────────────────────────── [Help] [Exit] ╮
+│ [● Home] [Profile] [Locations] [Statistics] [Routing]                        │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│ ● Connected                           VPN mode                               │
+│ Germany · Frankfurt                                                          │
+│                                                                              │
+│ ↓ 24.8 Mbps                           ↑ 3.2 Mbps                             │
+│                                                                              │
+│ [ Disconnect ] [ Restart ] [ Find Best ]                                     │
+│ [ Settings ] [ Operations ] [ Updates ]                                      │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰ [Actions] [Search] [Back] ──────────────────────────────────── [Diagnostics] ╯

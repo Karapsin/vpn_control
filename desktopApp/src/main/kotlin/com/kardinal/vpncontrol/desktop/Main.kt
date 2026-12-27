@@ -162,6 +162,7 @@ fun main(launcherArgs: Array<String>) {
     if (args.firstOrNull() == DesktopVpnIntegrationTest.ARG) {
         DesktopVpnIntegrationTest.handleArgs(args)?.let { exitProcess(it) }
     }
+    com.kardinal.vpncontrol.desktop.tui.DesktopTui.handleArgs(args)?.let { exitProcess(it) }
     DesktopCli.handleArgs(args)?.let { exitProcess(it) }
     if (!isDesktopDisplayAvailable()) {
         writeDesktopCliLine(System.err, "VPN Control needs a graphical desktop session; DISPLAY or WAYLAND_DISPLAY is not available.")
@@ -263,12 +264,12 @@ private fun DesktopApplication(
             javax.swing.SwingUtilities.invokeLater { onExitApplication() }
         }
     }
-    fun requestGuiExit(quitOwner: Boolean) {
+    fun requestGuiExit(quitOwner: Boolean, confirmedFrame: DesktopPresentationSnapshot? = null) {
         if (exitRequested) return
-        routingExit.request(coroutineScope, frontend, quitOwner, ::detachFrontend) { failure ->
+        routingExit.request(coroutineScope, frontend, quitOwner, ::detachFrontend, blocked = { failure ->
             if (failure != null) commandFailure = failure
             trayWindowState = trayWindowState.withWindowShown()
-        }
+        }, confirmedFrame = confirmedFrame)
     }
 
     DisposableEffect(visibility) {
@@ -310,8 +311,9 @@ private fun DesktopApplication(
 
     fun installPreparedUpdate() {
         if (updateJob?.isActive == true) return
+        val captured = presentation ?: return
         updateJob = coroutineScope.launch {
-            val result = frontend.read(ControlOperationId.UPDATES_INSTALL)
+            val result = frontend.installUpdate(captured)
             if (!result.ok) commandFailure = result.code
             else if (desktopInstallHandoffIsFinal(result)) javax.swing.SwingUtilities.invokeLater { onExitApplication() }
             updateJob = null
@@ -321,7 +323,7 @@ private fun DesktopApplication(
     if (trayWindowState.traySupported) {
         DesktopTrayIcon(
             appTitle = appStrings.get(UiText.APP_TITLE),
-            connectionActionLabel = trayConnectionActionLabel(state, appStrings),
+            connectionActionLabel = trayConnectionActionLabel(state, appStrings, presentation?.frontend?.runtime?.activeMode),
             findBestLabel = appStrings.get(UiText.FIND_BEST),
             showWindowLabel = appStrings.get(UiText.SHOW_WINDOW),
             hideWindowLabel = appStrings.get(UiText.HIDE_WINDOW),
@@ -389,6 +391,7 @@ private fun DesktopApplication(
                     onCheckAndDownloadUpdate = ::checkAndDownloadUpdate,
                     onDismissOrCancelUpdate = ::dismissOrCancelUpdate,
                     onInstallUpdate = ::installPreparedUpdate,
+                    onQuitController = { requestGuiExit(quitOwner = true, confirmedFrame = it) },
                 )
             }
         }
@@ -542,6 +545,8 @@ internal fun DesktopVpnControlApp(
     routingExit: DesktopRoutingExitGuard = remember { DesktopRoutingExitGuard() },
     readRoutingClipboard: () -> Result<String> = DesktopTextTransfer::readClipboardText,
     readLocationsClipboard: () -> Result<String> = DesktopTextTransfer::readClipboardText,
+    documents: DesktopGuiDocuments = remember { DesktopGuiDocuments(windowProvider) },
+    onQuitController: (DesktopPresentationSnapshot) -> Unit = {},
 ) {
     val controlSession = frontend.session
     val presentation by frontend.presentations.collectAsState()
@@ -562,6 +567,16 @@ internal fun DesktopVpnControlApp(
     var dnsSaving by remember { mutableStateOf(false) }
     var dnsOpening by remember { mutableStateOf(false) }
     var dialogFailure by remember { mutableStateOf<DesktopDialogFailure?>(null) }
+    var tool by remember { mutableStateOf<DesktopGuiTool?>(null) }
+    var readingFile by remember { mutableStateOf(false) }
+    fun openDocument(title: String, qr: Boolean, consume: (Result<String?>) -> Unit) {
+        if (readingFile) return
+        readingFile = true
+        coroutineScope.launch {
+            try { consume(documents.open(title, qr)) }
+            finally { readingFile = false }
+        }
+    }
     fun showFailure(code: ControlCode, operation: ControlOperationId? = null) {
         dialogFailure = DesktopDialogFailure(code, operation)
     }
@@ -571,7 +586,7 @@ internal fun DesktopVpnControlApp(
     var settingsOpening by remember { mutableStateOf(false) }
     var routingDraft by routingExit::draft
     var routingSaving by routingExit::saving
-    var routingImporting by routingExit::importing
+    var updatingRules by routingExit::updatingRules
     var routingRefresh by remember { mutableStateOf(0) }
     val routingOpening = remember(currentScreen, routingRefresh, ownerFrame.controllerId) { Any() }
     val activeRoutingOpening by rememberUpdatedState(routingOpening)
@@ -600,32 +615,32 @@ internal fun DesktopVpnControlApp(
         return false
     }
     fun guardedAction(command: ControlCommand) {
-        val importing = command.operation == ControlOperationId.ROUTING_IMPORT
-        if (importing && !routingTransferAllowed()) return
+        val routingChange = command.changesDisplayedRules
+        if (routingChange && !routingTransferAllowed()) return
         // The presentation can run ahead of a pending refresh or lag a successful local save.
-        val request = if (importing) checkNotNull(displayedRouting).importRequest(command)
+        val request = if (routingChange) checkNotNull(displayedRouting).changeRequest(command)
             else desktopFrontendGuardedRequest(ownerFrame, command, locationActionIdentity)
-        if (importing) {
-            routingImporting = true
+        if (routingChange) {
+            updatingRules = true
             routingRefresh++
         }
         coroutineScope.launch {
             try {
-                val result = if (importing) frontend.submitRouting(request) else frontend.submit(request)
+                val result = if (routingChange) frontend.submitRouting(request) else frontend.submit(request)
                 if (result?.ok != true) {
                     val failure = result?.code ?: ControlCode.OUTCOME_UNKNOWN
-                    if (importing) routingDraft = routingDraft?.copy(failure = failure)
+                    if (routingChange) routingDraft = routingDraft?.copy(failure = failure)
                     showFailure(failure, command.operation)
                 }
             } finally {
-                if (importing) routingImporting = false
+                if (routingChange) updatingRules = false
             }
         }
     }
     fun importContent(operation: ControlOperationId, content: Result<String?>) {
         desktopImportContent(operation, content, ::guardedAction) { showFailure(it) }
     }
-    fun exportContent(operation: ControlOperationId, clipboard: Boolean, title: String, filename: String) {
+    fun exportContent(operation: ControlOperationId, clipboard: Boolean, title: String, filename: String, qr: Boolean = false) {
         coroutineScope.launch {
             if (operation == ControlOperationId.ROUTING_EXPORT && !routingTransferAllowed()) return@launch
             val result = frontend.read(operation)
@@ -633,10 +648,13 @@ internal fun DesktopVpnControlApp(
             val content = (result.data["content"] as? ControlValue.Text)?.value
             if (!result.ok || content == null) {
                 showFailure(if (!result.ok) result.code else ControlCode.INCOMPATIBLE_PROTOCOL, operation)
+            } else if (clipboard) {
+                if (DesktopTextTransfer.writeClipboardText(content).isFailure) showFailure(ControlCode.PERSISTENCE_FAILED)
             } else {
-                val written = if (clipboard) DesktopTextTransfer.writeClipboardText(content)
-                    else DesktopTextTransfer.saveTextFile(windowProvider(), title, filename, content).map { Unit }
-                if (written.isFailure) showFailure(ControlCode.PERSISTENCE_FAILED)
+                val saved = documents.save(title, filename, content, qr)
+                if (saved.code != ControlCode.OK && saved.code != ControlCode.CANCELLED) {
+                    dialogFailure = DesktopDialogFailure(saved.code, operation, saved.oversizedQrBytes)
+                }
             }
         }
     }
@@ -811,7 +829,7 @@ internal fun DesktopVpnControlApp(
         }
     }
     LaunchedEffect(controlSession) {
-        if (controlSession != null && state.showDnsDialog && dnsDraft == null) toggleLocalDns()
+        if (state.showDnsDialog && dnsDraft == null) toggleLocalDns()
         if (state.showRefreshPolicyDialog) toggleLocalSettings(DesktopSettingsDraftGroup.REFRESH)
         else if (state.showValidationSettingsDialog) toggleLocalSettings(DesktopSettingsDraftGroup.VALIDATION)
         else if (state.showLanguageDialog) toggleLocalSettings(DesktopSettingsDraftGroup.LANGUAGE)
@@ -841,6 +859,11 @@ internal fun DesktopVpnControlApp(
         LocalAppStrings provides appStrings,
         LocalLayoutDirection provides appLayoutDirection(appStrings.language),
     ) {
+    tool?.let { selected ->
+        DesktopGuiToolDialog(selected, frontend, state.appUpdate, documents, onInstallUpdate, onQuitController) {
+            tool = null
+        }
+    }
     dialogFailure?.let { failure ->
         DesktopControlFailureDialog(appStrings, failure) { dialogFailure = null }
     }
@@ -858,6 +881,20 @@ internal fun DesktopVpnControlApp(
                         label = { Text(appStrings.get(UiText.LOCATION_CONFIG_LABEL)) },
                     )
                     Text(appStrings.get(UiText.LOCATION_CONFIG_HELP), color = Color(0xFFD3E3EE), fontSize = 12.sp)
+                    EditorFileButtons("location-import", allowQr = locationEditorTarget == null,
+                        enabled = !readingFile && !locationEditorSaving) { qr ->
+                        val opened = locationDraft
+                        val original = locationEditorText
+                        openDocument(appStrings.get(UiText.IMPORT), qr) { result ->
+                            if (locationDraft != opened || locationEditorText != original) return@openDocument
+                            result.fold({ value ->
+                                if (value != null) {
+                                    locationEditorText = value
+                                    locationEditorError = null
+                                }
+                            }, { locationEditorError = LocationEditorFailure(desktopInputFailureCode(it)) })
+                        }
+                    }
                     locationEditorError?.let { failure ->
                         val message = when {
                             failure.code == ControlCode.READ_ONLY_SOURCE ->
@@ -872,7 +909,7 @@ internal fun DesktopVpnControlApp(
                 }
             },
             confirmButton = {
-                TextButton(enabled = !state.isBusy && !locationEditorSaving, modifier = Modifier.heightIn(min = 48.dp).testTag("dialog-save"), onClick = {
+                TextButton(enabled = !state.isBusy && !locationEditorSaving && !readingFile, modifier = Modifier.heightIn(min = 48.dp).testTag("dialog-save"), onClick = {
                     val captured = locationDraft?.copy(content = locationEditorText)
                     if (captured != null && !locationEditorSaving) {
                         locationEditorSaving = true
@@ -946,16 +983,17 @@ internal fun DesktopVpnControlApp(
             if (!sshKeyImporting) {
                 val capturedSnapshot = ownerFrame
                 val revision = capturedSnapshot.configurationRevision
-                val action = sshKeyImport ?: desktopSshKeyInput(
-                    DesktopTextTransfer.openTextFile(windowProvider(), appStrings.get(UiText.IMPORT_PRIVATE_KEY)),
-                    capturedSnapshot.controllerId, revision,
-                    onFailure = { showFailure(it) },
-                )
-                if (action != null) {
-                sshKeyImport = action
+                val opening = settingsDraft?.openingId
+                val retry = sshKeyImport
                 sshKeyImporting = true
                 coroutineScope.launch {
                     try {
+                        val action = retry ?: desktopSshKeyInput(
+                            documents.open(appStrings.get(UiText.IMPORT_PRIVATE_KEY)),
+                            capturedSnapshot.controllerId, revision, onFailure = { showFailure(it) },
+                        ) ?: return@launch
+                        if (settingsDraft?.openingId != opening) return@launch
+                        sshKeyImport = action
                         val result = frontend.submit(action.request())
                         if (sshKeyImport?.openingId == action.openingId) {
                             if (result.ok) {
@@ -965,7 +1003,6 @@ internal fun DesktopVpnControlApp(
                             } else settingsDraft = settingsDraft?.copy(failure = result.code)
                         }
                     } finally { sshKeyImporting = false }
-                }
                 }
             }
         },
@@ -1043,14 +1080,20 @@ internal fun DesktopVpnControlApp(
                     state = state,
                     activeProfileLabel = activeProfile,
                     showSubscriptionMismatchWarning = showMismatchWarning,
-                    statusDetails = frame.activity.runtimeDetails.messages(),
+                    statusDetails = frame.activity.runtimeDetails.messages(includeMode = frame.runtime.activeMode == null),
                     connectionConfiguration = com.kardinal.vpncontrol.shared.ui.ConnectionConfigurationPresentation(
                         runtimeRunning = frame.runtime.runtimeRunning,
                         activeLocationName = frame.runtime.activeLocationId?.let { id ->
                             frame.locations.singleOrNull { it.id == id }?.name
                         },
                         restartRequired = frame.runtime.restartRequired,
+                        activeMode = frame.runtime.activeMode,
                     ),
+                    connectedActions = {
+                        DesktopConnectedActions(frame.runtime.activeMode, frame.runtime.configuredMode, enabled = !state.isBusy) {
+                            coroutineScope.launch { executeCommand(DesktopCliCommand.Restart) }
+                        }
+                    },
                     onToggleVpn = {
                         if (state.isBusy) return@MainScreen
                         coroutineScope.launch { executeCommand(if (state.isVpnRunning) DesktopCliCommand.Off else DesktopCliCommand.On) }
@@ -1085,6 +1128,12 @@ internal fun DesktopVpnControlApp(
                             onToggleValidationSettingsDialog = { toggleLocalSettings(DesktopSettingsDraftGroup.VALIDATION) },
                             onToggleLanguageDialog = { toggleLocalSettings(DesktopSettingsDraftGroup.LANGUAGE) },
                             onCheckAndDownloadUpdate = onCheckAndDownloadUpdate,
+                            onOpenTool = { tool = it },
+                            onImportSettings = {
+                                openDocument(appStrings.get(UiText.SETTINGS_APPLY), false) { result ->
+                                    importContent(ControlOperationId.SETTINGS_APPLY, result)
+                                }
+                            },
                             onIgnoreRulesChange = { guardedAction(ControlCommand(ControlOperationId.ROUTING_SET,
                                 mapOf("key" to ControlValue.Text("ignore-rules"), "value" to ControlValue.Text(it.toString())))) },
                         )
@@ -1102,7 +1151,16 @@ internal fun DesktopVpnControlApp(
                             profileHistoryRenameUrlDraft = subscriptionDraft?.source.orEmpty(),
                             profileHistoryRenameDraft = subscriptionDraft?.name.orEmpty()),
                         editorFailure = subscriptionDraft?.failure,
-                        editorSaving = subscriptionSaving,
+                        editorSaving = subscriptionSaving || readingFile,
+                        onImportSubscription = { qr ->
+                            val opened = subscriptionDraft
+                            openDocument(appStrings.get(UiText.IMPORT), qr) { result ->
+                                if (subscriptionDraft != opened) return@openDocument
+                                result.fold({ value ->
+                                    if (value != null) subscriptionDraft = opened?.copy(source = value.trim(), failure = null)
+                                }, { subscriptionDraft = opened?.copy(failure = desktopInputFailureCode(it)) })
+                            }
+                        },
                         subscriptions = frame.subscriptions,
                         onActivateSelection = { id -> submitSource(com.kardinal.vpncontrol.model.ControlCommand(
                             com.kardinal.vpncontrol.model.ControlOperationId.SOURCE_SET,
@@ -1141,7 +1199,7 @@ internal fun DesktopVpnControlApp(
                 }
 
                 AppScreen.LOCATIONS -> LocationsScreen(
-                    state = state,
+                    state = frame.runtime.activeMode?.let { state.copy(appMode = it) } ?: state,
                     locations = presentationLocations.map { it.toSharedRow() },
                     selectedName = state.selectedProfileName.takeIf(String::isNotBlank),
                     activeProfileLabel = activeProfile,
@@ -1227,13 +1285,13 @@ internal fun DesktopVpnControlApp(
                     controls = {
                         DesktopActionRow(
                             visualScope = "locations",
-                            onImportFile = {
-                                importContent(ControlOperationId.LOCATIONS_IMPORT,
-                                    DesktopTextTransfer.openTextFile(windowProvider(), appStrings.get(UiText.IMPORT)))
+                            transferEnabled = !readingFile,
+                            onImportFile = { qr ->
+                                openDocument(appStrings.get(UiText.IMPORT), qr) { importContent(ControlOperationId.LOCATIONS_IMPORT, it) }
                             },
                             onImportClipboard = { importContent(ControlOperationId.LOCATIONS_IMPORT, readLocationsClipboard()) },
-                            onExportFile = {
-                                exportContent(ControlOperationId.LOCATIONS_EXPORT, false, appStrings.get(UiText.LOCATIONS_EXPORT_TITLE), "locations.json")
+                            onExportFile = { qr ->
+                                exportContent(ControlOperationId.LOCATIONS_EXPORT, false, appStrings.get(UiText.LOCATIONS_EXPORT_TITLE), "locations.json", qr)
                             },
                             onExportClipboard = { exportContent(ControlOperationId.LOCATIONS_EXPORT, true, "", "") },
                         )
@@ -1246,29 +1304,34 @@ internal fun DesktopVpnControlApp(
                     else Text(appStrings.controlFeedback(failure), color = MaterialTheme.colorScheme.error)
                 } else RoutingRulesScreen(
                     state = if (displayedRouting == null) state else state.copy(
-                        routingDirectDomainsDraft = displayedRouting.domains, routingDirectDomainSuffixesDraft = null),
+                        routingDirectDomainsDraft = displayedRouting.domains, routingDirectDomainSuffixesDraft = null,
+                        routingBlockQuicUdp443Draft = displayedRouting.blockQuic),
                     onAppSearchChange = {},
                     onToggleProxyApp = {},
                     onSelectAllProxyApps = {},
                     onClearAllProxyApps = {},
                     onDirectDomainsChange = { domains ->
-                        if (!routingImporting && !routingExit.exiting && displayedRouting != null && activeRoutingOpening === routingOpening) {
+                        if (!updatingRules && !routingExit.exiting && displayedRouting != null && activeRoutingOpening === routingOpening) {
                             routingDraft = routingDraft?.edit(displayedRouting, domains)
                         }
                     },
-                    onBlockQuicUdp443Change = {},
+                    onBlockQuicUdp443Change = { enabled ->
+                        guardedAction(ControlCommand(ControlOperationId.ROUTING_SET, mapOf(
+                            "key" to ControlValue.Text("block-quic-udp443"),
+                            "value" to ControlValue.Text(enabled.toString()))))
+                    },
+                    quicEditable = !routingExit.busy && !routingExit.exiting && !readingFile && !state.isBusy,
                     showAppAssignments = false,
                     controls = {
                         DesktopActionRow(
                             visualScope = "routing",
-                            transferEnabled = !routingExit.busy && !routingExit.exiting,
-                            onImportFile = {
-                                importContent(ControlOperationId.ROUTING_IMPORT,
-                                    DesktopTextTransfer.openTextFile(windowProvider(), appStrings.get(UiText.IMPORT)))
+                            transferEnabled = !routingExit.busy && !routingExit.exiting && !readingFile,
+                            onImportFile = { qr ->
+                                openDocument(appStrings.get(UiText.IMPORT), qr) { importContent(ControlOperationId.ROUTING_IMPORT, it) }
                             },
                             onImportClipboard = { importContent(ControlOperationId.ROUTING_IMPORT, readRoutingClipboard()) },
-                            onExportFile = {
-                                exportContent(ControlOperationId.ROUTING_EXPORT, false, appStrings.get(UiText.RULES_EXPORT_TITLE), "routing-rules.json")
+                            onExportFile = { qr ->
+                                exportContent(ControlOperationId.ROUTING_EXPORT, false, appStrings.get(UiText.RULES_EXPORT_TITLE), "routing-rules.json", qr)
                             },
                             onExportClipboard = { exportContent(ControlOperationId.ROUTING_EXPORT, true, "", "") },
                         )
@@ -1286,8 +1349,9 @@ internal fun DesktopVpnControlApp(
 private fun trayConnectionActionLabel(
     state: MainUiState,
     strings: com.kardinal.vpncontrol.shared.ui.AppStrings,
+    activeMode: AppMode?,
 ): String {
-    return when (state.appMode) {
+    return when (activeMode ?: state.appMode) {
         AppMode.VPN -> if (state.isVpnRunning) strings.get(UiText.STOP_VPN) else strings.get(UiText.START_VPN)
         AppMode.PROXY_ONLY -> if (state.isVpnRunning) strings.get(UiText.STOP_PROXY) else strings.get(UiText.START_PROXY)
     }
@@ -1295,7 +1359,8 @@ private fun trayConnectionActionLabel(
 
 private data class LocationEditorFailure(val code: ControlCode, val duplicateRow: String? = null)
 
-private data class DesktopDialogFailure(val code: ControlCode, val operation: ControlOperationId? = null)
+private data class DesktopDialogFailure(val code: ControlCode, val operation: ControlOperationId? = null,
+    val oversizedQrBytes: Int? = null)
 
 @Composable
 private fun DesktopControlFailureDialog(strings: AppStrings, failure: DesktopDialogFailure, onDismiss: () -> Unit) {
@@ -1305,6 +1370,9 @@ private fun DesktopControlFailureDialog(strings: AppStrings, failure: DesktopDia
         title = { Text(strings.get(UiText.STATUS)) },
         text = {
             val message = when {
+                failure.oversizedQrBytes != null -> strings.format(UiText.QR_TOO_LARGE_MESSAGE,
+                    strings.get(if (failure.operation == ControlOperationId.LOCATIONS_EXPORT) UiText.EXPORT_KIND_LOCATIONS
+                        else UiText.EXPORT_KIND_RULES), failure.oversizedQrBytes)
                 failure.operation == ControlOperationId.LOCATIONS_DELETE && failure.code == ControlCode.READ_ONLY_SOURCE ->
                     strings.statusMessage(LocationStatusMessages.subscriptionLocationDeleteReadOnly())
                 failure.operation == ControlOperationId.LOCATIONS_IMPORT && failure.code == ControlCode.READ_ONLY_SOURCE ->
@@ -1319,7 +1387,7 @@ private fun DesktopControlFailureDialog(strings: AppStrings, failure: DesktopDia
     )
 }
 
-private fun AppStrings.controlFeedback(code: ControlCode): String = when (code) {
+internal fun AppStrings.controlFeedback(code: ControlCode): String = when (code) {
     ControlCode.CANCELLED -> get(UiText.OPERATION_CANCELLED)
     // The request may still complete. Don't describe an unresolved outcome as a failure.
     ControlCode.TIMEOUT, ControlCode.OUTCOME_UNKNOWN -> "${get(UiText.STATUS)} (${code.wireName})"
@@ -1347,6 +1415,7 @@ private fun DesktopProfileContent(
     onSubscriptionRenameUrlDraftChange: (String) -> Unit,
     onSubscriptionRenameDraftChange: (String) -> Unit,
     onSaveSubscriptionRename: () -> Unit,
+    onImportSubscription: (Boolean) -> Unit,
     onRefreshSubscription: (String) -> Unit,
     onRefreshAllSubscriptions: () -> Unit,
     editorFailure: com.kardinal.vpncontrol.model.ControlCode? = null,
@@ -1378,7 +1447,7 @@ private fun DesktopProfileContent(
                 Text(strings.get(UiText.RENAME_SUBSCRIPTION))
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     editorFailure?.let { Text(strings.subscriptionFeedback(it), color = MaterialTheme.colorScheme.error) }
                     OutlinedTextField(
                         value = state.profileHistoryRenameUrlDraft,
@@ -1387,6 +1456,7 @@ private fun DesktopProfileContent(
                         label = { Text(strings.get(UiText.SUBSCRIPTION_URL)) },
                         singleLine = true,
                     )
+                    EditorFileButtons("profile-rename", allowQr = false, enabled = !editorSaving, onImportSubscription)
                     OutlinedTextField(
                         value = state.profileHistoryRenameDraft,
                         onValueChange = onSubscriptionRenameDraftChange,
@@ -1730,6 +1800,7 @@ private fun DesktopProfileContent(
                             color = Color(0xFFD3E3EE),
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        EditorFileButtons("profile-import", allowQr = true, enabled = !editorSaving, onImportSubscription)
                         Button(
                             onClick = onSaveSubscriptionDraft,
                             enabled = !editorSaving,
@@ -1760,6 +1831,8 @@ private fun DesktopAdditionalSettingsMenu(
     onToggleValidationSettingsDialog: () -> Unit,
     onToggleLanguageDialog: () -> Unit,
     onCheckAndDownloadUpdate: () -> Unit,
+    onOpenTool: (DesktopGuiTool) -> Unit,
+    onImportSettings: () -> Unit,
     onIgnoreRulesChange: (Boolean) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -1973,6 +2046,19 @@ private fun DesktopAdditionalSettingsMenu(
                     expanded = false
                     onCheckAndDownloadUpdate()
                 },
+            )
+            DesktopGuiTool.entries.forEach { tool ->
+                DropdownMenuItem(
+                    modifier = Modifier.testTag(tool.tag),
+                    text = { Text(strings.get(tool.label)) },
+                    onClick = { expanded = false; onOpenTool(tool) },
+                )
+            }
+            DropdownMenuItem(
+                modifier = Modifier.testTag("settings-apply"),
+                text = { Text(strings.get(UiText.SETTINGS_APPLY)) },
+                enabled = !state.isBusy,
+                onClick = { expanded = false; onImportSettings() },
             )
         }
     }
@@ -2653,9 +2739,9 @@ private fun DesktopAddSubscriptionLauncherCard(
 @Composable
 private fun DesktopActionRow(
     visualScope: String,
-    onImportFile: () -> Unit,
+    onImportFile: (Boolean) -> Unit,
     onImportClipboard: () -> Unit,
-    onExportFile: () -> Unit,
+    onExportFile: (Boolean) -> Unit,
     onExportClipboard: () -> Unit,
     transferEnabled: Boolean = true,
 ) {
@@ -2685,7 +2771,7 @@ private fun DesktopActionRow(
                     text = { Text(strings.get(UiText.FILE)) },
                     onClick = {
                         showImportMenu = false
-                        onImportFile()
+                        onImportFile(false)
                     },
                 )
                 DropdownMenuItem(
@@ -2695,6 +2781,11 @@ private fun DesktopActionRow(
                         showImportMenu = false
                         onImportClipboard()
                     },
+                )
+                DropdownMenuItem(
+                    modifier = Modifier.testTag("import-qr"),
+                    text = { Text(strings.get(UiText.QR)) },
+                    onClick = { showImportMenu = false; onImportFile(true) },
                 )
             }
         }
@@ -2717,7 +2808,7 @@ private fun DesktopActionRow(
                     text = { Text(strings.get(UiText.FILE)) },
                     onClick = {
                         showExportMenu = false
-                        onExportFile()
+                        onExportFile(false)
                     },
                 )
                 DropdownMenuItem(
@@ -2727,6 +2818,11 @@ private fun DesktopActionRow(
                         showExportMenu = false
                         onExportClipboard()
                     },
+                )
+                DropdownMenuItem(
+                    modifier = Modifier.testTag("export-qr"),
+                    text = { Text(strings.get(UiText.QR)) },
+                    onClick = { showExportMenu = false; onExportFile(true) },
                 )
             }
         }

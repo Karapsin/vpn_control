@@ -18,7 +18,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 internal data class DesktopFrontendRoutingDraft(val owner: String?, val revision: Long, val domains: String,
     val openingId: String = java.util.UUID.randomUUID().toString(), val failure: ControlCode? = null,
-    val committedDomains: String = domains) {
+    val committedDomains: String = domains, val blockQuic: Boolean = false) {
     val pendingSave: Boolean get() = failure == null && domains != committedDomains
 
     fun edit(displayed: DesktopFrontendRoutingDraft, replacement: String): DesktopFrontendRoutingDraft {
@@ -41,9 +41,10 @@ internal data class DesktopFrontendRoutingDraft(val owner: String?, val revision
         val args = mapOf("key" to ControlValue.Text("direct-domains"), "value" to ControlValue.Text(input))
         return frontendSettingsRequest(openingId, owner, revision, args).copy(command = ControlCommand(ControlOperationId.ROUTING_SET, args))
     }
-    fun importRequest(command: ControlCommand): ControlRequest {
-        require(command.operation == ControlOperationId.ROUTING_IMPORT)
-        return frontendSettingsRequest(openingId, owner, revision, command.arguments).copy(command = command)
+    fun changeRequest(command: ControlCommand): ControlRequest {
+        require(command.changesDisplayedRules)
+        return frontendSettingsRequest(openingId, owner, revision, command.arguments,
+            command.operation.wireName + ":" + ControlDocumentCodec.encodeValues(command.arguments)).copy(command = command)
     }
 
     override fun toString() = "DesktopFrontendRoutingDraft(revision=$revision, input=<redacted>)"
@@ -55,10 +56,17 @@ internal data class DesktopFrontendRoutingDraft(val owner: String?, val revision
             val rules = (routing.getValue("rules") as ControlValue.ObjectValue).values
             val suffixes = (rules.getValue("direct_domain_suffixes") as ControlValue.ArrayValue).values
             val domains = RoutingRules.parseDirectDomainSuffixes(suffixes.map { (it as ControlValue.Text).value })
-            return DesktopFrontendRoutingDraft(result.controllerId, result.configurationRevision, domains.joinToString("\n"))
+            val blockQuic = (rules["block_quic_udp_443"] as? ControlValue.BooleanValue)?.value ?: false
+            return DesktopFrontendRoutingDraft(result.controllerId, result.configurationRevision, domains.joinToString("\n"),
+                blockQuic = blockQuic)
         }
     }
 }
+
+/** Home's global Use Rules switch has its own presentation revision. These act on the open rules editor. */
+internal val ControlCommand.changesDisplayedRules: Boolean
+    get() = operation == ControlOperationId.ROUTING_IMPORT ||
+        operation == ControlOperationId.ROUTING_SET && arguments["key"] == ControlValue.Text("block-quic-udp443")
 
 internal fun desktopFrontendGuardedRequest(frame: DesktopPresentationSnapshot, command: ControlCommand,
     openingId: String): ControlRequest = frontendSettingsRequest(openingId, frame.controllerId, frame.configurationRevision,
@@ -75,14 +83,14 @@ internal suspend fun DesktopFrontendClient.submitRouting(request: ControlRequest
     null
 }
 
-/** Only local window close and tray Quit wait for edits. Owner-authorized exits bypass this guard. */
+/** Window close, tray Quit and confirmed shutdown wait for edits. Owner-authorized exits bypass this guard. */
 internal class DesktopRoutingExitGuard {
     var draft by mutableStateOf<DesktopFrontendRoutingDraft?>(null)
     var saving by mutableStateOf(false)
-    var importing by mutableStateOf(false)
+    var updatingRules by mutableStateOf(false)
     var exiting by mutableStateOf(false)
         private set
-    val busy: Boolean get() = importing || saving || draft?.pendingSave == true
+    val busy: Boolean get() = updatingRules || saving || draft?.pendingSave == true
 
     fun request(
         scope: CoroutineScope,
@@ -90,6 +98,7 @@ internal class DesktopRoutingExitGuard {
         quitOwner: Boolean,
         detach: () -> Unit,
         blocked: (ControlCode?) -> Unit,
+        confirmedFrame: DesktopPresentationSnapshot? = null,
     ) {
         if (exiting) return
         val pending = busy
@@ -106,7 +115,11 @@ internal class DesktopRoutingExitGuard {
                 }
             }
             if (quitOwner) {
-                val result = try { frontend.read(ControlOperationId.QUIT) } catch (_: Exception) {
+                val result = try {
+                    if (confirmedFrame == null) frontend.read(ControlOperationId.QUIT)
+                    else frontend.submit(desktopFrontendGuardedRequest(confirmedFrame, ControlCommand(ControlOperationId.QUIT),
+                        java.util.UUID.randomUUID().toString()))
+                } catch (_: Exception) {
                     currentCoroutineContext().ensureActive()
                     null
                 }

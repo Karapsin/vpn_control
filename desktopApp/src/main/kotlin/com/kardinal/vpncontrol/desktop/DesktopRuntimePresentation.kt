@@ -10,8 +10,8 @@ internal data class DesktopRuntimePresentation(
     val failedPreflightChecks: Int?,
     val outboundStatusAvailable: Boolean = false,
 ) {
-    fun messages(): List<String> = buildList {
-        add(RuntimeStatusMessages.runtimeMode(mode.name))
+    fun messages(includeMode: Boolean = true): List<String> = buildList {
+        if (includeMode) add(RuntimeStatusMessages.runtimeMode(mode.name))
         localProxyPort?.let { add(RuntimeStatusMessages.localProxy("127.0.0.1:$it")) }
         preflightMode?.let { checked -> failedPreflightChecks?.let { failed ->
             add(if (failed == 0) RuntimeStatusMessages.preflightPassed(checked)

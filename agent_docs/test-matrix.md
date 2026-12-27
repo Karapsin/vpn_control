@@ -33,7 +33,18 @@ hygiene. With the MCP environment installed, run
 `.agent_venv/bin/python -m unittest agent_tools.tests.test_linux_acceptance_mcp`
 to include the live SDK session check. The [native inventory](linux-acceptance.md)
 also requires 64 installed procedures plus S01 and S02 on both routes.
-Repeat the 59 Linux visual verdicts on the exact candidate.
+Repeat all Linux visual verdicts in the manifest on the exact candidate.
+
+Linux terminal changes require `TuiParityTest`, `DesktopCliParityTest`,
+`DesktopGuiParityTest` and the rest of `:desktopApp:test`. Run
+`python3 scripts/test_linux_tui.py` and `python3 scripts/test_linux_tui_package.py`.
+Use `scripts/integration/linux_tui_package.py` for fresh and upgrade installs
+in disposable guests. Run the installed launcher against
+`scripts/linux_tui_acceptance.py --tier full --method all` with both
+`--terminal pty` and `--terminal xterm`. The guest tier covers live
+traffic, SSH, simultaneous clients and authorization separately.
+Keep the original boot, workspace, package and controller identities in
+the evidence. Follow TEST-001 for each new failure type.
 
 ### Path mapping
 

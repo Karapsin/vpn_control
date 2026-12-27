@@ -199,6 +199,9 @@ class VisualReviewTest(unittest.TestCase):
     def test_release_2319_records_macos_omission_in_review_receipt_and_status(self) -> None:
         self._check_release_omission("2.3.19")
 
+    def test_release_240_records_macos_omission_in_review_receipt_and_status(self) -> None:
+        self._check_release_omission("2.4.0")
+
     def _check_release_omission(self, version: str) -> None:
         (self.root / "gradle.properties").write_text(f"vpnControlVersion={version}\n")
         platforms = list(visual_review.PLATFORMS)
@@ -208,7 +211,7 @@ class VisualReviewTest(unittest.TestCase):
         (self.root / "docs").mkdir()
         changelog = self.root / "docs/CHANGELOG.md"
         section = f"## {version} - 2026-12-27\n\n- The macOS visual review was skipped for v{version}.\n"
-        for prefix in ("## Unreleased\n\n- Pending changes.\n\n", "## 2.4.0 - 2026-12-28\n\n"):
+        for prefix in ("## Unreleased\n\n- Pending changes.\n\n", "## 2.4.1 - 2026-12-28\n\n"):
             changelog.write_text(prefix + section)
             self.assertEqual(platforms, visual_review.start_review(sha, platforms, release=True, replace=True)["platforms"])
         changelog.write_text(section)
@@ -231,12 +234,12 @@ class VisualReviewTest(unittest.TestCase):
         receipt = json.loads(Path(result["receipt"]).read_text())
         self.assertEqual(start["skipped_visual_reviews"], receipt["skipped_visual_reviews"])
         self.assertEqual({"android/app", "linux/native", "windows/region"}, set(receipt["scenes"]))
-        (self.root / "gradle.properties").write_text("vpnControlVersion=2.4.0\n")
+        (self.root / "gradle.properties").write_text("vpnControlVersion=2.4.1\n")
         with self.assertRaisesRegex(visual_review.VisualReviewError, "release review"):
             visual_review.complete_review(sha)
         self.assertEqual(platforms, visual_review.start_review(sha, platforms, release=True, replace=True)["platforms"])
         # Copying a previous exception into a future release cannot authorize it.
-        changelog.write_text(section.replace(version, "2.4.0"))
+        changelog.write_text(section.replace(version, "2.4.1"))
         self.assertEqual(platforms, visual_review.start_review(sha, platforms, release=True, replace=True)["platforms"])
 
     def test_receipt_requires_automation_and_agent_pass(self) -> None:

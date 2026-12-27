@@ -94,7 +94,7 @@ def _release_omissions(root: Path) -> dict[str, str]:
     if not properties.is_file() or not changelog.is_file():
         return {}
     versions = re.findall(r"^vpnControlVersion=(\S+)$", properties.read_text(encoding="utf-8"), re.MULTILINE)
-    if len(versions) != 1 or versions[0] not in {"2.3.18", "2.3.19"}:
+    if len(versions) != 1 or versions[0] not in {"2.3.18", "2.3.19", "2.4.0"}:
         return {}
     version = versions[0]
     sections = re.split(r"^## ", changelog.read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]

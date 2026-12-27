@@ -1,0 +1,10 @@
+╭ Einstellungen ── [Schließen] ╮
+├──────────────────────────────┤
+│ Neustart ausstehend          │
+│ ╭Automatische              ╮ │
+│ │Aktualisierung der        │ │
+│ ╰Abonnements               ╯ │
+│ ╭Verbindungsüberprüfungsein╮ │
+│ ╰stellungen                ╯ │
+│   ▲       3–7 / 9        ▼   │
+╰ [Zurück] ─────── [Speichern] ╯

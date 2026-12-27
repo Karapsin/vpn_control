@@ -23,6 +23,11 @@ internal class DesktopFrontendClient(
         submit(ControlRequest(UUID.randomUUID().toString(), ControlCommand(operation, arguments),
             controllerId = session.snapshots.value.controllerId))
 
+    suspend fun installUpdate(frame: DesktopPresentationSnapshot) = submit(ControlRequest(
+        UUID.randomUUID().toString(), ControlCommand(ControlOperationId.UPDATES_INSTALL),
+        controllerId = frame.controllerId, ifRevision = frame.configurationRevision,
+    ))
+
     suspend fun execute(command: DesktopCliCommand): DesktopCliResponse {
         val operation: ControlOperationId
         val args: Map<String, ControlValue>
@@ -78,6 +83,7 @@ internal fun DesktopPresentationSnapshot.toFrontendUiState(): MainUiState {
             retryCount = frame.settings.validationRetryCount.toInt(), activeVerificationWindowSize = frame.settings.validationWindowSize.toInt()),
         routingRules = RoutingRules(ignoreRules = frame.routing.ignoreRules, blockQuicUdp443 = frame.routing.blockQuicUdp443),
         routingIgnoreRulesDraft = frame.routing.ignoreRules,
+        routingBlockQuicUdp443Draft = frame.routing.blockQuicUdp443,
         sessionStartedAtEpochMillis = frame.statistics.startedAtEpochMillis ?: 0L,
         sessionStoppedAtEpochMillis = frame.statistics.stoppedAtEpochMillis ?: 0L,
         successfulStarts = frame.statistics.successfulStarts.toInt(), successfulStops = frame.statistics.successfulStops.toInt(),

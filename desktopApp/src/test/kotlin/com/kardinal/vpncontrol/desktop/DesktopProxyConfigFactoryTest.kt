@@ -22,6 +22,26 @@ import kotlin.test.assertTrue
 
 class DesktopProxyConfigFactoryTest {
     @Test
+    fun forceTcpFallbackRespectsUseRulesInBothDesktopModes() {
+        for (ignored in listOf(false, true)) for (enabled in listOf(true, false)) {
+            val routing = RoutingRules(ignoreRules = ignored, blockQuicUdp443 = enabled)
+            val configs = listOf(
+                DesktopProxyConfigFactory.buildProxyOnlyConfig(testProfile(), DnsSettings(), routing, 40999),
+                DesktopProxyConfigFactory.buildVpnConfig(testProfile(), DnsSettings(), routing, osName = "Linux"),
+            )
+            configs.forEach { config ->
+                val rules = Json.parseToJsonElement(config).jsonObject.getValue("route").jsonObject.getValue("rules").jsonArray
+                val blocks = rules.filter { it.jsonObject["outbound"]?.jsonPrimitive?.content == "block" }
+                assertEquals(if (enabled && !ignored) 1 else 0, blocks.size)
+                if (blocks.isNotEmpty()) {
+                    assertEquals("udp", blocks.single().jsonObject.getValue("network").jsonPrimitive.content)
+                    assertEquals("443", blocks.single().jsonObject.getValue("port").jsonPrimitive.content)
+                }
+            }
+        }
+    }
+
+    @Test
     fun buildProxyOnlyConfigUsesSingBoxThirteenCompatibleSniffRule() {
         val config = DesktopProxyConfigFactory.buildProxyOnlyConfig(
             profile = testProfile(),

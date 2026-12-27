@@ -163,7 +163,15 @@ class DesktopUpdateServiceTest {
             assertTrue(service.check().getOrThrow().updateAvailable)
             assertEquals(0, requests)
             assertFalse(Files.exists(directory.resolve("test.dmg")))
-            assertTrue(service.downloadChecked().isSuccess)
+            val runner = DesktopOperationRunner(this, "isolated")
+            runner.execute(com.kardinal.vpncontrol.model.ControlOperationId.UPDATES_DOWNLOAD,
+                DesktopCliCommand.UpdatesDownload) {
+                service.downloadChecked().getOrThrow()
+                DesktopCliResponse.success("OK")
+            }
+            val operation = runner.snapshot().single()
+            assertEquals(bytes.size.toLong(), operation.completedUnits)
+            assertEquals(bytes.size.toLong(), operation.totalUnits)
             assertEquals(1, requests)
             assertEquals(AppUpdatePhase.READY, state.appUpdate.phase)
             assertTrue(state.isVpnRunning)

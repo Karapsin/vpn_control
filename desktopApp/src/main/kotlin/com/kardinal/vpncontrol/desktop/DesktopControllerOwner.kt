@@ -138,7 +138,7 @@ internal class DesktopControllerOwner(
             exitGate.exitPending || session.installBarrier() -> ControlCode.BUSY
             else -> {
                 keepAliveRequested = true
-                frontends.requestResume()
+                if (command.restoreIntent) frontends.requestResume()
                 ControlCode.OK
             }
         }

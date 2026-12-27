@@ -427,7 +427,18 @@ internal class DesktopOperationRunner(
         }
         val reply = CompletableDeferred<DesktopCliResponse>()
         changed()
-        val progress = DesktopOperationProgress { code ->
+        // Progress belongs to this job, including child coroutines. Never infer ownership
+        // from a global download phase or use an earlier operation's counters.
+        fun reportUnits(count: Long, total: Long) {
+            synchronized(guard) {
+                val current = ledger.get(id, now()) ?: return
+                if (current.phase != ControlOperationPhase.RUNNING || count !in 0..total ||
+                    count <= (current.completedUnits ?: -1) || current.totalUnits?.let { it != total } == true) return
+                ledger.advance(id, current.phase, now(), completedUnits = count, totalUnits = total)
+            }
+            changed()
+        }
+        val progress = DesktopOperationProgress(::reportUnits) { code ->
             val active = synchronized(guard) {
                 if (ledger.get(id, now())?.phase?.terminal != false) false
                 else {

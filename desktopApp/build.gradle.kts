@@ -223,6 +223,7 @@ val visualCapture by tasks.registering(Test::class) {
     outputs.upToDateWhen { false }
     filter {
         includeTestsMatching("com.kardinal.vpncontrol.desktop.VisualCaptureTest")
+        includeTestsMatching("com.kardinal.vpncontrol.desktop.tui.TuiVisualCaptureTest")
     }
 }
 
@@ -253,6 +254,7 @@ compose.desktop {
 
         nativeDistributions {
             modules("java.net.http")
+            if (hostOs.isLinux) modules("jdk.unsupported") // Terminal suspend and resume signals.
             targetFormats(*desktopPackageTargets)
             packageName = "vpn-control"
             packageVersion = canonicalVersion.get()

@@ -91,6 +91,7 @@ fun RoutingRulesScreen(
     showAppAssignments: Boolean = true,
     controls: @Composable () -> Unit = {},
     onDirectDomainListChange: ((List<String>) -> Unit)? = null,
+    quicEditable: Boolean = true,
 ) {
     val strings = LocalAppStrings.current
     val summary = routingSummaryPresentation(state, showAppAssignments, strings)
@@ -154,10 +155,11 @@ fun RoutingRulesScreen(
                 onValueChange = onDirectDomainsChange,
                 onListChange = onDirectDomainListChange,
             )
-            if (showAppAssignments && state.appMode == AppMode.VPN) {
+            if (!showAppAssignments || state.appMode == AppMode.VPN) {
                 QuicCompatibilityCard(
                     enabled = state.routingBlockQuicUdp443Draft,
                     onEnabledChange = onBlockQuicUdp443Change,
+                    editable = quicEditable,
                 )
             }
             if (showAppAssignments) {
@@ -299,6 +301,7 @@ fun RoutingRulesScreen(
 private fun QuicCompatibilityCard(
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit,
+    editable: Boolean,
 ) {
     val strings = LocalAppStrings.current
     Card(
@@ -348,6 +351,7 @@ private fun QuicCompatibilityCard(
                     modifier = Modifier.heightIn(min = 48.dp).testTag("rules-block-quic")
                         .semantics { contentDescription = strings.get(UiText.BLOCK_QUIC_UDP_443) },
                     checked = enabled,
+                    enabled = editable,
                     onCheckedChange = onEnabledChange,
                 )
             }

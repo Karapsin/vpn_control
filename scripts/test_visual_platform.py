@@ -201,7 +201,9 @@ class VisualPlatformTest(unittest.TestCase):
         self.assertFalse(probe["ready"])
         self.assertIn("x86_64", probe["detail"])
         self.assertEqual([], plan["routes"]["local"])
-        self.assertEqual(59, len(plan["routes"]["hosted"]))
+        expected = [scene["id"] for scene in visual_platform.scenes_for("linux")]
+        self.assertEqual(70, sum(scene.startswith("terminal-") for scene in expected))
+        self.assertCountEqual(expected, plan["routes"]["hosted"])
 
     def test_resource_denied_macos_uses_hosted_capabilities_without_secure_scenes(self) -> None:
         sha = "a" * 40
@@ -213,9 +215,11 @@ class VisualPlatformTest(unittest.TestCase):
             mock.patch.object(visual_platform, "_run", return_value=mock.Mock(returncode=0, stderr="")) as run,
         ):
             result = visual_platform.dispatch_hosted("macos", sha, "dev", resource_fallback=True)
-        self.assertEqual(56, result["scene_count"])
+        expected = set(local_plan["routes"]["local"]) - {"macos-gatekeeper", "macos-install-confirmation"}
+        self.assertEqual(len(expected), result["scene_count"])
         dispatch_command = run.call_args.args[0]
         scene_field = next(value for value in dispatch_command if value.startswith("scenes="))
+        self.assertCountEqual(expected, scene_field.removeprefix("scenes=").split(","))
         self.assertNotIn("macos-gatekeeper", scene_field)
         self.assertNotIn("macos-install-confirmation", scene_field)
 

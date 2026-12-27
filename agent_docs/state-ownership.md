@@ -125,6 +125,15 @@ and packaged large-routing startup still require emulator verification.
 
 ## Desktop Owns Desktop IO And Runtime Side Effects
 
+The Linux terminal keeps only navigation, focus, selection of files and unsaved
+form data in its own process. `TuiController` submits typed requests using
+`DesktopRemoteControlSession`. The workspace owner persists settings and
+performs effects for all clients. Initial inspection, picking files and
+confirmation preserve the displayed controller ID and configuration revision.
+`LinuxTerminal` owns the tty and restores it before `DesktopLinuxInstallClient`
+invokes the existing authorization path. The graphical frontend retains its
+independent presentation lease.
+
 Desktop owns file persistence, tray/single-instance lifecycle, autostart, process management, and Linux/Windows VPN runtime setup:
 
 - `desktopApp/src/main/kotlin/com/kardinal/vpncontrol/desktop/DesktopAppService.kt`

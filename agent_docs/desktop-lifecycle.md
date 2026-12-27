@@ -1,6 +1,6 @@
 # Desktop Lifecycle Development
 
-Authoritative lifecycle behavior is `DESKTOP-001` through `DESKTOP-008` in `contracts.md`. This document maps those contracts to owners and coverage.
+Authoritative lifecycle behavior is `DESKTOP-001` through `DESKTOP-010` in `contracts.md`. This document maps those contracts to owners and coverage.
 
 | Contract | Primary Owner Areas | Main Coverage |
 | --- | --- | --- |
@@ -12,6 +12,8 @@ Authoritative lifecycle behavior is `DESKTOP-001` through `DESKTOP-008` in `cont
 | `DESKTOP-006` | direct-probe routing/runtime, Find Best service | `DesktopDirectProbeRoutingTest`, `DesktopFindBestServiceTest`, shared benchmark tests |
 | `DESKTOP-007` | Ordinary-user GUI/controller; Windows VPN helper elevation, including another administrator's (over-the-shoulder) approval | `DesktopWindowsVpnBrokerTest`, `DesktopWindowsBrokerOwnerAccessTest`, runtime preparation/recovery tests, Windows VM ordinary-user GUI and VPN approval/denial smoke |
 | `DESKTOP-008` | headless controller and CLI | `DesktopHeadlessControllerTest`, CLI tests |
+| `DESKTOP-009` | `DesktopTui`, `DesktopRemoteControlSession`, `DesktopControllerOwner`, `LinuxTerminal` | `TuiControllerTest`, `LinuxTerminalTest`, Linux guest SSH and installer checks |
+| `DESKTOP-010` | `TuiApp`, `TuiNavigation`, `TuiLayout`, `TuiInputDecoder` | `TuiParityTest`, `TuiInputSafetyTest`, `TuiLayoutTest`, installed PTY and xterm passes |
 
 ## Linux upgrades from a pre-controller installation
 

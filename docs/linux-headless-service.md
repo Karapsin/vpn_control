@@ -8,6 +8,8 @@ VPN Control can keep one persistent controller on a Linux machine without a grap
 
 `serve` acquires the normal single-instance lock, exposes the local CLI socket, restores the remembered connection only when reconnect was enabled, and stays alive while VPN is off. It is the correct process for systemd, runit, s6, or another supervisor. The internal `--headless-controller` argument is transient CLI plumbing and must not be used as a service entry point.
 
+Open the [interactive terminal interface](linux-terminal.md) with `vpn-control tui` to manage this controller. Exiting the interface leaves the service and its connection running.
+
 Control the running service from the same user account. The example selects the first visible location.
 
 ```bash

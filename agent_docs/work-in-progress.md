@@ -1,3 +1,52 @@
+# Linux terminal interface and v2.4.0
+
+The approved plan starts at `bca4fc4e` on dev. This change spans the Linux
+launcher, desktop controller clients, GUI actions, shared translations,
+terminal tests, package acceptance and the version-specific visual review.
+The coordinator owns product integration, verification, release and this
+ledger. Terminal layout, terminal IO and GUI parity are separate work areas.
+Use disposable fixtures for installer, autostart and runtime tests. Preserve
+the operator’s VPN and the prior records below.
+
+Startup confirmed a clean synchronized v2.3.19 tree. The development build has
+five tabs, revision-bound forms, a browser, diagnostics, operation progress and
+cancellation, separate update commands and confirmed shutdown. The Linux
+registry has 51 operations. All have CLI probes. The terminal runs 49 including
+external window controls, and Compose probes the 47 common actions. Starting a
+service and the fixture transport probe are infrastructure. The three clients
+agree on actual cold reads for mode and validation, location QR, routing QR and
+QUIC settings. See `DesktopGuiParityTest`, `DesktopCliParityTest` and
+`TuiParityTest`. Private logs and unfixed sources stay in `.runtime/tui-240/`.
+
+The early layout failures were wrapped controls and an offscreen caret.
+The new layout tests failed on the preserved sources and passed on the fixes.
+The routing tests prove QUIC fallback is enforced by the shared route builder.
+The operation tests cover stale completion feedback and cancelled file export.
+The GUI capture tests caught an inconsistent active mode label and a clipped
+Status action. The terminal single-source test caught a merged-source choice
+the owner normalized away. Each failed before its fix and passed afterward.
+The terminal harness checks shell restoration despite recorder metadata and
+compares export content independently of timestamps.
+
+The input suite reproduced modal click-through, a lost confirmed action,
+edits during a save, disabled controls swallowing Help, wrong focus on Help,
+refresh without a subscription, and the wrong destination on Exit during a
+discard prompt. The terminal suite covers split mouse sequences, control
+characters during incomplete paste, suspension and restoring cooked input.
+Cell measurement, grapheme deletion and RTL fixture alignment all have
+before/after tests. Development previews covered 24 GUI and 70 terminal scenes.
+The three input methods passed 27 PTY and 27 private xterm cases. Strict
+localization passed for 66 catalogs. Shared model, core, UI and Android passed
+1,112 tests. Release hygiene passed after classifying the prebuilt Arch fixture
+and validating the actual hosted scene lists.
+
+Next, run installed native comparisons and review baselines. The published
+v2.3.19 DEB, RPM and Arch bundle have been verified against the manifest and
+checksums. Release CI, exhaustive integration, exact visual review and
+publication remain outstanding. Only the v2.4.0 macOS visual review is
+excepted from this release.
+
+
 # Android GUI/CLI parity ledger
 
 ## Android admission on 2026-12-24

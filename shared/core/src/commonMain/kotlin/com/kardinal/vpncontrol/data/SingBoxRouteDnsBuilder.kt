@@ -157,6 +157,9 @@ object SingBoxRouteDnsBuilder {
     ): JsonArray {
         return buildJsonArray {
             leadingRouteRules.forEach(::add)
+            if (!routingRules.ignoreRules && routingRules.blockQuicUdp443) {
+                add(quicCompatibilityBlockRouteRule())
+            }
             add(directCidrRouteRule(directCidrs, directOutboundTag))
             if (!routingRules.ignoreRules && localDirectDomainRuleSetPath != null) {
                 add(buildJsonObject {

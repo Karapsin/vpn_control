@@ -22,11 +22,17 @@ Generated VM state stays in `.runtime/visual-vms/`. Screenshots and reports stay
 
 ## Scope
 
-A targeted development review may name one or more affected platforms. A release review always includes every scene on Android, Linux, Windows, and macOS. App-owned scenes require PNG and geometry JSON; OS-owned scenes require a full-screen PNG, except Windows OS-owned scenes, which require the target region's PNG plus `<scene>.frame.png` and `<scene>.region.json` ([Windows region capture](#windows-region-capture)). The agent opens every image, normally in six-scene batches, and records a verdict for every individual scene.
+A targeted development review may name one or more affected platforms. A release review starts with every platform. For the versions listed in VISUAL-001 only, the tool omits macOS when the current versioned changelog section discloses it. The hosted macOS package and DMG checks still run. App-owned scenes require PNG and geometry JSON; OS-owned scenes require a full-screen PNG, except Windows OS-owned scenes, which require the target region's PNG plus `<scene>.frame.png` and `<scene>.region.json` ([Windows region capture](#windows-region-capture)). The agent opens every image, normally in six-scene batches, and records a verdict for every individual scene.
 
 Synthetic fixtures freeze time, traffic, progress, data, locale, animations, window position, display scaling, and font selection. Capture must never use the operator's real workspace, credentials, subscriptions, or active VPN/runtime. Every local or hosted subset writes `capture-<provider>.json`, binding its environment fingerprint, scene files, manifest, and checked-out target SHA; comparison refuses a missing, stale, modified, or incomplete provenance set. JSON provenance hashes use canonical parsed content so Windows CRLF checkout rules cannot invalidate otherwise identical evidence.
 
 Every scene compares its complete scene image under `VISUAL-004`, including the OS-owned chrome inside it; a Windows diagnostic frame is never compared. Dynamic values inside a compared image, such as clocks, dates, and status icons, must be frozen in the isolated capture environment; Windows region captures leave the taskbar clock, desktop icons and other windows outside the image by construction. Nonempty `ignore_regions` or `ignore_regions_by_platform` declarations are rejected during manifest admission, and direct comparator calls also reject masks. Agent review accompanies the full-image comparison.
+
+Linux app captures include the `terminal-*` scenes. The capture test runs the
+terminal frontend on synthetic owner data and interprets its ANSI stream in
+a fixed-size cell grid. Geometry comes from the actual hit targets and each
+visible fragment is checked for bounds, overlap and text contrast. Separate
+native emulator tests exercise mouse input and tty restoration.
 
 ## Provider Selection
 
@@ -337,10 +343,9 @@ python3 scripts/visual_review.py start \
   --release --post-status
 ```
 
-Use the same full start command for v2.3.18 and v2.3.19. Under VISUAL-001 the release tool checks
+Use the same full start command for v2.3.18, v2.3.19 and v2.4.0. Under VISUAL-001 the release tool checks
 the version and disclosure in the latest changelog section, then records macOS as
-skipped in the session, receipt and commit status. Review all 192 Android, Linux
-and Windows scenes. A targeted session cannot qualify for release.
+skipped in the session, receipt and commit status. Review every Android, Linux and Windows scene listed for that SHA. A targeted session cannot qualify for release.
 
 Verify and ingest each captured platform:
 

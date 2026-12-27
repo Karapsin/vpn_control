@@ -591,6 +591,10 @@ internal class DesktopUpdateService(
             Files.deleteIfExists(completed)
             openResponse(asset.downloadUrl, "application/octet-stream").use { input ->
                 var copied = 0L
+                val progress = operationContext[DesktopOperationProgress]
+                val step = (asset.sizeBytes / 100).coerceAtLeast(1L)
+                var reported = 0L
+                progress?.completed(0, asset.sizeBytes)
                 Files.newOutputStream(partial, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).buffered().use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
@@ -600,6 +604,10 @@ internal class DesktopUpdateService(
                         require(read.toLong() <= asset.sizeBytes - copied) { "Update exceeds declared size" }
                         output.write(buffer, 0, read)
                         copied += read
+                        if (copied == asset.sizeBytes || copied - reported >= step) {
+                            progress?.completed(copied, asset.sizeBytes)
+                            reported = copied
+                        }
                         updateAppState { it.copy(downloadedBytes = copied, totalBytes = asset.sizeBytes) }
                     }
                 }

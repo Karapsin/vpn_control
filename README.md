@@ -1,6 +1,6 @@
 # VPN Control Install Files
 
-**Version:** `2.3.19`
+**Version:** `2.4.0`
 
 Download install files from the [GitHub Actions package workflows](https://github.com/Karapsin/vpn_control/actions). Open the workflow for your platform, choose a successful run, and download its package from `Artifacts`.
 
@@ -72,7 +72,8 @@ After installing the DEB or RPM, open VPN Control from the desktop application m
 
 If Japanese, Chinese or Korean characters appear as boxes on a minimal Ubuntu desktop, install `fonts-noto-cjk` and reopen VPN Control.
 
-For command-line use without a graphical session, see [Linux headless service](docs/linux-headless-service.md).
+Run `vpn-control tui` for the [interactive terminal interface](docs/linux-terminal.md),
+including over SSH. You can also use the [Linux headless service](docs/linux-headless-service.md).
 
 For Arch Linux, the repo also includes this local installer script:
 

@@ -140,6 +140,10 @@ internal class DesktopSubscriptionService(
         onProgress: (String) -> Unit,
     ): List<DesktopLoadedSubscription> = coroutineScope {
         val semaphore = Semaphore(concurrency.coerceAtLeast(1))
+        val progress = coroutineContext[DesktopOperationProgress]
+        val total = subscriptionsToRefresh.size.toLong()
+        val completed = java.util.concurrent.atomic.AtomicLong()
+        progress?.completed(0, total)
         subscriptionsToRefresh.mapIndexed { index, subscription ->
             async {
                 semaphore.withPermit {
@@ -152,7 +156,7 @@ internal class DesktopSubscriptionService(
                         }.onFailure {
                             if (it is kotlinx.coroutines.CancellationException) throw it
                         },
-                    )
+                    ).also { progress?.completed(completed.incrementAndGet(), total) }
                 }
             }
         }.awaitAll().sortedBy(DesktopLoadedSubscription::index)

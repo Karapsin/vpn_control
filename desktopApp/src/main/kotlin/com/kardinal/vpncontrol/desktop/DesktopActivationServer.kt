@@ -280,7 +280,8 @@ internal class DesktopActivationServer private constructor(
 
         private fun requestCliCommandUsing(command: DesktopCliCommand, responseTimeoutMillis: Long?,
             endpoint: () -> DesktopControlEndpoint): DesktopCliResponse = try {
-            val timeoutMillis = responseTimeoutMillis ?: if (command is DesktopCliCommand.ControlFrontendLease || command is DesktopCliCommand.ControlFrontendIdentityRead) 3_000L
+            val timeoutMillis = responseTimeoutMillis ?: if (command is DesktopCliCommand.ControlFrontendLease || command is DesktopCliCommand.ControlFrontendIdentityRead ||
+                command is DesktopCliCommand.ControlServe) 3_000L
                 else if (command is DesktopCliCommand.ControlSnapshotRead || command is DesktopCliCommand.ControlPresentationRead) 10_000L
                 else (command as? DesktopCliCommand.ControlSubmit)?.clientTimeoutSeconds?.times(1000) ?: 600_000L
             val response = request("", endpoint(), timeoutMillis, documentKind(command), payloadForController = { controllerId ->

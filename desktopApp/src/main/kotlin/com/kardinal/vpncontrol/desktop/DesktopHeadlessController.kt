@@ -181,6 +181,10 @@ internal object DesktopHeadlessController {
             path.dropLast(name.length) + "vpn-control.exe" else path
     }
 
+    // The terminal can disappear on SSH hangup. Its foreground process group must never own the VPN.
+    internal fun startTerminalOwner(command: List<String>, logFile: Path): Result<Process> =
+        startHeadlessProcess(listOf("/usr/bin/setsid", "--") + command, logFile)
+
     private fun startHeadlessProcess(command: List<String>, logFile: Path): Result<Process> = runCatching {
         DesktopWorkspacePaths.createDirectories(logFile.parent)
         desktopAppChildProcess(command)

@@ -6,8 +6,14 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 
 /** Owner-local progress, never a transport object or a persistent retry instruction. */
-internal class DesktopOperationProgress(private val publish: (ControlCode?) -> Unit) :
-    AbstractCoroutineContextElement(Key) {
+internal class DesktopOperationProgress(
+    private val reportUnits: (Long, Long) -> Unit,
+    private val publish: (ControlCode?) -> Unit,
+) : AbstractCoroutineContextElement(Key) {
+    constructor(publish: (ControlCode?) -> Unit) : this({ _, _ -> }, publish)
+
+    fun completed(count: Long, total: Long) = reportUnits(count, total)
+
     companion object Key : CoroutineContext.Key<DesktopOperationProgress>
 
     private val guard = Any()

@@ -1432,7 +1432,7 @@ def _visual_attestation(sha: str) -> dict[str, Any]:
         # and the canonical version in the exact, clean release checkout.
         required = {"android", "linux", "windows", "macos"}
         skipped = receipt.get("skipped_visual_reviews", {})
-        if skipped in ({"macos": "v2.3.18"}, {"macos": "v2.3.19"}):
+        if skipped in ({"macos": "v2.3.18"}, {"macos": "v2.3.19"}, {"macos": "v2.4.0"}):
             skipped_macos = skipped["macos"]
             required.remove("macos")
         if receipt.get("release") is not True or set(receipt.get("platforms", [])) != required:

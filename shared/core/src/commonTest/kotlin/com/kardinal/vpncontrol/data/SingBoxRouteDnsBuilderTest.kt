@@ -21,6 +21,21 @@ import kotlinx.serialization.json.jsonPrimitive
 
 class SingBoxRouteDnsBuilderTest {
     @Test
+    fun quicFallbackFollowsPlatformExceptionsAndPrecedesDirectDestinations() {
+        val leading = SingBoxRouteDnsBuilder.dnsHijackRouteRule()
+        val block = SingBoxRouteDnsBuilder.quicCompatibilityBlockRouteRule()
+        for (ignore in listOf(false, true)) for (enabled in listOf(false, true)) {
+            val rules = SingBoxRouteDnsBuilder.buildRouteDnsConfig(
+                DnsSettings(), RoutingRules(ignoreRules = ignore, blockQuicUdp443 = enabled),
+                leadingRouteRules = listOf(leading),
+            ).route.array("rules")
+            assertEquals(leading, rules.first())
+            assertEquals(if (enabled && !ignore) 1 else 0, rules.count { it == block })
+            if (enabled && !ignore) assertEquals(block, rules[1])
+        }
+    }
+
+    @Test
     fun localDirectDomainAssetPreservesPrecedenceWithoutMaterializingDomains() {
         val domains = object : AbstractList<String>() {
             override val size: Int get() = error("Local asset must replace domain traversal")
