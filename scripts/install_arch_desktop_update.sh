@@ -70,4 +70,8 @@ fi
 
 rm -rf "$backup_dir"
 trap - EXIT
-echo "VPN Control Arch update installed successfully."
+# During upgrades the previous app exits before this script finishes. Writing
+# to its closed pipe after the backup is gone would turn success into SIGPIPE.
+if [[ -t 1 ]]; then
+  echo "VPN Control Arch update installed successfully."
+fi

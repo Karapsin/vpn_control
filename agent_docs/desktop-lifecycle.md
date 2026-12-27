@@ -13,6 +13,18 @@ Authoritative lifecycle behavior is `DESKTOP-001` through `DESKTOP-008` in `cont
 | `DESKTOP-007` | Ordinary-user GUI/controller; Windows VPN helper elevation, including another administrator's (over-the-shoulder) approval | `DesktopWindowsVpnBrokerTest`, `DesktopWindowsBrokerOwnerAccessTest`, runtime preparation/recovery tests, Windows VM ordinary-user GUI and VPN approval/denial smoke |
 | `DESKTOP-008` | headless controller and CLI | `DesktopHeadlessControllerTest`, CLI tests |
 
+## Linux upgrades from a pre-controller installation
+
+On a fresh GUI launch, `DesktopFrontendInstance` owns the frontend lock before
+`DesktopLinuxLegacyActivation` checks a leftover decimal `activation.port`.
+Only retire the old marker with an exclusive controller lock, a confirmed
+exited PID and unchanged, owner-controlled metadata. Keep its bytes in an
+adjacent backup. CLI reads, pinned launches and controller authentication
+retain the normal endpoint rules. Exercise this with
+`DesktopLinuxLegacyActivationTest` and a packaged cold start. Check the Arch
+installer with the previous process's output pipe closed in
+`scripts/test_arch_update_permissions.py`.
+
 ## Waiting for the desktop owner
 
 The GUI uses `DesktopGuiOwnerConnection` for both owner discovery and

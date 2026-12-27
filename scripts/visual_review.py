@@ -88,27 +88,29 @@ def normalize_platforms(platforms: list[str], release: bool = False) -> list[str
 
 
 def _release_omissions(root: Path) -> dict[str, str]:
-    """The one approved omission must also be disclosed in the current release notes."""
+    """The approved macOS omission must also be disclosed in the current release notes."""
     properties = root / "gradle.properties"
     changelog = root / "docs" / "CHANGELOG.md"
     if not properties.is_file() or not changelog.is_file():
         return {}
     versions = re.findall(r"^vpnControlVersion=(\S+)$", properties.read_text(encoding="utf-8"), re.MULTILINE)
-    if versions != ["2.3.18"]:
+    if len(versions) != 1 or versions[0] not in {"2.3.18", "2.3.19"}:
         return {}
+    version = versions[0]
     sections = re.split(r"^## ", changelog.read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]
     if sections and sections[0].strip() == "Unreleased":
         sections = sections[1:]
     if (
-        sections and sections[0].startswith("2.3.18 - ")
-        and "- The macOS visual review was skipped for v2.3.18." in sections[0].splitlines()
+        sections and sections[0].startswith(f"{version} - ")
+        and f"- The macOS visual review was skipped for v{version}." in sections[0].splitlines()
     ):
-        return {"macos": "v2.3.18"}
+        return {"macos": f"v{version}"}
     return {}
 
 
 def _status_suffix(review: dict[str, Any]) -> str:
-    return ", macOS skipped for v2.3.18" if review.get("skipped_visual_reviews") else ""
+    skipped = review.get("skipped_visual_reviews", {}).get("macos")
+    return f", macOS skipped for {skipped}" if skipped else ""
 
 
 def scene_inventory(platforms: list[str], manifest_path: Path | None = None) -> dict[str, dict[str, Any]]:

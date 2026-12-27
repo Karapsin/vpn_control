@@ -171,7 +171,9 @@ fun main(launcherArgs: Array<String>) {
     val hideEvents = DesktopActivationEvents()
     val visibility = DesktopFrontendVisibility()
     val quitExit = DesktopFrontendQuitExit({ visibility.ownerId })
-    val frontendRegistration = DesktopFrontendInstance.start(DesktopWorkspacePaths.root(), visibility, quitExit)
+    val frontendRegistration = DesktopFrontendInstance.start(
+        DesktopWorkspacePaths.root(), visibility, quitExit, expectedOwnerId = requestedFrontendOwner,
+    )
     if (frontendRegistration == null) {
         val result = DesktopFrontendInstance.activateExisting(DesktopWorkspacePaths.root(), requestedFrontendOwner)
         if (result != ControlCode.OK) {

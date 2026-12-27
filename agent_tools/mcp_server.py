@@ -1420,6 +1420,7 @@ def _visual_attestation(sha: str) -> dict[str, Any]:
     receipt_path = VISUAL_RECEIPT_ROOT / f"{sha}.json"
     receipt = _read_json(receipt_path)
     digest = ""
+    skipped_macos = ""
     if not receipt:
         blockers.append({"phase": "visual", "message": "agent visual review receipt is missing for the exact SHA"})
     else:
@@ -1430,7 +1431,9 @@ def _visual_attestation(sha: str) -> dict[str, Any]:
         # Count every platform. The nested verifier also checks the disclosure
         # and the canonical version in the exact, clean release checkout.
         required = {"android", "linux", "windows", "macos"}
-        if receipt.get("skipped_visual_reviews") == {"macos": "v2.3.18"}:
+        skipped = receipt.get("skipped_visual_reviews", {})
+        if skipped in ({"macos": "v2.3.18"}, {"macos": "v2.3.19"}):
+            skipped_macos = skipped["macos"]
             required.remove("macos")
         if receipt.get("release") is not True or set(receipt.get("platforms", [])) != required:
             blockers.append({"phase": "visual", "message": "agent visual review receipt is not a full release review"})
@@ -1541,8 +1544,8 @@ def _visual_attestation(sha: str) -> dict[str, Any]:
                 or not digest
                 or digest[:16] not in str(status.get("description", ""))
                 or (
-                    receipt.get("skipped_visual_reviews")
-                    and "macOS skipped for v2.3.18" not in str(status.get("description", ""))
+                    skipped_macos
+                    and f"macOS skipped for {skipped_macos}, receipt {digest[:16]}" not in str(status.get("description", ""))
                 )
             ):
                 blockers.append({

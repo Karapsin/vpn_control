@@ -3,9 +3,14 @@
 Release notes for VPN Control. New non-documentation changes accumulate under
 `Unreleased` until the repository version policy rolls them into a release section.
 
-## Unreleased
+## 2.3.19 - 2026-12-27
 
+- Fix false installation errors on Arch Linux and restore automatic relaunch after updates from older versions.
 - Read complete GitHub workflow and visual status results during release checks, even when the diagnostic log is shortened.
+
+### Visual verification
+
+- The macOS visual review was skipped for v2.3.19.
 
 ## 2.3.18 - 2026-12-27
 

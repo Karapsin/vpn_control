@@ -21,7 +21,9 @@ internal class DesktopFrontendInstance private constructor(
 
     companion object {
         fun start(directory: Path, visibility: DesktopFrontendVisibility,
-            quitExit: DesktopFrontendQuitExit = DesktopFrontendQuitExit({ visibility.ownerId })): DesktopFrontendInstance? {
+            quitExit: DesktopFrontendQuitExit = DesktopFrontendQuitExit({ visibility.ownerId }),
+            expectedOwnerId: String? = null,
+        ): DesktopFrontendInstance? {
             val lock = DesktopSingleInstanceLock.acquire(directory.resolve("frontend.lock")) ?: return null
             val identity = UUID.randomUUID().toString()
             val server = DesktopActivationServer.start(
@@ -71,6 +73,7 @@ internal class DesktopFrontendInstance private constructor(
                 lock.close()
                 return null
             }
+            if (expectedOwnerId == null) DesktopLinuxLegacyActivation.retireIfStale(directory)
             return DesktopFrontendInstance(identity, lock, server)
         }
 

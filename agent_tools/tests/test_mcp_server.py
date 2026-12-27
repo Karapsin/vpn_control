@@ -733,20 +733,28 @@ class WorkflowWatchTest(unittest.TestCase):
         self.assertEqual(status, result["status"])
 
     def test_visual_attestation_requires_declared_2318_scope_and_every_included_scene(self) -> None:
+        self._check_declared_omission("2.3.18", "2.3.19")
+
+    def test_visual_attestation_requires_declared_2319_scope_and_every_included_scene(self) -> None:
+        self._check_declared_omission("2.3.19", "2.3.18")
+
+    def _check_declared_omission(self, version: str, other: str) -> None:
         sha = "a" * 40
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
-            (root / "gradle.properties").write_text("vpnControlVersion=2.3.18\n")
+            (root / "gradle.properties").write_text(f"vpnControlVersion={version}\n")
             (root / "docs").mkdir()
             (root / "docs/CHANGELOG.md").write_text(
-                "## Unreleased\n\n## 2.3.18 - 2026-12-27\n\n- The macOS visual review was skipped for v2.3.18.\n"
+                f"## Unreleased\n\n## {version} - 2026-12-27\n\n- The macOS visual review was skipped for v{version}.\n"
             )
             digest = self._completed_visual_review(root, sha)
             status = self._matching_visual_status(digest)
-            status["description"] = f"Agent reviewed 3/3 scenes, macOS skipped for v2.3.18, receipt {digest[:16]}"
+            status["description"] = f"Agent reviewed 3/3 scenes, macOS skipped for v{version}, receipt {digest[:16]}"
             result = self._read_visual_attestation(root, sha, [status])
             self.assertEqual([], result["blockers"])
             self.assertEqual(["android", "linux", "windows"], result["receipt"]["platforms"])
+            wrong = dict(status, description=status["description"].replace(version, other))
+            self.assertTrue(self._read_visual_attestation(root, sha, [wrong])["blockers"])
             hidden = self._matching_visual_status(digest)
             self.assertTrue(self._read_visual_attestation(root, sha, [hidden])["blockers"])
             path = root / ".rag_index/visual-review-receipts" / f"{sha}.json"
@@ -761,7 +769,7 @@ class WorkflowWatchTest(unittest.TestCase):
                     altered = dict(status, description=status["description"].replace(digest[:16], changed[:16]))
                     self.assertTrue(self._read_visual_attestation(root, sha, [altered])["blockers"])
             path.write_bytes(original)
-            (root / "gradle.properties").write_text("vpnControlVersion=2.3.19\n")
+            (root / "gradle.properties").write_text(f"vpnControlVersion={other}\n")
             self.assertTrue(self._read_visual_attestation(root, sha, [status])["blockers"])
 
     def test_visual_attestation_rejects_status_for_other_receipt(self) -> None:

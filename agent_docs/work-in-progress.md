@@ -4978,6 +4978,20 @@ now render a typed language status through the same catalogs as the app.
 The approved v2.3.18 scope in VISUAL-001 requires fresh Android, Linux and
 Windows captures, including the Windows elevation prompt on the isolated
 Windows 11 client. Keep the original failures as evidence. The macOS package
-remains required. The next release needs all four platforms again. Complete
-macOS review on that source, including the missing Add Location and Edit
-location baselines and local Gatekeeper and installation confirmation dialogs.
+remains required.
+
+## Arch upgrade recovery and v2.3.19 verification (2026-12-27)
+
+The v2.0.18 to v2.3.18 upgrade installed the expected files. The old Linux
+frontend left a decimal port behind after exiting, and a fresh launch refused
+the incompatible endpoint. Preserve the old marker before migrating it and
+verify owner, lock and file identity. Exercise live owners and ambiguous
+metadata as well as a real cold start. The updater also reproduced SIGPIPE
+when its parent closed the output pipe after a successful install. Check
+the closed pipe and a genuine copy failure with rollback independently.
+
+The user approved the same macOS visual exception specifically for v2.3.19.
+Require fresh Android, Linux and Windows evidence, local Windows UAC and all
+hosted builds. Resume four-platform review after v2.3.19, including the missing
+Add Location and Edit location baselines and local Gatekeeper and installation
+confirmation dialogs.
