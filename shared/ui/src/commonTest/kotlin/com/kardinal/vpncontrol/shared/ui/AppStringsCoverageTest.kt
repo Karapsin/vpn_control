@@ -1,5 +1,6 @@
 package com.kardinal.vpncontrol.shared.ui
 
+import com.kardinal.vpncontrol.MainUiState
 import com.kardinal.vpncontrol.model.SubscriptionStatusMessages
 import com.kardinal.vpncontrol.model.SettingsStatusMessages
 import com.kardinal.vpncontrol.model.RuntimeStatusMessages
@@ -61,6 +62,146 @@ class AppStringsCoverageTest {
             val description = strings.get(key)
             assertTrue(switch in description && "Ignore Rules" !in description, "$key: $description")
         }
+    }
+
+    @Test
+    fun emptyProfileAndSubscriptionLabelsAvoidGenderSpecificFallbacks() {
+        // NONE is shared by the profile and selection labels, whose grammatical genders can differ.
+        val inflectedFallbacks = setOf(
+            "keine", "žádné", "žiadne", "niciuna", "ninguno", "nenhum", "nessuno", "aucun", "κανένα", "ingen",
+        )
+        val state = MainUiState()
+        val failures = generatedUiTextTranslations.keys.flatMap { language ->
+            val strings = AppStrings(language)
+            val profile = activeProfileLabel(state, { error("Unexpected source") }, strings)
+            val selection = currentSubscriptionSelectionLabel(state, { error("Unexpected source") }, strings)
+            listOf(UiText.SELECTED_PROFILE to profile, UiText.CURRENT_SELECTION to selection).mapNotNull { (key, value) ->
+                val label = strings.format(key, value)
+                if (value.isBlank() || value.lowercase() in inflectedFallbacks || value !in label) "$language: $label" else null
+            }
+        }
+        assertTrue(failures.isEmpty(), "Ambiguous empty selection labels: $failures")
+    }
+
+    @Test
+    fun locationSelectionLabelsAgreeWithTheLocationNoun() {
+        val languages = setOf("es", "it", "pt", "ro")
+        val failures = generatedUiTextTranslations.keys.filter { it.code in languages }.flatMap { language ->
+            val strings = AppStrings(language)
+            val selected = strings.get(UiText.SELECTED)
+            listOf(UiText.SELECTED_LOCATION, UiText.SELECTED_VALUE, UiText.SELECTED_NONE).mapNotNull { key ->
+                val label = strings.get(key)
+                if (label.contains(selected, ignoreCase = true)) null else "$language: $selected / $label"
+            }
+        }
+        assertTrue(failures.isEmpty(), "Inconsistent location selection wording: $failures")
+    }
+
+    @Test
+    fun routingHelpDistinguishesBothSwitchPositionsInEveryView() {
+        val failures = generatedUiTextTranslations.keys.mapNotNull { language ->
+            val strings = AppStrings(language)
+            fun descriptions(ignoreRules: Boolean): Set<String> {
+                val state = MainUiState(routingIgnoreRulesDraft = ignoreRules)
+                return setOf(
+                    ignoreRulesDescription(state, showAppAssignments = false, strings = strings),
+                    ignoreRulesDescription(state.copy(appMode = AppMode.VPN), showAppAssignments = true, strings = strings),
+                    ignoreRulesDescription(state.copy(appMode = AppMode.PROXY_ONLY), showAppAssignments = true, strings = strings),
+                )
+            }
+            val enabled = descriptions(ignoreRules = false)
+            val disabled = descriptions(ignoreRules = true)
+            if (enabled.size == 1 && disabled.size == 1 && enabled != disabled) null else "$language: $enabled / $disabled"
+        }
+        assertTrue(failures.isEmpty(), "Contradictory Use Rules descriptions: $failures")
+    }
+
+    @Test
+    fun fixedPluralLocationLabelsKeepTheNumberSeparateFromTheNoun() {
+        // These catalogs share one label across singular, plural and zero. A fixed plural after 1 is incorrect.
+        val languages = setOf(
+            "ar", "be", "bg", "bs", "cs", "da", "de", "es", "et", "fi", "fr", "he", "hr", "it", "ku", "lt", "lv", "mk",
+            "mr", "nb", "ne", "nl", "orv", "pa", "ps", "pt", "ro", "ru", "si", "sk", "sl", "sov", "sq", "sr", "sv",
+            "ta", "te", "ur",
+        )
+        val failures = generatedUiTextTranslations.keys.filter { it.code in languages }.flatMap { language ->
+            val strings = AppStrings(language)
+            listOf(0, 1, 2).flatMap { count ->
+                listOf(false, true).mapNotNull { merged ->
+                    val label = strings.locationCountLabel(count, merged)
+                    if (label.endsWith(" $count")) null else "$language: $label"
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), "Location count needs a number-neutral label: $failures")
+    }
+
+    @Test
+    fun fileOpenErrorsDistinguishTheDestinationAndSelectedFiles() {
+        val sources = listOf(
+            "Could not open export destination",
+            "Could not open selected file",
+            "Could not open selected locations file",
+            "Could not open selected rules file",
+        )
+        val failures = generatedStatusTranslations.keys.mapNotNull { language ->
+            val strings = AppStrings(language)
+            val messages = sources.map(strings::statusMessage)
+            if (messages.distinct().size == sources.size) null else "$language: $messages"
+        }
+        assertTrue(failures.isEmpty(), "Indistinguishable file errors: $failures")
+    }
+
+    @Test
+    fun checkingALocationAndResolvingASourceUseDistinctMessages() {
+        val failures = generatedStatusTranslations.keys.filter { language ->
+            val strings = AppStrings(language)
+            val checking = strings.statusMessage(LocationStatusMessages.checkingLocation("Example"))
+            val resolving = strings.statusMessage(BenchmarkStatusMessages.resolvingRemoteSource("Example"))
+            checking == resolving || "Example" !in checking || "Example" !in resolving
+        }
+        assertTrue(failures.isEmpty(), "Ambiguous location and source operations: $failures")
+    }
+
+    @Test
+    fun invalidImportHelpKeepsTheRequiredScheme() {
+        val source = "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead."
+        val failures = generatedStatusTranslations.keys.filter { language ->
+            "https://" !in AppStrings(language).statusMessage(source)
+        }
+        assertTrue(failures.isEmpty(), "Missing https:// recovery instruction: $failures")
+    }
+
+    @Test
+    fun runtimeModeUsesTheLocalizedProxyName() {
+        val failures = generatedStatusTranslations.keys.mapNotNull { language ->
+            val strings = AppStrings(language)
+            val proxy = strings.get(UiText.PROXY)
+            val mode = strings.get(UiText.PROXY_ONLY)
+            val message = strings.statusMessage(RuntimeStatusMessages.runtimeMode(AppMode.PROXY_ONLY.name))
+            if ("proxy" !in proxy.lowercase() && "proxy" !in mode.lowercase() && "proxy" in message.lowercase()) {
+                "$language: $message"
+            } else {
+                null
+            }
+        }
+        assertTrue(failures.isEmpty(), "Untranslated runtime mode: $failures")
+    }
+
+    @Test
+    fun stoppedConnectionUsesAStandaloneStateOrVerb() {
+        val languages = setOf("es", "it", "pt", "orv", "pl", "cs")
+        val failures = generatedStatusTranslations.keys.filter { it.code in languages }.flatMap { language ->
+            val strings = AppStrings(language)
+            val stopped = strings.get(UiText.STOPPED)
+            AppMode.entries.flatMap { previous ->
+                AppMode.entries.mapNotNull { next ->
+                    val message = strings.statusMessage(SettingsStatusMessages.connectionStoppedForAppMode(previous, next))
+                    if (message.startsWith(stopped) || ": $stopped." in message) null else "$language: $message"
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), "Inconsistent connection and stop wording: $failures")
     }
 
     @Test

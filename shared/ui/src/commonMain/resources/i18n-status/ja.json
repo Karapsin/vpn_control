@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "このコンピューターでプロキシ準備完了",
     "DESKTOP_APP_INITIALIZED": "アプリを初期化しました",
     "RUNTIME_MODE.VPN": "実行モード: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "実行モード: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "実行モード: プロキシ",
     "LOCAL_PROXY": "ローカルプロキシ: {0}",
     "RUNTIME_LOG": "実行ログ: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN モード事前チェック成功",
@@ -462,19 +462,19 @@
     },
     {
       "source": "Could not open export destination",
-      "target": "ファイルを開けませんでした"
+      "target": "エクスポート先を開けませんでした"
     },
     {
       "source": "Could not open selected file",
-      "target": "ファイルを開けませんでした"
+      "target": "選択したファイルを開けませんでした"
     },
     {
       "source": "Could not open selected locations file",
-      "target": "ファイルを開けませんでした"
+      "target": "ロケーションファイルを開けませんでした"
     },
     {
       "source": "Could not open selected rules file",
-      "target": "ファイルを開けませんでした"
+      "target": "ルーティングルールファイルを開けませんでした"
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",

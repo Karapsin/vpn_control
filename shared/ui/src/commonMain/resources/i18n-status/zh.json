@@ -36,7 +36,7 @@
       "validation_timeout": "验证超时",
       "tcp_timeout": "TCP 超时",
       "tcp_error": "TCP 错误",
-      "custom_config_manual_only": "仅手动检查"
+      "custom_config_manual_only": "自定义配置仅支持手动检查"
     }
   },
   "structured": {
@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "这台电脑上的代理已就绪",
     "DESKTOP_APP_INITIALIZED": "应用已启动",
     "RUNTIME_MODE.VPN": "运行模式：VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "运行模式：Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "运行模式：代理",
     "LOCAL_PROXY": "本地代理：{0}",
     "RUNTIME_LOG": "运行日志：{0}",
     "PREFLIGHT_PASSED.VPN": "VPN 模式检查已通过",

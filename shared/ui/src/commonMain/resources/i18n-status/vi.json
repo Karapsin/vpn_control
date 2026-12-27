@@ -60,17 +60,17 @@
     "CONNECTION_READY_ON_COMPUTER.VPN": "VPN đã sẵn sàng trên máy tính này",
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Proxy đã sẵn sàng trên máy tính này",
     "DESKTOP_APP_INITIALIZED": "Ứng dụng đã khởi tạo",
-    "RUNTIME_MODE.VPN": "Chế độ runtime: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Chế độ runtime: Proxy",
+    "RUNTIME_MODE.VPN": "Chế độ hoạt động: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "Chế độ hoạt động: proxy",
     "LOCAL_PROXY": "Proxy cục bộ: {0}",
-    "RUNTIME_LOG": "Nhật ký runtime: {0}",
+    "RUNTIME_LOG": "Nhật ký hoạt động: {0}",
     "PREFLIGHT_PASSED.VPN": "Kiểm tra trước chế độ VPN đã đạt",
     "PREFLIGHT_PASSED.PROXY_ONLY": "Kiểm tra trước chế độ chỉ proxy đã đạt",
     "PREFLIGHT_FAILED.VPN": "Kiểm tra trước chế độ VPN thất bại: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Kiểm tra trước chế độ chỉ proxy thất bại: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Khả năng VPN desktop: sẵn sàng",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Khả năng VPN desktop: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Khả năng VPN desktop: chưa sẵn sàng",
+    "DESKTOP_VPN_CAPABILITY_READY": "Khả năng VPN trên máy tính: sẵn sàng",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "Khả năng VPN trên máy tính: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Khả năng VPN trên máy tính: chưa sẵn sàng",
     "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Không có vị trí để đo kiểm",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Tìm vị trí tốt nhất đã hết giờ; giữ kết nối hiện tại",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Đã làm mới đăng ký. Đang tìm vị trí tốt nhất...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Đã làm mới đăng ký, nhưng cần quyền VPN để chuyển trong nền. Vị trí VPN trước được giữ làm phương án dự phòng.",
     "NO_SUITABLE_LOCATION_FOUND": "Không tìm thấy vị trí phù hợp",
-    "BEST_LOCATION_NOT_MAPPED": "Không thể ánh xạ vị trí tốt nhất vào danh sách desktop",
+    "BEST_LOCATION_NOT_MAPPED": "Không thể ánh xạ vị trí tốt nhất vào danh sách trên máy tính",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Đã kích hoạt tất cả đăng ký",
     "ACTIVATED_SUBSCRIPTION": "Đã kích hoạt {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -482,7 +482,7 @@
     },
     {
       "source": "Desktop app initialized",
-      "target": "Ứng dụng desktop đã khởi tạo"
+      "target": "Ứng dụng trên máy tính đã khởi tạo"
     },
     {
       "source": "App initialized",
@@ -638,7 +638,7 @@
     },
     {
       "source": "Runtime mode: ",
-      "target": "Chế độ runtime: "
+      "target": "Chế độ hoạt động: "
     },
     {
       "source": "Local proxy: ",
@@ -646,7 +646,7 @@
     },
     {
       "source": "Runtime log: ",
-      "target": "Nhật ký runtime: "
+      "target": "Nhật ký hoạt động: "
     },
     {
       "source": "VPN mode preflight passed",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Khả năng VPN desktop: sẵn sàng"
+      "target": "Khả năng VPN trên máy tính: sẵn sàng"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Khả năng VPN desktop: "
+      "target": "Khả năng VPN trên máy tính: "
     },
     {
       "source": "VPN mode available",
@@ -730,7 +730,7 @@
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
-      "target": "Chế độ VPN desktop cần CAP_NET_ADMIN. Chạy bằng root hoặc cấp capability cho sing-box: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
+      "target": "Chế độ VPN trên máy tính cần CAP_NET_ADMIN. Chạy bằng root hoặc cấp capability cho sing-box: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
@@ -1462,7 +1462,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Không thể ánh xạ vị trí tốt nhất vào danh sách desktop"
+      "target": "Không thể ánh xạ vị trí tốt nhất vào danh sách trên máy tính"
     },
     {
       "source": "VPN ready on this computer",
@@ -1474,11 +1474,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Shell VPN desktop đã sẵn sàng"
+      "target": "Giao diện VPN trên máy tính đã sẵn sàng"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Shell Proxy desktop đã sẵn sàng"
+      "target": "Giao diện proxy trên máy tính đã sẵn sàng"
     },
     {
       "source": "VPN started on ",

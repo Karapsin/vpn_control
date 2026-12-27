@@ -71,7 +71,7 @@
     "DESKTOP_VPN_CAPABILITY_READY": "VPN-ja në kompjuter: gati",
     "DESKTOP_VPN_CAPABILITY_ERROR": "VPN-ja në kompjuter: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN-ja në kompjuter: jo gati",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Nuk ka vendndodhje të disponueshme për benchmark",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Nuk ka vendndodhje për matjen e performancës",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Kërkimi i vendndodhjes më të mirë skadoi; po mbahet lidhja aktuale",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "Kërkimi i vendndodhjes u anulua",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Nuk ka vendndodhje të disponueshme për benchmark"
+      "target": "Nuk ka vendndodhje për matjen e performancës"
     },
     {
       "source": "No subscriptions to refresh",
@@ -1578,7 +1578,7 @@
     },
     {
       "source": "Failed to benchmark ",
-      "target": "Dështoi benchmark për "
+      "target": "Nuk u arrit të matej performanca e "
     },
     {
       "source": "Activated ",

@@ -236,7 +236,7 @@
   "RESTART_PROXY_AFTER_RULES": "保存或导入规则后重启本地代理。",
   "SHOWN_COUNT": "显示 {0} 个",
   "SEARCH_APPS_OR_PACKAGES": "搜索应用或包名",
-  "APP_ASSIGNMENTS_HELP": "开启应用即可将 VPN 限制为这些应用。留空则所有应用都通过 VPN。",
+  "APP_ASSIGNMENTS_HELP": "选择需要通过 VPN 连接的应用。若未选择任何应用，则所有应用都使用 VPN。",
   "NO_APPS_MATCH": "没有应用匹配当前搜索。",
   "APPS_NOT_LOADED": "已安装应用尚未加载。",
   "SELECTED_COUNT": "已选择 {0} 个",

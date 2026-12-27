@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Ο διαμεσολαβητής είναι έτοιμος σε αυτόν τον υπολογιστή",
     "DESKTOP_APP_INITIALIZED": "Η εφαρμογή αρχικοποιήθηκε",
     "RUNTIME_MODE.VPN": "Λειτουργία εκτέλεσης: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Λειτουργία εκτέλεσης: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "Λειτουργία εκτέλεσης: διαμεσολαβητής",
     "LOCAL_PROXY": "Τοπικός διαμεσολαβητής: {0}",
     "RUNTIME_LOG": "Αρχείο εκτέλεσης: {0}",
     "PREFLIGHT_PASSED.VPN": "Οι έλεγχοι VPN πέρασαν",

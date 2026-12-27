@@ -227,7 +227,7 @@
   "DOMAIN_RULE_COUNTS": "โดเมนที่เชื่อมต่อโดยตรง: {0}",
   "IGNORE_RULES": "ใช้กฎ",
   "IGNORE_RULES_ON_DOMAINS_ONLY": "ปิดใช้กฎอยู่",
-  "IGNORE_RULES_OFF_DOMAINS_ONLY": "ปิดใช้กฎอยู่",
+  "IGNORE_RULES_OFF_DOMAINS_ONLY": "เปิดใช้กฎอยู่",
   "IGNORE_RULES_ON_APPS": "ปิดใช้กฎอยู่",
   "IGNORE_RULES_OFF_APPS": "เปิดใช้กฎอยู่",
   "IGNORE_RULES_ON_PROXY": "ปิดใช้กฎอยู่",

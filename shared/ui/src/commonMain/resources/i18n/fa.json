@@ -227,7 +227,7 @@
   "DOMAIN_RULE_COUNTS": "دامنه‌های مستقیم: {0}",
   "IGNORE_RULES": "استفاده از قانون‌ها",
   "IGNORE_RULES_ON_DOMAINS_ONLY": "قانون‌ها غیرفعال‌اند.",
-  "IGNORE_RULES_OFF_DOMAINS_ONLY": "قانون‌ها غیرفعال‌اند.",
+  "IGNORE_RULES_OFF_DOMAINS_ONLY": "قانون‌ها فعال‌اند.",
   "IGNORE_RULES_ON_APPS": "قانون‌ها غیرفعال‌اند.",
   "IGNORE_RULES_OFF_APPS": "قانون‌ها فعال‌اند.",
   "IGNORE_RULES_ON_PROXY": "قانون‌ها غیرفعال‌اند.",

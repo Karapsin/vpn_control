@@ -144,7 +144,7 @@
   "LOCATIONS_DESCRIPTION_SUBSCRIPTION": "Ýer gözlegi Profil goýmasynda saklanan uzak çeşmäni ulanýar. Bu sanaw her gezek şol ýerden täzelenýär.",
   "LOCATIONS_DESCRIPTION_SAVED": "Ýer gözlegi aşakdaky saklanan ýerleri ulanýar. Abuna ýazylma gerek däl.",
   "SAVED_LOCATIONS_COUNT": "Saklanan ýerler: {0}",
-  "SELECTED_NONE": "Saýlanan: ýok",
+  "SELECTED_NONE": "Hiç zat saýlanmady",
   "SELECTED_VALUE": "Saýlanan: {0}",
   "ADD_LOCATION": "Ýer goş",
   "NO_LOCATIONS_CACHED": "Keşde entek ýer ýok. Olary ýüklemek üçin abuna ýazylma tertibinde iň gowy ýeri tapyň ýa-da özüňiz goşuň.",

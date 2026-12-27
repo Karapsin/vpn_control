@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Starpniekserveris šajā datorā ir gatavs",
     "DESKTOP_APP_INITIALIZED": "Lietotne inicializēta",
     "RUNTIME_MODE.VPN": "Izpildes režīms: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Izpildes režīms: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "Izpildes režīms: starpniekserveris",
     "LOCAL_PROXY": "Lokālais starpniekserveris: {0}",
     "RUNTIME_LOG": "Izpildes žurnāls: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN režīma priekšpārbaude izieta",

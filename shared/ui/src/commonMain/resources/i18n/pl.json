@@ -133,7 +133,7 @@
   "CLIPBOARD": "Schowek",
   "QR": "QR",
   "QR_EXPORT_TOO_LARGE": "Eksport QR jest za duży",
-  "QR_TOO_LARGE_MESSAGE": "Ten eksport {0} ma {1} bajtów i jest zbyt duży dla niezawodnego pojedynczego kodu QR. Użyj Schowka lub Pliku.",
+  "QR_TOO_LARGE_MESSAGE": "Eksport ({0}) ma rozmiar {1} B. To za dużo na jeden czytelny kod QR. Użyj schowka lub pliku.",
   "EXPORT_KIND_LOCATIONS": "lokalizacje",
   "EXPORT_KIND_RULES": "reguły",
   "QR_GENERATION_FAILED": "Nie można wygenerować kodu QR.",

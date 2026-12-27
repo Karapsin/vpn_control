@@ -144,7 +144,7 @@
   "LOCATIONS_DESCRIPTION_SUBSCRIPTION": "Joylashuv qidiruvi Profil varagʻida saqlangan masofaviy manbadan foydalanadi. Bu roʻyxat har safar undan yangilanadi.",
   "LOCATIONS_DESCRIPTION_SAVED": "Joylashuv qidiruvi quyidagi saqlangan joylashuvlardan foydalanadi. Obuna shart emas.",
   "SAVED_LOCATIONS_COUNT": "Saqlangan joylashuvlar: {0}",
-  "SELECTED_NONE": "Tanlangan: yoʻq",
+  "SELECTED_NONE": "Hech narsa tanlanmagan",
   "SELECTED_VALUE": "Tanlangan: {0}",
   "ADD_LOCATION": "Joylashuv qoʻshish",
   "NO_LOCATIONS_CACHED": "Hali keshdagi joylashuvlar yoʻq. Ularni yuklash uchun obuna rejimida eng yaxshi joylashuvni toping yoki oʻzingiz qoʻshing.",

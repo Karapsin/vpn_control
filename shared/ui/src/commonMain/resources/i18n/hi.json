@@ -227,7 +227,7 @@
   "DOMAIN_RULE_COUNTS": "सीधे कनेक्शन वाले डोमेन: {0}",
   "IGNORE_RULES": "नियम लागू करें",
   "IGNORE_RULES_ON_DOMAINS_ONLY": "नियम बंद हैं।",
-  "IGNORE_RULES_OFF_DOMAINS_ONLY": "नियम बंद हैं।",
+  "IGNORE_RULES_OFF_DOMAINS_ONLY": "नियम लागू हैं।",
   "IGNORE_RULES_ON_APPS": "नियम बंद हैं।",
   "IGNORE_RULES_OFF_APPS": "नियम लागू हैं।",
   "IGNORE_RULES_ON_PROXY": "नियम बंद हैं।",

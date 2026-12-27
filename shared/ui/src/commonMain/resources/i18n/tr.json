@@ -144,7 +144,7 @@
   "LOCATIONS_DESCRIPTION_SUBSCRIPTION": "Konum araması Profil sekmesinde kayıtlı uzak kaynağı kullanır. Bu liste her seferinde ondan güncellenir.",
   "LOCATIONS_DESCRIPTION_SAVED": "Konum araması aşağıdaki kayıtlı konumları kullanır. Abonelik gerekmez.",
   "SAVED_LOCATIONS_COUNT": "Kayıtlı konumlar: {0}",
-  "SELECTED_NONE": "Seçili: yok",
+  "SELECTED_NONE": "Seçim yok",
   "SELECTED_VALUE": "Seçili: {0}",
   "ADD_LOCATION": "Konum ekle",
   "NO_LOCATIONS_CACHED": "Henüz önbelleğe alınmış konum yok. Yüklemek için abonelik modunda en iyi konumu bulun veya kendiniz ekleyin.",

@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Bu bilgisayarda vekil hazır",
     "DESKTOP_APP_INITIALIZED": "Uygulama başlatıldı",
     "RUNTIME_MODE.VPN": "Çalışma modu: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Çalışma modu: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "Çalışma modu: vekil",
     "LOCAL_PROXY": "Yerel vekil: {0}",
     "RUNTIME_LOG": "Çalışma günlüğü: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN modu ön kontrolleri geçti",
@@ -462,19 +462,19 @@
     },
     {
       "source": "Could not open export destination",
-      "target": "Dosya açılamadı"
+      "target": "Dışa aktarma hedefi açılamadı"
     },
     {
       "source": "Could not open selected file",
-      "target": "Dosya açılamadı"
+      "target": "Seçilen dosya açılamadı"
     },
     {
       "source": "Could not open selected locations file",
-      "target": "Dosya açılamadı"
+      "target": "Konum dosyası açılamadı"
     },
     {
       "source": "Could not open selected rules file",
-      "target": "Dosya açılamadı"
+      "target": "Yönlendirme kuralları dosyası açılamadı"
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",

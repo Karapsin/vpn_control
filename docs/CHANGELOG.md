@@ -10,6 +10,8 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Wait for Android 15 emulator input focus before starting editor tests.
 - Isolate Android lifecycle test traffic and wait for Android 10 to release stopped VPN services.
 - Finish translations for updates, secure DNS and connection checks, clarify routing rules, and show Latin-script Kurdish left to right.
+- Clarify empty profile and location selections in 12 languages and verify localized status text in German and Arabic.
+- Correct routing switch descriptions in 19 languages and clarify location counts, import help and file errors across translations.
 
 ## 2.3.17 - 2026-12-26
 

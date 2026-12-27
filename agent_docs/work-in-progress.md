@@ -4968,6 +4968,13 @@ Android routing captures also showed instructions for the former Ignore Rules
 switch. The localization commit covers the 66 UI and status catalog pairs,
 Kurmanji text direction and the regression checks for these findings.
 
+The next review found that 19 languages described both positions of Use Rules
+as disabled on the domains-only screen. Check the rendered descriptions in
+both positions across all three routing views. Also exercise the empty profile
+and selection labels, count labels, import recovery instructions, file errors,
+source resolution and runtime mode changes. German and Arabic stress scenes
+now render a typed language status through the same catalogs as the app.
+
 The visual review must use fresh captures of the corrected build. Keep the
 original failures as evidence. Verify the Windows elevation prompt and both
 macOS security dialogs in their isolated local environments. Record only the

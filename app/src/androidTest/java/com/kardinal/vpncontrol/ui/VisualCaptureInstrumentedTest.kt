@@ -56,12 +56,15 @@ import com.kardinal.vpncontrol.model.AppLanguage
 import com.kardinal.vpncontrol.model.AppMode
 import com.kardinal.vpncontrol.model.ConnectionLogEntry
 import com.kardinal.vpncontrol.model.DnsMode
+import com.kardinal.vpncontrol.model.GeneralStatusMessages
 import com.kardinal.vpncontrol.model.InstalledApp
 import com.kardinal.vpncontrol.model.ProfileSourceMode
 import com.kardinal.vpncontrol.model.RoutingRuleSet
 import com.kardinal.vpncontrol.model.RoutingRuleSetAction
 import com.kardinal.vpncontrol.model.SubscriptionRefreshPolicy
 import com.kardinal.vpncontrol.model.SubscriptionSource
+import com.kardinal.vpncontrol.shared.ui.AppStrings
+import com.kardinal.vpncontrol.shared.ui.UiText
 import com.kardinal.vpncontrol.shared.ui.VpnControlColors
 import java.io.File
 import java.io.FileInputStream
@@ -921,14 +924,27 @@ private fun androidVisualState(sceneId: String): MainUiState {
         "update-install-session-cancelled" -> state.copy(appUpdate = androidVisualInstallSession(com.kardinal.vpncontrol.AppInstallSessionPhase.CANCELLED))
         "update-unsupported" -> state.copy(appUpdate = androidVisualUpdate(AppUpdatePhase.UNSUPPORTED))
         "update-failed" -> state.copy(appUpdate = androidVisualUpdate(AppUpdatePhase.FAILED))
-        "stress-narrow-long-german" -> state.copy(appLanguage = AppLanguage.GERMAN)
-        "stress-arabic-rtl" -> state.copy(appLanguage = AppLanguage.ARABIC)
+        "stress-narrow-long-german" -> state.copy(
+            appLanguage = AppLanguage.GERMAN,
+            statusMessage = GeneralStatusMessages.languageSet(AppLanguage.GERMAN.nativeName),
+        )
+        "stress-arabic-rtl" -> state.copy(
+            appLanguage = AppLanguage.ARABIC,
+            statusMessage = GeneralStatusMessages.languageSet(AppLanguage.ARABIC.nativeName),
+        )
         else -> state
     }
     return state
 }
 
 private fun requireVisualFixtureContract(sceneId: String, state: MainUiState) {
+    if (sceneId == "stress-narrow-long-german" || sceneId == "stress-arabic-rtl") {
+        val strings = AppStrings(state.appLanguage)
+        val status = strings.statusMessage(state.statusMessage)
+        check(strings.get(UiText.SETTINGS_LANGUAGE) in status && state.appLanguage.nativeName in status) {
+            "$sceneId omitted localized language status: $status"
+        }
+    }
     if (sceneId == "locations-empty") {
         check(state.profileSourceMode == ProfileSourceMode.CURRENT_LOCATIONS)
         check(state.currentLocations.isEmpty() && state.subscriptions.isEmpty())

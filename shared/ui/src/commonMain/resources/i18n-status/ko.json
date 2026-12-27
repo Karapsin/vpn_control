@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "이 컴퓨터에서 프록시 준비됨",
     "DESKTOP_APP_INITIALIZED": "앱 초기화됨",
     "RUNTIME_MODE.VPN": "실행 모드: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "실행 모드: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "실행 모드: 프록시",
     "LOCAL_PROXY": "로컬 프록시: {0}",
     "RUNTIME_LOG": "실행 로그: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN 모드 사전 확인 성공",
@@ -298,7 +298,7 @@
     "REPLACEMENT_LOCATION_SAVE_FAILED": "대체 위치를 저장하지 못했습니다",
     "INVALID_SUBSCRIPTION_URL": "잘못된 구독 URL",
     "SUBSCRIPTION_DELETE_REMOVED_SELECTED_STOPPED": "{connectionLabel:0}이(가) 중지되었습니다. 삭제된 구독에서 선택한 위치가 제거되었습니다.",
-    "RESOLVING_REMOTE_SOURCE": "{0} 확인 중...",
+    "RESOLVING_REMOTE_SOURCE": "원격 소스 {0} 준비 중...",
     "SUBSCRIPTION_SOURCE_LOAD_FAILED": "{0}을(를) 불러오지 못했습니다",
     "NO_LOCATIONS_FOUND_SELECTED_SUBSCRIPTION": "선택한 구독에서 위치를 찾을 수 없습니다",
     "NO_LOCATIONS_FOUND_IN_SOURCE": "{0}에서 위치를 찾을 수 없습니다",
@@ -462,19 +462,19 @@
     },
     {
       "source": "Could not open export destination",
-      "target": "파일을 열 수 없습니다"
+      "target": "내보낼 위치를 열 수 없습니다"
     },
     {
       "source": "Could not open selected file",
-      "target": "파일을 열 수 없습니다"
+      "target": "선택한 파일을 열 수 없습니다"
     },
     {
       "source": "Could not open selected locations file",
-      "target": "파일을 열 수 없습니다"
+      "target": "위치 파일 열기 실패"
     },
     {
       "source": "Could not open selected rules file",
-      "target": "파일을 열 수 없습니다"
+      "target": "라우팅 규칙 파일 열기 실패"
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",

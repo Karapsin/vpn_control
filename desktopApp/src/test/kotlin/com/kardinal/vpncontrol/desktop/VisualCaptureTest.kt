@@ -50,6 +50,7 @@ import com.kardinal.vpncontrol.model.AppLanguage
 import com.kardinal.vpncontrol.model.AppMode
 import com.kardinal.vpncontrol.model.ConnectionLogEntry
 import com.kardinal.vpncontrol.model.DnsMode
+import com.kardinal.vpncontrol.model.GeneralStatusMessages
 import com.kardinal.vpncontrol.model.InstalledApp
 import com.kardinal.vpncontrol.model.ProfileSourceMode
 import com.kardinal.vpncontrol.model.RoutingRuleSet
@@ -180,6 +181,18 @@ class VisualCaptureTest {
             waitForIdle()
             assertEquals(listOf(AppLanguage.ENGLISH), changes)
         }
+    }
+
+    @Test
+    fun localizedVisualScenesExerciseTheLanguageStatus() {
+        val failures = listOf("stress-narrow-long-german", "stress-arabic-rtl").mapNotNull { scene ->
+            val state = visualState(scene)
+            val strings = AppStrings(state.appLanguage)
+            val status = strings.statusMessage(state.statusMessage)
+            val localized = strings.get(UiText.SETTINGS_LANGUAGE) in status && state.appLanguage.nativeName in status
+            if (localized) null else "$scene: $status"
+        }
+        assertTrue(failures.isEmpty(), "Missing localized language status: $failures")
     }
 
     @Test
@@ -1026,6 +1039,7 @@ internal fun visualState(sceneId: String): MainUiState {
         "update-failed" -> state.copy(appUpdate = visualUpdate(AppUpdatePhase.FAILED))
         "stress-narrow-long-german" -> state.copy(
             appLanguage = AppLanguage.GERMAN,
+            statusMessage = GeneralStatusMessages.languageSet(AppLanguage.GERMAN.nativeName),
             subscriptions = emptyList(),
             activeSubscriptionId = "",
             profileUrl = "",
@@ -1037,7 +1051,10 @@ internal fun visualState(sceneId: String): MainUiState {
             selectedProfileSourceUrl = "",
             selectedProfileJson = "",
         )
-        "stress-arabic-rtl" -> state.copy(appLanguage = AppLanguage.ARABIC)
+        "stress-arabic-rtl" -> state.copy(
+            appLanguage = AppLanguage.ARABIC,
+            statusMessage = GeneralStatusMessages.languageSet(AppLanguage.ARABIC.nativeName),
+        )
         else -> state
     }
     return state

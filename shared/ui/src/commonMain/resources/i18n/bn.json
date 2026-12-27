@@ -227,7 +227,7 @@
   "DOMAIN_RULE_COUNTS": "সরাসরি সংযোগের ডোমেইন: {0}",
   "IGNORE_RULES": "নিয়ম ব্যবহার করুন",
   "IGNORE_RULES_ON_DOMAINS_ONLY": "নিয়ম বন্ধ আছে।",
-  "IGNORE_RULES_OFF_DOMAINS_ONLY": "নিয়ম বন্ধ আছে।",
+  "IGNORE_RULES_OFF_DOMAINS_ONLY": "নিয়ম চালু আছে।",
   "IGNORE_RULES_ON_APPS": "নিয়ম বন্ধ আছে।",
   "IGNORE_RULES_OFF_APPS": "নিয়ম চালু আছে।",
   "IGNORE_RULES_ON_PROXY": "নিয়ম বন্ধ আছে।",

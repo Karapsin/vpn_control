@@ -426,7 +426,7 @@
     },
     {
       "source": "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead.",
-      "target": "রিমোট উৎস অবৈধ"
+      "target": "এই sing-box ইম্পোর্ট লিংকটি অবৈধ URL বা HTTPS ছাড়া কোনো URL-এ নিয়ে যায়। এর বদলে একটি বৈধ https:// URL ব্যবহার করুন।"
     },
     {
       "source": "Applying selected location...",
@@ -462,19 +462,19 @@
     },
     {
       "source": "Could not open export destination",
-      "target": "ফাইল খোলা যায়নি"
+      "target": "রপ্তানির গন্তব্য খোলা যায়নি"
     },
     {
       "source": "Could not open selected file",
-      "target": "ফাইল খোলা যায়নি"
+      "target": "নির্বাচিত ফাইল খোলা যায়নি"
     },
     {
       "source": "Could not open selected locations file",
-      "target": "ফাইল খোলা যায়নি"
+      "target": "লোকেশন ফাইল খোলা যায়নি"
     },
     {
       "source": "Could not open selected rules file",
-      "target": "ফাইল খোলা যায়নি"
+      "target": "রাউটিং নিয়ম ফাইল খোলা যায়নি"
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",

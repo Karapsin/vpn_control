@@ -144,7 +144,7 @@
   "LOCATIONS_DESCRIPTION_SUBSCRIPTION": "Məkan axtarışı Profil tabında saxlanmış uzaq mənbədən istifadə edir. Bu siyahı hər dəfə ondan yenilənir.",
   "LOCATIONS_DESCRIPTION_SAVED": "Məkan axtarışı aşağıdakı saxlanmış məkanlardan istifadə edir. Abunəlik tələb olunmur.",
   "SAVED_LOCATIONS_COUNT": "Saxlanmış məkanlar: {0}",
-  "SELECTED_NONE": "Seçilmiş: yoxdur",
+  "SELECTED_NONE": "Heç nə seçilməyib",
   "SELECTED_VALUE": "Seçilmiş: {0}",
   "ADD_LOCATION": "Məkan əlavə et",
   "NO_LOCATIONS_CACHED": "Hələ keşlənmiş məkan yoxdur. Onları yükləmək üçün abunəlik rejimində ən yaxşı məkanı tapın və ya özünüz əlavə edin.",

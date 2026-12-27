@@ -68,10 +68,10 @@
     "PREFLIGHT_PASSED.PROXY_ONLY": "Kontrola pêşîn a moda tenê-proxy derbas bû",
     "PREFLIGHT_FAILED.VPN": "Kontrola pêşîn a moda VPNê bi ser neket: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Kontrola pêşîn a moda tenê-proxy bi ser neket: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Kapasîteya VPN ya desktopê: amade",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Kapasîteya VPN ya desktopê: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Kapasîteya VPN ya desktopê: ne amade ye",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Ji bo benchmarkê cih tune ne",
+    "DESKTOP_VPN_CAPABILITY_READY": "Kapasîteya VPN ya sermaseyê: amade",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "Kapasîteya VPN ya sermaseyê: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Kapasîteya VPN ya sermaseyê: ne amade ye",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Ji bo ceribandina lezê cih tune ne",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Lêgerîna cihê herî baş demtêket; girêdana niha tê parastin",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "Lêgerîna cihê hate betalkirin",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Nûkirina abonetiyê qedî. Cihê herî baş tê dîtin...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Nûkirina abonetiyê qedî, lê ji bo guheztina di paşxaneyê de destûra VPNê hewce ye. Cihê VPNê yê berê wekî cîgir hate parastin.",
     "NO_SUITABLE_LOCATION_FOUND": "Cihê guncaw nehat dîtin",
-    "BEST_LOCATION_NOT_MAPPED": "Cihê herî baş nehat girêdan bi lîsteya desktopê",
+    "BEST_LOCATION_NOT_MAPPED": "Cihê herî baş nehat girêdan bi lîsteya sermaseyê",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Hemû abonetî hatin çalakkirin",
     "ACTIVATED_SUBSCRIPTION": "Çalak kir: {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -270,8 +270,8 @@
     "ALL_SUBSCRIPTIONS_SELECTED": "Hemû abonetî hatin hilbijartin",
     "SUBSCRIPTION_SELECTED": "Abonetî hate hilbijartin",
     "SUBSCRIPTION_REFRESH_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} hate rawestandin. Nûkirina abonetiyan cihê hilbijartî rakir.",
-    "BENCHMARKED_LOCATION": "Benchmarka {0} hate kirin: {1}",
-    "BENCHMARK_LOCATION_FAILED": "Benchmarkkirina {0} bi ser neket",
+    "BENCHMARKED_LOCATION": "Leza {0} hate pîvan: {1}",
+    "BENCHMARK_LOCATION_FAILED": "Pîvana leza {0} bi ser neket",
     "BACKGROUND_REFRESH_SWITCHED": "Abonetî hatin nûkirin. {connectionLabel:0} hate guherandin bo {1}",
     "BACKGROUND_REFRESH_SWITCHED_SOURCE": "Abonetî hatin nûkirin. {connectionLabel:0} hate guherandin bo {1} (ya herî baş ji {2})",
     "BACKGROUND_REFRESH_SWITCHED_PARTIAL": "Abonetî bi hin têkçûnan hatin nûkirin. {connectionLabel:0} hate guherandin bo {1}. Nûkirin bi ser neket: {3}",
@@ -482,7 +482,7 @@
     },
     {
       "source": "Desktop app initialized",
-      "target": "Sepana desktopê amade bû"
+      "target": "Sepana sermaseyê amade bû"
     },
     {
       "source": "App initialized",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Ji bo benchmarkê cih tune ne"
+      "target": "Ji bo ceribandina lezê cih tune ne"
     },
     {
       "source": "No subscriptions to refresh",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Kapasîteya VPN ya desktopê: amade"
+      "target": "Kapasîteya VPN ya sermaseyê: amade"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Kapasîteya VPN ya desktopê: "
+      "target": "Kapasîteya VPN ya sermaseyê: "
     },
     {
       "source": "VPN mode available",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "têkçûna amûrên route/DNS: "
+      "target": "têkçûna amûrên rêkirinê û DNSê: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "Amûrên route/DNS"
+      "target": "Amûrên rêkirinê û DNSê"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -730,11 +730,11 @@
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
-      "target": "Moda VPN ya desktopê CAP_NET_ADMIN hewce dike. Wek root bixebitîne an şiyanên sing-box bide: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
+      "target": "Moda VPN ya sermaseyê CAP_NET_ADMIN hewce dike. Wek root bixebitîne an şiyanên sing-box bide: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Amûrên route/DNS yên Windows berdest nînin. Moda VPNê netsh.exe û cmdletên PowerShell yên DNS client hewce dike."
+      "target": "Amûrên rêkirinê û DNSê yên Windowsê berdest nînin. Ji bo moda VPNê netsh.exe û fermanên PowerShell yên mişteriyê DNSê pêwîst in."
     },
     {
       "source": "VPN ready on this computer",
@@ -1470,7 +1470,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Cihê herî baş nehat girêdan bi lîsteya desktopê"
+      "target": "Cihê herî baş nehat girêdan bi lîsteya sermaseyê"
     },
     {
       "source": "VPN ready on this computer",
@@ -1482,11 +1482,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Şêla VPN ya desktopê amade ye"
+      "target": "Şêla VPN ya sermaseyê amade ye"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Şêla Proxy ya desktopê amade ye"
+      "target": "Şêla Proxy ya sermaseyê amade ye"
     },
     {
       "source": "VPN started on ",
@@ -1578,7 +1578,7 @@
     },
     {
       "source": "Failed to benchmark ",
-      "target": "Benchmarkkirin bi ser neket: "
+      "target": "Pîvana lezê bi ser neket: "
     },
     {
       "source": "Activated ",

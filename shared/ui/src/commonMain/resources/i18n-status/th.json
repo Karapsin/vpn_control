@@ -462,19 +462,19 @@
     },
     {
       "source": "Could not open export destination",
-      "target": "เปิดไฟล์ไม่ได้"
+      "target": "เปิดปลายทางการส่งออกไม่ได้"
     },
     {
       "source": "Could not open selected file",
-      "target": "เปิดไฟล์ไม่ได้"
+      "target": "เปิดไฟล์ที่เลือกไม่ได้"
     },
     {
       "source": "Could not open selected locations file",
-      "target": "เปิดไฟล์ไม่ได้"
+      "target": "เปิดไฟล์ตำแหน่งไม่สำเร็จ"
     },
     {
       "source": "Could not open selected rules file",
-      "target": "เปิดไฟล์ไม่ได้"
+      "target": "เปิดไฟล์กฎการกำหนดเส้นทางไม่สำเร็จ"
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
