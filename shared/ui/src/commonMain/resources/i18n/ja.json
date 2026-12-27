@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "有効なサブスクリプション",
   "SELECTED_SUBSCRIPTION": "選択中のサブスクリプション",
   "RENAME_SUBSCRIPTION": "サブスクリプション名を変更",
+  "EDIT_SUBSCRIPTION": "サブスクリプションを編集",
   "DELETE_SUBSCRIPTION": "サブスクリプションを削除",
   "SUBSCRIPTION_NAME": "サブスクリプション名",
   "OPTIONAL_CUSTOM_NAME": "任意のカスタム名",

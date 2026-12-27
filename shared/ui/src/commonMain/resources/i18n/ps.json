@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "فعال ګډون",
   "SELECTED_SUBSCRIPTION": "ټاکل شوی ګډون",
   "RENAME_SUBSCRIPTION": "د ګډون نوم بدلول",
+  "EDIT_SUBSCRIPTION": "ګډون سمول",
   "DELETE_SUBSCRIPTION": "ګډون ړنګول",
   "SUBSCRIPTION_NAME": "د ګډون نوم",
   "OPTIONAL_CUSTOM_NAME": "اختیاري دودیز نوم",

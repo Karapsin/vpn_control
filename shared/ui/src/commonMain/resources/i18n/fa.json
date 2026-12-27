@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "اشتراک فعال",
   "SELECTED_SUBSCRIPTION": "اشتراک انتخاب‌شده",
   "RENAME_SUBSCRIPTION": "تغییر نام اشتراک",
+  "EDIT_SUBSCRIPTION": "ویرایش اشتراک",
   "DELETE_SUBSCRIPTION": "حذف اشتراک",
   "SUBSCRIPTION_NAME": "نام اشتراک",
   "OPTIONAL_CUSTOM_NAME": "نام دلخواه (اختیاری)",

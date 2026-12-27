@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Активен абонамент",
   "SELECTED_SUBSCRIPTION": "Избран абонамент",
   "RENAME_SUBSCRIPTION": "Преименувай абонамент",
+  "EDIT_SUBSCRIPTION": "Редактирай абонамент",
   "DELETE_SUBSCRIPTION": "Изтрий абонамент",
   "SUBSCRIPTION_NAME": "Име на абонамент",
   "OPTIONAL_CUSTOM_NAME": "Незадължително персонализирано име",

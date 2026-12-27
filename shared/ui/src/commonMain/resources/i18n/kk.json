@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Белсенді жазылым",
   "SELECTED_SUBSCRIPTION": "Таңдалған жазылым",
   "RENAME_SUBSCRIPTION": "Жазылым атауын өзгерту",
+  "EDIT_SUBSCRIPTION": "Жазылымды өңдеу",
   "DELETE_SUBSCRIPTION": "Жазылымды жою",
   "SUBSCRIPTION_NAME": "Жазылым атауы",
   "OPTIONAL_CUSTOM_NAME": "Қосымша пайдаланушы атауы",

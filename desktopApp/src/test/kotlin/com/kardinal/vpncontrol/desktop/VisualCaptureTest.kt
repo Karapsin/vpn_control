@@ -463,6 +463,24 @@ class VisualCaptureTest {
     }
 
     @Test
+    fun subscriptionEditButtonNamesTheFullEditor() {
+        val label = AppStrings(AppLanguage.ENGLISH).get(UiText.EDIT_SUBSCRIPTION)
+        renderVisualScene("profile-populated") {
+            onNodeWithTag("profile-rename").assertContentDescriptionEquals(label)
+        }
+    }
+
+    @Test
+    fun fullSubscriptionEditorNamesTheActionForBothFields() {
+        val label = AppStrings(AppLanguage.ENGLISH).get(UiText.EDIT_SUBSCRIPTION)
+        renderVisualScene("profile-rename-dialog") {
+            onNodeWithTag("profile-rename-url", useUnmergedTree = true).assertExists()
+            onNodeWithTag("profile-rename-name", useUnmergedTree = true).assertExists()
+            onNodeWithText(label, useUnmergedTree = true).assertExists()
+        }
+    }
+
+    @Test
     fun renameDialogFixtureReferencesSavedSubscription() {
         val state = visualState("profile-rename-dialog")
         check(state.showProfileHistoryRenameDialog)

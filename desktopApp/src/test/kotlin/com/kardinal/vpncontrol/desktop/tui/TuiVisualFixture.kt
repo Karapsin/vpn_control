@@ -98,7 +98,7 @@ internal class TuiVisualFixture(private val scene: String) {
 
     suspend fun render(service: DesktopAppService): TuiFrame {
         seed(service)
-        return DesktopControllerOwner(service, "terminal-visual").use { owner ->
+        return DesktopControllerOwner(service, DESKTOP_PREVIEW_CONTROLLER_ID).use { owner ->
             val files = TuiFileIO(list = { folder -> listOf(
                 FileEntry(folder.resolve("Archive"), true),
                 FileEntry(folder.resolve("Location codes"), true),

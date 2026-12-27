@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Aktív előfizetés",
   "SELECTED_SUBSCRIPTION": "Kiválasztott előfizetés",
   "RENAME_SUBSCRIPTION": "Előfizetés átnevezése",
+  "EDIT_SUBSCRIPTION": "Előfizetés szerkesztése",
   "DELETE_SUBSCRIPTION": "Előfizetés törlése",
   "SUBSCRIPTION_NAME": "Előfizetés neve",
   "OPTIONAL_CUSTOM_NAME": "Opcionális egyéni név",

@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Aktiv prenumeration",
   "SELECTED_SUBSCRIPTION": "Vald prenumeration",
   "RENAME_SUBSCRIPTION": "Byt namn på prenumeration",
+  "EDIT_SUBSCRIPTION": "Redigera prenumeration",
   "DELETE_SUBSCRIPTION": "Ta bort prenumeration",
   "SUBSCRIPTION_NAME": "Prenumerationsnamn",
   "OPTIONAL_CUSTOM_NAME": "Valfritt anpassat namn",

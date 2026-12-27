@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Aktivt abonnement",
   "SELECTED_SUBSCRIPTION": "Valgt abonnement",
   "RENAME_SUBSCRIPTION": "Gi abonnement nytt navn",
+  "EDIT_SUBSCRIPTION": "Rediger abonnement",
   "DELETE_SUBSCRIPTION": "Slett abonnement",
   "SUBSCRIPTION_NAME": "Abonnementsnavn",
   "OPTIONAL_CUSTOM_NAME": "Valgfritt egendefinert navn",

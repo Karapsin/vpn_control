@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "செயலில் உள்ள சந்தா",
   "SELECTED_SUBSCRIPTION": "தேர்ந்தெடுத்த சந்தா",
   "RENAME_SUBSCRIPTION": "சந்தாவை மறுபெயரிடு",
+  "EDIT_SUBSCRIPTION": "சந்தாவைத் திருத்து",
   "DELETE_SUBSCRIPTION": "சந்தாவை நீக்கு",
   "SUBSCRIPTION_NAME": "சந்தா பெயர்",
   "OPTIONAL_CUSTOM_NAME": "விருப்பமான தனிப்பயன் பெயர்",

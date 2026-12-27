@@ -220,7 +220,7 @@ private fun TuiBuilder.routing() {
         app.send(ROUTING_SET, "key" to "ignore-rules", "value" to (!it).toString(), opening = opening)
     }
     line(ROUTING_DESCRIPTION_DESKTOP, TuiTone.MUTED)
-    row(button("domains", label(BYPASS_DOMAINS) + " · " + strings.format(DOMAIN_RULE_COUNTS, routing.directDomainCount)) {
+    row(button("domains", label(BYPASS_DOMAINS) + " · " + routing.directDomainCount) {
         app.domains()
     })
     toggle("quic", BLOCK_QUIC_UDP_443, routing.blockQuicUdp443) {

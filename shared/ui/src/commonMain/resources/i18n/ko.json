@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "활성 구독",
   "SELECTED_SUBSCRIPTION": "선택한 구독",
   "RENAME_SUBSCRIPTION": "구독 이름 바꾸기",
+  "EDIT_SUBSCRIPTION": "구독 편집",
   "DELETE_SUBSCRIPTION": "구독 삭제",
   "SUBSCRIPTION_NAME": "구독 이름",
   "OPTIONAL_CUSTOM_NAME": "사용자 지정 이름(선택 사항)",

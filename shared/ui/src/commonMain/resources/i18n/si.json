@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "සක්‍රිය දායකත්වය",
   "SELECTED_SUBSCRIPTION": "තෝරාගත් දායකත්වය",
   "RENAME_SUBSCRIPTION": "දායකත්වය නැවත නම් කරන්න",
+  "EDIT_SUBSCRIPTION": "දායකත්වය සංස්කරණය කරන්න",
   "DELETE_SUBSCRIPTION": "දායකත්වය මකන්න",
   "SUBSCRIPTION_NAME": "දායකත්ව නම",
   "OPTIONAL_CUSTOM_NAME": "විකල්ප අභිරුචි නම",

@@ -194,7 +194,12 @@ class DesktopWindowsDeniedInputCleanupTest {
 
     @Test fun presentNoStartInputBindingsAreNotPrunedAndCapacityBlocksNewAdmission() = fixture { f ->
         // Existing32 history limit must never discard a retained input's cleanup identity.
-        f.fillRetainedJournal(); f.deny()
+        val previous = f.protectedReads
+        f.fillRetainedJournal()
+        // Only fixture construction is bounded. Both complete admission guards still run.
+        val setupReads = f.protectedReads - previous
+        assertTrue(setupReads <= 3 * 256, "Fixture repeatedly inspected retained entries: $setupReads probes")
+        f.deny()
         assertEquals(256, f.journal.records().size, "Frozen pruning drops retained no-start bindings")
         val error = assertFailsWith<IllegalArgumentException> {
             f.journal.record(DesktopInstallCorrelation("overflow", "request", "operation"), UUID(0, 9999).toString())
@@ -369,7 +374,10 @@ private class WindowsDeniedInputFixture : AutoCloseable {
     var protectedPresent = false
     var protectedInaccessible = false
     var pending = false
+    var protectedReads = 0
+        private set
     private fun readProtected(id: String): DesktopInstallJobReceipt {
+        protectedReads++
         if (protectedInaccessible) throw WindowsInstallNativeFailure(5)
         if (!protectedPresent) throw WindowsInstallNativeFailure(2)
         return DesktopInstallJobReceipt(id, 1, DesktopInstallJobPhase.INSTALLING, ControlCode.ACCEPTED)
@@ -405,15 +413,38 @@ private class WindowsDeniedInputFixture : AutoCloseable {
             native.nodes.getValue(packagePath).identity, DesktopWindowsDeniedInputCleanup.sha(request.encode()))
     }
     fun fillRetainedJournal() {
-        // Publish all unknown bindings first, then real no-start markers. This exercises the
-        // production codecs and guard without cubic repeated terminal inspection during setup.
+        // Keep the original binding in place. Park each additional production file
+        // in a child directory during setup so every write sees a small journal.
+        // The workspace identity and all published bytes and ACLs stay unchanged.
+        val parked = Files.createDirectory(workspace.resolve("pending-fixture-entries"))
+        val original = Files.list(workspace).use { it.toList().toSet() }
         val bindings = (1..255).map { number ->
             val correlation = DesktopInstallCorrelation("other-$number", "request-$number", "operation-$number")
             val job = UUID(0, number.toLong() + 1000).toString()
             native.put(root + "\\" + job, true)
-            journal.record(correlation, job)
+            val record = journal.record(correlation, job)
+            val fresh = Files.list(workspace).use { paths -> paths.filter { it !in original }.toList().single() }
+            record to Files.move(fresh, parked.resolve(fresh.fileName))
         }
-        for (binding in bindings) journal.markNotStarted(binding.correlation, binding.jobId)
+        // Keep publication order: create every binding first, then its actual no-start marker.
+        for ((record, path) in bindings) {
+            val active = Files.move(path, workspace.resolve(path.fileName))
+            journal.markNotStarted(record.correlation, record.jobId)
+            Files.move(active, path)
+        }
+        bindings.forEach { (_, path) -> Files.move(path, workspace.resolve(path.fileName)) }
+        Files.delete(parked)
+
+        // Reopen every real record and disposition before the unchanged full-capacity guards.
+        val restored = journal.recoverAll().associateBy { requireNotNull(it.binding) }
+        assertEquals(bindings.map { it.first }.toSet() + binding, restored.keys)
+        assertFalse(restored.getValue(binding).notStarted)
+        for ((record, _) in bindings) {
+            val recovered = restored.getValue(record)
+            assertTrue(recovered.notStarted)
+            assertNull(recovered.receipt)
+            assertEquals(ControlCode.CANCELLED, recovered.code)
+        }
     }
     fun asset() = UpdateAsset(UpdatePlatform.WINDOWS, "x64", UpdatePackageType.MSI, "2.2.4",
         "package.msi", "https://invalid.example/package.msi", request.packageSha256, packageBytes.size.toLong())

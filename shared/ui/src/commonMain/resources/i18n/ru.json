@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Активная подписка",
   "SELECTED_SUBSCRIPTION": "Выбранная подписка",
   "RENAME_SUBSCRIPTION": "Переименовать подписку",
+  "EDIT_SUBSCRIPTION": "Редактировать подписку",
   "DELETE_SUBSCRIPTION": "Удалить подписку",
   "SUBSCRIPTION_NAME": "Название подписки",
   "OPTIONAL_CUSTOM_NAME": "Необязательное название",

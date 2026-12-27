@@ -113,6 +113,16 @@ class WindowsDesktopSplitTests(unittest.TestCase):
         self.assertEqual(3, script.count("$RunsPortableChecks"))
         self.assertIn('$RunsPortableChecks = $DesktopTestPartition -ne "Native"', script)
 
+    def test_portable_progress_survives_action_timeout_without_capturing_test_payloads(self):
+        init = (ROOT / "scripts/desktop_test_partition.init.gradle").read_text(encoding="utf-8")
+        portable = init.split('task.filter.excludeTestsMatching("*NativeTest")', 1)[1]
+        self.assertIn("task.beforeTest", portable)
+        self.assertIn("task.afterTest", portable)
+        self.assertIn("[portable] START ${test.className}.${test.name}", portable)
+        self.assertIn("${result.resultType} ${test.className}.${test.name} ${result.endTime - result.startTime}ms", portable)
+        self.assertNotIn("showStandardStreams", portable)
+        self.assertNotIn("onOutput", portable)
+
     def test_publisher_takes_installers_only_from_a_successful_run(self):
         publisher = (ROOT / ".github/workflows/release-publish.yml").read_text(encoding="utf-8")
         self.assertIn("windows-desktop.yml", publisher)

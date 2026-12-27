@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "การสมัครที่ใช้งานอยู่",
   "SELECTED_SUBSCRIPTION": "การสมัครที่เลือก",
   "RENAME_SUBSCRIPTION": "เปลี่ยนชื่อการสมัคร",
+  "EDIT_SUBSCRIPTION": "แก้ไขการสมัคร",
   "DELETE_SUBSCRIPTION": "ลบการสมัคร",
   "SUBSCRIPTION_NAME": "ชื่อการสมัคร",
   "OPTIONAL_CUSTOM_NAME": "ชื่อที่กำหนดเอง (ไม่บังคับ)",

@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Активная сводка",
   "SELECTED_SUBSCRIPTION": "Выбранная сводка",
   "RENAME_SUBSCRIPTION": "Переименовать сводку",
+  "EDIT_SUBSCRIPTION": "Редактировать сводку",
   "DELETE_SUBSCRIPTION": "Удалить сводку",
   "SUBSCRIPTION_NAME": "Название сводки",
   "OPTIONAL_CUSTOM_NAME": "Необязательное название",

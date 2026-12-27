@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Ակտիվ բաժանորդագրություն",
   "SELECTED_SUBSCRIPTION": "Ընտրված բաժանորդագրություն",
   "RENAME_SUBSCRIPTION": "Վերանվանել բաժանորդագրությունը",
+  "EDIT_SUBSCRIPTION": "Խմբագրել բաժանորդագրությունը",
   "DELETE_SUBSCRIPTION": "Ջնջել բաժանորդագրությունը",
   "SUBSCRIPTION_NAME": "Բաժանորդագրության անուն",
   "OPTIONAL_CUSTOM_NAME": "Ընտրովի հատուկ անուն",

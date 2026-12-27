@@ -1500,7 +1500,7 @@ private fun DesktopProfileContent(
                 }
             },
             title = {
-                Text(strings.get(UiText.RENAME_SUBSCRIPTION))
+                Text(strings.get(UiText.EDIT_SUBSCRIPTION))
             },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1770,7 +1770,7 @@ private fun DesktopProfileContent(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Edit,
-                                        contentDescription = strings.get(UiText.RENAME_SUBSCRIPTION),
+                                        contentDescription = strings.get(UiText.EDIT_SUBSCRIPTION),
                                         tint = Color.White,
                                     )
                                 }

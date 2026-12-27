@@ -298,7 +298,7 @@ internal class TuiApp(
             line(context, TuiTone.TITLE)
             when (context) {
                 TAB_PROFILE -> line(PROFILE_DESCRIPTION)
-                ADD_NEW_SUBSCRIPTION, RENAME_SUBSCRIPTION -> line(DESKTOP_SUBSCRIPTION_URL_HELP)
+                ADD_NEW_SUBSCRIPTION, EDIT_SUBSCRIPTION -> line(DESKTOP_SUBSCRIPTION_URL_HELP)
                 TAB_LOCATIONS, ADD_LOCATION, EDIT_LOCATION -> line(LOCATION_CONFIG_HELP)
                 TAB_RULES, BYPASS_DOMAINS -> line(BYPASS_DOMAINS_DESCRIPTION)
                 TAB_STATS -> line(STATS_DESCRIPTION)

@@ -17,6 +17,15 @@ gradle.projectsEvaluated {
             task.filter.includeTestsMatching("*NativeTest")
         } else {
             task.filter.excludeTestsMatching("*NativeTest")
+            // Actions can stop the job before Gradle writes any XML. Preserve progress in
+            // the job log using only test identifiers, outcome and wall time.
+            def progress = project.logger
+            task.beforeTest { test ->
+                progress.lifecycle("[portable] START ${test.className}.${test.name}")
+            }
+            task.afterTest { test, result ->
+                progress.lifecycle("[portable] ${result.resultType} ${test.className}.${test.name} ${result.endTime - result.startTime}ms")
+            }
         }
     }
 }

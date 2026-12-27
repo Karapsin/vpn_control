@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "აქტიური გამოწერა",
   "SELECTED_SUBSCRIPTION": "არჩეული გამოწერა",
   "RENAME_SUBSCRIPTION": "გამოწერის სახელის შეცვლა",
+  "EDIT_SUBSCRIPTION": "გამოწერის რედაქტირება",
   "DELETE_SUBSCRIPTION": "გამოწერის წაშლა",
   "SUBSCRIPTION_NAME": "გამოწერის სახელი",
   "OPTIONAL_CUSTOM_NAME": "არასავალდებულო მორგებული სახელი",

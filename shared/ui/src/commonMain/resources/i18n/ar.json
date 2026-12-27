@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "الاشتراك النشط",
   "SELECTED_SUBSCRIPTION": "الاشتراك المحدد",
   "RENAME_SUBSCRIPTION": "إعادة تسمية الاشتراك",
+  "EDIT_SUBSCRIPTION": "تحرير الاشتراك",
   "DELETE_SUBSCRIPTION": "حذف اشتراك",
   "SUBSCRIPTION_NAME": "اسم الاشتراك",
   "OPTIONAL_CUSTOM_NAME": "اسم مخصّص اختياري",

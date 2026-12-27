@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Aktives Abo",
   "SELECTED_SUBSCRIPTION": "Ausgewähltes Abo",
   "RENAME_SUBSCRIPTION": "Abo umbenennen",
+  "EDIT_SUBSCRIPTION": "Abo bearbeiten",
   "DELETE_SUBSCRIPTION": "Abo löschen",
   "SUBSCRIPTION_NAME": "Abo-Name",
   "OPTIONAL_CUSTOM_NAME": "Optionaler eigener Name",

@@ -29,7 +29,7 @@ internal fun TuiApp.subscriptionEditor(id: String?) {
     fun edit(draft: DesktopSubscriptionDraft) {
         val url = TuiField(draft.source, secret = true)
         val name = TuiField(draft.name)
-        push(TuiPane("subscription.edit", if (id == null) ADD_NEW_SUBSCRIPTION else RENAME_SUBSCRIPTION,
+        push(TuiPane("subscription.edit", if (id == null) ADD_NEW_SUBSCRIPTION else EDIT_SUBSCRIPTION,
             modal = true, dirty = { url.dirty || name.dirty }) {
             line(DESKTOP_SUBSCRIPTION_URL_HELP, TuiTone.MUTED)
             field("url", SUBSCRIPTION_URL, url) { pane.focus("name") }

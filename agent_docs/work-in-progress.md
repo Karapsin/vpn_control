@@ -104,11 +104,35 @@ and a misleading completion message. New routine tests cover both.
 All 70 terminal scenes now pass geometry, including the manual retry
 buttons for a failed probe and the six custom interval controls.
 
-Next, repeat direct and managed acceptance on the verified artifacts,
-including mixed and mouse installations, and review the new baselines.
-Exhaustive integration, exact visual review and stable
-publication remain outstanding. Only the v2.4.0 macOS visual review is
-excepted from this release.
+The third candidate `58619505` passed Android, Linux and macOS packaging.
+Its DEB passed all 54 input cases with 84 shell restorations, plus
+autostart, subscription, multi-client traffic and both SSH suites.
+GUI detach in xterm now leaves shell input clean. The Arch mixed and
+mouse installs and the Fedora mouse install passed. Each had six
+cancellation checks and a single protected job. The original controller
+and its replacement agreed on the operation. The independent audit of
+six successful development upgrades across the last two builds found
+48 distinct controller identities. Mouse-only navigation used zero keys.
+
+Reviewers opened all 141 Linux scenes, including the 70 terminal scenes.
+Two defects affected five images. The editor named only the rename
+action, and one button repeated the domain count. Compose and terminal
+tests failed on the old forms and passed after the updates to both clients
+and all 66 catalogs. Windows capture failed on an invalid preview owner.
+A Windows-mode test reproduces this and passes with the shared UUID.
+
+The Windows portable job reached the 65-minute limit. Its log did not
+identify the method. Locally, test setup repeatedly inspected the same
+receipts while filling the journal.
+A test counted 32,895 probes on the old setup and passed with bounded
+preparation. All 19 cleanup tests passed with the full admission checks.
+Timing probes now identify the active portable test on interruption.
+
+Next, complete the remaining direct cases, repeat the frozen cases through
+MCP, and record the reviewed desktop baselines. Windows secure desktop
+capture still needs disposable storage. Exhaustive integration, exact visual
+review and stable publication remain outstanding. Only the v2.4.0 macOS
+visual review is excepted from this release.
 
 
 # Android GUI/CLI parity ledger

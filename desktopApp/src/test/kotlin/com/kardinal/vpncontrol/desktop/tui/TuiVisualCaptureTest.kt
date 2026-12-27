@@ -37,6 +37,20 @@ class TuiVisualCaptureTest {
         }
     }
 
+    @Test fun installingSceneBindsAValidWindowsResourceOwner() {
+        val directory = Files.createTempDirectory("vpn-terminal-windows-owner")
+        try {
+            val service = DesktopAppServiceFactory.createForTesting(
+                DesktopStateStore(directory), DesktopWorkspace(PersistedState(), emptyList()),
+                controlPlatform = ControlPlatform.WINDOWS,
+            )
+            val frame = runBlocking { TuiVisualFixture("updates-installing").render(service) }
+            check(frame.targets.any { it.id == "status" })
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
     @Test fun installingSceneInspectsStatusBeforePaintingWithoutEnablingUpdateActions() {
         val directory = Files.createTempDirectory("vpn-terminal-update-scene")
         try {

@@ -5,6 +5,38 @@ import com.kardinal.vpncontrol.shared.ui.UiText
 import kotlin.test.*
 
 class TuiInputSafetyTest {
+    @Test fun directDomainsButtonShowsTheLocalizedNameAndCountOnce() = withTerminal {
+        click("tab.4")
+        for (language in listOf(AppLanguage.ENGLISH, AppLanguage.ARABIC)) {
+            service.replaceStateForVisualCapture(service.state.copy(
+                appLanguage = language,
+                routingRules = RoutingRules(directDomainSuffixes = listOf("first.example", "second.example")),
+            ), emptyList())
+            observe()
+            val frame = frame()
+            val target = frame.targets.single { it.id == "domains" }
+            val label = TuiLayoutScreen(size).draw(frame).text(target).trim().removeSurrounding("[", "]").trim()
+            assertEquals(app.strings.get(UiText.BYPASS_DOMAINS) + " · 2", label)
+        }
+    }
+
+    @Test fun existingSubscriptionEditorIdentifiesTheUrlAndNameEditAndKeepsItsHelp() = withTerminal {
+        val state = com.kardinal.vpncontrol.desktop.visualState("profile-populated")
+        service.replaceStateForVisualCapture(state.copy(appLanguage = AppLanguage.GERMAN), emptyList())
+        observe()
+        click("tab.1")
+        click("subscription.visual-a")
+        click("edit")
+        settle(ControlOperationId.SUBSCRIPTIONS_SHOW)
+        assertEquals(UiText.EDIT_SUBSCRIPTION, app.pane.title)
+        val frame = frame()
+        assertTrue(frame.targets.map { it.id }.containsAll(listOf("url", "name", "source.file", "source.qr")))
+        assertFalse("/subscription-a" in frame.ansi)
+        click("help")
+        val labels = TuiBuilder(app, app.pane).compose().rows.flatten().map { it.label }
+        assertContains(labels, app.strings.get(UiText.DESKTOP_SUBSCRIPTION_URL_HELP))
+    }
+
     @Test fun cursorAndDeletionRespectTheGraphemesThatTheTerminalPaints() {
         for (glyph in listOf("কি", "ｶﾞ", "👩🏽‍💻", "🇩🇪", "e\u0301")) {
             val field = TuiField("A${glyph}Z")

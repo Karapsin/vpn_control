@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Aktiivinen tilaus",
   "SELECTED_SUBSCRIPTION": "Valittu tilaus",
   "RENAME_SUBSCRIPTION": "Nimeä tilaus uudelleen",
+  "EDIT_SUBSCRIPTION": "Muokkaa tilausta",
   "DELETE_SUBSCRIPTION": "Poista tilaus",
   "SUBSCRIPTION_NAME": "Tilauksen nimi",
   "OPTIONAL_CUSTOM_NAME": "Valinnainen oma nimi",

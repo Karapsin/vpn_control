@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Assinatura ativa",
   "SELECTED_SUBSCRIPTION": "Assinatura selecionada",
   "RENAME_SUBSCRIPTION": "Renomear assinatura",
+  "EDIT_SUBSCRIPTION": "Editar assinatura",
   "DELETE_SUBSCRIPTION": "Excluir assinatura",
   "SUBSCRIPTION_NAME": "Nome da assinatura",
   "OPTIONAL_CUSTOM_NAME": "Nome personalizado opcional",

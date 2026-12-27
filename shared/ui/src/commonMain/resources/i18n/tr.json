@@ -205,6 +205,7 @@
   "ACTIVE_SUBSCRIPTION": "Etkin abonelik",
   "SELECTED_SUBSCRIPTION": "Seçili abonelik",
   "RENAME_SUBSCRIPTION": "Aboneliği yeniden adlandır",
+  "EDIT_SUBSCRIPTION": "Aboneliği düzenle",
   "DELETE_SUBSCRIPTION": "Aboneliği sil",
   "SUBSCRIPTION_NAME": "Abonelik adı",
   "OPTIONAL_CUSTOM_NAME": "İsteğe bağlı özel ad",
