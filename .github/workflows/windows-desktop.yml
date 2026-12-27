@@ -394,7 +394,9 @@ jobs:
     if: needs.reuse.outputs.skip != 'true' && (github.event_name != 'workflow_dispatch' || inputs.fixture_base_version == '')
     name: Desktop Tests
     runs-on: windows-2025
-    timeout-minutes: 45
+    # The full portable suite alone takes 36–39 minutes on hosted runners.
+    # Include cold dependency restore, compilation, variable runner load and cleanup.
+    timeout-minutes: 65
 
     steps:
       - name: Checkout

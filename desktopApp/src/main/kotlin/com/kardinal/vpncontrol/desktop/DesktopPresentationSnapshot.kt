@@ -1,5 +1,6 @@
 package com.kardinal.vpncontrol.desktop
 
+import com.kardinal.vpncontrol.HomeSshRouteLogic
 import com.kardinal.vpncontrol.control.*
 import com.kardinal.vpncontrol.data.DiagnosticsSanitizer
 import com.kardinal.vpncontrol.model.*
@@ -17,6 +18,21 @@ internal data class DesktopPresentationSnapshot(
     val locations: List<DesktopPresentationLocation>
         get() = DesktopPresentationLocation.fromValues(values.getValue("locations"))
     override fun toString() = "DesktopPresentationSnapshot(revision=$configurationRevision, data=<redacted>)"
+}
+
+/** Older owners accepted out-of-range Int ports while SSH was disabled. Use editable
+ * defaults in the frontend without changing the saved configuration on a read. */
+internal fun Map<String, ControlValue>.withDisabledSshPortDefaults(): Map<String, ControlValue> {
+    if (this["ssh.enabled"] != ControlValue.BooleanValue(false)) return this
+    return mapValues { (key, value) ->
+        if (value !is ControlValue.IntegerValue || value.value !in Int.MIN_VALUE..Int.MAX_VALUE ||
+            value.value in HomeSshRouteLogic.portRange) value
+        else when (key) {
+            "ssh.port" -> ControlValue.IntegerValue(HomeSshRouteSettings.DEFAULT_SSH_PORT.toLong())
+            "ssh.relay-port" -> ControlValue.IntegerValue(HomeSshRouteSettings.DEFAULT_HOME_RELAY_PORT.toLong())
+            else -> value
+        }
+    }
 }
 
 /** Called only under the service commit monitor. No frontend draft or native UI is consulted. */
@@ -68,7 +84,7 @@ internal fun captureDesktopPresentation(service: DesktopAppService, owner: Strin
     )) }
     val update = state.appUpdate
     val values = mapOf(
-        "settings" to ControlValue.ObjectValue(settings),
+        "settings" to ControlValue.ObjectValue(settings.withDisabledSshPortDefaults()),
         "runtime" to ControlValue.ObjectValue(runtime.toControlValues()),
         "source" to ControlValue.ObjectValue(ControlReadLogic.read(state, ControlCommand(ControlOperationId.SOURCE_SHOW), 0).getOrThrow() +
             DesktopSourcePresentation.capture(state).values()),
@@ -101,7 +117,7 @@ internal fun captureDesktopPresentation(service: DesktopAppService, owner: Strin
             "releaseNotesUnavailable" to flag(update.releaseNotesUrl.isNotEmpty() && safeDesktopReleaseNotesUrl(update.releaseNotesUrl) == null),
             "message" to status(update.message),
             "messageUnavailable" to flag(update.message.isNotBlank() && StatusMessages.decode(update.message) == null),
-        )),
+        ) + update.preparedAssetId?.let { mapOf("preparedAssetId" to ControlValue.Text(it)) }.orEmpty()),
     )
     return DesktopPresentationSnapshot(owner, runtime.configurationRevision, runtime.restartRequired, values)
 }

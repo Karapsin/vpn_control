@@ -53,7 +53,7 @@ object MainCommandLogic {
             .replace(',', '.')
             .toDoubleOrNull()
         return runCatching {
-            if (policy == SubscriptionRefreshPolicy.CUSTOM && customHours == null) {
+            if (policy == SubscriptionRefreshPolicy.CUSTOM && customHours?.isFinite() != true) {
                 error("Enter a valid custom refresh interval in hours")
             }
             if (policy == SubscriptionRefreshPolicy.CUSTOM &&

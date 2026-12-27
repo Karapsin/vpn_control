@@ -95,7 +95,10 @@ internal fun TuiApp.domains() {
             field("domain", BYPASS_DOMAINS, input, ::add)
             row(button("add", "+", input.value.isNotBlank(), action = ::add),
                 button("clear", CLEAR_ALL, suffixes.isNotEmpty(), TuiTone.DANGER) {
-                    app.confirm(CLEAR_ALL) { suffixes.clear(); start = 0 }
+                    app.confirm(CLEAR_ALL, strings.format(DOMAIN_RULE_COUNTS, suffixes.size)) {
+                        suffixes.clear()
+                        start = 0
+                    }
                 })
             line(BYPASS_DOMAINS_DESCRIPTION, TuiTone.MUTED)
             val visible = suffixes.filter(::matches)

@@ -55,8 +55,23 @@ internal fun TuiApp.capabilities() {
 }
 
 internal fun TuiApp.updates() {
+    var receipts = emptyList<DesktopUpdateReceipt>()
+    var inspectedPhase = state.update.phase
+    fun inspect() {
+        val busyAtRequest = state.update.phase in activeUpdatePhases
+        receipts = emptyList()
+        send(UPDATES_STATUS) { response ->
+            receipts = DesktopUpdateReceipt.read(response)
+            inspectedPhase = state.update.phase
+            // A successful status lookup is not the result of the transfer or installation.
+            if (receipts.isEmpty() && !busyAtRequest && inspectedPhase !in activeUpdatePhases) {
+                notice = outcome(response)
+            }
+        }
+    }
     push(TuiPane("updates", UPDATE_STATUS, modal = true) {
         val current = app.state.update
+        val history = receipts.filter { !it.active || current.phase == inspectedPhase || current.phase == INSTALLING }
         val opening = app.guard
         val available = current.availableVersion
         line(strings.format(SETTINGS_CURRENT_VERSION, current.currentVersion.ifBlank { DesktopBuildInfo.current().displayVersion }),
@@ -68,7 +83,7 @@ internal fun TuiApp.updates() {
             VERIFYING -> label(UPDATE_VERIFYING)
             READY -> strings.format(UPDATE_READY, available)
             UP_TO_DATE -> strings.format(UPDATE_UP_TO_DATE, current.currentVersion)
-            INSTALLING -> label(UPDATE_INSTALLING)
+            INSTALLING -> if (history.any { it.active }) "" else label(UPDATE_INSTALLING)
             UNSUPPORTED -> label(UPDATE_UNSUPPORTED)
             FAILED -> label(UPDATE_FAILED)
         }
@@ -78,17 +93,21 @@ internal fun TuiApp.updates() {
             progress(current.downloadedBytes, current.totalBytes.takeIf { it > 0 })
         }
         current.releaseNotesUrl?.let { line(label(UPDATE_RELEASE_NOTES) + "  " + it, TuiTone.MUTED) }
-        val busy = current.phase in setOf(CHECKING, DOWNLOADING, VERIFYING, INSTALLING)
+        val busy = current.phase in activeUpdatePhases
         row(button("check", UPDATE_CHECK, !busy) { app.send(UPDATES_CHECK) },
-            button("status", UPDATE_STATUS) { app.send(UPDATES_STATUS) })
+            button("status", UPDATE_STATUS) { inspect() })
         if (available.isNotBlank() && current.phase in setOf(IDLE, FAILED)) {
             row(button("download", UPDATE_DOWNLOAD, tone = TuiTone.ACCENT) { app.send(UPDATES_DOWNLOAD) })
         }
         if (current.phase == READY) {
+            val prepared = current.preparedAssetId
             line(UPDATE_INSTALL_WARNING, TuiTone.WARNING)
-            row(button("install", UPDATE_INSTALL, !pane.blocked, TuiTone.ACCENT) {
-                app.confirm(UPDATE_INSTALL, label(UPDATE_INSTALL_WARNING)) {
-                    app.send(UPDATES_INSTALL, opening = opening)
+            if (prepared == null) row(app.problem(ControlCode.INCOMPATIBLE_PROTOCOL))
+            row(button("install", UPDATE_INSTALL, !pane.blocked && prepared != null, TuiTone.ACCENT) {
+                if (app.guard != opening || !current.stillPrepared(app.state.update)) {
+                    pane.error = app.problem(ControlCode.CONFLICT)
+                } else app.confirm(UPDATE_INSTALL, "$status\n${label(UPDATE_INSTALL_WARNING)}") {
+                    app.send(UPDATES_INSTALL, "if-prepared" to requireNotNull(prepared), opening = opening)
                 }
             })
         }
@@ -97,9 +116,16 @@ internal fun TuiApp.updates() {
             row(button("dismiss", UPDATE_DISMISS) { app.send(UPDATES_DISMISS) })
         }
         app.operations.filter { !it.phase.terminal && it.operation in updateJobs }.forEach { operationRow(it) }
+        if (history.isNotEmpty()) {
+            line(UPDATE_INSTALL_HISTORY, TuiTone.TITLE)
+            history.forEach { line(it.label(strings)) }
+        }
     })
+    // The generic INSTALLING phase also represents lost receipts. Resolve it on entry.
+    if (state.update.phase == INSTALLING && pending == null) inspect()
 }
 
+private val activeUpdatePhases = setOf(CHECKING, DOWNLOADING, VERIFYING, INSTALLING)
 private val updateJobs = setOf(UPDATES_CHECK, UPDATES_DOWNLOAD, UPDATES_INSTALL)
 
 private fun TuiBuilder.progress(completed: Long, total: Long?) {
@@ -133,7 +159,7 @@ private fun TuiApp.operationDetails(job: ControlOperation) {
         line(strings.operationPhase(phase, current.result?.code), TuiTone.ACCENT)
         current.completedUnits?.let { progress(it, current.totalUnits) }
         row(button("status", UiText.STATUS) { app.send(OPERATIONS_STATUS, "id" to id) },
-            button("wait", OPERATION_WAIT, pane.waitingFor == null) {
+            button("wait", if (current.phase.terminal) OPERATION_RESULT else OPERATION_WAIT, pane.waitingFor == null) {
                 if (current.phase.terminal) app.send(OPERATIONS_WAIT, "id" to id)
                 else pane.waitingFor = id
             })

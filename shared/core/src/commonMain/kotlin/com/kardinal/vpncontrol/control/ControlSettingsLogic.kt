@@ -8,6 +8,7 @@ import com.kardinal.vpncontrol.model.ControlCode
 import com.kardinal.vpncontrol.model.ControlPlatform
 import com.kardinal.vpncontrol.model.ControlValue
 import com.kardinal.vpncontrol.model.DnsMode
+import com.kardinal.vpncontrol.model.HomeSshRouteSettings
 import com.kardinal.vpncontrol.model.PersistedState
 import com.kardinal.vpncontrol.model.SubscriptionRefreshPolicy
 import com.kardinal.vpncontrol.model.normalizeSubscriptionRefreshCustomHours
@@ -137,7 +138,15 @@ object ControlSettingsLogic {
             proposed = proposed.copy(dnsSettings = dns)
         }
         if (patch.keys.any { it.startsWith("ssh.") }) {
-            val ssh = HomeSshRouteLogic.validate(proposed.homeSshRouteSettings, credentialAvailable).getOrNull()
+            val route = proposed.homeSshRouteSettings
+            // A legacy invalid port must not prevent switching SSH off. Only repair omitted fields.
+            val candidate = if (!route.enabled && "ssh.enabled" in patch) route.copy(
+                port = if ("ssh.port" !in patch && route.port !in HomeSshRouteLogic.portRange)
+                    HomeSshRouteSettings.DEFAULT_SSH_PORT else route.port,
+                relayPort = if ("ssh.relay-port" !in patch && route.relayPort !in HomeSshRouteLogic.portRange)
+                    HomeSshRouteSettings.DEFAULT_HOME_RELAY_PORT else route.relayPort,
+            ) else route
+            val ssh = HomeSshRouteLogic.validate(candidate, credentialAvailable).getOrNull()
                 ?: return ControlSettingsPlan.Rejected(ControlCode.INVALID_ARGUMENT, "ssh.enabled")
             proposed = proposed.copy(homeSshRouteSettings = ssh)
         }

@@ -23,6 +23,17 @@ SPEC.loader.exec_module(visual_regression)
 
 
 class VisualRegressionTest(unittest.TestCase):
+    def test_terminal_scenes_require_manual_retries_and_all_interval_controls(self) -> None:
+        manifest = visual_regression._load_manifest(visual_regression.DEFAULT_MANIFEST)
+        required = {scene["id"]: set(scene["required_elements"]) for scene in manifest["scenes"]
+                    if scene["id"].startswith("terminal-")}
+        location = required["terminal-location-invalid"]
+        self.assertTrue({"select", "benchmark"} <= location)
+        self.assertTrue({"disabled.select", "disabled.benchmark"}.isdisjoint(location))
+        interval = required["terminal-refresh-custom"]
+        for step in ("less-day", "less-hour", "less", "more", "more-hour", "more-day"):
+            self.assertIn(f"refresh.custom-hours.{step}", interval)
+
     def test_repository_manifest_has_no_comparison_masks(self) -> None:
         manifest = visual_regression._load_manifest(visual_regression.DEFAULT_MANIFEST)
         for scene in manifest["scenes"]:

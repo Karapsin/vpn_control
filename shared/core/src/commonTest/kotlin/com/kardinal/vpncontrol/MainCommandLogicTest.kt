@@ -21,6 +21,17 @@ class MainCommandLogicTest {
     }
 
     @Test
+    fun customRefreshPolicyRejectsNonFiniteHoursInsteadOfRestoringDefaults() {
+        for (interval in listOf("NaN", "Infinity", "1e309")) {
+            val state = MainUiState(
+                subscriptionRefreshPolicyDraft = SubscriptionRefreshPolicy.CUSTOM,
+                subscriptionRefreshCustomHoursDraft = interval,
+            )
+            assertFails { MainCommandLogic.resolveSubscriptionRefreshPolicySave(state).getOrThrow() }
+        }
+    }
+
+    @Test
     fun customRefreshPolicyAcceptsHalfHourIntervals() {
         val resolution = MainCommandLogic.resolveSubscriptionRefreshPolicySave(
             MainUiState(

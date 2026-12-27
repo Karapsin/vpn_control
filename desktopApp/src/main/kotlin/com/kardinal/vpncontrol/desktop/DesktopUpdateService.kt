@@ -81,7 +81,7 @@ internal suspend fun readDesktopUpdateTransportProbe(
                     val manifest = AppUpdateLogic.parseManifest(bytes.toString(Charsets.UTF_8), trustUrl)
                     val asset = if (AppUpdateLogic.isUpdateAvailable(currentBuildNumber, manifest))
                         AppUpdateLogic.selectAsset(manifest, platform, setOf(architecture), packageTypes) else null
-                    DesktopUpdateTransportProbe(correlationId, bytes.updateProbeSha256(), peer.encoded.updateProbeSha256(),
+                    DesktopUpdateTransportProbe(correlationId, bytes.updateSha256(), peer.encoded.updateSha256(),
                         manifest.buildNumber, asset?.displayVersion, asset?.sha256, asset?.sizeBytes)
                 }
             }
@@ -93,8 +93,18 @@ internal suspend fun readDesktopUpdateTransportProbe(
     }
 }
 
-private fun ByteArray.updateProbeSha256(): String = MessageDigest.getInstance("SHA-256")
+private fun ByteArray.updateSha256(): String = MessageDigest.getInstance("SHA-256")
     .digest(this).joinToString("") { "%02x".format(it) }
+
+/** Bind the displayed release to verified content without exposing its URL or filesystem name. */
+internal val AppUpdateState.preparedAssetId: String?
+    get() {
+        val asset = preparedAsset ?: return null
+        if (phase != AppUpdatePhase.READY || availableVersion.isBlank() || availableVersion != asset.displayVersion) return null
+        return listOf(asset.platform.wireName, asset.architecture, asset.packageType.wireName,
+            asset.displayVersion, asset.sizeBytes.toString(), asset.sha256)
+            .joinToString("") { "${it.length}:$it" }.encodeToByteArray().updateSha256()
+    }
 
 private val ARCH_LINUX_IDS = setOf("arch", "archlinux")
 private val DEBIAN_LINUX_IDS = setOf("debian", "ubuntu")
@@ -205,12 +215,17 @@ internal class DesktopUpdateService(
 
     /** Owner handoff seam: authorization/readiness precede the caller's runtime stop and acknowledged exit. */
     suspend fun prepareVerifiedInstaller(correlation: DesktopInstallCorrelation,
-        frontend: DesktopFrontendProcessIdentity? = null): Result<DesktopPreparedInstall> =
+        frontend: DesktopFrontendProcessIdentity? = null, expectedAssetId: String? = null): Result<DesktopPreparedInstall> =
         withContext(Dispatchers.IO) {
             exclusive {
+                // Checking, dismissing and downloading use this same lock. The
+                // workspace revision alone cannot identify the package approved.
+                val update = stateProvider().appUpdate
+                if (expectedAssetId != null && expectedAssetId != update.preparedAssetId)
+                    return@exclusive Result.failure(IllegalStateException("CONFLICT"))
                 val packageFile = preparedPackage
                     ?: return@exclusive Result.failure(IllegalStateException("NOT_FOUND"))
-                val asset = stateProvider().appUpdate.preparedAsset
+                val asset = update.preparedAsset
                     ?: return@exclusive Result.failure(IllegalStateException("NOT_FOUND"))
                 val supported = when (asset.platform) {
                     UpdatePlatform.WINDOWS -> osName.startsWith("Windows", true) && asset.packageType == UpdatePackageType.MSI

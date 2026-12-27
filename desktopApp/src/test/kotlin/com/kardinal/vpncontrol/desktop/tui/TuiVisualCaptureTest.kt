@@ -37,6 +37,24 @@ class TuiVisualCaptureTest {
         }
     }
 
+    @Test fun installingSceneInspectsStatusBeforePaintingWithoutEnablingUpdateActions() {
+        val directory = Files.createTempDirectory("vpn-terminal-update-scene")
+        try {
+            val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory),
+                DesktopWorkspace(PersistedState(), emptyList()))
+            val fixture = TuiVisualFixture("updates-installing")
+            val frame = runBlocking { fixture.render(service) }
+            val screen = TuiLayoutScreen(fixture.size).draw(frame)
+            val ids = geometry(screen, frame, fixture).getValue("elements").jsonArray.map {
+                it.jsonObject.getValue("id").jsonPrimitive.content
+            }.toSet()
+            check(ids.containsAll(setOf("update-state", "disabled.check", "disabled.cancel", "status", "back")))
+            check(frame.targets.none { it.id in setOf("install", "check", "cancel", "dismiss") })
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
     @Test fun captureRequestedScenes() {
         if (System.getenv("VPN_CONTROL_VISUAL_PLATFORM") != "linux") return
         val output = Path.of(System.getenv("VPN_CONTROL_VISUAL_OUTPUT") ?: return)

@@ -186,16 +186,23 @@ internal class DesktopHeadlessSession(
                 com.kardinal.vpncontrol.control.ControlDocumentCodec.encodeResult(result), result.exitCode)
         }
         if (request.command.operation == com.kardinal.vpncontrol.model.ControlOperationId.UPDATES_INSTALL) {
+            val arguments = request.command.arguments
+            val prepared = (arguments["if-prepared"] as? com.kardinal.vpncontrol.model.ControlValue.Text)?.value
+            // The public CLI can still install the current package with no arguments.
+            if (arguments.isNotEmpty() && (arguments.size != 1 || request.ifRevision == null ||
+                    prepared == null || !validPreparedAssetId.matches(prepared)))
+                return DesktopCliResponse.failure("INVALID_ARGUMENT")
             if (request.requestId.isBlank() || request.requestId.length > 256 ||
-                request.requestId.any { it.code < 32 } || request.command.arguments.isNotEmpty() || request.interactive)
+                request.requestId.any { it.code < 32 } || request.interactive)
                 return DesktopCliResponse.failure("INVALID_ARGUMENT")
             val actions = install ?: return DesktopCliResponse.failure("UNSUPPORTED")
-            return operations.executeInstall(request, actions.copy(prepare = { correlation, revision ->
+            val opening = DesktopInstallGuard(request.ifRevision, prepared)
+            return operations.executeInstall(request, opening, actions.copy(prepare = { correlation, guard ->
                 if (!mutations.tryLock()) DesktopInstallHandoffResult(com.kardinal.vpncontrol.model.ControlCode.BUSY)
                 else try {
-                    if (revision != null && revision != metadataProvider().configurationRevision)
+                    if (guard.revision != null && guard.revision != metadataProvider().configurationRevision)
                         DesktopInstallHandoffResult(com.kardinal.vpncontrol.model.ControlCode.CONFLICT)
-                    else actions.prepare(correlation, revision)
+                    else actions.prepare(correlation, guard)
                 } finally { mutations.unlock() }
             }))
         }
@@ -509,9 +516,12 @@ internal class DesktopHeadlessSession(
     }
 }
 
+internal val validPreparedAssetId = Regex("[0-9a-f]{64}")
+internal data class DesktopInstallGuard(val revision: Long?, val preparedAssetId: String?)
+
 /** Callbacks retain the exact external job; cancellation is an observed result, not coroutine exit. */
 internal data class DesktopControlInstallActions(
-    val prepare: suspend (DesktopInstallCorrelation, Long?) -> DesktopInstallHandoffResult,
+    val prepare: suspend (DesktopInstallCorrelation, DesktopInstallGuard) -> DesktopInstallHandoffResult,
     val recover: () -> Result<List<DesktopInstallCorrelationRecovery>>,
     val cancel: () -> DesktopInstallHandoffResult,
     val resumeLateAuthorization: suspend (DesktopInstallCorrelation, String) -> DesktopInstallHandoffResult = { _, job ->

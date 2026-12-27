@@ -35,10 +35,21 @@ internal fun DesktopUpdateStatusDialog(
     var checked by remember(update.phase, update.availableVersion, refresh) { mutableStateOf(false) }
     var available by remember(update.phase, update.availableVersion, refresh) { mutableStateOf<String?>(null) }
     var observed by remember(update.phase, update.availableVersion, refresh) { mutableStateOf<AppUpdatePhase?>(null) }
+    var receipts by remember(frontend, update.phase, update.availableVersion, refresh) {
+        mutableStateOf(emptyList<DesktopUpdateReceipt>())
+    }
     LaunchedEffect(frontend, update.phase, update.availableVersion, refresh) {
         val result = frontend.read(UPDATES_STATUS)
         if (!result.ok) {
             failure = result.code
+            observed = null
+            return@LaunchedEffect
+        }
+        receipts = try {
+            require(result.controllerId == frontend.session.snapshots.value.controllerId)
+            DesktopUpdateReceipt.read(result)
+        } catch (_: IllegalArgumentException) {
+            failure = ControlCode.INCOMPATIBLE_PROTOCOL
             observed = null
             return@LaunchedEffect
         }
@@ -95,6 +106,8 @@ internal fun DesktopUpdateStatusDialog(
             onDiscard = if (checked || phase == AppUpdatePhase.FAILED) ({ perform(UPDATES_DISMISS) }) else null,
             onCancel = if (transfer) ({ perform(UPDATES_CANCEL) }) else null,
             enabled = !cancelling && (transfer || pending == null && observed != null),
+            installationHistory = receipts.map { it.label(strings) },
+            hasActiveInstallation = receipts.any { it.active },
         ),
     )
 }

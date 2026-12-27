@@ -140,6 +140,11 @@ internal data class DesktopSettingsDraft(
                 "ssh.user" to ControlValue.Text(raw.user), "ssh.relay-port" to ControlValue.IntegerValue(raw.relayPort.toLong()),
                 "ssh.host-keys" to ControlValue.ArrayValue(raw.hostKeys.map(ControlValue::Text)))
         } else if (group == DesktopSettingsDraftGroup.VALIDATION) {
+            // A malformed draft must not silently overwrite an existing value with a default.
+            require(local.validationBatchSizeDraft.toIntOrNull() != null &&
+                local.validationSubscriptionRefreshConcurrencyDraft.toIntOrNull() != null &&
+                local.validationRetryCountDraft.toIntOrNull() != null &&
+                local.validationActiveVerificationWindowSizeDraft.toIntOrNull() != null)
             val normalized = com.kardinal.vpncontrol.MainDraftLogic.resolveValidationSettingsSave(local).settings
             mapOf("validation.test-url" to ControlValue.Text(normalized.testUrl),
                 "validation.batch-size" to ControlValue.IntegerValue(normalized.batchSize.toLong()),
@@ -148,8 +153,10 @@ internal data class DesktopSettingsDraft(
                 "validation.active-verification-window-size" to ControlValue.IntegerValue(normalized.activeVerificationWindowSize.toLong()))
         } else {
             val normalized = com.kardinal.vpncontrol.MainCommandLogic.resolveSubscriptionRefreshPolicySave(local).getOrThrow()
+            // The hourly schedule runs every hour without replacing the stored custom interval.
+            val customHours = if (normalized.policy == SubscriptionRefreshPolicy.CUSTOM) normalized.resolvedHours else openingHours
             mapOf("refresh.policy" to ControlValue.Text(fields.getValue("refresh.policy")),
-                "refresh.custom-hours" to ControlValue.DecimalValue(normalized.resolvedHours),
+                "refresh.custom-hours" to ControlValue.DecimalValue(customHours),
                 "refresh.find-best-after-refresh" to ControlValue.BooleanValue(normalized.findBestAfterRefresh))
         }
     }
@@ -167,7 +174,8 @@ internal data class DesktopSettingsDraft(
                 DesktopSettingsDraftGroup.SSH -> "ssh."
                 DesktopSettingsDraftGroup.MODE -> "mode"
             }
-            val fields = result.data.filterKeys { it.startsWith(prefix) }.mapValues { (_, value) -> when (value) {
+            val values = if (group == DesktopSettingsDraftGroup.SSH) result.data.withDisabledSshPortDefaults() else result.data
+            val fields = values.filterKeys { it.startsWith(prefix) }.mapValues { (_, value) -> when (value) {
                 is ControlValue.Text -> value.value
                 is ControlValue.IntegerValue -> value.value.toString()
                 is ControlValue.DecimalValue -> value.value.toString()

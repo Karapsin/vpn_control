@@ -1,6 +1,7 @@
 package com.kardinal.vpncontrol.desktop.tui
 
 import com.kardinal.vpncontrol.model.*
+import com.kardinal.vpncontrol.shared.ui.UiText
 import kotlin.test.*
 
 class TuiInputSafetyTest {
@@ -20,6 +21,24 @@ class TuiInputSafetyTest {
             field.key(TuiKey.DELETE)
             assertEquals("AZ", field.value)
         }
+    }
+
+    @Test fun clearPromptIdentifiesAllAffectedDirectDomainsEvenDuringSearch() = withTerminal {
+        service.replaceStateForVisualCapture(service.state.copy(
+            routingRules = RoutingRules(directDomainSuffixes = listOf("first.example", "second.example"))), emptyList())
+        observe()
+        click("tab.4")
+        click("domains")
+        settle(ControlOperationId.ROUTING_SHOW)
+        click("search")
+        type("first")
+        click("clear")
+        val screen = TuiLayoutScreen(size).draw(frame()).toString()
+        assertTrue(app.strings.format(UiText.DOMAIN_RULE_COUNTS, 2) in screen)
+        assertEquals("back", app.pane.focus)
+        key(TuiKey.ENTER)
+        assertEquals("domains", app.pane.name)
+        assertNull(app.pending)
     }
 
     @Test fun profileCannotRequestRefreshWhenNoSubscriptionExists() = withTerminal {

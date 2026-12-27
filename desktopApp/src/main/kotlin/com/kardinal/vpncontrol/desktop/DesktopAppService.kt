@@ -284,8 +284,8 @@ class DesktopAppService internal constructor(
     internal fun checkedControlUpdate(): DesktopUpdateCheck? = updateService.checkedStatus()
     internal fun dismissControlUpdate(): Result<Unit> = updateService.dismiss()
     internal suspend fun prepareControlInstall(correlation: DesktopInstallCorrelation,
-        frontend: DesktopFrontendProcessIdentity? = null): Result<DesktopPreparedInstall> =
-        updateService.prepareVerifiedInstaller(correlation, frontend)
+        frontend: DesktopFrontendProcessIdentity? = null, expectedAssetId: String? = null): Result<DesktopPreparedInstall> =
+        updateService.prepareVerifiedInstaller(correlation, frontend, expectedAssetId)
     internal suspend fun reconcileTerminalInstallInputs(ownerId: String): Result<Unit> =
         updateService.reconcileTerminalInstallInputs(ownerId)
 

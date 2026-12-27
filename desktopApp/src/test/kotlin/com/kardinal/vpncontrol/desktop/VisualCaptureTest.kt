@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.assertHasClickAction
@@ -506,7 +507,8 @@ class VisualCaptureTest {
         val directory = Files.createTempDirectory("vpn-control-visual-refresh-policy-persisted")
         val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory))
         try {
-            service.replaceStateForVisualCapture(visualState("settings-refresh-policy"), visualLocations())
+            service.replaceStateForVisualCapture(visualState("settings-refresh-policy").copy(
+                appLanguage = AppLanguage.ENGLISH, findBestAfterSubscriptionRefresh = true), visualLocations())
             val owner = service.controlPresentationSnapshot("visual-fixture").frontend
             check(owner.settings.refreshPolicy == "custom" && owner.settings.refreshCustomHours == 2.5) {
                 "Refresh-policy visual scene must present persisted Custom / 2.5 hours through the owner"
@@ -525,6 +527,18 @@ class VisualCaptureTest {
                 }
                 waitForIdle()
                 onNodeWithTag("refresh-hours", useUnmergedTree = true).assertTextContains("2.5")
+                val strings = AppStrings(AppLanguage.ENGLISH)
+                val findBest = strings.get(UiText.FIND_BEST_AFTER_REFRESH_DESCRIPTION)
+                val keepCurrent = strings.get(UiText.KEEP_CURRENT_LOCATION_AFTER_REFRESH_DESCRIPTION)
+                val toggle = onNode(hasClickAction() and hasAnyAncestor(hasTestTag("refresh-find-best")),
+                    useUnmergedTree = true)
+                onNodeWithText(findBest, useUnmergedTree = true).assertExists()
+                toggle.performScrollTo().performClick()
+                onNodeWithText(keepCurrent, useUnmergedTree = true).assertExists()
+                onNodeWithText(findBest, useUnmergedTree = true).assertDoesNotExist()
+                toggle.performScrollTo().performClick()
+                onNodeWithText(findBest, useUnmergedTree = true).assertExists()
+                onNodeWithText(keepCurrent, useUnmergedTree = true).assertDoesNotExist()
             }
         } finally {
             directory.toFile().deleteRecursively()
@@ -719,6 +733,7 @@ class VisualCaptureTest {
         }
         val tag = when (sceneId) {
             "main-settings-menu-desktop" -> "main-settings"
+            "profile-delete-desktop" -> "profile-delete"
             "locations-import-menu-desktop" -> "locations-import-menu"
             "locations-export-menu-desktop" -> "locations-export-menu"
             "routing-import-menu-desktop" -> "routing-import-menu"

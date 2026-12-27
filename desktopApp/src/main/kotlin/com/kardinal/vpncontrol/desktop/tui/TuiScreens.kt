@@ -66,9 +66,6 @@ private fun TuiBuilder.profile() {
         app.send(SOURCE_SET, "source" to "current-locations", opening = opening)
     }, button("subscription", SUBSCRIPTION, selected = !saved) {
         app.send(SOURCE_SET, "source" to "subscription", opening = opening)
-    }, button("all", ALL_SUBSCRIPTIONS, current.subscriptions.size > 1,
-        selected = current.source.current.kind == DesktopSourceLabelKind.ALL_SUBSCRIPTIONS) {
-        app.send(SOURCE_SET, "source" to "all", opening = opening)
     })
     row(button("subscription.add", ADD_NEW_SUBSCRIPTION, tone = TuiTone.ACCENT) { app.subscriptionEditor(null) })
     val canRefresh = current.subscriptions.isNotEmpty() && !current.activity.refreshing
@@ -78,6 +75,11 @@ private fun TuiBuilder.profile() {
         app.send(SUBSCRIPTIONS_REFRESH, "id" to "all")
     })
     line(SUBSCRIPTIONS, TuiTone.TITLE)
+    // All is a choice within the remembered subscription mode, alongside each individual source.
+    row(button("all", ALL_SUBSCRIPTIONS, current.subscriptions.size > 1,
+        selected = current.source.current.kind == DesktopSourceLabelKind.ALL_SUBSCRIPTIONS) {
+        app.send(SOURCE_SET, "source" to "all", opening = opening)
+    })
     var shown = 0
     current.subscriptions.forEachIndexed { index, source ->
         val name = source.name.ifBlank { label(SUBSCRIPTION) + " " + (index + 1) }
@@ -86,32 +88,41 @@ private fun TuiBuilder.profile() {
         val caption = name + "  ·  " + strings.locationCountLabel(source.locationCount.toInt()) +
             if (!saved && source.selected) "  •  " + label(ACTIVE) else ""
         row(button("subscription.${source.id}", caption, selected = !saved && source.selected) {
-            app.push(TuiPane("subscription", SUBSCRIPTION, modal = true) {
-                line(name, TuiTone.TITLE)
-                line(strings.locationCountLabel(source.locationCount.toInt()))
-                source.refreshStatus?.let { line(strings.statusMessage(it.encoded())) }
-                if (source.refreshStatusUnavailable) line(REFRESH_STATUS_UNAVAILABLE, TuiTone.WARNING)
-                row(button("use", TAP_TO_USE_SOURCE) {
-                    app.send(SOURCE_SET, "source" to "subscription", "subscription-id" to source.id, opening = opening) {
-                        app.pop(); app.notice = app.outcome(it)
-                    }
-                })
-                row(button("refresh", REFRESH_ACTIVE, !app.state.activity.refreshing) {
-                    app.send(SUBSCRIPTIONS_REFRESH, "id" to source.id)
-                })
-                row(button("edit", TUI_EDIT) { app.subscriptionEditor(source.id) })
-                row(button("delete", DELETE_SUBSCRIPTION, tone = TuiTone.DANGER) {
-                    app.confirm(DELETE_SUBSCRIPTION, name) {
-                        app.send(SUBSCRIPTIONS_DELETE, "id" to source.id, opening = opening) {
-                            app.pop(); app.notice = app.outcome(it)
-                        }
-                    }
-                })
-            })
+            app.subscriptionDetails(source.id, opening)
         })
         source.refreshStatus?.let { line(strings.statusMessage(it.encoded()), TuiTone.MUTED) }
     }
     if (shown == 0) line(TUI_EMPTY, TuiTone.MUTED)
+}
+
+private fun TuiApp.subscriptionDetails(id: String, opening: TuiGuard) {
+    push(TuiPane("subscription", SUBSCRIPTION, modal = true) {
+        // Refresh can replace counts and status without changing the source ID or revision.
+        val current = app.state.subscriptions.withIndex().singleOrNull { it.value.id == id }
+            ?: return@TuiPane line(TUI_STALE, TuiTone.WARNING)
+        val source = current.value
+        val name = source.name.ifBlank { label(SUBSCRIPTION) + " " + (current.index + 1) }
+        line(name, TuiTone.TITLE)
+        line(strings.locationCountLabel(source.locationCount.toInt()))
+        source.refreshStatus?.let { line(strings.statusMessage(it.encoded())) }
+        if (source.refreshStatusUnavailable) line(REFRESH_STATUS_UNAVAILABLE, TuiTone.WARNING)
+        row(button("use", TAP_TO_USE_SOURCE) {
+            app.send(SOURCE_SET, "source" to "subscription", "subscription-id" to source.id, opening = opening) {
+                app.pop(); app.notice = app.outcome(it)
+            }
+        })
+        row(button("refresh", REFRESH_ACTIVE, !app.state.activity.refreshing) {
+            app.send(SUBSCRIPTIONS_REFRESH, "id" to source.id)
+        })
+        row(button("edit", TUI_EDIT) { app.subscriptionEditor(source.id) })
+        row(button("delete", DELETE_SUBSCRIPTION, tone = TuiTone.DANGER) {
+            app.confirm(DELETE_SUBSCRIPTION, name) {
+                app.send(SUBSCRIPTIONS_DELETE, "id" to source.id, opening = opening) {
+                    app.pop(); app.notice = app.outcome(it)
+                }
+            }
+        })
+    })
 }
 
 private fun TuiBuilder.locations() {
@@ -136,13 +147,12 @@ private fun TuiBuilder.locations() {
             add("${entry.index}  ${entry.name}")
             if (entry.active) add(label(IN_USE))
             if (entry.selected) add(label(SELECTED))
-            if (!entry.valid) add(label(INVALID_LOCATION_CONFIG))
             if (entry.benchmark.isNotBlank()) add(strings.statusMessage(entry.benchmark))
         }.joinToString("  ·  ")
         val id = entry.id
         row(button("location.${entry.index}.$id", description, id != null && counts[id] == 1,
             tone = if (entry.active) TuiTone.SUCCESS else TuiTone.NORMAL, selected = entry.selected) {
-            app.locationDetails(entry, checkNotNull(id), opening)
+            app.locationDetails(checkNotNull(id), opening)
         })
     }
     if (shown == 0) line(when {
@@ -152,25 +162,27 @@ private fun TuiBuilder.locations() {
     }, TuiTone.MUTED)
 }
 
-private fun TuiApp.locationDetails(entry: DesktopPresentationLocation, id: String, opening: TuiGuard) {
+private fun TuiApp.locationDetails(id: String, opening: TuiGuard) {
     push(TuiPane("location", TAB_LOCATIONS, modal = true) {
-        val current = app.state.locations.singleOrNull { it.id == id } ?: entry
+        val current = app.state.locations.singleOrNull { it.id == id }
+            ?: return@TuiPane line(TUI_STALE, TuiTone.WARNING)
         line(current.name, TuiTone.TITLE)
         if (current.server.isNotEmpty()) line(strings.format(SERVER, current.server))
         if (current.details.isNotEmpty()) line(current.details)
         if (current.benchmark.isNotEmpty()) line(strings.statusMessage(current.benchmark))
         if (current.active) line(IN_USE, TuiTone.SUCCESS)
         if (!current.editable) line(READ_ONLY_LOCATION_TITLE, TuiTone.WARNING)
-        row(button("select", SELECT_THIS_LOCATION, current.valid, TuiTone.ACCENT) {
+        // An unsuccessful probe rules out automatic selection only.
+        row(button("select", SELECT_THIS_LOCATION, tone = TuiTone.ACCENT) {
             app.send(LOCATIONS_SELECT, "id" to id, opening = opening) { app.pop(); app.notice = app.outcome(it) }
-        }, button("benchmark", RECHECK_LOCATION, current.valid) {
+        }, button("benchmark", RECHECK_LOCATION) {
             app.send(LOCATIONS_BENCHMARK, "id" to id, opening = opening)
         })
         row(button("edit", if (current.editable) EDIT_LOCATION else TUI_REVEAL) {
             app.locationEditor(id, readOnly = !current.editable)
         })
         if (current.editable) row(button("delete", DELETE_LOCATION, tone = TuiTone.DANGER) {
-            app.confirm(DELETE_LOCATION, entry.name) {
+            app.confirm(DELETE_LOCATION, current.name) {
                 app.send(LOCATIONS_DELETE, "id" to id, opening = opening) { app.pop(); app.notice = app.outcome(it) }
             }
         })

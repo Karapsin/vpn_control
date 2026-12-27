@@ -23,10 +23,19 @@ internal class DesktopFrontendClient(
         submit(ControlRequest(UUID.randomUUID().toString(), ControlCommand(operation, arguments),
             controllerId = session.snapshots.value.controllerId))
 
-    suspend fun installUpdate(frame: DesktopPresentationSnapshot) = submit(ControlRequest(
-        UUID.randomUUID().toString(), ControlCommand(ControlOperationId.UPDATES_INSTALL),
-        controllerId = frame.controllerId, ifRevision = frame.configurationRevision,
-    ))
+    suspend fun installUpdate(frame: DesktopPresentationSnapshot): ControlResult {
+        val requestId = UUID.randomUUID().toString()
+        val target = frame.frontend.update
+        val current = presentations.value
+        if (current == null || current.controllerId != frame.controllerId ||
+            current.configurationRevision != frame.configurationRevision || !target.stillPrepared(current.frontend.update)) {
+            val code = if (target.preparedAssetId == null) ControlCode.INCOMPATIBLE_PROTOCOL else ControlCode.CONFLICT
+            return ControlResult(frame.controllerId, requestId, code, frame.configurationRevision)
+        }
+        val args = mapOf("if-prepared" to ControlValue.Text(requireNotNull(target.preparedAssetId)))
+        return submit(ControlRequest(requestId, ControlCommand(ControlOperationId.UPDATES_INSTALL, args),
+            controllerId = frame.controllerId, ifRevision = frame.configurationRevision))
+    }
 
     suspend fun execute(command: DesktopCliCommand): DesktopCliResponse {
         val operation: ControlOperationId

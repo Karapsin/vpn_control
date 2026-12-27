@@ -1,5 +1,6 @@
 package com.kardinal.vpncontrol.desktop.tui
 
+import com.kardinal.vpncontrol.data.RoutingRulesTransfer
 import com.kardinal.vpncontrol.desktop.toDesktopLocationRecords
 import com.kardinal.vpncontrol.model.*
 import com.kardinal.vpncontrol.model.ControlOperationId.*
@@ -92,6 +93,42 @@ class TuiLocalizedFeedbackTest {
         assertEquals(app.strings.get(UiText.TUI_UNKNOWN), reject(ROUTING_EXPORT, message = "QR_TOO_LARGE",
             qr = true, requestId = "unrelated"))
         assertTrue(app.pane.blocked)
+    }
+
+    @Test fun helpDoesNotHideTheWarningWhenAnImportOmitsAppAssignments() = withTerminal {
+        localize()
+        val rules = RoutingRules(proxyPackages = listOf("private.sample"), directDomainSuffixes = listOf("direct.example"))
+        app.send(ROUTING_IMPORT, "input" to RoutingRulesTransfer.export(rules).content)
+        click("help")
+        val help = app.pane
+        val result = settle(ROUTING_IMPORT)
+        assertSame(help, app.pane)
+        assertEquals(listOf("ROUTING_APP_ASSIGNMENTS_UNSUPPORTED"), result.warnings)
+        val warning = assertNotNull(app.notice)
+        assertEquals(TuiTone.WARNING, warning.tone)
+        assertEquals(app.strings.get(UiText.ROUTING_ASSIGNMENTS_SKIPPED), warning.label)
+        assertFalse("private.sample" in frame().ansi)
+    }
+
+    @Test fun skippedAppAssignmentsWarnOnlyOnSuccessfulImportWithoutShowingPackageNames() = withTerminal {
+        localize()
+        for (packages in listOf(listOf("private.sample"), emptyList())) {
+            val rules = RoutingRules(proxyPackages = packages, directDomainSuffixes = listOf("direct.example"))
+            app.send(ROUTING_IMPORT, "input" to RoutingRulesTransfer.export(rules).content)
+            val result = settle(ROUTING_IMPORT)
+            val notice = assertNotNull(app.notice)
+            assertFalse("private.sample" in frame().ansi)
+            if (packages.isNotEmpty()) {
+                assertEquals(listOf("ROUTING_APP_ASSIGNMENTS_UNSUPPORTED"), result.warnings)
+                assertEquals(TuiTone.WARNING, notice.tone)
+                assertTrue(notice.label.isNotBlank())
+                assertNotEquals(app.strings.get(UiText.OPERATION_SUCCEEDED), notice.label)
+                assertFalse(result.warnings.single() in notice.label)
+            } else {
+                assertTrue(result.warnings.isEmpty())
+                assertEquals(app.strings.get(UiText.OPERATION_SUCCEEDED), notice.label)
+            }
+        }
     }
 
     private fun TuiTestDriver.localize() {

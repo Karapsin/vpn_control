@@ -90,6 +90,7 @@ import com.kardinal.vpncontrol.model.ProfileSourceMode
 import com.kardinal.vpncontrol.model.SubscriptionRefreshPolicy
 import com.kardinal.vpncontrol.model.ControlCommand
 import com.kardinal.vpncontrol.model.ControlOperationId
+import com.kardinal.vpncontrol.model.ControlRequest
 import com.kardinal.vpncontrol.model.ControlValue
 import com.kardinal.vpncontrol.model.ControlCode
 import com.kardinal.vpncontrol.shared.ui.HomeTabScaffold
@@ -309,9 +310,8 @@ private fun DesktopApplication(
         }
     }
 
-    fun installPreparedUpdate() {
+    fun installPreparedUpdate(captured: DesktopPresentationSnapshot) {
         if (updateJob?.isActive == true) return
-        val captured = presentation ?: return
         updateJob = coroutineScope.launch {
             val result = frontend.installUpdate(captured)
             if (!result.ok) commandFailure = result.code
@@ -537,7 +537,7 @@ internal fun DesktopVpnControlApp(
     frontend: DesktopFrontendClient,
     onCheckAndDownloadUpdate: () -> Unit,
     onDismissOrCancelUpdate: () -> Unit,
-    onInstallUpdate: () -> Unit,
+    onInstallUpdate: (DesktopPresentationSnapshot) -> Unit,
     actionScope: kotlinx.coroutines.CoroutineScope? = null,
     executeCommand: suspend (DesktopCliCommand) -> DesktopCliResponse = frontend::execute,
     previewState: MainUiState? = null,
@@ -556,6 +556,9 @@ internal fun DesktopVpnControlApp(
     val localScope = rememberCoroutineScope()
     val coroutineScope = actionScope ?: localScope
     val locationActionIdentity = remember { java.util.UUID.randomUUID().toString() }
+    val benchmarks = remember(ownerFrame.controllerId, ownerFrame.configurationRevision) {
+        DesktopGuiBenchmarkActions(ownerFrame.controllerId, ownerFrame.configurationRevision)
+    }
     var currentScreen by remember { mutableStateOf(previewState?.currentScreen ?: AppScreen.MAIN) }
     val renderedState = previewState ?: ownerFrame.toFrontendUiState().let { it.copy(appUpdate = it.appUpdate.copy(showDialog = showUpdateDialog)) }
     val state = renderedState.copy(currentScreen = currentScreen,
@@ -567,6 +570,7 @@ internal fun DesktopVpnControlApp(
     var dnsSaving by remember { mutableStateOf(false) }
     var dnsOpening by remember { mutableStateOf(false) }
     var dialogFailure by remember { mutableStateOf<DesktopDialogFailure?>(null) }
+    var skippedAppAssignments by remember { mutableStateOf(false) }
     var tool by remember { mutableStateOf<DesktopGuiTool?>(null) }
     var readingFile by remember { mutableStateOf(false) }
     fun openDocument(title: String, qr: Boolean, consume: (Result<String?>) -> Unit) {
@@ -596,7 +600,7 @@ internal fun DesktopVpnControlApp(
     var logsFailure by remember { mutableStateOf<ControlCode?>(null) }
     LaunchedEffect(currentScreen) {
         if (currentScreen == AppScreen.STATS && previewState == null) while (true) {
-            val result = frontend.read(ControlOperationId.LOGS, mapOf("limit" to ControlValue.Text("100")))
+            val result = frontend.read(ControlOperationId.LOGS, desktopLogArguments)
             if (result.ok) {
                 runCatching { desktopFrontendLogs(result) }.onSuccess { logs = it; logsFailure = null }
                     .onFailure { logsFailure = ControlCode.INCOMPATIBLE_PROTOCOL }
@@ -631,6 +635,8 @@ internal fun DesktopVpnControlApp(
                     val failure = result?.code ?: ControlCode.OUTCOME_UNKNOWN
                     if (routingChange) routingDraft = routingDraft?.copy(failure = failure)
                     showFailure(failure, command.operation)
+                } else if (command.operation == ControlOperationId.ROUTING_IMPORT && result.skippedAppAssignments()) {
+                    skippedAppAssignments = true
                 }
             } finally {
                 if (routingChange) updatingRules = false
@@ -721,6 +727,7 @@ internal fun DesktopVpnControlApp(
     }
     var subscriptionOpening by remember { mutableStateOf(false) }
     var subscriptionSaving by remember { mutableStateOf(false) }
+    var pendingDeletion by remember { mutableStateOf<DesktopSubscriptionDeletion?>(null) }
     fun openSubscriptionEditor(id: String?) {
         if (subscriptionOpening) return
         subscriptionOpening = true
@@ -862,12 +869,24 @@ internal fun DesktopVpnControlApp(
         LocalLayoutDirection provides appLayoutDirection(appStrings.language),
     ) {
     tool?.let { selected ->
-        DesktopGuiToolDialog(selected, frontend, state.appUpdate, documents, onInstallUpdate, onQuitController) {
+        DesktopGuiToolDialog(selected, frontend, state.appUpdate, documents, { onInstallUpdate(ownerFrame) }, onQuitController) {
             tool = null
         }
     }
     dialogFailure?.let { failure ->
         DesktopControlFailureDialog(appStrings, failure) { dialogFailure = null }
+    }
+    if (skippedAppAssignments) {
+        AlertDialog(
+            onDismissRequest = { skippedAppAssignments = false },
+            containerColor = VpnControlColors.Surface,
+            title = { Text(appStrings.get(UiText.ROUTING_RULES_TITLE)) },
+            text = { Text(appStrings.get(UiText.ROUTING_ASSIGNMENTS_SKIPPED),
+                modifier = Modifier.testTag("routing-assignments-skipped")) },
+            confirmButton = {
+                TextButton(onClick = { skippedAppAssignments = false }) { Text(appStrings.get(UiText.CLOSE)) }
+            },
+        )
     }
     if (locationEditorOpen) {
         AlertDialog(
@@ -948,7 +967,7 @@ internal fun DesktopVpnControlApp(
         state = state.appUpdate,
         onDismiss = onDismissOrCancelUpdate,
         onRetry = onCheckAndDownloadUpdate,
-        onInstall = onInstallUpdate,
+        onInstall = { onInstallUpdate(ownerFrame) },
         onOpenReleaseNotes = {
             runCatching {
                 java.awt.Desktop.getDesktop().browse(java.net.URI(state.appUpdate.releaseNotesUrl))
@@ -1073,13 +1092,42 @@ internal fun DesktopVpnControlApp(
         ) {
             val rowRuntime = ownerFrame
             val presentationLocations = rowRuntime.locations
-            fun submitSource(command: com.kardinal.vpncontrol.model.ControlCommand) {
-                val request = desktopGuiSourceAction(locationActionIdentity,
-                    rowRuntime.controllerId, rowRuntime.configurationRevision, command)
+            fun submitSourceRequest(request: ControlRequest) {
                 coroutineScope.launch {
                     val code = frontend.submit(request).code
                     if (code != com.kardinal.vpncontrol.model.ControlCode.OK) showFailure(code)
                 }
+            }
+            fun sourceRequest(command: ControlCommand) = desktopGuiSourceAction(locationActionIdentity,
+                rowRuntime.controllerId, rowRuntime.configurationRevision, command)
+            fun submitSource(command: ControlCommand) = submitSourceRequest(sourceRequest(command))
+            pendingDeletion?.let { captured ->
+                AlertDialog(
+                    onDismissRequest = { pendingDeletion = null },
+                    containerColor = VpnControlColors.Surface,
+                    title = { Text(appStrings.get(UiText.DELETE_SUBSCRIPTION)) },
+                    text = { Text(captured.label, modifier = Modifier.testTag("profile-delete-target")) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                pendingDeletion = null
+                                submitSourceRequest(captured.request)
+                            },
+                            enabled = !state.isBusy,
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("profile-delete-confirm"),
+                        ) {
+                            Text(appStrings.get(UiText.TUI_CONFIRM), color = VpnControlColors.Error)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = { pendingDeletion = null },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("profile-delete-cancel"),
+                        ) {
+                            Text(appStrings.get(UiText.CANCEL), color = VpnControlColors.Accent)
+                        }
+                    },
+                )
             }
             when (state.currentScreen) {
                 AppScreen.MAIN -> MainScreen(
@@ -1182,11 +1230,11 @@ internal fun DesktopVpnControlApp(
                         onProfileTitleDraftChange = { subscriptionDraft = subscriptionDraft?.editName(it) },
                         onClearProfileDraft = { subscriptionDraft = subscriptionDraft?.copy(source = "", name = "") },
                         onSaveSubscriptionDraft = ::saveSubscriptionEditor,
-                        onDeleteSubscription = { subscriptionId ->
+                        onDeleteSubscription = { subscriptionId, label ->
                             if (state.isBusy) return@DesktopProfileContent
-                            submitSource(com.kardinal.vpncontrol.model.ControlCommand(
-                                com.kardinal.vpncontrol.model.ControlOperationId.SUBSCRIPTIONS_DELETE,
-                                mapOf("id" to com.kardinal.vpncontrol.model.ControlValue.Text(subscriptionId))))
+                            val request = sourceRequest(ControlCommand(ControlOperationId.SUBSCRIPTIONS_DELETE,
+                                mapOf("id" to ControlValue.Text(subscriptionId))))
+                            pendingDeletion = DesktopSubscriptionDeletion(label, request)
                         },
                         onShowSubscriptionRenameDialog = ::openSubscriptionEditor,
                         onCloseSubscriptionRenameDialog = { subscriptionDraft = null },
@@ -1207,6 +1255,8 @@ internal fun DesktopVpnControlApp(
                 AppScreen.LOCATIONS -> LocationsScreen(
                     state = frame.runtime.activeMode?.let { state.copy(appMode = it) } ?: state,
                     locations = presentationLocations.map { it.toSharedRow() },
+                    allowReselectActive = frame.runtime.restartRequired && frame.runtime.selectedLocationId != null &&
+                        frame.runtime.selectedLocationId != frame.runtime.activeLocationId,
                     selectedName = state.selectedProfileName.takeIf(String::isNotBlank),
                     activeProfileLabel = activeProfile,
                     showSubscriptionMismatchWarning = showMismatchWarning,
@@ -1231,11 +1281,8 @@ internal fun DesktopVpnControlApp(
                     onBenchmarkLocation = { index ->
                         if (state.isBusy) return@LocationsScreen
                         presentationLocations.getOrNull(index)?.id?.let { id ->
-                            val request = desktopGuiBenchmarkAction(locationActionIdentity, rowRuntime.controllerId,
-                                rowRuntime.configurationRevision, id)
                             coroutineScope.launch {
-                                val result = frontend.submit(request)
-                                if (!result.ok) showFailure(result.code)
+                                benchmarks.recheck(id, frontend::submit)?.let { showFailure(it) }
                             }
                         }
                     },
@@ -1365,6 +1412,9 @@ private fun trayConnectionActionLabel(
 
 private data class LocationEditorFailure(val code: ControlCode, val duplicateRow: String? = null)
 
+/** Keep the exact row identity and revision the user saw, even when a new frame arrives. */
+private class DesktopSubscriptionDeletion(val label: String, val request: ControlRequest)
+
 private data class DesktopDialogFailure(val code: ControlCode, val operation: ControlOperationId? = null,
     val oversizedQrBytes: Int? = null)
 
@@ -1415,7 +1465,7 @@ private fun DesktopProfileContent(
     onProfileTitleDraftChange: (String) -> Unit,
     onClearProfileDraft: () -> Unit,
     onSaveSubscriptionDraft: () -> Unit,
-    onDeleteSubscription: (String) -> Unit,
+    onDeleteSubscription: (String, String) -> Unit,
     onShowSubscriptionRenameDialog: (String) -> Unit,
     onCloseSubscriptionRenameDialog: () -> Unit,
     onSubscriptionRenameUrlDraftChange: (String) -> Unit,
@@ -1649,6 +1699,7 @@ private fun DesktopProfileContent(
                     }
                 }
                 subscriptions.forEachIndexed { visualIndex, subscription ->
+                    val label = subscription.name.ifBlank { strings.get(UiText.SUBSCRIPTION) + " " + (visualIndex + 1) }
                     val isSelected = state.activeSubscriptionId == subscription.id
                     val refreshStatus = when {
                         subscription.refreshStatusUnavailable -> strings.get(UiText.REFRESH_STATUS_UNAVAILABLE)
@@ -1678,7 +1729,7 @@ private fun DesktopProfileContent(
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
-                                    subscription.name,
+                                    label,
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 18.sp,
@@ -1724,7 +1775,8 @@ private fun DesktopProfileContent(
                                     )
                                 }
                                 IconButton(
-                                    onClick = { onDeleteSubscription(subscription.id) },
+                                    onClick = { onDeleteSubscription(subscription.id, label) },
+                                    enabled = !state.isBusy,
                                     modifier = Modifier.size(48.dp).testTag(
                                         if (visualIndex == 0) "profile-delete" else "profile-delete-$visualIndex",
                                     ),
@@ -2483,7 +2535,8 @@ private fun DesktopSettingsDialogs(
                                     fontWeight = FontWeight.Bold,
                                 )
                                 Text(
-                                    text = strings.get(UiText.FIND_BEST_AFTER_REFRESH_DESCRIPTION),
+                                    text = strings.get(if (state.findBestAfterSubscriptionRefreshDraft)
+                                        UiText.FIND_BEST_AFTER_REFRESH_DESCRIPTION else UiText.KEEP_CURRENT_LOCATION_AFTER_REFRESH_DESCRIPTION),
                                     color = Color(0xFFD3E3EE),
                                     style = MaterialTheme.typography.bodySmall,
                                 )

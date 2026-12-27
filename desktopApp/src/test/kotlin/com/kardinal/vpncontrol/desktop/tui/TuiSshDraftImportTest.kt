@@ -8,6 +8,39 @@ import kotlin.test.*
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class TuiSshDraftImportTest {
+    @Test fun portSteppersStayInRangeAndInvalidTypedPortsKeepTheSshDraft() = withTerminal {
+        editSsh()
+        fun replace(field: String, value: String) {
+            click(field)
+            key(TuiKey.CLEAR)
+            type(value)
+        }
+        replace("ssh.port", "1")
+        click("ssh.port.less")
+        replace("ssh.relay-port", "65535")
+        click("ssh.relay-port.more")
+        click("save")
+        settle(SETTINGS_APPLY)
+        val saved = service.state.homeSshRouteSettings
+        assertFalse(saved.enabled)
+        assertEquals(1, saved.port)
+        assertEquals(65535, saved.relayPort)
+
+        click("ssh")
+        settle(SETTINGS_SHOW)
+        replace("ssh.port", "0")
+        click("save")
+        settle(SETTINGS_APPLY, ControlCode.INVALID_ARGUMENT)
+        assertEquals("ssh", app.pane.name)
+        assertTrue(app.pane.dirty())
+        assertFalse(app.pane.blocked)
+        replace("ssh.port", "2222")
+        click("save")
+        settle(SETTINGS_APPLY)
+        assertEquals(2222, service.state.homeSshRouteSettings.port)
+        assertFalse(service.state.isVpnRunning)
+    }
+
     private suspend fun TuiTestDriver.editSsh() {
         click("settings")
         click("ssh")

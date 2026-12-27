@@ -48,8 +48,8 @@ and missing native Windows baselines. Baseline recording and a green
 five-workflow development gate are still required.
 
 The published v2.3.19 DEB, RPM and Arch bundle match the manifest and
-checksums. During discovery each of the three upgrades and fresh DEB and
-Arch installs passed 27 PTY and 27 xterm cases, with 66 shell restorations.
+checksums. During discovery all three upgrades and all three fresh installs
+passed 27 PTY and 27 xterm cases each, with 396 shell restorations in total.
 The DEB also passed multi-client, proxy/VPN restart, subscription and SSH
 disconnect cases. Six SSH detach cases collected 38 traffic probes. Six
 independent routing cases proved traffic reached the isolated SSH peer.
@@ -68,11 +68,45 @@ the terminal but the original-user watcher launched Java in the C locale.
 Java rejected the Cyrillic workspace. A manual UTF-8 start of the target
 recovered the exact original operation. The JVM regression failed for
 headless and graphical returns on the old script. Both pass with UTF-8
-set just before execution. Repeat the real automatic handoff on a new guest.
+set just before execution. A fresh guest recovered the original operation
+automatically after the authorized install.
 
-Next, complete the fresh RPM install and the update fixtures,
-repeat direct and managed acceptance on the verified artifacts and review
-the new baselines. Exhaustive integration, exact visual review and stable
+The second development candidate `7c1e09be` passed Android, Linux and
+macOS packaging. Windows portable tests reached the job timeout. Fast
+Checks still requires the Windows scene inventory. Full Windows review
+needs a disposable secure desktop and enough temporary disk space.
+Linux review identified empty export, source selector, rule count, cancel
+and completed result defects. Focused tests failed on those screens and
+passed with the fixes.
+
+The Ubuntu, Fedora and Arch update fixtures each passed six cancellation
+cases and one authorized keyboard installation. Each replacement owner
+reported the original operation. On Arch the first mouse recheck used
+the previous row after dismissal. A two-frame regression and the fresh
+native pass prove the fix. A late xterm release also contaminated shell
+input after GUI detach. Real PTY regressions cover shell and authorization
+handoff. Repeat the live xterm case on the next package.
+
+Five independent client runs now compare runtime start, selection,
+reverting pending changes, conflicts, restart, cancellation and stop.
+Other before/after tests cover benchmark retries, unnamed subscriptions,
+stale location details, skipped routing assignments, all retained logs,
+invalid counts, recovered install receipts and a changed package during
+confirmation. The owner checks the prepared asset under its update lock.
+
+Recent tests cover non-finite refresh intervals, minute controls,
+remembered intervals, system language selection and invalid SSH ports
+on disabled routes. The CLI test reaches the pinned controller. The
+older disabled-route workspace reopens without a write. The rehearsed
+Android capture at `7c1e09be` passed automation and inspection of all 75
+scenes. The terminal installation preview exposed a pending status read
+and a misleading completion message. New routine tests cover both.
+All 70 terminal scenes now pass geometry, including the manual retry
+buttons for a failed probe and the six custom interval controls.
+
+Next, repeat direct and managed acceptance on the verified artifacts,
+including mixed and mouse installations, and review the new baselines.
+Exhaustive integration, exact visual review and stable
 publication remain outstanding. Only the v2.4.0 macOS visual review is
 excepted from this release.
 

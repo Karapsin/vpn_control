@@ -115,6 +115,7 @@ fun LocationsScreen(
     onEditLocation: (Int) -> Unit,
     onDeleteLocation: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    allowReselectActive: Boolean = false,
     controls: @Composable () -> Unit = {},
 ) {
     val strings = LocalAppStrings.current
@@ -222,6 +223,8 @@ fun LocationsScreen(
                                         onSelectLocation(location.index)
                                     }
                                 },
+                                onReselect = if (allowReselectActive && visualState.isInUse && !visualState.isSelected)
+                                    ({ onSelectLocation(location.index) }) else null,
                                 onRefresh = { onBenchmarkLocation(location.index) },
                                 onEdit = { onEditLocation(location.index) },
                                 onDelete = { onDeleteLocation(location.index) },
@@ -241,6 +244,7 @@ private fun LocationRowCard(
     visualState: SavedLocationVisualState,
     enabled: Boolean,
     onPrimaryAction: () -> Unit,
+    onReselect: (() -> Unit)?,
     onRefresh: () -> Unit,
     onEdit: (() -> Unit)?,
     onDelete: (() -> Unit)?,
@@ -400,6 +404,18 @@ private fun LocationRowCard(
                             contentDescription = strings.get(UiText.DELETE_LOCATION),
                         )
                     }
+                }
+            }
+            // Keep Stop available and give the longer translated selection label its own line.
+            if (onReselect != null) {
+                OutlinedButton(
+                    onClick = onReselect,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("location-select-${location.index}"),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = VpnControlColors.Accent),
+                ) {
+                    Text(strings.get(UiText.SELECT_THIS_LOCATION))
                 }
             }
         }

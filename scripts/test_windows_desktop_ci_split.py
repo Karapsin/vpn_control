@@ -81,6 +81,14 @@ class WindowsDesktopSplitTests(unittest.TestCase):
     def test_current_workflow_runs_package_tests_and_guards_in_parallel(self):
         self.assertEqual([], split_problems(WORKFLOW.read_text(encoding="utf-8")))
 
+    def test_portable_runner_can_finish_after_a_cold_start(self):
+        # Job 161304081483 (7c1e09be) used 6m39s before the portable tests
+        # and was still in :desktopApp:test when Actions cancelled it 38m21s later.
+        cold_start, unfinished_tests = 6 * 60 + 39, 38 * 60 + 21
+        portable = jobs(WORKFLOW.read_text(encoding="utf-8"))["windows-desktop-tests-portable"]
+        minutes, = re.findall(r"^    timeout-minutes: (\d+)$", portable, re.M)
+        self.assertGreater(int(minutes) * 60, cold_start + unfinished_tests)
+
     def test_a34e07cb_single_serial_job_is_refused(self):
         problems = split_problems(before())
         self.assertEqual(["missing parallel jobs: windows-desktop-tests-native, windows-desktop-tests-portable, "

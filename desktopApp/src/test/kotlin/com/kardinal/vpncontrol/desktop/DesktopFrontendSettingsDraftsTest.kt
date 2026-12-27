@@ -5,10 +5,119 @@ import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class DesktopFrontendSettingsDraftsTest {
+    @Test
+    fun disabledSshEditorRejectsInvalidPortsAndRetainsOtherDraftFields() = runTest {
+        val directory = Files.createTempDirectory("vpn-control-gui-ssh-ports")
+        try {
+            val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory))
+            DesktopControllerOwner(service, scope = backgroundScope).use { owner ->
+                val gui = DesktopFrontendClient(owner, MutableStateFlow(service.controlPresentationSnapshot(owner.controllerId)),
+                    MutableStateFlow(null))
+                val draft = DesktopSettingsDraft.from(DesktopSettingsDraftGroup.SSH,
+                    gui.read(ControlOperationId.SETTINGS_SHOW)).edit("ssh.host", "draft.invalid")
+                    .edit("ssh.host-keys", "ssh-ed25519 AAAAAAAAAAAAAAAAAAAA")
+                for (field in listOf("ssh.port", "ssh.relay-port")) {
+                    for (invalid in listOf("-1", "0", "65536")) {
+                        val rejected = gui.submit(draft.edit(field, invalid).request().getOrThrow())
+                        assertEquals(ControlCode.INVALID_ARGUMENT, rejected.code)
+                        assertEquals(draft.revision, rejected.configurationRevision)
+                        assertFalse("draft.invalid" in rejected.message)
+                    }
+                }
+                val corrected = draft.edit("ssh.port", "65535").edit("ssh.relay-port", "1")
+                assertEquals(ControlCode.OK, gui.submit(corrected.request().getOrThrow()).code)
+                val saved = service.state.homeSshRouteSettings
+                assertFalse(saved.enabled)
+                assertEquals(65535, saved.port)
+                assertEquals(1, saved.relayPort)
+                assertTrue(saved.host == draft.fields["ssh.host"] && saved.hostKeys.single() == draft.fields["ssh.host-keys"])
+            }
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
+    @Test
+    fun legacyDisabledPortsAreReadableAfterReopenAndCanBeRepairedWithoutReconnecting() = runTest {
+        val directory = Files.createTempDirectory("vpn-control-legacy-ssh-ports")
+        try {
+            val legacy = HomeSshRouteSettings(port = -1, relayPort = 65536, host = "legacy.invalid",
+                user = "stored-user", hostKeys = listOf("ssh-ed25519 AAAAAAAAAAAAAAAAAAAA"), credentialVersion = 7)
+            DesktopStateStore(directory).writeWorkspace(DesktopWorkspace(
+                PersistedState(homeSshRouteSettings = legacy), emptyList())).getOrThrow()
+            val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory))
+            DesktopControllerOwner(service, scope = backgroundScope).use { owner ->
+                val frame = service.controlPresentationSnapshot(owner.controllerId)
+                val settings = (frame.values.getValue("settings") as ControlValue.ObjectValue).values
+                assertFalse(frame.frontend.settings.sshEnabled)
+                assertEquals(HomeSshRouteSettings.DEFAULT_SSH_PORT.toLong(), frame.frontend.settings.sshPort)
+                assertEquals(HomeSshRouteSettings.DEFAULT_HOME_RELAY_PORT.toLong(), frame.frontend.settings.sshRelayPort)
+                val encoded = com.kardinal.vpncontrol.control.ControlDocumentCodec.encodeValues(frame.values)
+                assertFalse(legacy.host in encoded || legacy.user in encoded || legacy.hostKeys.single() in encoded)
+                fun fromOldOwner(port: Long, enabled: Boolean = false) = frame.copy(values = frame.values +
+                    ("settings" to ControlValue.ObjectValue(settings + mapOf(
+                        "ssh.enabled" to ControlValue.BooleanValue(enabled), "ssh.port" to ControlValue.IntegerValue(port),
+                        "ssh.relay-port" to ControlValue.IntegerValue(0)))))
+                assertEquals(frame.frontend.settings, fromOldOwner(-1).frontend.settings)
+                assertFailsWith<com.kardinal.vpncontrol.control.ControlProtocolException> { fromOldOwner(-1, true).frontend }
+                assertFailsWith<com.kardinal.vpncontrol.control.ControlProtocolException> { fromOldOwner(Long.MAX_VALUE).frontend }
+                val gui = DesktopFrontendClient(owner, MutableStateFlow(frame), MutableStateFlow(null))
+                val draft = DesktopSettingsDraft.from(DesktopSettingsDraftGroup.SSH, gui.read(ControlOperationId.SETTINGS_SHOW))
+                assertEquals(HomeSshRouteSettings.DEFAULT_SSH_PORT.toString(), draft.fields["ssh.port"])
+                assertEquals(HomeSshRouteSettings.DEFAULT_HOME_RELAY_PORT.toString(), draft.fields["ssh.relay-port"])
+                assertTrue(legacy == service.state.homeSshRouteSettings)
+                val result = owner.submit(ControlRequest("disable-legacy", ControlCommand(ControlOperationId.SETTINGS_SET,
+                    mapOf("key" to ControlValue.Text("ssh.enabled"), "value" to ControlValue.Text("false"))),
+                    controllerId = owner.controllerId, ifRevision = draft.revision))
+                assertEquals(ControlCode.OK, result.code)
+                assertFalse(result.restartRequired)
+                assertFalse(service.state.isVpnRunning)
+                assertFalse(service.shouldResumeConnectionOnLaunch())
+            }
+            val cold = DesktopStateStore(directory).loadWorkspace(DesktopWorkspace(PersistedState(), emptyList()))
+            assertTrue(legacy.copy(port = HomeSshRouteSettings.DEFAULT_SSH_PORT,
+                relayPort = HomeSshRouteSettings.DEFAULT_HOME_RELAY_PORT) == cold.persistedState.homeSshRouteSettings)
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
+    @Test
+    fun switchingOffLegacySshRepairsOnlyTheOmittedInvalidPortWithoutRuntimeEffects() = runTest {
+        val directory = Files.createTempDirectory("vpn-control-legacy-ssh-disable")
+        var runtimeEffects = 0
+        val runtime = object : DesktopRuntimeController {
+            override suspend fun start(profile: ProxyProfile, routingRules: RoutingRules, dnsSettings: DnsSettings,
+                appMode: AppMode, activeVerificationPort: Int?, homeSshRouteSettings: HomeSshRouteSettings): Result<DesktopRuntimeSession> {
+                runtimeEffects++
+                error("Unexpected start")
+            }
+            override suspend fun stop(): Result<Unit> { runtimeEffects++; error("Unexpected stop") }
+            override fun isRunning() = false
+            override fun currentMode(): AppMode? = null
+            override fun currentPort(): Int? = null
+        }
+        try {
+            val legacy = HomeSshRouteSettings(enabled = true, host = "legacy.invalid", port = 2222,
+                relayPort = 0, user = "stored-user", credentialVersion = 4)
+            val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory),
+                DesktopWorkspace(PersistedState(homeSshRouteSettings = legacy), emptyList()), runtimeController = runtime)
+            DesktopControllerOwner(service, scope = backgroundScope).use { owner ->
+                val result = owner.submit(ControlRequest("disable", ControlCommand(ControlOperationId.SETTINGS_SET,
+                    mapOf("key" to ControlValue.Text("ssh.enabled"), "value" to ControlValue.Text("false"))),
+                    controllerId = owner.controllerId, ifRevision = service.configurationRevision))
+                assertEquals(ControlCode.OK, result.code)
+                assertFalse(result.restartRequired)
+                assertFalse(service.controlPresentationSnapshot(owner.controllerId).frontend.settings.sshEnabled)
+            }
+            val cold = DesktopStateStore(directory).loadWorkspace(DesktopWorkspace(PersistedState(), emptyList()))
+            assertTrue(legacy.copy(enabled = false, relayPort = HomeSshRouteSettings.DEFAULT_HOME_RELAY_PORT) ==
+                cold.persistedState.homeSshRouteSettings)
+            assertEquals(0, runtimeEffects)
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
     @Test
     fun modeDraftsAreGuardedRetryableAndNeverRestartRunningRuntime() = runTest {
         for (platform in listOf(ControlPlatform.LINUX, ControlPlatform.MACOS)) {
@@ -130,6 +239,64 @@ class DesktopFrontendSettingsDraftsTest {
     }
 
     @Test
+    fun invalidValidationNumbersRemainEditableWithoutSavingDefaults() = runTest {
+        val directory = Files.createTempDirectory("vpn-control-validation-input")
+        val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory))
+        val owner = DesktopControllerOwner(service, scope = backgroundScope)
+        try {
+            suspend fun open() = DesktopSettingsDraft.from(DesktopSettingsDraftGroup.VALIDATION,
+                owner.submit(ControlRequest(java.util.UUID.randomUUID().toString(),
+                    ControlCommand(ControlOperationId.SETTINGS_SHOW), controllerId = owner.controllerId)))
+            val original = open()
+            val keys = listOf("validation.batch-size", "validation.subscription-refresh-concurrency",
+                "validation.retry-count", "validation.active-verification-window-size")
+            for (key in keys) {
+                for (raw in listOf("", "ten", "2.5", "2147483648", "-2147483649")) {
+                    val draft = original.edit(key, raw)
+                    assertTrue(draft.request().isFailure, "Unexpectedly accepted $key = '$raw'")
+                    assertEquals(raw, draft.fields[key])
+                    assertTrue(draft.edit(key, "2").request().isSuccess)
+                }
+            }
+            val after = open()
+            assertEquals(original.revision, after.revision)
+            assertEquals(original.fields, after.fields)
+        } finally { owner.close(); directory.toFile().deleteRecursively() }
+    }
+
+    @Test
+    fun hourlyRefreshRetainsTheSavedCustomIntervalAcrossEdits() = runTest {
+        val directory = Files.createTempDirectory("vpn-control-refresh-interval")
+        val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory))
+        val owner = DesktopControllerOwner(service, scope = backgroundScope)
+        try {
+            suspend fun open() = DesktopSettingsDraft.from(DesktopSettingsDraftGroup.REFRESH,
+                owner.submit(ControlRequest(java.util.UUID.randomUUID().toString(),
+                    ControlCommand(ControlOperationId.SETTINGS_SHOW), controllerId = owner.controllerId)))
+            val settings = """{"refresh.policy":"every-hour","refresh.custom-hours":3.5,"refresh.find-best-after-refresh":true}"""
+            val seed = owner.submit(ControlRequest("seed", ControlCommand(ControlOperationId.SETTINGS_APPLY,
+                mapOf("input" to ControlValue.Text(settings))), controllerId = owner.controllerId))
+            assertEquals(ControlCode.OK, seed.code)
+            val unchanged = owner.submit(open().request().getOrThrow())
+            assertEquals(ControlCode.OK, unchanged.code)
+            assertEquals(seed.configurationRevision, unchanged.configurationRevision)
+
+            val changed = open().edit("refresh.find-best-after-refresh", "false")
+            assertEquals(ControlCode.OK, owner.submit(changed.request().getOrThrow()).code)
+            val stored = DesktopStateStore(directory).loadWorkspace(DesktopWorkspace(PersistedState(), emptyList())).persistedState
+            assertEquals(SubscriptionRefreshPolicy.EVERY_HOUR, stored.subscriptionRefreshPolicy)
+            assertFalse(stored.findBestAfterSubscriptionRefresh)
+            assertEquals(3.5, stored.subscriptionRefreshCustomHours)
+
+            val custom = open().edit("refresh.policy", "custom")
+            assertEquals("3.5", custom.fields["refresh.custom-hours"])
+            assertEquals(ControlCode.OK, owner.submit(custom.request().getOrThrow()).code)
+            assertEquals(SubscriptionRefreshPolicy.CUSTOM, service.state.subscriptionRefreshPolicy)
+            assertEquals(3.5, service.state.subscriptionRefreshCustomHours)
+        } finally { owner.close(); directory.toFile().deleteRecursively() }
+    }
+
+    @Test
     fun validationAndRefreshDraftsRetainInputNormalizeAndDeduplicate() = runTest {
         val directory = Files.createTempDirectory("vpn-control-settings-drafts")
         val service = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory))
@@ -145,7 +312,7 @@ class DesktopFrontendSettingsDraftsTest {
             assertEquals(ControlCode.OK, noop.code)
             assertEquals(validation.revision, noop.configurationRevision)
             val edited = validation.edit("validation.batch-size", "999999")
-                .edit("validation.retry-count", "invalid")
+                .edit("validation.retry-count", "2")
             val committed = owner.submit(edited.request().getOrThrow())
             assertEquals(ControlCode.OK, committed.code)
             assertEquals(committed, owner.submit(edited.copy(failure = ControlCode.TIMEOUT).request().getOrThrow()))
@@ -166,6 +333,9 @@ class DesktopFrontendSettingsDraftsTest {
             assertEquals(refreshed, owner.submit(reopened.request().getOrThrow()))
             assertTrue(reopened.edit("refresh.custom-hours", "invalid").request().isFailure)
             assertTrue(reopened.edit("refresh.custom-hours", "0.0001").request().isFailure)
+            for (hours in listOf("NaN", "Infinity", "1e309")) {
+                assertTrue(reopened.edit("refresh.custom-hours", hours).request().isFailure)
+            }
         } finally { owner.close(); directory.toFile().deleteRecursively() }
     }
 

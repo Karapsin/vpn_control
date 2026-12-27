@@ -31,8 +31,9 @@ same state directory to share the connection.
 3. In **Main**, choose **Connect** or **Find Best Location**. Compare the
    active and selected locations here. If a change requires a restart,
    choose **Restart Now** when you can briefly interrupt traffic.
-4. Use **Stats** for session information and logs. Open **Operations** to
-   follow progress, wait for an outcome, or cancel a cancellable job.
+4. Use **Stats** for session information and the last 200 log entries.
+   Open **Operations** to follow progress, view a result, or cancel a
+   running job that supports cancellation.
 
 **Exit**, `q` and `Ctrl+C` leave the controller running. Closing SSH also leaves
 an active connection running. Choose **Disconnect** to stop the connection.
@@ -78,15 +79,23 @@ and refresh preferences, change the language or choose **Start on Login**.
 Run `vpn-control settings show autostart` to check the login setting from
 another terminal. Importing ordinary connection settings leaves it unchanged.
 
+In **Subscription Auto-Refresh**, choose **Custom interval** to enter hours
+or use the buttons to add or subtract a day, an hour or a minute. The
+minimum interval is five minutes. Switching to hourly refresh or turning
+it off keeps your custom interval for later.
+
 The **Rules** tab manages direct domains, TCP fallback and rule import or
-export. **Capabilities** describes supported commands and features.
+export. When you import Android rules, the desktop applies supported rules
+and warns you if it skipped per-app assignments.
+**Capabilities** describes supported commands and features.
 It cannot confirm that this machine has VPN privileges.
 
 **Update** lets you check for a release, download it and install it in
 separate steps. Installation can briefly disconnect traffic. The terminal
 returns to normal input for system authorization. Enter a password only
-at the system prompt. The installer may close the interface. Reopen
-`vpn-control tui` to check the result.
+at the system prompt. If another client replaces the download, check the
+new version and confirm it separately. The installer may close the interface.
+Reopen `vpn-control tui` and choose **Update → Update status** to check the result.
 
 If another client saves a conflicting change, reopen the editor and review
 the latest values before saving. If you lose contact during a request,

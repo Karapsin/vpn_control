@@ -36,7 +36,7 @@ from test_linux_tui_live import LiveEvidenceTest
 import linux_tui_guest as guest
 from linux_tui_input import Pilot
 import linux_tui_install as installer
-from linux_tui_scenarios import compare_qr, credentials, extended, file_transfers, operations, subscriptions
+from linux_tui_scenarios import compare_qr, credentials, extended, file_transfers, operations, preferences, subscriptions
 from linux_tui_terminal import ENTER, END, Frame, Pty, Screen, SHELL, Span, Terminal
 
 
@@ -109,6 +109,36 @@ class Checked(Exception):
 
 
 class ScenarioTest(unittest.TestCase):
+    def test_custom_interval_steps_require_the_updated_field_after_each_action(self):
+        with tempfile.TemporaryDirectory() as work:
+            ws, pilot = Mock(files=Path(work)), Mock()
+            ws.client.return_value = nullcontext(pilot)
+            initial = {"validation.batch-size": 7, "validation.retry-count": 2,
+                       "validation.subscription-refresh-concurrency": 4, "validation.active-verification-window-size": 3}
+            ws.data.side_effect = [initial, {"validation.batch-size": 8, "validation.retry-count": 1}]
+            hours = {"−24:00": "0.08333333333333333", "+1:00": "1.0833333333333333", "+0:01": "1.1"}
+            steps = []
+
+            def action(target, expected):
+                if target not in hours:
+                    return
+                steps.append(target)
+                # The renderer uses two spaces before the value. Only a field, not help text, counts.
+                def matches(text):
+                    frame = Frame(120, 38, (Span(3, 4, text, False),))
+                    return expected(frame) if callable(expected) else frame.has(expected)
+                label = "Custom interval (hours)  " + hours[target]
+                self.assertTrue(matches("[ " + label + " ]"))
+                self.assertFalse(matches(label))
+                self.assertFalse(matches("[ Custom interval (hours)  3.0 ]"))
+                if target == "+0:01":
+                    raise Checked()
+
+            pilot.act.side_effect = action
+            with self.assertRaises(Checked):
+                preferences(ws)
+            self.assertEqual(list(hours), steps)
+
     def test_modal_help_needs_no_command_palette_shortcut(self):
         help_frame = Frame(120, 38, (Span(3, 5, "Custom DNS", False), Span(3, 6, "q / Ctrl+C", False)))
         tty = Mock(frame=help_frame)
@@ -206,7 +236,7 @@ class ScenarioTest(unittest.TestCase):
                 if label == "Save":
                     self.assertEqual(["fixture key", "replacement key"], selected)
                     with self.assertRaisesRegex(AssertionError, "invalidated the SSH draft"):
-                        expected(frame("Settings changed in another client. Reopen this editor."))
+                        expected(frame("This view is out of date. Reopen it before continuing."))
                     self.assertTrue(expected(frame("Completed")))
                 if label == "Export Diagnostics":
                     raise Checked
@@ -463,6 +493,37 @@ class GuestTest(unittest.TestCase):
             with self.assertRaises(TimeoutError):
                 ws.run("pty", lost)
             ws.shutdown.assert_not_called()
+
+    def test_update_recheck_waits_for_dismissal_after_the_download_cancels(self):
+        # The owner cancels the IO, waits for the job, then dismisses the
+        # checked asset. The first idle frame can still show its controls.
+        frames = [
+            Frame(120, 38, (Span(3, 3, "Operation cancelled", False),
+                Span(3, 7, "[ Check for updates ]", True), Span(3, 8, "[ Download update ]", False),
+                Span(3, 9, "[ Dismiss update ]", False))),
+            Frame(120, 38, (Span(3, 3, "Completed", False), Span(3, 5, "[ Check for updates ]", True))),
+        ]
+        pilot = SimpleNamespace()
+
+        def act(label, expected, **kwargs):
+            if label == "Cancel":
+                pilot.frame = next(frame for frame in frames if expected(frame))
+
+        pilot.act = act
+        ws = Mock(epoch=self.boot)
+        asset = dict(sizeBytes=157777736, displayVersion="2.4.0")
+        ws.data.side_effect = [
+            dict(phase="downloading", availableVersion="2.4.0", downloadedBytes=1024, installations=[], totalBytes=asset["sizeBytes"]),
+            dict(operations=[dict(id="download", controllerId=self.boot, operation="updates.download",
+                                  phase="running", final=False, cancellable=True)]),
+            dict(phase="idle", installations=[]),
+        ]
+        ws.cli.return_value = dict(operationId="download")
+        with tempfile.TemporaryDirectory() as work, patch.object(installer, "JOBS", Path(work) / "jobs"):
+            ws.state = Path(work)
+            installer.cancel_transfer(ws, pilot, asset)
+        self.assertEqual((4, 5), pilot.frame.find("Check for updates").point)
+        ws.cli.assert_called_once_with("operations", "wait", "download", code="CANCELLED", rc=130)
 
     def test_installer_requires_scoped_same_source_and_pinned_target(self):
         source = "e" * 64

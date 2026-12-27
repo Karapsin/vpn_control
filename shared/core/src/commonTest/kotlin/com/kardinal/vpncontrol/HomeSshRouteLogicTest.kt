@@ -7,6 +7,16 @@ import kotlin.test.assertTrue
 
 class HomeSshRouteLogicTest {
     @Test
+    fun disabledRouteStillRequiresUsablePortsWithoutRequiringCredentials() {
+        val route = HomeSshRouteSettings(port = 1, relayPort = 65535)
+        assertEquals(route, HomeSshRouteLogic.validate(route, credentialAvailable = false).getOrThrow())
+        for (invalid in listOf(-1, 0, 65536)) {
+            assertTrue(HomeSshRouteLogic.validate(route.copy(port = invalid), false).isFailure)
+            assertTrue(HomeSshRouteLogic.validate(route.copy(relayPort = invalid), false).isFailure)
+        }
+    }
+
+    @Test
     fun subscriptionRoutePrefersActiveSessionRegardlessOfHomeSetting() {
         assertEquals(
             SubscriptionDownloadRoutePlan(SubscriptionDownloadRoute.ACTIVE_SESSION),

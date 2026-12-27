@@ -31,6 +31,8 @@ object SubscriptionDownloadRouteLogic {
 }
 
 object HomeSshRouteLogic {
+    val portRange = 1..65535
+
     fun fromDraft(state: MainUiState): Result<HomeSshRouteSettings> = runCatching {
         HomeSshRouteSettings(
             enabled = state.homeSshEnabledDraft,
@@ -65,6 +67,8 @@ object HomeSshRouteLogic {
             }
         }
         val normalized = normalize(settings)
+        require(normalized.port in portRange) { "SSH port must be between 1 and 65535" }
+        require(normalized.relayPort in portRange) { "SSH relay port must be between 1 and 65535" }
         if (!normalized.enabled) return@runCatching normalized
         require(normalized.host.isNotBlank()) { "SSH host is required" }
         require(!normalized.host.any(Char::isWhitespace)) { "SSH host must not contain whitespace" }
@@ -75,10 +79,8 @@ object HomeSshRouteLogic {
         require(normalized.host.count { it == ':' } != 1) {
             "Enter the SSH port in the separate port field"
         }
-        require(normalized.port in 1..65535) { "SSH port must be between 1 and 65535" }
         require(normalized.user.isNotBlank()) { "SSH user is required" }
         require(!normalized.user.any(Char::isWhitespace)) { "SSH user must not contain whitespace" }
-        require(normalized.relayPort in 1..65535) { "SSH relay port must be between 1 and 65535" }
         require(credentialAvailable) { "An SSH private key must be imported" }
         normalized
     }

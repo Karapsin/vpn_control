@@ -1,6 +1,10 @@
 package com.kardinal.vpncontrol.desktop
 
+import com.kardinal.vpncontrol.control.ControlDocumentCodec
 import com.kardinal.vpncontrol.model.AppMode
+import com.kardinal.vpncontrol.model.ControlCode
+import com.kardinal.vpncontrol.model.ControlPlatform
+import com.kardinal.vpncontrol.model.HomeSshRouteSettings
 import com.kardinal.vpncontrol.model.DnsMode
 import com.kardinal.vpncontrol.model.PersistedState
 import java.nio.file.Files
@@ -12,6 +16,51 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class DesktopSettingsCliEndToEndTest {
+    @Test
+    fun cliRefusesInvalidDisabledSshPortsWithoutCommittingTheRestOfThePatch() {
+        val directory = Files.createTempDirectory("vpn-control-cli-ssh-ports")
+        try {
+            val store = DesktopStateStore(directory)
+            val service = DesktopAppServiceFactory.createForTesting(store, controlPlatform = ControlPlatform.LINUX)
+            DesktopControllerOwner(service).use { owner ->
+                val endpoint = directory.resolve("activation.port")
+                assertNotNull(DesktopActivationServer.start(
+                    onShowWindow = { DesktopActivationShowResult.HEADLESS },
+                    onCliCommand = { runBlocking { owner.execute(it) } },
+                    portFile = endpoint, controllerId = owner.controllerId,
+                )).use {
+                    fun invoke(vararg args: String, input: String = "") {
+                        val lines = mutableListOf<String>()
+                        val exit = DesktopCli.handleArgs(arrayOf("--json", "--controller-id", owner.controllerId,
+                            "settings", *args), lines::add,
+                            requestCommand = { DesktopActivationServer.requestCliCommand(it, endpoint) },
+                            readInput = { Result.success(input) },
+                            startHeadlessController = { error("Already attached") })
+                        assertEquals(ControlCode.INVALID_ARGUMENT.exitCode, exit)
+                        val reply = ControlDocumentCodec.decodeResult(lines.single())
+                        assertEquals(owner.controllerId, reply.controllerId)
+                        assertEquals(ControlCode.INVALID_ARGUMENT, reply.code)
+                        assertFalse(lines.single().contains("hidden.invalid"))
+                    }
+                    val revision = service.configurationRevision
+                    val initial = service.state.homeSshRouteSettings
+                    for (field in listOf("ssh.port", "ssh.relay-port")) {
+                        for (invalid in listOf(-1, 0, 65536)) {
+                            invoke("set", "--", field, invalid.toString())
+                            invoke("apply", "--input", "-", input =
+                                """{"ssh.enabled":false,"ssh.host":"hidden.invalid","$field":$invalid}""")
+                            assertEquals(initial, service.state.homeSshRouteSettings)
+                            assertEquals(revision, service.configurationRevision)
+                        }
+                    }
+                }
+            }
+            val cold = DesktopAppServiceFactory.createForTesting(DesktopStateStore(directory))
+            assertEquals(HomeSshRouteSettings(), cold.state.homeSshRouteSettings)
+            assertFalse(cold.controlPresentationSnapshot("reopened").frontend.settings.sshEnabled)
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
     @Test
     fun terminalSettingsAreAtomicDurableAndVisibleToGui() {
         val directory = Files.createTempDirectory("vpn-control-settings-東京")

@@ -16,6 +16,8 @@ internal class TuiInputDecoder {
     private var afterEscape = false
     private var stalePointer = false
     private var pasteInterrupt = false
+    var pressedAt: Long? = null
+        private set
 
     /** Finish consuming the old report, including its coordinates, without activating anything. */
     fun discardPendingPointer() {
@@ -33,6 +35,7 @@ internal class TuiInputDecoder {
         afterEscape = false
         stalePointer = false
         pasteInterrupt = false
+        pressedAt = null
     }
 
     /** Bound the poll even when the frontend has no redraw scheduled soon. */
@@ -172,9 +175,9 @@ internal class TuiInputDecoder {
 
     private fun sequence(final: Char, csi: Boolean, events: MutableList<TuiEvent>) {
         val args = parameters.toString()
-        if (csi && final == 'M') {
+        if (csi && (final == 'M' || final == 'm')) {
             when {
-                args.isEmpty() -> state = State.LEGACY_MOUSE
+                args.isEmpty() && final == 'M' -> state = State.LEGACY_MOUSE
                 args.startsWith('<') -> {
                     val fields = args.drop(1).split(';')
                     if (fields.size == 3) mouse(
@@ -182,12 +185,13 @@ internal class TuiInputDecoder {
                         fields[1].toIntOrNull() ?: return,
                         fields[2].toIntOrNull() ?: return,
                         events,
+                        release = final == 'm',
                     )
                 }
             }
             return
         }
-        // SGR release ('m'), focus reports, terminal replies and unknown keys are inert.
+        // Focus reports, terminal replies and unknown keys are inert.
         if (args.any { it !in '0'..'9' && it != ';' }) return
         val key = when (final) {
             'A' -> TuiKey.UP
@@ -214,10 +218,15 @@ internal class TuiInputDecoder {
         events += TuiEvent.Key(key)
     }
 
-    private fun mouse(button: Int, column: Int, row: Int, events: MutableList<TuiEvent>) {
-        if (stalePointer || column !in 1..65535 || row !in 1..65535) return
-        // Ignore modifier bits only. Motion, releases, extra buttons and horizontal wheel are inert.
-        when (button and (4 or 8 or 16).inv()) {
+    private fun mouse(button: Int, column: Int, row: Int, events: MutableList<TuiEvent>, release: Boolean = false) {
+        if (column !in 1..65535 || row !in 1..65535) return
+        // Track the physical button even across a pane change. Legacy xterm uses
+        // button 3 for release. Neither releases nor motion activate controls.
+        val action = button and (4 or 8 or 16).inv()
+        if (action == 0) pressedAt = if (release) null else lastByteAt
+        if (action == 3) pressedAt = null
+        if (stalePointer || release) return
+        when (action) {
             0 -> events += TuiEvent.Click(column - 1, row - 1)
             64 -> events += TuiEvent.Scroll(-3)
             65 -> events += TuiEvent.Scroll(3)

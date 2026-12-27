@@ -62,8 +62,15 @@ internal class TuiApp(
         failure = code
         operations = jobs
         if (code == null && next != null && next !== presentation && next != presentation) {
+            val previous = state.update
+            val revisionChanged = presentation.configurationRevision != next.configurationRevision
             presentation = next
             state = next.frontend
+            // Help may cover the question while a different client replaces the
+            // package. Returning to the original bytes cannot revive that prompt.
+            if (previous.preparedAssetId != null && (revisionChanged || !previous.stillPrepared(state.update))) {
+                stack.firstOrNull { it.name == "confirm" && it.title == UPDATE_INSTALL }?.blocked = true
+            }
             strings = stringsFor(state.settings.language)
             redraw = true
         }
@@ -274,7 +281,10 @@ internal class TuiApp(
         val modal = TuiPane("confirm", key, modal = true) {
             line(key, TuiTone.WARNING)
             if (detail.isNotBlank()) line(detail)
-            buttons += button("confirm", TUI_CONFIRM, tone = TuiTone.DANGER) { pop(); action() }
+            if (pane.blocked) row(app.problem(ControlCode.CONFLICT))
+            buttons += button("confirm", TUI_CONFIRM, !pane.blocked, TuiTone.DANGER) {
+                if (!pane.blocked) { pop(); action() }
+            }
         }
         modal.focus("back")
         push(modal)

@@ -150,7 +150,7 @@ internal class DesktopControllerOwner(
     }
 
     private val mutableSnapshots = MutableStateFlow(captureSnapshot())
-    private suspend fun installForControl(correlation: DesktopInstallCorrelation, expectedRevision: Long?): DesktopInstallHandoffResult {
+    private suspend fun installForControl(correlation: DesktopInstallCorrelation, opening: DesktopInstallGuard): DesktopInstallHandoffResult {
         // No linked-token or inferred Explorer fallback: this adapter is standard-user only.
         val platformFailure = desktopControlInstallPlatform(System.getProperty("os.name")) { runCatching {
             val token = com.sun.jna.platform.win32.WinNT.HANDLEByReference()
@@ -169,7 +169,7 @@ internal class DesktopControllerOwner(
             return DesktopInstallHandoffResult(ControlCode.CONFLICT)
         } }
         synchronized(service) {
-            if (expectedRevision != null && expectedRevision != service.configurationRevision)
+            if (opening.revision != null && opening.revision != service.configurationRevision)
                 return DesktopInstallHandoffResult(ControlCode.CONFLICT)
             if (service.state.isBusy) return DesktopInstallHandoffResult(ControlCode.BUSY)
         }
@@ -183,7 +183,7 @@ internal class DesktopControllerOwner(
                 // Re-read the authenticated fixed endpoint at the actual adapter boundary.
                 val refreshed = registration?.let { service.controlInstallFrontend(it).getOrThrow() }
                 check(refreshed == frontend) { ControlCode.CONFLICT.name }
-                service.prepareControlInstall(correlation, refreshed)
+                service.prepareControlInstall(correlation, refreshed, opening.preparedAssetId)
             },
             stopRuntime = service::shutdownForExit, requestExit = {})
         installHandoff = handoff

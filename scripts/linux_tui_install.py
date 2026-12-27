@@ -1,8 +1,10 @@
 """Public TUI update scenarios for a disposable same-source Linux fixture.
 
 Use separate fresh ubuntu-update and arch-update guests prepared by
-linux_deb_arch_guest_prepare_remote.guest_prepare. Keep their original
-root-owned /var/lib/vpn-control-parity/ROLE stage and paced HTTPS fixture.
+linux_deb_arch_guest_prepare_remote.guest_prepare. For fedora-update use
+the verified local RPM pair under fixture/packages/{base,target}/ and a
+scoped rpm-only receipt. Keep the original root-owned stage under
+/var/lib/vpn-control-parity/ROLE and its paced HTTPS fixture.
 Stage this suite read-only with linux_acceptance_terminal_contract.PAYLOAD.
 Run as vpnfixture from a retained guest-side supervisor. First exercise
 cancellation and dismiss the final install confirmation by all methods.
@@ -38,6 +40,7 @@ import pwd
 import re
 import signal
 import stat
+import subprocess
 import time
 import uuid
 
@@ -46,6 +49,7 @@ from linux_tui_input import visible
 from linux_tui_terminal import END, Pty, RETURNED, need
 
 STAGE = Path("/var/lib/vpn-control-parity")
+PACKAGES = {"ubuntu": "deb", "arch": "arch-bundle", "fedora": "rpm"}
 JOBS = Path("/var/lib/vpn-control-install-jobs")
 TERMINAL_PHASES = {"SUCCEEDED", "FAILED", "CANCELLED"}
 
@@ -70,10 +74,10 @@ def verify_pair(args, intent, receipt, public):
     base, target = receipt["builds"]
     distribution = intent["distribution"]
     role = distribution + "-update"
-    kind = "deb" if distribution == "ubuntu" else "arch-bundle"
+    kind = PACKAGES.get(distribution)
     source = intent["sourceFingerprint"]
     correlation = intent["correlationId"]
-    need(distribution in ("ubuntu", "arch") and intent["guestRole"] == role and
+    need(kind and intent["guestRole"] == role and
          args.update_stage == STAGE / role and intent["profile"] == "package-update" and
          str(uuid.UUID(correlation)) == correlation and re.fullmatch("[0-9a-f]{64}", source),
          "Different update worker role or correlation")
@@ -87,6 +91,17 @@ def verify_pair(args, intent, receipt, public):
     need(derived["scope"] == kind + "-only" and derived["sourceSha"] == intent["sourceSha"]
          and derived["derivedFromArtifactId"] == intent["fixtureReceiptArtifactId"],
          "Unexpected scoped fixture provenance")
+    if kind == "rpm":
+        from prepare_desktop_update_fixture import version_build
+
+        need(re.fullmatch("[0-9a-f]{40}", intent["sourceSha"])
+             and all(item.get("sourceSha") == intent["sourceSha"] for item in (receipt, base, target))
+             and re.fullmatch("[0-9a-f]{64}", derived["derivedFromSha256"])
+             and derived["derivedFromArtifactId"] == "sha256-" + derived["derivedFromSha256"]
+             and derived["basePackageArtifactId"] != derived["targetPackageArtifactId"]
+             and receipt["architecture"] == "x86_64"
+             and receipt["manifest"]["buildNumber"] == target["buildNumber"] > base["buildNumber"],
+             "Wrong local RPM source pair")
     for build in (base, target):
         asset, = build["assets"]
         need(asset["packageType"] == kind and asset["platform"] == "linux"
@@ -94,6 +109,10 @@ def verify_pair(args, intent, receipt, public):
              and re.fullmatch(r"[a-zA-Z0-9_.-]+", asset["fileName"]) and asset["fileName"] not in (".", "..")
              and derived[build["label"] + "PackageArtifactId"] == "sha256-" + asset["sha256"],
              "Unexpected package family or identity")
+        if kind == "rpm":
+            need(asset["architecture"] == "x86_64" and build["buildNumber"] == version_build(build["version"])
+                 and asset["fileName"] == f"vpn-control-{build['version']}-1.x86_64.rpm",
+                 "Unexpected Fedora fixture package")
     manifest = receipt["manifest"]
     raw = json.dumps(manifest, separators=(",", ":")).encode()
     need(target["assets"][0]["sha256"] == intent["targetSha256"] == args.target_sha256
@@ -102,16 +121,45 @@ def verify_pair(args, intent, receipt, public):
     return base, target
 
 
+def rpm_header(stage, build):
+    """Verify the exact read-only package the public fixture serves."""
+    from prepare_desktop_update_fixture import package_asset
+    from rpm_public_update import rpm_identity
+
+    asset, = build["assets"]
+    package = trusted_file(stage / "fixture/packages" / build["label"] / asset["fileName"])
+    need(not package.stat().st_mode & 0o222 and package_asset(package, "linux", "x86_64", build["version"]) == asset,
+         "Staged RPM differs from the frozen package")
+    header = rpm_identity(subprocess.run, str(package))
+    need(header[:5] == ("vpn-control", "0", build["version"], "1", "x86_64"), "Wrong RPM identity")
+    return header
+
+
 def installed(public, stage, build):
-    if stage.name == "ubuntu-update":
+    if stage == STAGE / "ubuntu-update":
         public.require_package_managed_launcher(PUBLIC)
         package = stage / (build["label"] + ".deb")
         expected = util("dpkg-deb", "-f", package, "Version").strip()
         need(util("dpkg-query", "-W", "-f=${Version} ${db:Status-Status}", "vpn-control") == expected + b" installed"
              and not util("dpkg", "--verify", "vpn-control").strip() and not util("dpkg", "--audit").strip(),
              "Installed DEB does not match the fixture")
-    elif build["label"] == "base":
-        public.verify_arch_bundle_base(PUBLIC, stage / "fixture")
+    elif stage == STAGE / "fedora-update":
+        from rpm_public_update import command, rpm_identity
+
+        if build["label"] == "base":
+            public.verify_rpm_bundle_base(PUBLIC, stage / "fixture")
+            return  # The public base verifier also checks the installed image.
+        owner = command(subprocess.run, ["rpm", "--query", "--file", "--queryformat", "%{NAME}\\n", str(PUBLIC)])
+        need(owner.returncode == 0 and owner.stdout == "vpn-control\n"
+             and rpm_identity(subprocess.run, "vpn-control") == rpm_header(stage, build),
+             "Installed RPM does not match the target")
+        verified = command(subprocess.run, ["rpm", "-V", "vpn-control"])
+        need(verified.returncode == 0 and not verified.stdout.strip() and not verified.stderr.strip(),
+             "Installed RPM verification is not clean")
+    else:
+        need(stage == STAGE / "arch-update", "Unexpected installation stage")
+        if build["label"] == "base":
+            public.verify_arch_bundle_base(PUBLIC, stage / "fixture")
     identity = public.image_identity(PUBLIC.parent.parent, build["version"])
     need(identity == {key: build[key] for key in ("codeFingerprint", "mainJar", "mainJarSha256")},
          "Installed application differs from the frozen source pair")
@@ -119,7 +167,7 @@ def installed(public, stage, build):
 
 def setup(ws, args, public):
     stage = args.update_stage
-    need(stage in (STAGE / "ubuntu-update", STAGE / "arch-update"), "Use a prepared update stage")
+    need(stage in {STAGE / (name + "-update") for name in PACKAGES}, "Use a prepared update stage")
 
     def read(name):
         return json.loads(trusted_file(stage / name).read_bytes())
@@ -131,8 +179,11 @@ def setup(ws, args, public):
     need(digest(trust) == intent["trustStoreSha256"] and
          digest(trusted_file(Path(public.__file__).resolve())) == intent["harnessSha256"],
          "Unrecognized fixture trust or public installer helper")
-    extension = ".deb" if intent["distribution"] == "ubuntu" else ".tar.gz"
     for build in (base, target):
+        if intent["distribution"] == "fedora":
+            rpm_header(stage, build)
+            continue
+        extension = ".deb" if intent["distribution"] == "ubuntu" else ".tar.gz"
         asset, = build["assets"]
         path = trusted_file(stage / (build["label"] + extension))
         need(path.stat().st_size == asset["sizeBytes"] and digest(path) == asset["sha256"], "Staged package differs")
@@ -176,7 +227,11 @@ def cancel_transfer(ws, p, asset):
     # The closed fixture paces 64 KiB chunks at 12 ms. Refuse an action
     # near the transition where an install control could replace Cancel.
     need(time.monotonic() - started < (asset["sizeBytes"] - 1) // 65536 * 0.006, "Missed safe cancellation window")
-    p.act("Cancel", lambda f: not f.find("Cancel") and not f.find("Install update"), timeout=90)
+    # The cancelled job and its dismissal arrive in separate frames.
+    # Require the final idle layout before computing the next pointer target.
+    p.act("Cancel", lambda f: f.find("Check for updates") and f.has("Completed")
+          and not any(f.find(label) for label in ("Cancel", "Download update", "Install update", "Dismiss update")),
+          timeout=90)
     result = ws.cli("operations", "wait", active["id"], code="CANCELLED", rc=130)
     state = ws.data("updates", "status")
     need(result["operationId"] == active["id"] and state["phase"] == "idle" and not state["installations"]

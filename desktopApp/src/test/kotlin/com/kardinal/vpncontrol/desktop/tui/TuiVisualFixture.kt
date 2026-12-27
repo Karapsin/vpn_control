@@ -50,6 +50,7 @@ internal class TuiVisualFixture(private val scene: String) {
         )
         val update = AppUpdateState(
             phase = phase, currentVersion = "2.0.0", availableVersion = if (available) "2.0.1" else "",
+            preparedAsset = if (phase == AppUpdatePhase.READY) preparedUpdateFixture("2.0.1") else null,
             downloadedBytes = if (phase == AppUpdatePhase.DOWNLOADING) 1_048_576 else 4_194_304,
             totalBytes = 4_194_304,
             releaseNotesUrl = if (available) "https://github.com/Karapsin/vpn_control/releases/tag/v2.0.1" else "",
@@ -139,7 +140,7 @@ internal class TuiVisualFixture(private val scene: String) {
         val work = checkNotNull(app.pending)
         check(work.request.command.operation == expected)
         check(expected in setOf(SETTINGS_SHOW, SETTINGS_LANGUAGES, SSH_KEY_STATUS, CAPABILITIES,
-            SUBSCRIPTIONS_SHOW, LOCATIONS_SHOW, ROUTING_SHOW))
+            SUBSCRIPTIONS_SHOW, LOCATIONS_SHOW, ROUTING_SHOW, UPDATES_STATUS))
         val response = owner.submit(work.request)
         check(response.ok && response.final) { "$scene $expected ${response.code}" }
         app.complete(work, response)
@@ -275,7 +276,7 @@ internal class TuiVisualFixture(private val scene: String) {
                 app.event(TuiEvent.Scroll(app.render(size).maxOffset))
                 click("shutdown")
             }
-            else -> updates()
+            else -> updates(owner)
         }
     }
 
@@ -315,11 +316,13 @@ internal class TuiVisualFixture(private val scene: String) {
             result = ControlResult(app.guard.owner, "request-3", ControlCode.OK, 0, operationId = "test-export")),
     )
 
-    private fun updates() {
+    private suspend fun updates(owner: DesktopControllerOwner) {
         check(scene.startsWith("updates")) { "Unimplemented terminal scene $scene" }
         click("updates")
+        if (phase == AppUpdatePhase.INSTALLING) read(owner, UPDATES_STATUS)
         if (scene == "updates-confirm") {
             click("install")
+            landmarks["update-state"] = app.strings.format(UiText.UPDATE_READY, "2.0.1")
             return
         }
         val (key, version) = when (phase) {

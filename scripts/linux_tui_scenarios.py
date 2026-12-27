@@ -400,6 +400,8 @@ def preferences(ws):
              "Adjusted the wrong validation field")
 
         choose(p, "Subscription Auto-Refresh", "Custom interval")
+        for step, minutes in (("−24:00", 5), ("+1:00", 65), ("+0:01", 66)):
+            p.act(step, visible(f"Custom interval (hours) {minutes / 60}"))
         p.act("Find best after refresh", lambda f: f.selected("Find best after refresh")
               != values["refresh.find-best-after-refresh"])
         p.act("Save", committed)
@@ -409,7 +411,10 @@ def preferences(ws):
         for option in ("Every hour", "Off"):
             choose(p, "Subscription Auto-Refresh", option)
             p.act("Save", committed)
-        need(ws.data("settings", "show")["refresh.policy"] == "off", "Scheduled refresh was not disabled")
+        stored = ws.data("settings", "show")
+        need(stored["refresh.policy"] == "off", "Scheduled refresh was not disabled")
+        need(refresh["refresh.custom-hours"] == stored["refresh.custom-hours"] == 1.1,
+             "Refresh controls or a policy change lost the custom interval")
 
         for option, value, stored in (
             ("Custom DNS over HTTPS (DoH)", "https://127.0.0.1/dns-query", "custom-doh"),
@@ -483,7 +488,7 @@ def credentials(ws):
              "Nested import must commit only the credential and leave SSH fields pending")
 
         def parent_saved(frame):
-            need(not frame.has("Settings changed in another client"), "Own key import invalidated the SSH draft")
+            need(not frame.has("This view is out of date"), "Own key import invalidated the SSH draft")
             return committed(frame)
 
         p.act("Save", parent_saved)
@@ -533,7 +538,7 @@ def conflict(ws):
             choose(second, "VPN / Proxy Mode", "Proxy Only")
             second.act("Save", committed)
             saved = ws.disconnected()
-            first.act("Save", "Settings changed in another client")
+            first.act("Save", "This view is out of date")
             need(first.frame.has("••••••••"), "Conflict lost the draft")
             first.close("Discard unsaved changes?", "Cancel")
             first.act("Confirm", visible(prefix("Custom DNS ·")))

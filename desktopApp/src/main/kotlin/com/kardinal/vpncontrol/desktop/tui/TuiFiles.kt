@@ -204,6 +204,7 @@ internal fun TuiBuilder.transfers(locations: Boolean, enabled: Boolean = true) {
 }
 
 internal fun TuiBuilder.exportButtons(write: ControlOperationId, enabled: Boolean = true) {
-    row(button("export", label(EXPORT) + " · JSON", enabled) { app.saveFile(write) },
-        button("export.qr", label(EXPORT) + " · " + label(QR), enabled) { app.saveFile(write, true) })
+    val available = enabled && (write != LOCATIONS_EXPORT || app.state.locations.isNotEmpty())
+    row(button("export", label(EXPORT) + " · JSON", available) { app.saveFile(write) },
+        button("export.qr", label(EXPORT) + " · " + label(QR), available) { app.saveFile(write, true) })
 }

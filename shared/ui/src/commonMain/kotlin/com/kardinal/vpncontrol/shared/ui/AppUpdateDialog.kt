@@ -28,6 +28,8 @@ class UpdateInspectionActions(
     val onDiscard: (() -> Unit)?,
     val onCancel: (() -> Unit)?,
     val enabled: Boolean,
+    val installationHistory: List<String> = emptyList(),
+    val hasActiveInstallation: Boolean = false,
 )
 
 @Composable
@@ -60,7 +62,8 @@ fun AppUpdateDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    if (state.phase == AppUpdatePhase.INSTALLING && state.installSession != null)
+                    if (state.phase == AppUpdatePhase.INSTALLING &&
+                        (state.installSession != null || inspection?.hasActiveInstallation == true))
                         strings.format(UiText.SETTINGS_CURRENT_VERSION, state.currentVersion)
                     else if (state.phase == AppUpdatePhase.IDLE && onDownload != null)
                         strings.format(UiText.UPDATE_AVAILABLE, state.availableVersion)
@@ -110,6 +113,12 @@ fun AppUpdateDialog(
                         modifier = Modifier.heightIn(min = 48.dp).testTag("update-dismiss"),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = VpnControlColors.Accent)) {
                         Text(strings.get(UiText.UPDATE_DISMISS))
+                    }
+                }
+                if (inspection != null && inspection.installationHistory.isNotEmpty()) {
+                    Text(strings.get(UiText.UPDATE_INSTALL_HISTORY), color = VpnControlColors.Accent)
+                    inspection.installationHistory.forEachIndexed { index, receipt ->
+                        Text(receipt, modifier = Modifier.testTag("update-receipt-$index"))
                     }
                 }
             }

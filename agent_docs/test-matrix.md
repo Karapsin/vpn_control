@@ -37,7 +37,8 @@ Repeat all Linux visual verdicts in the manifest on the exact candidate.
 
 Linux terminal changes require `TuiParityTest`, `DesktopCliParityTest`,
 `DesktopGuiParityTest` and the rest of `:desktopApp:test`. Run
-`python3 scripts/test_linux_tui.py` and `python3 scripts/test_linux_tui_package.py`.
+`python3 scripts/test_linux_tui.py`, `python3 scripts/test_linux_tui_package.py`
+and `python3 scripts/test_linux_tui_rpm_update.py`.
 Use `scripts/integration/linux_tui_package.py` for fresh and upgrade installs
 in disposable guests. Run the installed launcher against
 `scripts/linux_tui_acceptance.py --tier full --method all` with both

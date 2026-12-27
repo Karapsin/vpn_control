@@ -80,7 +80,7 @@ internal fun TuiApp.send(
     vararg arguments: Pair<String, String>,
     opening: TuiGuard = guard,
     output: TuiOutput? = null,
-    success: (ControlResult) -> Unit = { notice = outcome(it) },
+    success: (ControlResult) -> Unit = { notice = operationFeedback(operation, it) },
 ) = submit(opening.request(tuiCommand(operation, *arguments)), output, success = success)
 
 internal fun TuiApp.submit(
@@ -142,12 +142,14 @@ internal fun TuiApp.complete(work: TuiWork, result: ControlResult) {
         } catch (_: NoSuchElementException) {
             pane.error = problem(ControlCode.INCOMPATIBLE_PROTOCOL)
         }
-    } else notice = outcome(result)
+    } else notice = operationFeedback(work.request.command.operation, result, work.output?.qr == true)
 }
 
 /** Both immediate replies and completed jobs use the same public, typed feedback.
  * Never echo the owner's free text, configuration, or unvalidated status arguments. */
 internal fun TuiApp.operationFeedback(operation: ControlOperationId, result: ControlResult, qr: Boolean = false): TuiItem {
+    if (operation == ROUTING_IMPORT && result.controllerId == presentation.controllerId && result.skippedAppAssignments())
+        return TuiItem(strings.get(UiText.ROUTING_ASSIGNMENTS_SKIPPED), tone = TuiTone.WARNING)
     if (result.ok || !result.final || result.controllerId != presentation.controllerId) return outcome(result)
     val status = when (result.code) {
         ControlCode.READ_ONLY_SOURCE -> when (operation) {
@@ -185,7 +187,7 @@ internal fun TuiApp.backgroundRequest(operation: ControlOperationId): ControlReq
     if (failure != null || done || reconnect) return null
     return when (operation) {
         STATUS -> guard.request(tuiCommand(STATUS))
-        LOGS -> if (tab == 3) guard.request(tuiCommand(LOGS)) else null
+        LOGS -> if (tab == 3) guard.request(ControlCommand(LOGS, desktopLogArguments)) else null
         else -> error("Unexpected background request")
     }
 }

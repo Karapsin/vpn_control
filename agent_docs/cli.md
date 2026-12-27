@@ -25,6 +25,19 @@ service commands. The probe belongs to installer acceptance. They are
 separate from user-facing operations. Presentation reads prove the same
 displayed data when the owner already publishes it in a snapshot.
 
+The desktop editors reject blank, fractional and overflowing validation
+counts before submission and preserve the draft. The owner normalizes
+valid integers to the field limits. GUI and terminal log views request all
+200 retained entries. The default CLI limit stays at 100.
+
+The desktop confirmation captures the prepared package identity as well
+as the workspace revision. The GUI and terminal send the internal
+`if-prepared` argument. The owner verifies it under the update lock before
+handing off to the native installer. The CLI command `updates install`
+continues to install the currently prepared package with no arguments.
+Read installation history from the typed `updates status` response.
+Only validated operation or job identifiers and known outcomes are shown.
+
 ## Command Inventory
 
 The target executable is `vpn-control` on Linux/macOS and
@@ -172,10 +185,10 @@ Writable keys and input types:
 | `dns.endpoint` | string, validated with proposed DNS mode |
 | `ssh.enabled` | boolean |
 | `ssh.host`, `ssh.user` | string |
-| `ssh.port`, `ssh.relay-port` | integer |
+| `ssh.port`, `ssh.relay-port` | integer from 1 through 65535, including while SSH is off |
 | `ssh.host-keys` | JSON string array |
 | `refresh.policy` | `off`, `every-hour`, `custom` |
-| `refresh.custom-hours` | number, existing shared normalization |
+| `refresh.custom-hours` | finite number of hours, normalized to at least five minutes |
 | `refresh.find-best-after-refresh` | boolean |
 | `validation.test-url` | string |
 | `validation.batch-size` | integer |

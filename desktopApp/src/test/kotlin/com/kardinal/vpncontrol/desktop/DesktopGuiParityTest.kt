@@ -56,7 +56,7 @@ private val guiProbes = listOf(
     GuiProbe(SUBSCRIPTIONS_SHOW, "tab-profile profile-rename"),
     GuiProbe(SUBSCRIPTIONS_ADD, "tab-profile profile-add-subscription profile-import-qr profile-save", input = SOURCE),
     GuiProbe(SUBSCRIPTIONS_UPDATE, "tab-profile profile-rename profile-rename-file dialog-save", input = SOURCE),
-    GuiProbe(SUBSCRIPTIONS_DELETE, "tab-profile profile-delete"),
+    GuiProbe(SUBSCRIPTIONS_DELETE, "tab-profile profile-delete profile-delete-confirm"),
     GuiProbe(SUBSCRIPTIONS_REFRESH, "tab-profile profile-refresh"),
     GuiProbe(LOCATIONS_LIST, "tab-locations", MANUAL, rendered = "location-row-0"),
     GuiProbe(LOCATIONS_SHOW, "tab-locations location-edit-0", MANUAL),
@@ -117,6 +117,10 @@ class DesktopGuiParityTest {
 
         init {
             var state = visualState(probe.scene).copy(appLanguage = AppLanguage.ENGLISH)
+            if (state.appUpdate.phase == AppUpdatePhase.READY) {
+                state = state.copy(appUpdate = state.appUpdate.copy(
+                    preparedAsset = preparedUpdateFixture(state.appUpdate.availableVersion)))
+            }
             var locations = visualLocations()
             if (probe.scene == MANUAL) {
                 state = state.copy(profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS,
@@ -304,6 +308,11 @@ class DesktopGuiParityTest {
 
     @Test fun everyDesktopProductOrInspectionBindingExecutes() = exerciseProbes(guiProbes)
 
+    @Test fun importingMobileRoutingRulesWarnsAboutSkippedAppsWithoutRevealingTheirNames() =
+        exerciseProbes(listOf(GuiProbe(ROUTING_IMPORT, "tab-rules routing-import-menu import-qr",
+            input = RoutingRulesTransfer.export(RoutingRules(proxyPackages = listOf("private.sample"),
+                directDomainSuffixes = listOf("direct.example"))).content)))
+
     @Test fun renameSubscriptionAcceptsQrInput() = exerciseProbes(listOf(
         GuiProbe(SUBSCRIPTIONS_UPDATE, "tab-profile profile-rename profile-rename-qr dialog-save", input = SOURCE)))
 
@@ -327,7 +336,7 @@ class DesktopGuiParityTest {
                                 frontend = fixture.frontend,
                                 onCheckAndDownloadUpdate = { error("Independent update control used combined flow") },
                                 onDismissOrCancelUpdate = { error("Independent update control used combined flow") },
-                                onInstallUpdate = { scope.launch { fixture.frontend.installUpdate(fixture.frame) } },
+                                onInstallUpdate = { rendered -> scope.launch { fixture.frontend.installUpdate(rendered) } },
                                 documents = fixture.documents,
                                 routingExit = guard,
                                 onQuitController = { guard.request(scope, fixture.frontend, true, {}, { error("Quit failed") }, it) },
@@ -379,6 +388,10 @@ class DesktopGuiParityTest {
         }
         for (tag in probe.clicks.split(' ').filter(String::isNotEmpty)) {
             await("Missing $tag") { has(tag) }
+            if (tag == "profile-delete-confirm") {
+                assertTrue(fixture.requests.none { it.command.operation == SUBSCRIPTIONS_DELETE })
+                onNodeWithTag("profile-delete-target").assertTextEquals("Work")
+            }
             if (tag == "shutdown-confirm") {
                 assertTrue(fixture.requests.none { it.command.operation == QUIT })
                 onNodeWithTag("shutdown-cancel").performClick()
@@ -440,6 +453,17 @@ class DesktopGuiParityTest {
             }
             LOCATIONS_BENCHMARK, LOCATIONS_SELECT, LOCATIONS_DELETE, LOCATIONS_UPDATE, LOCATIONS_SHOW ->
                 assertEquals(ControlValue.Text(requireNotNull(fixture.frame.locations.first().id)), arguments["id"])
+            ROUTING_IMPORT -> {
+                val expected = "private.sample" in requireNotNull(probe.input)
+                assertEquals(expected, "ROUTING_APP_ASSIGNMENTS_UNSUPPORTED" in assertNotNull(fixture.committed).warnings)
+                if (expected) {
+                    await("The desktop import omitted the assignment warning") { has("routing-assignments-skipped") }
+                    onNodeWithText("Rules imported. Per-app routing is unavailable on desktop.").assertExists()
+                    onAllNodesWithText("private.sample", substring = true).assertCountEquals(0)
+                    onNodeWithText("Close").performClick()
+                }
+                onNodeWithTag("routing-assignments-skipped").assertDoesNotExist()
+            }
             ROUTING_SET -> assertEquals(mapOf("key" to ControlValue.Text("block-quic-udp443"),
                 "value" to ControlValue.Text("true")), arguments)
             SUBSCRIPTIONS_REFRESH, SUBSCRIPTIONS_SHOW, SUBSCRIPTIONS_UPDATE, SUBSCRIPTIONS_DELETE ->
@@ -459,7 +483,10 @@ class DesktopGuiParityTest {
                 else assertEquals(assertNotNull(fixture.exported), DesktopQrImage.read(fixture.output.toString()).getOrThrow())
             }
             UPDATES_CHECK, UPDATES_DOWNLOAD, UPDATES_INSTALL, UPDATES_CANCEL, UPDATES_DISMISS -> {
-                assertTrue(arguments.isEmpty())
+                if (probe.id == UPDATES_INSTALL) {
+                    val update = (fixture.frame.values.getValue("update") as ControlValue.ObjectValue).values
+                    assertEquals(mapOf("if-prepared" to update.getValue("preparedAssetId")), arguments)
+                } else assertTrue(arguments.isEmpty())
                 assertEquals(UPDATES_STATUS, fixture.requests.first().command.operation)
                 val writes = fixture.requests.filter { ControlOperationRegistry[it.command.operation].mutates }
                 assertEquals(listOf(probe.id), writes.map { it.command.operation })

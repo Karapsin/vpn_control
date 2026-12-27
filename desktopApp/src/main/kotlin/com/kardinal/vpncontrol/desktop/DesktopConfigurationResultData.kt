@@ -3,6 +3,11 @@ package com.kardinal.vpncontrol.desktop
 import com.kardinal.vpncontrol.control.ControlDocumentCodec
 import com.kardinal.vpncontrol.model.*
 
+private const val SKIPPED_ASSIGNMENTS = "ROUTING_APP_ASSIGNMENTS_UNSUPPORTED"
+
+/** Never display arbitrary warning payloads received from a controller. */
+internal fun ControlResult.skippedAppAssignments(): Boolean = ok && final && SKIPPED_ASSIGNMENTS in warnings
+
 /** Explicit committed public values only; never retain import content or arbitrary human messages. */
 internal object DesktopConfigurationResultData {
     val operations = setOf(ControlOperationId.ROUTING_SET, ControlOperationId.ROUTING_IMPORT, ControlOperationId.LOCATIONS_IMPORT)
@@ -48,5 +53,5 @@ internal object DesktopConfigurationResultData {
 
     fun warnings(values: Map<String, ControlValue>): List<String> =
         if ((values["unsupportedFields"] as? ControlValue.ArrayValue)?.values?.isNotEmpty() == true)
-            listOf("ROUTING_APP_ASSIGNMENTS_UNSUPPORTED") else emptyList()
+            listOf(SKIPPED_ASSIGNMENTS) else emptyList()
 }

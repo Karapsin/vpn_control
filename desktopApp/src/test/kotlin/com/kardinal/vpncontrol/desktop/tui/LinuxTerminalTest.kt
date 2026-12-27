@@ -38,6 +38,50 @@ class LinuxTerminalTest {
     }
 
     @Test
+    fun delayedReleaseCannotPrefixTheNextShellCommand() {
+        val reports = listOf(
+            "\u001b[<0;7;9M" to "\u001b[<0;7;9m",
+            "\u001b[M ')" to "\u001b[M#')", // Legacy report, same button and coordinates.
+        )
+        for ((press, release) in reports) withPty {
+            assertEntered(awaitOutput("#ready#"))
+            send(press)
+            // Model a release already in flight through a PTY relay. Send it only
+            // after the client has told the emulator to stop reporting clicks.
+            val disabled = awaitOutput(MOUSE_OFF)
+            send(release)
+            assertRestored(awaitOutput("#shell#", disabled))
+            send("next\n")
+            assertEquals(0, exitCode(), "Mouse release reached the next command")
+        }
+    }
+
+    @Test
+    fun splitReleaseCannotPrefixAuthorizationOrLeakIntoResumedInput() = withPty {
+        assertEntered(awaitOutput("#ready#"))
+        send("\u001b[<0;8;9M\u001b[<0;")
+        val disabled = awaitOutput(MOUSE_OFF)
+        send("8;9m")
+        assertRestored(awaitOutput("#prompt#", disabled))
+        send("permit\n")
+        assertEntered(awaitOutput("#resumed#"))
+        send("!")
+        assertEquals("#ack#", awaitOutput("#ack#"))
+        send("\u0003")
+        assertRestored(awaitOutput(EXIT_SCREEN))
+        assertEquals(0, exitCode())
+    }
+
+    @Test
+    fun pressOnlyTerminalStillHandsBackTheFirstShellCommand() = withPty {
+        assertEntered(awaitOutput("#ready#"))
+        send("\u001b[<0;7;9M")
+        assertRestored(awaitOutput("#shell#"))
+        send("next\n")
+        assertEquals(0, exitCode())
+    }
+
+    @Test
     fun unfinishedMouseReportCannotActivateResizedScreen() = withPty {
         assertEntered(awaitOutput("#ready#"))
         send("!\u001b[<0;2;")
@@ -187,8 +231,8 @@ class LinuxTerminalTest {
             return if (count > 0) bytes.decodeToString(0, count) else ""
         }
 
-        fun awaitOutput(marker: String): String {
-            val text = StringBuilder()
+        fun awaitOutput(marker: String, prefix: String = ""): String {
+            val text = StringBuilder(prefix)
             eventually(marker) { marker in text.append(output()) }
             return text.toString()
         }
@@ -223,6 +267,7 @@ class LinuxTerminalTest {
     }
 
     private companion object {
+        const val MOUSE_OFF = "\u001b[?1000l"
         const val EXIT_SCREEN = "\u001b[?1049l"
     }
 }
@@ -250,19 +295,23 @@ internal object LinuxTerminalProbe {
                         terminal.write("#continued#")
                     }
                     TuiEvent.Text("!") -> terminal.write("#ack#")
-                    is TuiEvent.Click -> terminal.write("#click#")
+                    TuiEvent.Click(6, 8) -> return@use
                     TuiEvent.Text("w") -> terminal.size().let { terminal.write("#${it.columns}x${it.rows}#") }
-                    TuiEvent.Text("p") -> {
+                    TuiEvent.Click(7, 8), TuiEvent.Text("p") -> {
                         terminal.withRestoredTerminal {
                             println("#prompt#")
-                            check(readln() == "permit")
+                            check(readln() == "permit") { "Unexpected input before authorization" }
                         }
                         terminal.write("#resumed#")
                     }
+                    is TuiEvent.Click -> terminal.write("#click#")
                     TuiEvent.Text("f") -> error("Simulated failure")
                     else -> Unit
                 }
             }
         }
+        // Only the simulated Exit click returns here after the terminal closes.
+        println("#shell#")
+        check(readln() == "next") { "Unexpected input before shell command" }
     }
 }

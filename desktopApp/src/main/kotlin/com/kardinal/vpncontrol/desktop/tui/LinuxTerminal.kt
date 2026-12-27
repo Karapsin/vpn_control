@@ -71,6 +71,10 @@ internal class LinuxTerminal : AutoCloseable {
             -1 -> return listOf(TuiEvent.End)
             0 -> return decoder.idle(now())
         }
+        return readInput()
+    }
+
+    private fun readInput(): List<TuiEvent> {
         val count = libc.read(STDIN, input, input.size.toLong()).toInt()
         if (count < 0 && Native.getLastError() in transientErrors) return emptyList()
         if (count <= 0) return listOf(TuiEvent.End)
@@ -129,9 +133,16 @@ internal class LinuxTerminal : AutoCloseable {
             original?.use { saved ->
                 original = null
                 try {
-                    // Never deliver buffered private input or mouse reports to the shell or sudo.
-                    libc.tcflush(STDIN, TCIFLUSH)
-                    checked { libc.tcsetattr(STDIN, TCSANOW, saved) }
+                    try {
+                        // Keep raw mode, echo off and the alternate screen until
+                        // the emulator has stopped sending input to this client.
+                        output(DISABLE_INPUT)
+                        drainPendingRelease()
+                    } finally {
+                        // Drop queued private input atomically with restoration,
+                        // even if disabling reports or reading the PTY failed.
+                        checked { libc.tcsetattr(STDIN, TCSAFLUSH, saved) }
+                    }
                 } finally {
                     output(LEAVE)
                 }
@@ -141,6 +152,20 @@ internal class LinuxTerminal : AutoCloseable {
             previousHandler = null
             suspendRequested.set(false)
             decoder.reset()
+        }
+    }
+
+    private fun drainPendingRelease() {
+        // A release can already be in flight through a PTY relay. Press-only
+        // terminals may never send one. New input cannot extend this deadline.
+        val deadline = (decoder.pressedAt ?: return) + RELEASE_MILLIS
+        while (decoder.pressedAt != null && !Thread.currentThread().isInterrupted) {
+            val remaining = deadline - now()
+            if (remaining <= 0) return
+            when (poll(STDIN, POLLIN, remaining.toInt())) {
+                -1 -> return
+                1 -> if (TuiEvent.End in readInput()) return
+            }
         }
     }
 
@@ -182,7 +207,6 @@ internal class LinuxTerminal : AutoCloseable {
         fun tcgetattr(fd: Int, data: Pointer): Int
         fun cfmakeraw(data: Pointer)
         fun tcsetattr(fd: Int, action: Int, data: Pointer): Int
-        fun tcflush(fd: Int, queue: Int): Int
         fun ioctl(fd: Int, request: Long, result: Pointer): Int
         fun poll(descriptors: Pointer, count: Long, timeout: Int): Int
         fun read(fd: Int, data: ByteArray, count: Long): Long
@@ -197,7 +221,7 @@ internal class LinuxTerminal : AutoCloseable {
         const val STDOUT = 1
         const val TCSANOW = 0
         const val TCSAFLUSH = 2
-        const val TCIFLUSH = 0
+        const val RELEASE_MILLIS = 250L
         // Opaque storage for libc's termios. Only libc reads and modifies the architecture-specific fields.
         const val TERMIOS_BYTES = 256L
         const val TIOCGWINSZ = 0x5413L
@@ -207,6 +231,7 @@ internal class LinuxTerminal : AutoCloseable {
         const val EINTR = 4
         val transientErrors = setOf(EINTR, 11) // EINTR, EAGAIN
         const val ENTER = "\u001b[?1049h\u001b[?25l\u001b[?7l\u001b[?2004h\u001b[?1000h\u001b[?1006h"
-        const val LEAVE = "\u001b[?1006l\u001b[?1000l\u001b[?2004l\u001b[?7h\u001b[0m\u001b[?25h\u001b[?1049l"
+        const val DISABLE_INPUT = "\u001b[?1000l\u001b[?1006l\u001b[?2004l"
+        const val LEAVE = "\u001b[?7h\u001b[0m\u001b[?25h\u001b[?1049l"
     }
 }

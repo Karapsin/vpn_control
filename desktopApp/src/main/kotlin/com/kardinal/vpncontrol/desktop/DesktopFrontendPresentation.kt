@@ -23,7 +23,7 @@ internal data class DesktopFrontendPresentation(
             val data = snapshot.values
             require(data.keys == setOf("settings", "runtime", "source", "locations", "subscriptions", "routing", "activity", "statistics", "update"))
             fun section(key: String) = (data.getValue(key) as ControlValue.ObjectValue).values
-            val settingsValues = section("settings")
+            val settingsValues = section("settings").withDisabledSshPortDefaults()
             val activityValues = section("activity")
             // A previous desktop owner may outlive a package upgrade. Only that complete
             // schema lacks all three fields. Both shapes still pass the exact checks below.
@@ -92,13 +92,21 @@ internal data class DesktopFrontendPresentation(
             }
             require(statistics.running == runtime.runtimeRunning)
             val update = section("update").let { s ->
-                s.keysExactly("phase", "currentVersion", "availableVersion", "downloadedBytes", "totalBytes", "message", "messageUnavailable", "releaseNotesUrl", "releaseNotesUnavailable")
+                (s - "preparedAssetId").keysExactly("phase", "currentVersion", "availableVersion", "downloadedBytes",
+                    "totalBytes", "message", "messageUnavailable", "releaseNotesUrl", "releaseNotesUnavailable")
+                val phase = AppUpdatePhase.entries.single { it.name.lowercase() == s.text("phase") }
+                // Older owners can still be inspected. They cannot bind a new
+                // interactive confirmation to a particular prepared package.
+                val prepared = s["preparedAssetId"]?.let {
+                    require(phase == AppUpdatePhase.READY && s.text("availableVersion").isNotBlank())
+                    (it as ControlValue.Text).value.also { value -> require(validPreparedAssetId.matches(value)) }
+                }
                 val notes = if (s.getValue("releaseNotesUrl") == ControlValue.Null) null else s.text("releaseNotesUrl").also {
                     require(safeDesktopReleaseNotesUrl(it) != null)
                 }
-                DesktopPresentationUpdate(AppUpdatePhase.entries.single { it.name.lowercase() == s.text("phase") },
+                DesktopPresentationUpdate(phase,
                     s.text("currentVersion"), s.text("availableVersion"), s.number("downloadedBytes"), s.number("totalBytes"),
-                    s.message("message"), s.flag("messageUnavailable"), notes, s.flag("releaseNotesUnavailable"))
+                    s.message("message"), s.flag("messageUnavailable"), notes, s.flag("releaseNotesUnavailable"), prepared)
             }
             DesktopFrontendPresentation(settings, runtime, DesktopSourcePresentation.fromValues(source), snapshot.locations,
                 subscriptions, routing, activity, statistics, update)
@@ -124,7 +132,10 @@ internal data class DesktopPresentationStatistics(val running: Boolean, val star
 internal data class DesktopPresentationUpdate(val phase: AppUpdatePhase, val currentVersion: String,
     val availableVersion: String, val downloadedBytes: Long, val totalBytes: Long,
     val message: DesktopPresentationMessage?, val messageUnavailable: Boolean,
-    val releaseNotesUrl: String?, val releaseNotesUnavailable: Boolean)
+    val releaseNotesUrl: String?, val releaseNotesUnavailable: Boolean, val preparedAssetId: String? = null) {
+    fun stillPrepared(current: DesktopPresentationUpdate) = phase == AppUpdatePhase.READY && current.phase == phase &&
+        current.availableVersion == availableVersion && preparedAssetId != null && current.preparedAssetId == preparedAssetId
+}
 internal data class DesktopPresentationMessage(val key: StatusMessageKey, val args: List<String>) {
     override fun toString() = "DesktopPresentationMessage(key=$key, args=<redacted>)"
 }

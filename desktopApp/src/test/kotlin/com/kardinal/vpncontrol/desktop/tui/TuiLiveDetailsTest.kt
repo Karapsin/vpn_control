@@ -1,0 +1,120 @@
+package com.kardinal.vpncontrol.desktop.tui
+
+import com.kardinal.vpncontrol.desktop.*
+import com.kardinal.vpncontrol.model.*
+import com.kardinal.vpncontrol.model.ControlOperationId.*
+import com.kardinal.vpncontrol.shared.ui.UiText
+import java.nio.file.Files
+import kotlinx.coroutines.runBlocking
+import kotlin.test.*
+
+class TuiLiveDetailsTest {
+    private fun TuiTestDriver.labels() = TuiBuilder(app, app.pane).compose().rows.flatten().map { it.label }
+
+    private fun afterTimeout(action: String) = runBlocking {
+        for (method in listOf("keyboard", "mixed", "mouse")) {
+            val root = Files.createTempDirectory("manual-location-")
+            try {
+                val store = DesktopStateStore(root)
+                val links = listOf("socks://127.0.0.1:1080#Tokyo")
+                val rows = links.toDesktopLocationRecords(1)
+                var probes = 0
+                val service = DesktopAppServiceFactory.createForTesting(store,
+                    initialWorkspace = DesktopWorkspace(PersistedState(appLanguage = AppLanguage.ENGLISH,
+                        profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS,
+                        currentLocations = links, savedLocations = links), rows),
+                    locationBenchmarker = { profile, _, _, _ ->
+                        val status = if (++probes == 1) "timeout" else "ok"
+                        Result.success(ProfileBenchmark(profile, "ok", status, 1.0, null, 1.0, "tcp=1ms test=$status"))
+                    })
+                DesktopControllerOwner(service).use { owner ->
+                    with(TuiTestDriver(root, store, owner)) {
+                        val id = assertNotNull(snapshot().locations.single().id)
+                        val initial = app.guard.request(tuiCommand(LOCATIONS_BENCHMARK, "id" to id), async = false)
+                        assertEquals(ControlCode.RUNTIME_FAILED, owner.submit(initial).code)
+                        observe()
+                        assertFalse(app.state.locations.single().valid)
+                        if (method == "mouse") click("tab.2") else event(TuiEvent.Text("3"))
+                        val row = "location.1.$id"
+                        if (method == "keyboard") press(row) else click(row)
+                        if (method == "mouse") click(action) else press(action)
+                        val request = assertNotNull(app.pending).request
+                        assertEquals(initial.ifRevision, request.ifRevision)
+                        assertEquals(initial.controllerId, request.controllerId)
+                        assertEquals(initial.command.arguments, request.command.arguments)
+                        assertNotEquals(initial.requestId, request.requestId)
+                        if (action == "select") {
+                            settle(LOCATIONS_SELECT)
+                            assertTrue(snapshot().locations.single().selected)
+                            assertEquals(1, probes)
+                        } else {
+                            val accepted = settle(LOCATIONS_BENCHMARK, ControlCode.ACCEPTED)
+                            val result = owner.submit(app.guard.request(
+                                tuiCommand(OPERATIONS_WAIT, "id" to assertNotNull(accepted.operationId))))
+                            assertEquals(ControlCode.OK, result.code)
+                            assertEquals(2, probes)
+                            assertTrue(snapshot().locations.single().valid)
+                        }
+                        assertTrue(labels().none { app.strings.get(UiText.INVALID_LOCATION_CONFIG) in it })
+                    }
+                }
+            } finally {
+                root.toFile().deleteRecursively()
+            }
+        }
+    }
+
+    @Test fun failedAutomaticCheckDoesNotPreventExplicitManualSelection() = afterTimeout("select")
+    @Test fun failedAutomaticCheckCanBeMeasuredAgainUnderEveryInputMethod() = afterTimeout("benchmark")
+
+    private fun TuiTestDriver.sources(vararg sources: SubscriptionSource) {
+        service.replaceStateForVisualCapture(service.state.copy(appLanguage = AppLanguage.ENGLISH,
+            subscriptions = sources.toList()), emptyList())
+        observe()
+        frame()
+    }
+
+    private val first = SubscriptionSource("one", "https://one.invalid/private", "First")
+    private val second = SubscriptionSource("two", "https://two.invalid/private", "Other")
+
+    @Test fun openDetailsReportRefreshResultsWithoutReselectingTheSource() = withTerminal {
+        sources(first, second)
+        click("tab.1")
+        click("subscription.one")
+        assertContains(labels(), app.strings.locationCountLabel(0))
+        sources(first.copy(cachedLocations = listOf("socks://127.0.0.2:1082#Remote"),
+            lastRefreshStatus = "legacy-private-status"), second)
+        assertContains(labels(), app.strings.locationCountLabel(1))
+        assertContains(labels(), app.strings.get(UiText.REFRESH_STATUS_UNAVAILABLE))
+        assertTrue(labels().none { "private" in it })
+    }
+
+    @Test fun detailFollowsIdentityWhileWritesKeepTheirOpeningGuard() = withTerminal {
+        sources(first, second)
+        click("tab.1")
+        press("subscription.one")
+        val before = app.guard
+        val renamed = owner.submit(before.request(tuiCommand(SUBSCRIPTIONS_UPDATE,
+            "id" to first.id, "name" to "Renamed"), async = false))
+        assertEquals(ControlCode.OK, renamed.code)
+        observe()
+        assertTrue(app.guard.revision > before.revision)
+        assertContains(labels(), "Renamed")
+        click("delete")
+        assertContains(labels(), "Renamed")
+        click("confirm")
+        assertNull(app.pending)
+        assertTrue(app.pane.blocked)
+    }
+
+    @Test fun disappearingSourceCannotTargetOtherRowsOrOfferStaleActions() = withTerminal {
+        sources(first, second)
+        click("tab.1")
+        click("subscription.one")
+        sources(second)
+        assertTrue(labels().none { it == "First" || it == "Other" })
+        assertTrue(frame().targets.none { it.id in setOf("use", "refresh", "edit", "delete") })
+        key(TuiKey.ESCAPE)
+        assertEquals("tab.1", app.pane.name)
+    }
+}

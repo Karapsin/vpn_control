@@ -4,7 +4,7 @@ import com.kardinal.vpncontrol.MainUiState
 import com.kardinal.vpncontrol.model.ConnectionLogEntry
 import com.kardinal.vpncontrol.model.PersistedState
 
-private const val MAX_DESKTOP_CONNECTION_LOG_ITEMS = 200
+internal const val MAX_DESKTOP_CONNECTION_LOG_ITEMS = 200
 
 internal fun MainUiState.withStatus(message: String): MainUiState = copy(
     statusMessage = message,

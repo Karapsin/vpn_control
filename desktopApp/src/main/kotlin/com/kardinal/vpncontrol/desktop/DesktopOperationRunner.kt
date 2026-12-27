@@ -218,7 +218,7 @@ internal class DesktopOperationRunner(
     }
 
     suspend fun executeInstall(request: com.kardinal.vpncontrol.model.ControlRequest,
-        actions: DesktopControlInstallActions): DesktopCliResponse {
+        opening: DesktopInstallGuard, actions: DesktopControlInstallActions): DesktopCliResponse {
         val id = UUID.randomUUID().toString()
         val fingerprint = MessageDigest.getInstance("SHA-256").digest(
             DesktopCliProtocol.encodeCommand(DesktopCliCommand.ControlSubmit(request.copy(asynchronous = false))).toByteArray())
@@ -241,7 +241,7 @@ internal class DesktopOperationRunner(
         val first = CompletableDeferred<Unit>()
         scope.launch {
             try {
-                val outcome = try { actions.prepare(external.correlation, request.ifRevision) }
+                val outcome = try { actions.prepare(external.correlation, opening) }
                 catch (_: CancellationException) { DesktopInstallHandoffResult(ControlCode.OUTCOME_UNKNOWN) }
                 catch (_: Exception) { DesktopInstallHandoffResult(ControlCode.OUTCOME_UNKNOWN) }
                 synchronized(guard) {

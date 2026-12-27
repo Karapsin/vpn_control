@@ -54,7 +54,8 @@ class TuiParityTest {
         private fun open(running: Boolean = false, phase: AppUpdatePhase = AppUpdatePhase.IDLE) {
             fixture.service.replaceStateForVisualCapture(visualState("profile-current-locations").let { state ->
                 state.copy(appLanguage = AppLanguage.ENGLISH,
-                    appUpdate = state.appUpdate.copy(phase = phase, availableVersion = "2.0.1"))
+                    appUpdate = state.appUpdate.copy(phase = phase, availableVersion = "2.0.1",
+                        preparedAsset = if (phase == AppUpdatePhase.READY) preparedUpdateFixture("2.0.1") else null))
             }, visualLocations())
             driver = TuiTestDriver(fixture.directory, fixture.store, owner)
             if (running) app.observe(app.presentation.withTestRuntime(), emptyList(), null)

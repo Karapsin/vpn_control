@@ -1,5 +1,6 @@
 package com.kardinal.vpncontrol.desktop.tui
 
+import com.kardinal.vpncontrol.HomeSshRouteLogic
 import com.kardinal.vpncontrol.desktop.*
 import com.kardinal.vpncontrol.desktop.DesktopSettingsDraftGroup.*
 import com.kardinal.vpncontrol.model.*
@@ -35,7 +36,10 @@ internal fun TuiApp.settings() {
             else -> REFRESH_POLICY_OFF
         })) { app.settingsGroup(REFRESH) }
         entry("validation", SETTINGS_LOCATION_TEST, s.validationTestHost) { app.settingsGroup(VALIDATION) }
-        entry("language", SETTINGS_LANGUAGE, strings.language.nativeName) { app.languages() }
+        val configuredLanguage = if (s.language == "system") AppLanguage.SYSTEM else strings.language
+        entry("language", SETTINGS_LANGUAGE, strings.languageDisplayName(configuredLanguage, Locale.getDefault().language)) {
+            app.languages()
+        }
         entry("settings.import", UiText.SETTINGS_APPLY) {
             app.openFile(UiText.SETTINGS_APPLY) { input ->
                 app.confirm(UiText.SETTINGS_APPLY) { app.send(ControlOperationId.SETTINGS_APPLY, "input" to input, opening = opening) }
@@ -109,6 +113,28 @@ private fun TuiApp.dnsSettings() {
     }
 }
 
+private fun TuiBuilder.refreshInterval(hours: TuiField) {
+    val id = "refresh.custom-hours"
+    field(id, CUSTOM_INTERVAL_HOURS, hours)
+    val value = hours.value.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+    val minutes = value?.let(::subscriptionRefreshIntervalMinutes)
+    // Adjust the scheduled whole minutes. Rounding the minimum to 0.0833 h would make Save reject it.
+    fun step(name: String, delta: Int): TuiItem {
+        val amount = kotlin.math.abs(delta)
+        val label = (if (delta < 0) "−" else "+") + "${amount / 60}:${(amount % 60).toString().padStart(2, '0')}"
+        val next = minutes?.let {
+            (it.toLong() + delta).coerceIn(MIN_SUBSCRIPTION_REFRESH_MINUTES.toLong(), Int.MAX_VALUE.toLong()).toInt()
+        }
+        return button("$id.$name", label, enabled = next != minutes) {
+            hours.replace((checkNotNull(next) / 60.0).toString())
+        }
+    }
+    row(step("less-day", -1440), step("less-hour", -60), step("less", -1),
+        step("more", 1), step("more-hour", 60), step("more-day", 1440))
+    if (value != null) line(strings.refreshPolicyDisplay(SubscriptionRefreshPolicy.CUSTOM, value), TuiTone.MUTED)
+    line(CUSTOM_INTERVAL_HELP, TuiTone.MUTED)
+}
+
 private fun TuiApp.settingsGroup(group: DesktopSettingsDraftGroup) {
     val title = when (group) {
         MODE -> SETTINGS_VPN_PROXY_MODE
@@ -131,12 +157,12 @@ private fun TuiApp.settingsGroup(group: DesktopSettingsDraftGroup) {
                 val field = fields.getValue(id)
                 toggle(id, key, field.value.toBoolean()) { field.replace(it.toString()) }
             }
-            fun number(id: String, key: UiText) {
+            fun number(id: String, key: UiText, range: IntRange = 0..Int.MAX_VALUE) {
                 val field = fields.getValue(id)
                 field(id, key, field)
                 fun increment(amount: Int) {
                     val count = field.value.toIntOrNull() ?: return
-                    val changed = (count.toLong() + amount).coerceIn(0, Int.MAX_VALUE.toLong())
+                    val changed = (count.toLong() + amount).coerceIn(range.first.toLong(), range.last.toLong())
                     field.replace(changed.toString())
                 }
                 row(button("$id.less", "−") { increment(-1) }, button("$id.more", "+") { increment(1) })
@@ -149,11 +175,11 @@ private fun TuiApp.settingsGroup(group: DesktopSettingsDraftGroup) {
                 SSH -> {
                     bool("ssh.enabled", HOME_SSH_ENABLED)
                     field("ssh.host", HOME_SSH_HOST, fields.getValue("ssh.host"))
-                    number("ssh.port", HOME_SSH_PORT)
+                    number("ssh.port", HOME_SSH_PORT, HomeSshRouteLogic.portRange)
                     field("ssh.user", HOME_SSH_USER, fields.getValue("ssh.user"))
                     field("ssh.host-keys", HOME_SSH_HOST_KEYS, fields.getValue("ssh.host-keys"))
                     line(HOME_SSH_HOST_KEYS_HELP, TuiTone.MUTED)
-                    number("ssh.relay-port", HOME_SSH_RELAY_PORT)
+                    number("ssh.relay-port", HOME_SSH_RELAY_PORT, HomeSshRouteLogic.portRange)
                     row(button("key", HOME_SSH_PRIVATE_KEY) {
                         val parent = pane
                         val openingId = original.openingId
@@ -168,11 +194,11 @@ private fun TuiApp.settingsGroup(group: DesktopSettingsDraftGroup) {
                     option("refresh.policy", SETTINGS_SUBSCRIPTION_REFRESH, listOf("off" to REFRESH_POLICY_OFF,
                         "every-hour" to REFRESH_POLICY_HOURLY, "custom" to REFRESH_POLICY_CUSTOM))
                     if (fields.getValue("refresh.policy").value == "custom") {
-                        field("refresh.custom-hours", CUSTOM_INTERVAL_HOURS, fields.getValue("refresh.custom-hours"))
-                        line(CUSTOM_INTERVAL_HELP, TuiTone.MUTED)
+                        refreshInterval(fields.getValue("refresh.custom-hours"))
                     }
                     bool("refresh.find-best-after-refresh", FIND_BEST_AFTER_REFRESH)
-                    line(FIND_BEST_AFTER_REFRESH_DESCRIPTION, TuiTone.MUTED)
+                    line(if (fields.getValue("refresh.find-best-after-refresh").value.toBoolean())
+                        FIND_BEST_AFTER_REFRESH_DESCRIPTION else KEEP_CURRENT_LOCATION_AFTER_REFRESH_DESCRIPTION, TuiTone.MUTED)
                 }
                 VALIDATION -> {
                     field("validation.test-url", TEST_SITE, fields.getValue("validation.test-url"))

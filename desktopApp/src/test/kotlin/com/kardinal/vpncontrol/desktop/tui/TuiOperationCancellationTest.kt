@@ -9,6 +9,30 @@ class TuiOperationCancellationTest {
     private val job = ControlOperation("refresh-job", "original", SUBSCRIPTIONS_REFRESH,
         ControlOperationPhase.RUNNING, cancellable = true, completedUnits = 1, totalUnits = 2)
 
+    @Test fun completedOperationFetchesTheResultWithoutAskingToWaitAgain() = withTerminal {
+        val result = ControlResult(app.guard.owner, job.requestId, ControlCode.OK, app.guard.revision,
+            operationId = job.id)
+        details(job.copy(phase = ControlOperationPhase.SUCCEEDED, cancellable = false, result = result))
+        val action = frame().targets.single { it.id == "wait" }
+        val text = TuiLayoutScreen(size).draw(frame()).text(action)
+        assertFalse(app.strings.get(UiText.OPERATION_WAIT) in text)
+        assertTrue("View result" in text)
+        click("wait")
+        assertNull(app.pane.waitingFor)
+        assertEquals(tuiCommand(OPERATIONS_WAIT, "id" to job.id), assertNotNull(app.pending).request.command)
+    }
+
+    @Test fun backingOutOfCancellationCannotBeConfusedWithCancellingTheJob() = withTerminal {
+        details()
+        click("cancel")
+        val back = frame().targets.single { it.id == "back" }
+        assertTrue(app.strings.get(UiText.TUI_BACK) in TuiLayoutScreen(size).draw(frame()).text(back))
+        assertEquals("back", app.pane.focus)
+        key(TuiKey.ENTER)
+        assertEquals("operation", app.pane.name)
+        assertNull(app.pending)
+    }
+
     @Test fun acknowledgementPreservesTheWaitUntilTheOriginalJobFinishes() = withTerminal {
         details()
         click("wait")

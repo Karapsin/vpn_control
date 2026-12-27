@@ -12,7 +12,7 @@ class TuiSubscriptionExportTest {
     private val remote = "socks://example:private-marker@127.0.0.2:1081#Remote"
     private val other = "socks://127.0.0.3:1082#Other"
 
-    private fun TuiTestDriver.openSubscription(id: String = "one", empty: Boolean = false) {
+    private fun TuiTestDriver.updateCache(id: String = "one", empty: Boolean = false) {
         val first = SubscriptionSource("one", "https://one.invalid/source-token", "First")
         val second = SubscriptionSource("two", "https://two.invalid/source-token", "Second")
         val rows = listOf(saved).toDesktopLocationRecords(1) +
@@ -21,6 +21,10 @@ class TuiSubscriptionExportTest {
         service.replaceStateForVisualCapture(service.state.copy(subscriptions = listOf(first, second)), rows)
         service.activateSelection(id).getOrThrow()
         observe()
+    }
+
+    private fun TuiTestDriver.openSubscription(id: String = "one") {
+        updateCache(id)
         click("tab.2")
         val actions = frame().targets.map { it.id }
         assertTrue(actions.containsAll(listOf("saved", "export", "export.qr")))
@@ -28,12 +32,14 @@ class TuiSubscriptionExportTest {
         assertTrue(app.state.locations.none { it.editable })
     }
 
-    private suspend fun TuiTestDriver.export(qr: Boolean): ControlResult {
+    private suspend fun TuiTestDriver.export(qr: Boolean, beforeSave: () -> Unit = {}): ControlResult {
         if (qr) {
             press("export.qr")
+            beforeSave()
             press("save")
         } else {
             click("export")
+            beforeSave()
             click("save")
         }
         val work = assertNotNull(app.pending)
@@ -98,11 +104,45 @@ class TuiSubscriptionExportTest {
     }
 
     @Test fun emptyCacheDoesNotExportOtherSources() = withTerminal {
-        openSubscription(empty = true)
-        assertEquals(ControlCode.NOT_FOUND, export(qr = true).code)
+        openSubscription()
+        // The current source can lose all its rows while a destination is being chosen.
+        assertEquals(ControlCode.NOT_FOUND, export(qr = true) { updateCache(empty = true) }.code)
         assertFalse(Files.exists(directory.resolve("locations.png")))
         assertEquals("files", app.pane.name)
         assertNotNull(app.pane.error)
+    }
+
+    @Test fun emptyActiveSubscriptionOffersNoExportOfOtherSources() = withTerminal {
+        updateCache(empty = true)
+        click("tab.2")
+        assertTrue(app.state.locations.isEmpty())
+        assertTrue(frame().targets.any { it.id == "saved" })
+        assertTrue(frame().targets.none { it.id.startsWith("export") })
+    }
+
+    @Test fun emptyManualListAllowsImportsAndInhibitsOnlyLocationExports() = withTerminal {
+        service.replaceStateForVisualCapture(visualState("locations-empty-desktop"), emptyList())
+        observe()
+        click("tab.2")
+        val ids = frame().targets.map { it.id }
+        assertTrue(ids.containsAll(listOf("location.add", "import", "import.qr")))
+        assertTrue(ids.none { it.startsWith("export") })
+        click("tab.4")
+        assertTrue(frame().targets.map { it.id }.containsAll(listOf("export", "export.qr")))
+    }
+
+    @Test fun aggregateSubscriptionAppearsWithTheListAndSeparateFromTheModeSwitch() = withTerminal {
+        updateCache(ALL_SUBSCRIPTIONS_ID)
+        click("tab.1")
+        val page = TuiBuilder(app, app.pane).compose()
+        val mode = page.rows.single { line -> line.any { it.id == "saved" } }
+        assertEquals(listOf("subscription"), mode.filter { it.selected }.map { it.id })
+        val group = frame().targets.single { it.id == "all" }
+        val single = frame().targets.single { it.id == "subscription.one" }
+        val source = frame().targets.single { it.id == "subscription" }
+        assertTrue(group.y > source.y && group.y + 1 == single.y)
+        assertTrue(page.rows.flatten().single { it.id == "all" }.selected)
+        assertFalse(page.rows.flatten().any { it.id?.startsWith("subscription.") == true && it.selected })
     }
 
     @Test fun existingDestinationRemainsIntactBeforeDispatch() = withTerminal {

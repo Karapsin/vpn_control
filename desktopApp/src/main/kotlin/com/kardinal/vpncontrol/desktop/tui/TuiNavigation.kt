@@ -172,6 +172,7 @@ internal class TuiBuilder(val app: TuiApp, val pane: TuiPane) {
             if (pane.searchable) add(button("search", TUI_SEARCH) { app.search() })
             addAll(buttons)
             add(button("back", when {
+                pane.title == CANCEL -> TUI_BACK
                 buttons.any { it.id == "save" || it.id == "confirm" } -> CANCEL
                 pane.modal -> CLOSE
                 else -> TUI_BACK

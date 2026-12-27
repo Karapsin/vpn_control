@@ -55,7 +55,7 @@ internal fun DesktopVpnControlApp(windowProvider: () -> ComposeWindow, service: 
     val client = remember(service, previewOperations, activeMode) {
         visualPreviewClient(service, previewOperations, activeMode)
     }
-    DesktopVpnControlApp(windowProvider, client, onCheckAndDownloadUpdate, onDismissOrCancelUpdate, onInstallUpdate,
+    DesktopVpnControlApp(windowProvider, client, onCheckAndDownloadUpdate, onDismissOrCancelUpdate, { onInstallUpdate() },
         previewState = service.state)
 }
 

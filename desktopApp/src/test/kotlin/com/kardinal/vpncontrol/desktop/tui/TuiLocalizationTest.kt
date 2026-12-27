@@ -1,10 +1,19 @@
 package com.kardinal.vpncontrol.desktop.tui
 
+import com.kardinal.vpncontrol.desktop.DesktopStateStore
+import com.kardinal.vpncontrol.desktop.DesktopWorkspace
 import com.kardinal.vpncontrol.desktop.visualLocations
 import com.kardinal.vpncontrol.desktop.visualState
 import com.kardinal.vpncontrol.model.AppLanguage
 import com.kardinal.vpncontrol.model.ControlOperationId
+import com.kardinal.vpncontrol.model.MIN_SUBSCRIPTION_REFRESH_MINUTES
+import com.kardinal.vpncontrol.model.PersistedState
+import com.kardinal.vpncontrol.model.SubscriptionRefreshPolicy
 import com.kardinal.vpncontrol.model.SubscriptionStatusMessages
+import com.kardinal.vpncontrol.model.subscriptionRefreshIntervalMinutes
+import com.kardinal.vpncontrol.model.effective
+import com.kardinal.vpncontrol.shared.ui.UiText
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -55,6 +64,83 @@ class TuiLocalizationTest {
             ui.help()
             verifyPage(ui)
         }
+    }
+
+    @Test fun languageRowDistinguishesSystemFromTheSameExplicitLanguage() = withTerminal {
+        val locale = Locale.getDefault().language
+        val effective = AppLanguage.SYSTEM.effective(locale)
+        val state = visualState("profile-current-locations")
+        fun languageRow(language: AppLanguage): String {
+            service.replaceStateForVisualCapture(state.copy(appLanguage = language), visualLocations())
+            observe()
+            val frame = frame()
+            return TuiLayoutScreen(size).draw(frame).text(frame.targets.single { it.id == "language" })
+        }
+        click("settings")
+        val system = languageRow(AppLanguage.SYSTEM)
+        val explicit = languageRow(effective)
+        assertTrue(app.strings.languageDisplayName(AppLanguage.SYSTEM, locale) in system)
+        assertTrue(app.strings.languageDisplayName(effective, locale) in explicit)
+        assertTrue(system != explicit)
+    }
+
+    @Test fun mouseAdjustsAndPersistsCustomRefreshMinutesIncludingTheMinimum() = withTerminal {
+        fun persistedMinutes(): Int {
+            val state = DesktopStateStore(directory).loadWorkspace(DesktopWorkspace(PersistedState(), emptyList())).persistedState
+            assertEquals(SubscriptionRefreshPolicy.CUSTOM, state.subscriptionRefreshPolicy)
+            return subscriptionRefreshIntervalMinutes(state.subscriptionRefreshCustomHours)
+        }
+        click("settings")
+        click("refresh")
+        settle(ControlOperationId.SETTINGS_SHOW)
+        click("refresh.policy")
+        click("choice.custom")
+        click("refresh.custom-hours.less-day")
+        click("save")
+        settle(ControlOperationId.SETTINGS_APPLY)
+        assertEquals(MIN_SUBSCRIPTION_REFRESH_MINUTES, persistedMinutes())
+
+        click("refresh")
+        settle(ControlOperationId.SETTINGS_SHOW)
+        repeat(2) { click("refresh.custom-hours.more") }
+        click("refresh.custom-hours.less")
+        click("refresh.custom-hours.more-hour")
+        click("refresh.custom-hours.more-day")
+        click("save")
+        settle(ControlOperationId.SETTINGS_APPLY)
+        assertEquals(MIN_SUBSCRIPTION_REFRESH_MINUTES + 1 + 60 + 1440, persistedMinutes())
+    }
+
+    @Test fun refreshDescriptionTracksUnsavedFindBestChoice() = withTerminal {
+        service.replaceStateForVisualCapture(visualState("settings-refresh-policy").copy(
+            appLanguage = AppLanguage.ENGLISH, findBestAfterSubscriptionRefresh = true), visualLocations())
+        observe()
+        click("settings")
+        click("refresh")
+        settle(ControlOperationId.SETTINGS_SHOW)
+        val findBest = app.strings.get(UiText.FIND_BEST_AFTER_REFRESH_DESCRIPTION)
+        val keepCurrent = app.strings.get(UiText.KEEP_CURRENT_LOCATION_AFTER_REFRESH_DESCRIPTION)
+        assertTrue(findBest in frame().ansi)
+        click("refresh.find-best-after-refresh")
+        assertTrue(keepCurrent in frame().ansi && findBest !in frame().ansi)
+        click("refresh.find-best-after-refresh")
+        assertTrue(findBest in frame().ansi && keepCurrent !in frame().ansi)
+    }
+
+    @Test fun customRefreshStillAcceptsDecimalCommasAndCursorKeys() = withTerminal {
+        press("settings")
+        press("refresh")
+        settle(ControlOperationId.SETTINGS_SHOW)
+        press("refresh.policy")
+        press("choice.custom")
+        click("refresh.custom-hours")
+        key(TuiKey.CLEAR)
+        type("15")
+        key(TuiKey.LEFT)
+        type(",")
+        press("save")
+        settle(ControlOperationId.SETTINGS_APPLY)
+        assertEquals(1.5, service.state.subscriptionRefreshCustomHours)
     }
 
     @Test fun languagePickerExposesEveryNativeNameEvenWithAnRtlSelection() = withTerminal {
