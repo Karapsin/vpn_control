@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Më e mira: ",
-    "test": "test ",
+    "test": "kontroll ",
     "primary": "kryesor ",
     "secondary": "dytësor ",
     "tcp": "TCP ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Vetëpërditësimi i abonimit u vendos në {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Cilësimet e testimit u ruajtën: {0} • madhësia e grupit: {1} • rifreskime të njëkohshme: {2} • riprovime: {3} • vendndodhje për raund: {4}",
     "CUSTOM_DNS_SAVED": "DNS i personalizuar u ruajt",
     "CUSTOM_DNS_DISABLED": "DNS i personalizuar u çaktivizua",
     "FIND_BEST_FROM_SUBSCRIPTION": "Po gjendet vendndodhja më e mirë nga abonimi...",
@@ -60,17 +60,17 @@
     "CONNECTION_READY_ON_COMPUTER.VPN": "VPN është gati në këtë kompjuter",
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Proxy është gati në këtë kompjuter",
     "DESKTOP_APP_INITIALIZED": "Aplikacioni u inicializua",
-    "RUNTIME_MODE.VPN": "Modaliteti i runtime-it: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Modaliteti i runtime-it: Proxy",
+    "RUNTIME_MODE.VPN": "Modaliteti i funksionimit: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "Modaliteti i funksionimit: Proxy",
     "LOCAL_PROXY": "Proxy lokal: {0}",
-    "RUNTIME_LOG": "Regjistri i runtime-it: {0}",
+    "RUNTIME_LOG": "Regjistri i funksionimit: {0}",
     "PREFLIGHT_PASSED.VPN": "Kontrolli paraprak i modalitetit VPN kaloi",
     "PREFLIGHT_PASSED.PROXY_ONLY": "Kontrolli paraprak i modalitetit vetëm Proxy kaloi",
     "PREFLIGHT_FAILED.VPN": "Kontrolli paraprak i modalitetit VPN dështoi: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Kontrolli paraprak i modalitetit vetëm Proxy dështoi: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Aftësia VPN desktop: gati",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Aftësia VPN desktop: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Aftësia VPN desktop: jo gati",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN-ja në kompjuter: gati",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN-ja në kompjuter: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN-ja në kompjuter: jo gati",
     "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Nuk ka vendndodhje të disponueshme për benchmark",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Kërkimi i vendndodhjes më të mirë skadoi; po mbahet lidhja aktuale",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Përditësimi i abonimit përfundoi. Po gjendet vendndodhja më e mirë...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Përditësimi i abonimit përfundoi, por kërkohet leja për VPN për të kaluar në sfond. Vendndodhja e mëparshme VPN u mbajt si rezervë.",
     "NO_SUITABLE_LOCATION_FOUND": "Nuk u gjet vendndodhje e përshtatshme",
-    "BEST_LOCATION_NOT_MAPPED": "Vendndodhja më e mirë nuk mund të lidhej me listën desktop",
+    "BEST_LOCATION_NOT_MAPPED": "Vendndodhja më e mirë nuk mund të lidhej me listën në kompjuter",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Të gjitha abonimet u aktivizuan",
     "ACTIVATED_SUBSCRIPTION": "U aktivizua {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -135,8 +135,8 @@
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Vendndodhjet u importuan. Vendndodhja e zgjedhur nuk është më e disponueshme, proxy u ndal",
     "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "Importimi i vendndodhjeve u kthye pas sepse VPN nuk mund të ndalej",
     "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Importimi i vendndodhjeve u kthye pas sepse proxy nuk mund të ndalej",
-    "CLIPBOARD_EMPTY": "Clipboard është bosh",
-    "CLIPBOARD_READ_FAILED": "Leximi i clipboard-it dështoi",
+    "CLIPBOARD_EMPTY": "Kujtesa e përkohshme është bosh",
+    "CLIPBOARD_READ_FAILED": "Leximi i kujtesës së përkohshme dështoi",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "Teksti i abonimit u ngarkua në skedën Profili",
     "PROFILE_SOURCE_SET.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
     "PROFILE_SOURCE_SET.CURRENT_LOCATIONS": "{ui:PROFILE_SOURCE}: {ui:SAVED_LOCATIONS}",
@@ -158,12 +158,12 @@
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "Rregullat e rutimit u importuan. Rinis VPN për t'i zbatuar",
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Rregullat e rutimit u importuan. Rinis proxy për t'i zbatuar",
     "ROUTING_RULES_IMPORT_FAILED": "Dështoi importimi i rregullave të rutimit",
-    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Rregullat e rutimit u kopjuan në clipboard",
+    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Rregullat e rutimit u kopjuan në kujtesën e përkohshme",
     "ROUTING_RULES_EXPORT_CANCELED": "Eksportimi i rregullave të rutimit u anulua",
     "ROUTING_RULES_EXPORTED_TO": "Rregullat e rutimit u eksportuan te {0}",
     "ROUTING_RULES_EXPORT_FAILED": "Dështoi eksportimi i rregullave të rutimit",
     "ROUTING_RULES_FILE_OPEN_FAILED": "Dështoi hapja e skedarit të rregullave të rutimit",
-    "LOCATIONS_COPIED_TO_CLIPBOARD": "Vendndodhjet u kopjuan në clipboard",
+    "LOCATIONS_COPIED_TO_CLIPBOARD": "Vendndodhjet u kopjuan në kujtesën e përkohshme",
     "LOCATIONS_EXPORT_CANCELED": "Eksportimi i vendndodhjeve u anulua",
     "LOCATIONS_EXPORTED_TO": "Vendndodhjet u eksportuan te {0}",
     "LOCATIONS_EXPORT_FAILED": "Dështoi eksportimi i vendndodhjeve",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Duke kontrolluar shpejtësinë TCP për {0}...",
     "CHECKING_LOCATIONS": "Duke kontrolluar {0} vendndodhje...",
     "CHECKING_LOCATION_SOURCE": "Duke kontrolluar {0} vendndodhje nga {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Po testohen vendndodhjet në grupe, nga më e shpejta te më e ngadalta, derisa të hapet faqja e testimit…",
     "TESTING_LOCATIONS_RANGE": "Duke testuar vendndodhjet {0}-{1} nga {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Duke gjetur vendndodhjen më të mirë nga abonimi... Duke testuar kandidatët më të shpejtë në grupe...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Duke gjetur vendndodhjen më të mirë nga vendndodhjet e ruajtura... Duke testuar kandidatët më të shpejtë në grupe...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Duke rifreskuar {0}...",
     "LOCATION_REFRESHED_COUNT": "U rifreskua {0} vendndodhje",
     "LOCATIONS_REFRESHED_COUNT": "U rifreskuan {0} vendndodhje",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Po përcaktohet shteti ku ndodhesh…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verifikimi i {0} dështoi. Po provohet vendndodhja tjetër…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Vendndodhje të përjashtuara në shtetin tënd: {0}",
+    "TRYING_BEST_CANDIDATE": "Po provohet vendndodhja {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Po verifikohet qasja te burimi i bllokuar përmes {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Cilësimet automatike të DNS-së së sigurt u ruajtën",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Shkruaj një adresë të vlefshme të personalizuar për DoH ose DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Rutimi SSH: çelësi privat u importua",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Rutimi SSH: dështoi importimi i çelësit privat: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Rutimi SSH: cilësimet janë të pavlefshme: {0}",
@@ -442,7 +442,7 @@
     },
     {
       "source": "Clipboard is empty",
-      "target": "Clipboard është bosh"
+      "target": "Kujtesa e përkohshme është bosh"
     },
     {
       "source": "Connection log enabled",
@@ -478,11 +478,11 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Shell desktop: Holanda nga Whitelists"
+      "target": "Aplikacioni për kompjuter: Holanda nga listat e lejuara"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Aplikacioni desktop u inicializua"
+      "target": "Aplikacioni për kompjuter u nis"
     },
     {
       "source": "App initialized",
@@ -638,7 +638,7 @@
     },
     {
       "source": "Runtime mode: ",
-      "target": "Modaliteti i runtime-it: "
+      "target": "Modaliteti i funksionimit: "
     },
     {
       "source": "Local proxy: ",
@@ -646,7 +646,7 @@
     },
     {
       "source": "Runtime log: ",
-      "target": "Regjistri i runtime-it: "
+      "target": "Regjistri i funksionimit: "
     },
     {
       "source": "VPN mode preflight passed",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Aftësia VPN desktop: gati"
+      "target": "VPN-ja në kompjuter: gati"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Aftësia VPN desktop: "
+      "target": "VPN-ja në kompjuter: "
     },
     {
       "source": "VPN mode available",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "dështim i mjeteve route/DNS: "
+      "target": "dështim i mjeteve të rutimit dhe DNS-së: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "mjetet route/DNS"
+      "target": "mjetet e rutimit dhe DNS-së"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -730,11 +730,11 @@
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
-      "target": "Modaliteti VPN desktop kërkon CAP_NET_ADMIN. Ekzekutoje si root ose jepi sing-box aftësitë: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
+      "target": "Modaliteti VPN në kompjuter kërkon CAP_NET_ADMIN. Ekzekutoje si root ose jepi sing-box aftësitë: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Mjetet route/DNS të Windows nuk janë të disponueshme. Modaliteti VPN kërkon netsh.exe dhe cmdlet-et PowerShell të klientit DNS."
+      "target": "Mjetet e Windows për rutimin dhe DNS-në nuk janë të disponueshme. Modaliteti VPN kërkon netsh.exe dhe cmdlet-et PowerShell të klientit DNS."
     },
     {
       "source": "VPN ready on this computer",
@@ -972,7 +972,7 @@
     },
     {
       "source": "Locations copied to clipboard",
-      "target": "Vendndodhjet u kopjuan në clipboard"
+      "target": "Vendndodhjet u kopjuan në kujtesën e përkohshme"
     },
     {
       "source": "Locations export canceled",
@@ -980,7 +980,7 @@
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "Rregullat e rutimit u kopjuan në clipboard"
+      "target": "Rregullat e rutimit u kopjuan në kujtesën e përkohshme"
     },
     {
       "source": "Routing rules export canceled",
@@ -1410,7 +1410,7 @@
     },
     {
       "source": "Locations copied to clipboard",
-      "target": "Vendndodhjet u kopjuan në clipboard"
+      "target": "Vendndodhjet u kopjuan në kujtesën e përkohshme"
     },
     {
       "source": "Locations export canceled",
@@ -1418,7 +1418,7 @@
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "Rregullat e rutimit u kopjuan në clipboard"
+      "target": "Rregullat e rutimit u kopjuan në kujtesën e përkohshme"
     },
     {
       "source": "Routing rules export canceled",
@@ -1426,7 +1426,7 @@
     },
     {
       "source": "Clipboard read failed",
-      "target": "Leximi i clipboard-it dështoi"
+      "target": "Leximi i kujtesës së përkohshme dështoi"
     },
     {
       "source": "No locations to export",
@@ -1470,7 +1470,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Vendndodhja më e mirë nuk mund të lidhej me listën desktop"
+      "target": "Vendndodhja më e mirë nuk mund të lidhej me listën në kompjuter"
     },
     {
       "source": "VPN ready on this computer",
@@ -1482,11 +1482,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Shell-i VPN desktop është gati"
+      "target": "Ndërfaqja e VPN-së në kompjuter është gati"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Shell-i Proxy desktop është gati"
+      "target": "Ndërfaqja e proxy-t në kompjuter është gati"
     },
     {
       "source": "VPN started on ",

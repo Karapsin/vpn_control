@@ -18,25 +18,25 @@
   },
   "benchmark": {
     "best": "Terbaik: ",
-    "test": "test ",
+    "test": "uji ",
     "primary": "utama ",
     "secondary": "cadangan ",
     "tcp": "TCP ",
     "millisUnit": "ms",
     "statuses": {
       "blocked": "diblokir",
-      "cached": "cache",
+      "cached": "dari tembolok",
       "challenge": "tantangan",
-      "custom_config_manual_only": "manual",
+      "custom_config_manual_only": "konfigurasi khusus, hanya dapat digunakan secara manual",
       "error": "galat",
-      "manual": "pilihan pengguna",
+      "manual": "dipilih secara manual",
       "ok": "baik",
       "partial": "sebagian",
       "tcp_error": "galat TCP",
-      "tcp_timeout": "waktu habis TCP",
+      "tcp_timeout": "waktu koneksi TCP habis",
       "timeout": "waktu habis",
       "unreachable": "tidak terjangkau",
-      "validation_timeout": "waktu habis validasi"
+      "validation_timeout": "waktu validasi habis"
     }
   },
   "structured": {
@@ -44,8 +44,8 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Penyegaran otomatis langganan diatur ke {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
-    "CUSTOM_DNS_SAVED": "Custom DNS tersimpan",
+    "VALIDATION_SETTINGS_SAVED": "Pengaturan pengujian disimpan: {0} • ukuran kelompok: {1} • penyegaran bersamaan: {2} • percobaan ulang: {3} • lokasi per putaran: {4}",
+    "CUSTOM_DNS_SAVED": "DNS khusus disimpan",
     "CUSTOM_DNS_DISABLED": "DNS khusus dinonaktifkan",
     "FIND_BEST_FROM_SUBSCRIPTION": "Mencari lokasi terbaik dari langganan...",
     "FIND_BEST_FROM_SAVED": "Mencari lokasi terbaik dari lokasi tersimpan...",
@@ -60,22 +60,22 @@
     "CONNECTION_READY_ON_COMPUTER.VPN": "VPN siap di komputer ini",
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Proksi siap di komputer ini",
     "DESKTOP_APP_INITIALIZED": "Aplikasi dimulai",
-    "RUNTIME_MODE.VPN": "Mode runtime: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Mode runtime: Proxy",
+    "RUNTIME_MODE.VPN": "Mode operasi: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "Mode operasi: Proksi",
     "LOCAL_PROXY": "Proksi lokal: {0}",
-    "RUNTIME_LOG": "Log runtime: {0}",
+    "RUNTIME_LOG": "Log operasi: {0}",
     "PREFLIGHT_PASSED.VPN": "Pemeriksaan mode VPN berhasil",
     "PREFLIGHT_PASSED.PROXY_ONLY": "Pemeriksaan mode proksi berhasil",
     "PREFLIGHT_FAILED.VPN": "Pemeriksaan mode VPN gagal: {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "Mode hanya proksi pemeriksaan awal gagal: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "VPN desktop siap",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN desktop: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN desktop: belum siap",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "No lokasi tersedia for ujiing",
-    "BEST_LOCATION_SEARCH_TIMED_OUT": "Pencarian lokasi terbaik habis waktu; koneksi saat ini dipertahankan",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "Pemeriksaan awal mode Hanya proksi gagal: {checkCount}",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN di komputer siap digunakan",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN di komputer: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN di komputer: belum siap",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Tidak ada lokasi yang tersedia untuk uji kinerja",
+    "BEST_LOCATION_SEARCH_TIMED_OUT": "Waktu pencarian lokasi terbaik habis. Koneksi saat ini dipertahankan.",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
-    "LOCATION_SEARCH_CANCELLED": "Lokasi pencarian dibatalkan",
-    "LOCATION_SEARCH_FAILED": "Lokasi pencarian gagal",
+    "LOCATION_SEARCH_CANCELLED": "Pencarian lokasi dibatalkan",
+    "LOCATION_SEARCH_FAILED": "Pencarian lokasi gagal",
     "VPN_PERMISSION_REQUIRED": "Berikan izin VPN lalu coba lagi",
     "SELECTED_LOCATION_SAVE_FAILED": "Gagal menyimpan lokasi terpilih",
     "SELECTED_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN dimulai, tetapi lokasi terpilih gagal disimpan",
@@ -87,14 +87,14 @@
     "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Proksi dimulai, tetapi lokasi terbaik gagal disimpan",
     "BACKGROUND_REFRESH_FINDING_BEST": "Penyegaran langganan selesai. Mencari lokasi terbaik...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Penyegaran langganan selesai, tetapi izin VPN diperlukan untuk beralih di latar belakang. Lokasi VPN sebelumnya dipertahankan sebagai cadangan.",
-    "NO_SUITABLE_LOCATION_FOUND": "Lokasi diperbarui",
-    "BEST_LOCATION_NOT_MAPPED": "Lokasi terbaik tidak dapat dicocokkan dengan daftar desktop",
+    "NO_SUITABLE_LOCATION_FOUND": "Tidak ditemukan lokasi yang sesuai",
+    "BEST_LOCATION_NOT_MAPPED": "Lokasi terbaik tidak ditemukan dalam daftar di komputer",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Semua langganan diaktifkan",
-    "ACTIVATED_SUBSCRIPTION": "Diaktifkan {0}",
+    "ACTIVATED_SUBSCRIPTION": "Langganan {0} diaktifkan",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
     "PROFILE_SOURCE_MODE.CURRENT_LOCATIONS": "{ui:PROFILE_SOURCE}: {ui:SAVED_LOCATIONS}",
-    "SUBSCRIPTION_NAME_RESET": "Langganan nama direset",
-    "SUBSCRIPTION_NAME_SAVED": "Langganan nama tersimpan",
+    "SUBSCRIPTION_NAME_RESET": "Nama langganan diatur ulang",
+    "SUBSCRIPTION_NAME_SAVED": "Nama langganan disimpan",
     "SUBSCRIPTION_DELETED": "Langganan dihapus",
     "SELECT_LOCATION_FIRST": "Pilih lokasi terlebih dahulu",
     "CHECKING_LOCATION": "Memeriksa {0}...",
@@ -125,51 +125,51 @@
     "LOCATION_REMOVED": "Lokasi dihapus: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "Lokasi terpilih dihapus. VPN dihentikan: {1}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Lokasi terpilih dihapus. Proksi dihentikan: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "Perubahan lokasi dibatalkan karena VPN tidak dapat dihentikan",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Perubahan lokasi dibatalkan karena proxy tidak dapat dihentikan",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "Penghapusan lokasi dibatalkan karena VPN tidak dapat dihentikan",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Penghapusan lokasi dibatalkan karena proksi tidak dapat dihentikan",
     "IMPORT_LOCATIONS_BLOCKED": "Beralih ke Lokasi Tersimpan untuk mengimpor lokasi",
     "IMPORT_LOCATIONS_FAILED": "Gagal mengimpor lokasi",
     "LOCATIONS_IMPORTED": "Lokasi diimpor",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "Lokasi yang dipilih tidak tersedia lagi",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "Lokasi diimpor. Lokasi yang dipilih tidak tersedia lagi, VPN dihentikan",
-    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Lokasi diimpor. Lokasi yang dipilih tidak tersedia lagi, proxy dihentikan",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "Perubahan lokasi dibatalkan karena VPN tidak dapat dihentikan",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Perubahan lokasi dibatalkan karena proxy tidak dapat dihentikan",
-    "CLIPBOARD_EMPTY": "Clipboard kosong",
-    "CLIPBOARD_READ_FAILED": "Clipboard baca gagal",
+    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Lokasi diimpor. Lokasi yang dipilih tidak tersedia lagi, jadi proksi dihentikan.",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "Impor lokasi dibatalkan karena VPN tidak dapat dihentikan",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Impor lokasi dibatalkan karena proksi tidak dapat dihentikan",
+    "CLIPBOARD_EMPTY": "Papan klip kosong",
+    "CLIPBOARD_READ_FAILED": "Gagal membaca papan klip",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "Teks langganan dimuat ke tab Profil",
     "PROFILE_SOURCE_SET.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
     "PROFILE_SOURCE_SET.CURRENT_LOCATIONS": "{ui:PROFILE_SOURCE}: {ui:SAVED_LOCATIONS}",
     "DISCONNECT_FIRST_CHANGE_CONNECTION_MODE": "Putuskan koneksi dulu untuk mengubah mode koneksi",
     "CONNECTION_MODE_SET.VPN": "{ui:SETTINGS_VPN_PROXY_MODE}: {modeLabel:0}",
     "CONNECTION_MODE_SET.PROXY_ONLY": "{ui:SETTINGS_VPN_PROXY_MODE}: {modeLabel:0}",
-    "RULE_SET_REMOVED": "Set aturan dihapus",
+    "RULE_SET_REMOVED": "Kumpulan aturan dihapus",
     "SWITCH_TO_SAVED_LOCATIONS_TO_ADD_LOCATIONS": "Beralih ke Lokasi Tersimpan untuk menambahkan lokasi manual",
     "HISTORY_ENTRY_DELETED": "Entri riwayat dihapus",
     "SELECTED_LOCATION_UNCHANGED": "Lokasi terpilih tidak berubah: {0}",
-    "SELECTED_LOCATION_SET": "Terpilih lokasi set: {0}",
+    "SELECTED_LOCATION_SET": "Lokasi yang dipilih: {0}",
     "LOCATION_CHECKED": "Lokasi diperiksa: {0}",
-    "LOCATION_CHECK_FAILED": "Lokasi pemeriksaan gagal",
-    "LOCATION_EDITED": "Diedit lokasi #{0}",
-    "SAMPLE_RULE_SET_ADDED": "Contoh rule-set ditambahkan",
-    "RULE_SET_DELETED": "Rule-set {0} dihapus",
-    "ROUTING_RULES_SAVED": "Perutean aturan tersimpan",
-    "ROUTING_RULES_IMPORTED": "Perutean aturan diimpor",
+    "LOCATION_CHECK_FAILED": "Pemeriksaan lokasi gagal",
+    "LOCATION_EDITED": "Lokasi #{0} diedit",
+    "SAMPLE_RULE_SET_ADDED": "Contoh kumpulan aturan ditambahkan",
+    "RULE_SET_DELETED": "Kumpulan aturan {0} dihapus",
+    "ROUTING_RULES_SAVED": "Aturan perutean disimpan",
+    "ROUTING_RULES_IMPORTED": "Aturan perutean diimpor",
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "Aturan perutean diimpor. Mulai ulang VPN untuk menerapkannya",
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Aturan perutean diimpor. Mulai ulang proksi untuk menerapkannya",
     "ROUTING_RULES_IMPORT_FAILED": "Gagal mengimpor aturan perutean",
-    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Aturan perutean disalin ke clipboard",
-    "ROUTING_RULES_EXPORT_CANCELED": "Perutean aturan export dibatalkan",
+    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Aturan perutean disalin ke papan klip",
+    "ROUTING_RULES_EXPORT_CANCELED": "Ekspor aturan perutean dibatalkan",
     "ROUTING_RULES_EXPORTED_TO": "Aturan perutean diekspor ke {0}",
     "ROUTING_RULES_EXPORT_FAILED": "Gagal mengekspor aturan perutean",
-    "ROUTING_RULES_FILE_OPEN_FAILED": "Gagal membuka file aturan perutean",
-    "LOCATIONS_COPIED_TO_CLIPBOARD": "Lokasi disalin ke clipboard",
-    "LOCATIONS_EXPORT_CANCELED": "Lokasi export dibatalkan",
+    "ROUTING_RULES_FILE_OPEN_FAILED": "Gagal membuka berkas aturan perutean",
+    "LOCATIONS_COPIED_TO_CLIPBOARD": "Lokasi disalin ke papan klip",
+    "LOCATIONS_EXPORT_CANCELED": "Ekspor lokasi dibatalkan",
     "LOCATIONS_EXPORTED_TO": "Lokasi diekspor ke {0}",
     "LOCATIONS_EXPORT_FAILED": "Gagal mengekspor lokasi",
-    "LOCATIONS_FILE_OPEN_FAILED": "Gagal membuka file lokasi",
-    "LOCATIONS_FILE_READ_FAILED": "Gagal membaca file lokasi",
-    "DIAGNOSTICS_EXPORT_CANCELED": "Diagnostik export dibatalkan",
+    "LOCATIONS_FILE_OPEN_FAILED": "Gagal membuka berkas lokasi",
+    "LOCATIONS_FILE_READ_FAILED": "Gagal membaca berkas lokasi",
+    "DIAGNOSTICS_EXPORT_CANCELED": "Ekspor diagnostik dibatalkan",
     "DIAGNOSTICS_EXPORTED_TO": "Diagnostik diekspor ke {0}",
     "DIAGNOSTICS_EXPORT_FAILED": "Gagal mengekspor diagnostik",
     "DIAGNOSTICS_DESTINATION_OPEN_FAILED": "Gagal membuka tujuan diagnostik",
@@ -202,12 +202,12 @@
     "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Proksi berhenti. Akan tersambung lagi saat peluncuran berikutnya.",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "Gagal menghentikan VPN sebelum keluar",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "Gagal menghentikan proksi sebelum keluar",
-    "CONNECTION_START_CANCELLED.VPN": "Mulai VPN dibatalkan",
-    "CONNECTION_START_CANCELLED.PROXY_ONLY": "Mulai proxy dibatalkan",
-    "CONNECTION_STOP_CANCELLED.VPN": "Menghentikan VPN dibatalkan",
-    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "Menghentikan proxy dibatalkan",
+    "CONNECTION_START_CANCELLED.VPN": "Proses memulai VPN dibatalkan",
+    "CONNECTION_START_CANCELLED.PROXY_ONLY": "Proses memulai proksi dibatalkan",
+    "CONNECTION_STOP_CANCELLED.VPN": "Proses menghentikan VPN dibatalkan",
+    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "Proses menghentikan proksi dibatalkan",
     "LOCATION_SEARCH_CANCELLED_STOP_FAILED": "Pencarian lokasi dibatalkan. Gagal menghentikan {connectionLabel:0}: {1}",
-    "NO_SUBSCRIPTIONS_SAVED": "No langganan tersimpan yet",
+    "NO_SUBSCRIPTIONS_SAVED": "Belum ada langganan tersimpan",
     "NO_REMOTE_SOURCE": "Atur sumber jarak jauh terlebih dahulu",
     "ADD_SAVED_LOCATION_FIRST": "Tambahkan minimal satu lokasi tersimpan terlebih dahulu",
     "REFRESHING_SUBSCRIPTION": "Menyegarkan langganan...",
@@ -225,7 +225,7 @@
     "SUBSCRIPTION_REFRESH_CONNECTIVITY_FAILED": "Koneksi gagal saat menyegarkan: {0}",
     "SUBSCRIPTION_REFRESH_PARSE_FAILED": "Data langganan tidak valid saat menyegarkan: {0}",
     "SUBSCRIPTION_REFRESH_PREPARATION_FAILED": "Persiapan gagal saat menyegarkan: {0}",
-    "SUBSCRIPTION_REFRESH_PERSISTENCE_FAILED": "Menyimpan hasil penyegaran gagal: {0}",
+    "SUBSCRIPTION_REFRESH_PERSISTENCE_FAILED": "Gagal menyimpan hasil penyegaran: {0}",
     "SUBSCRIPTION_REFRESH_OTHER_FAILED": "Penyegaran gagal: {0}",
     "FAILED_TO_REFRESH_ACTIVE_SUBSCRIPTION": "Gagal menyegarkan langganan aktif",
     "FAILED_TO_REFRESH_SUBSCRIPTIONS": "Gagal menyegarkan langganan",
@@ -233,8 +233,8 @@
     "DOWNLOADING_REMOTE_SOURCE": "Mengunduh sumber jarak jauh...",
     "CHECKING_TCP_SPEED": "Memeriksa kecepatan TCP untuk {0}...",
     "CHECKING_LOCATIONS": "Memeriksa {0} lokasi...",
-    "CHECKING_LOCATION_SOURCE": "Memeriksa {0} lokasi {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "CHECKING_LOCATION_SOURCE": "Memeriksa {0} lokasi dari {searchSourceLabel:1}…",
+    "TESTING_FASTEST_CANDIDATES": "Menguji lokasi secara berkelompok, dari yang tercepat hingga yang paling lambat, sampai situs uji dapat diakses…",
     "TESTING_LOCATIONS_RANGE": "Menguji lokasi {0}-{1} dari {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Mencari lokasi terbaik dari langganan... Menguji kandidat tercepat secara bertahap...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Mencari lokasi terbaik dari lokasi tersimpan... Menguji kandidat tercepat secara bertahap...",
@@ -260,18 +260,18 @@
     "SUBSCRIPTION_RECEIVED": "Langganan diterima. Tinjau dan simpan di tab Profil.",
     "SUBSCRIPTION_LINK_RECEIVED": "Tautan langganan diterima. Tinjau dan simpan di tab Profil.",
     "LOCATION_CONFIG_RECEIVED": "Konfigurasi lokasi diterima. Tinjau dan simpan di tab Lokasi.",
-    "SHARED_TEXT_UNSUPPORTED_IMPORT": "Teks yang dibagikan bukan payload impor yang didukung",
+    "SHARED_TEXT_UNSUPPORTED_IMPORT": "Format teks yang dibagikan tidak didukung untuk impor",
     "PASTE_SUBSCRIPTION_REQUIRED": "Tempel URL langganan atau pilih salah satu dari daftar",
     "SUBSCRIPTION_SAVED": "Langganan tersimpan",
     "INVALID_REMOTE_SOURCE": "Sumber jarak jauh tidak valid",
-    "INVALID_RULE_SET": "Rule-set tidak valid",
-    "RULE_SET_ADDED": "Rule-set ditambahkan",
-    "RULE_SET_UPDATED": "Rule-set diperbarui",
-    "ALL_SUBSCRIPTIONS_SELECTED": "All langganan terpilih",
+    "INVALID_RULE_SET": "Kumpulan aturan tidak valid",
+    "RULE_SET_ADDED": "Kumpulan aturan ditambahkan",
+    "RULE_SET_UPDATED": "Kumpulan aturan diperbarui",
+    "ALL_SUBSCRIPTIONS_SELECTED": "Semua langganan dipilih",
     "SUBSCRIPTION_SELECTED": "Langganan terpilih",
     "SUBSCRIPTION_REFRESH_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} dihentikan. Langganan yang disegarkan menghapus lokasi terpilih.",
-    "BENCHMARKED_LOCATION": "Benchmark {0}: {1}",
-    "BENCHMARK_LOCATION_FAILED": "Gagal melakukan benchmark {0}",
+    "BENCHMARKED_LOCATION": "Hasil uji kinerja {0}: {1}",
+    "BENCHMARK_LOCATION_FAILED": "Gagal menguji kinerja {0}",
     "BACKGROUND_REFRESH_SWITCHED": "Langganan disegarkan. {connectionLabel:0} dialihkan ke {1}",
     "BACKGROUND_REFRESH_SWITCHED_SOURCE": "Langganan disegarkan. {connectionLabel:0} dialihkan ke {1} (terbaik dari {2})",
     "BACKGROUND_REFRESH_SWITCHED_PARTIAL": "Langganan disegarkan dengan sebagian kegagalan. {connectionLabel:0} dialihkan ke {1}. Gagal menyegarkan: {3}",
@@ -288,8 +288,8 @@
     "BACKGROUND_REFRESH_SELECTED_MISSING_KEPT_WITH_FAILURES": "Langganan aktif berubah, tetapi lokasi {connectionLabel:0} saat ini tetap digunakan sebagai cadangan. Gagal menyegarkan: {1}",
     "BACKGROUND_REFRESH_KEPT_CURRENT": "Langganan disegarkan. Lokasi {connectionLabel:0} saat ini tetap digunakan",
     "BACKGROUND_REFRESH_KEPT_CURRENT_PARTIAL": "Langganan disegarkan dengan sebagian kegagalan. Lokasi {connectionLabel:0} saat ini tetap digunakan. Gagal menyegarkan: {1}",
-    "BACKGROUND_REFRESH_KEPT_CURRENT_PREVIOUS_CACHE": "Langganan disegarkan. Lokasi {connectionLabel:0} saat ini tetap digunakan dari cache sebelumnya",
-    "BACKGROUND_REFRESH_KEPT_CURRENT_PARTIAL_PREVIOUS_CACHE": "Langganan disegarkan dengan sebagian kegagalan. Lokasi {connectionLabel:0} saat ini tetap digunakan dari cache sebelumnya. Gagal menyegarkan: {1}",
+    "BACKGROUND_REFRESH_KEPT_CURRENT_PREVIOUS_CACHE": "Langganan disegarkan. Lokasi {connectionLabel:0} saat ini tetap digunakan dari tembolok sebelumnya",
+    "BACKGROUND_REFRESH_KEPT_CURRENT_PARTIAL_PREVIOUS_CACHE": "Langganan disegarkan dengan sebagian kegagalan. Lokasi {connectionLabel:0} saat ini tetap digunakan dari tembolok sebelumnya. Gagal menyegarkan: {1}",
     "BACKGROUND_REFRESH_PREVIOUS_LOCATION_KEPT": "Lokasi {connectionLabel:0} sebelumnya tetap digunakan sebagai cadangan di luar langganan saat ini.",
     "BACKGROUND_REFRESH_REPLACEMENT_STOPPED": "{connectionLabel:0} dihentikan karena lokasi pengganti tidak dapat diaktifkan.",
     "BACKGROUND_REFRESH_RESTORE_OR_STOP_FAILED": "Gagal memulihkan atau menghentikan {connectionLabel:0} dengan bersih: {1}.",
@@ -297,8 +297,8 @@
     "REPLACEMENT_LOCATION_SEARCH_FAILED": "Gagal menemukan lokasi pengganti",
     "REPLACEMENT_LOCATION_SAVE_FAILED": "Gagal menyimpan lokasi pengganti",
     "INVALID_SUBSCRIPTION_URL": "URL langganan tidak valid",
-    "SUBSCRIPTION_DELETE_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} dihentikan. Langganan yang dihapus menghapus lokasi terpilih.",
-    "RESOLVING_REMOTE_SOURCE": "Menyelesaikan {0}...",
+    "SUBSCRIPTION_DELETE_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} dihentikan karena lokasi yang dipilih ikut terhapus saat langganan dihapus.",
+    "RESOLVING_REMOTE_SOURCE": "Menentukan alamat {0}…",
     "SUBSCRIPTION_SOURCE_LOAD_FAILED": "Gagal memuat {0}",
     "NO_LOCATIONS_FOUND_SELECTED_SUBSCRIPTION": "Tidak ada lokasi yang ditemukan dalam langganan terpilih",
     "NO_LOCATIONS_FOUND_IN_SOURCE": "Tidak ada lokasi yang ditemukan di {0}",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Menyegarkan {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} lokasi disegarkan",
     "LOCATIONS_REFRESHED_COUNT": "{0} lokasi disegarkan",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Mendeteksi negara Anda…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verifikasi {0} gagal. Mencoba lokasi berikutnya…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Lokasi yang dikecualikan karena berada di negara Anda: {0}",
+    "TRYING_BEST_CANDIDATE": "Mencoba lokasi {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Memeriksa akses ke sumber daya yang diblokir melalui {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Pengaturan DNS aman otomatis disimpan",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Masukkan alamat DoH atau DoT khusus yang valid",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Kunci privat Perutean SSH diimpor",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Gagal mengimpor kunci privat Perutean SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Pengaturan Perutean SSH tidak valid: {0}",
@@ -402,7 +402,7 @@
     },
     {
       "source": "The import payload could not be decoded",
-      "target": "Payload impor tidak dapat didekode"
+      "target": "Data impor tidak dapat diuraikan"
     },
     {
       "source": "vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
@@ -438,11 +438,11 @@
     },
     {
       "source": "Best location search timed out; keeping the current connection",
-      "target": "Pencarian lokasi terbaik habis waktu; koneksi saat ini dipertahankan"
+      "target": "Waktu pencarian lokasi terbaik habis. Koneksi saat ini dipertahankan."
     },
     {
       "source": "Clipboard is empty",
-      "target": "Clipboard kosong"
+      "target": "Papan klip kosong"
     },
     {
       "source": "Connection log enabled",
@@ -466,23 +466,23 @@
     },
     {
       "source": "Could not open selected file",
-      "target": "File terpilih tidak dapat dibuka"
+      "target": "Berkas terpilih tidak dapat dibuka"
     },
     {
       "source": "Could not open selected locations file",
-      "target": "File lokasi terpilih tidak dapat dibuka"
+      "target": "Berkas lokasi terpilih tidak dapat dibuka"
     },
     {
       "source": "Could not open selected rules file",
-      "target": "File aturan terpilih tidak dapat dibuka"
+      "target": "Berkas aturan terpilih tidak dapat dibuka"
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Cangkang desktop: Belanda dari daftar izin"
+      "target": "Aplikasi komputer: Belanda dari daftar yang diizinkan"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Aplikasi desktop dimulai"
+      "target": "Aplikasi komputer dijalankan"
     },
     {
       "source": "App initialized",
@@ -514,7 +514,7 @@
     },
     {
       "source": "Failed to import file",
-      "target": "Gagal mengimpor file"
+      "target": "Gagal mengimpor berkas"
     },
     {
       "source": "Failed to open diagnostics destination",
@@ -530,7 +530,7 @@
     },
     {
       "source": "Import canceled",
-      "target": "Import dibatalkan"
+      "target": "Impor dibatalkan"
     },
     {
       "source": "Invalid subscription URL",
@@ -554,11 +554,11 @@
     },
     {
       "source": "Location check cancelled",
-      "target": "Lokasi check dibatalkan"
+      "target": "Pemeriksaan lokasi dibatalkan"
     },
     {
       "source": "Location check failed",
-      "target": "Lokasi check gagal"
+      "target": "Pemeriksaan lokasi gagal"
     },
     {
       "source": "Locations exported",
@@ -566,11 +566,11 @@
     },
     {
       "source": "Locations import canceled",
-      "target": "Lokasi import dibatalkan"
+      "target": "Impor lokasi dibatalkan"
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "No lokasi tersedia for ujiing"
+      "target": "Tidak ada lokasi yang tersedia untuk uji kinerja"
     },
     {
       "source": "No subscriptions to refresh",
@@ -578,7 +578,7 @@
     },
     {
       "source": "No suitable location found",
-      "target": "Lokasi diperbarui"
+      "target": "Tidak ditemukan lokasi yang sesuai"
     },
     {
       "source": "Per-profile totals enabled",
@@ -594,19 +594,19 @@
     },
     {
       "source": "QR scan canceled",
-      "target": "QR scan dibatalkan"
+      "target": "Pemindaian kode QR dibatalkan"
     },
     {
       "source": "Routing rules exported",
-      "target": "Perutean aturan diekspor"
+      "target": "Aturan perutean diekspor"
     },
     {
       "source": "Routing rules import canceled",
-      "target": "Perutean aturan import dibatalkan"
+      "target": "Impor aturan perutean dibatalkan"
     },
     {
       "source": "Saved routing rules",
-      "target": "Saved perutean aturan"
+      "target": "Aturan perutean tersimpan"
     },
     {
       "source": "Session stats enabled",
@@ -618,7 +618,7 @@
     },
     {
       "source": "Shared text is not a supported import payload",
-      "target": "Teks yang dibagikan bukan payload impor yang didukung"
+      "target": "Format teks yang dibagikan tidak didukung untuk impor"
     },
     {
       "source": "Subscription deleted",
@@ -638,7 +638,7 @@
     },
     {
       "source": "Runtime mode: ",
-      "target": "Mode runtime: "
+      "target": "Mode operasi: "
     },
     {
       "source": "Local proxy: ",
@@ -646,7 +646,7 @@
     },
     {
       "source": "Runtime log: ",
-      "target": "Log runtime: "
+      "target": "Log operasi: "
     },
     {
       "source": "VPN mode preflight passed",
@@ -662,7 +662,7 @@
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "Mode hanya proksi pemeriksaan awal gagal: "
+      "target": "Pemeriksaan awal mode Hanya proksi gagal: "
     },
     {
       "source": "VPN mode unavailable: ",
@@ -674,19 +674,19 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "VPN desktop siap"
+      "target": "VPN di komputer siap digunakan"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "VPN desktop: "
+      "target": "VPN di komputer: "
     },
     {
       "source": "VPN mode available",
-      "target": "VPN mode tersedia"
+      "target": "Mode VPN tersedia"
     },
     {
       "source": "Proxy mode available",
-      "target": "Proksi mode tersedia"
+      "target": "Mode proksi tersedia"
     },
     {
       "source": "not ready",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "galat alat route/DNS: "
+      "target": "galat alat perutean dan DNS: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "Alat route/DNS"
+      "target": "Alat perutean dan DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -730,7 +730,7 @@
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
-      "target": "Mode VPN desktop memerlukan CAP_NET_ADMIN. Jalankan sebagai root atau beri kemampuan sing-box: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
+      "target": "Mode VPN di komputer memerlukan CAP_NET_ADMIN. Jalankan sebagai root atau beri kemampuan sing-box: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
@@ -792,11 +792,11 @@
     },
     {
       "source": "Location search cancelled",
-      "target": "Lokasi pencarian dibatalkan"
+      "target": "Pencarian lokasi dibatalkan"
     },
     {
       "source": "Location search failed",
-      "target": "Lokasi pencarian gagal"
+      "target": "Pencarian lokasi gagal"
     },
     {
       "source": "Grant VPN permission and try again",
@@ -812,11 +812,11 @@
     },
     {
       "source": "Select a location first",
-      "target": "Pilih a lokasi first"
+      "target": "Pilih lokasi terlebih dahulu"
     },
     {
       "source": "No subscriptions saved yet",
-      "target": "No langganan tersimpan yet"
+      "target": "Belum ada langganan tersimpan"
     },
     {
       "source": "Refreshing all subscriptions...",
@@ -824,7 +824,7 @@
     },
     {
       "source": "Refreshing active subscription...",
-      "target": "Menyegarkan active langganan..."
+      "target": "Menyegarkan langganan aktif…"
     },
     {
       "source": "Refreshing subscription...",
@@ -876,7 +876,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "Mode koneksi diatur ke proxy saja"
+      "target": "Mode koneksi diatur ke Hanya proksi"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -888,11 +888,11 @@
     },
     {
       "source": "Subscription name reset",
-      "target": "Langganan nama direset"
+      "target": "Nama langganan diatur ulang"
     },
     {
       "source": "Subscription name saved",
-      "target": "Langganan nama tersimpan"
+      "target": "Nama langganan disimpan"
     },
     {
       "source": "Language set to system default",
@@ -900,7 +900,7 @@
     },
     {
       "source": "Custom DNS saved",
-      "target": "Custom DNS tersimpan"
+      "target": "DNS khusus disimpan"
     },
     {
       "source": "Custom DNS disabled",
@@ -908,11 +908,11 @@
     },
     {
       "source": "Routing rules saved",
-      "target": "Perutean aturan tersimpan"
+      "target": "Aturan perutean disimpan"
     },
     {
       "source": "Routing rules imported",
-      "target": "Perutean aturan diimpor"
+      "target": "Aturan perutean diimpor"
     },
     {
       "source": "Locations imported",
@@ -944,11 +944,11 @@
     },
     {
       "source": "Diagnostics export failed",
-      "target": "Diagnostik export gagal"
+      "target": "Ekspor diagnostik gagal"
     },
     {
       "source": "Diagnostics export canceled",
-      "target": "Diagnostik export dibatalkan"
+      "target": "Ekspor diagnostik dibatalkan"
     },
     {
       "source": "Previous VPN location is no longer available",
@@ -964,7 +964,7 @@
     },
     {
       "source": "All subscriptions selected",
-      "target": "All langganan terpilih"
+      "target": "Semua langganan dipilih"
     },
     {
       "source": "Subscription selected",
@@ -972,19 +972,19 @@
     },
     {
       "source": "Locations copied to clipboard",
-      "target": "Lokasi disalin ke clipboard"
+      "target": "Lokasi disalin ke papan klip"
     },
     {
       "source": "Locations export canceled",
-      "target": "Lokasi export dibatalkan"
+      "target": "Ekspor lokasi dibatalkan"
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "Aturan perutean disalin ke clipboard"
+      "target": "Aturan perutean disalin ke papan klip"
     },
     {
       "source": "Routing rules export canceled",
-      "target": "Perutean aturan export dibatalkan"
+      "target": "Ekspor aturan perutean dibatalkan"
     },
     {
       "source": "Profile source mode: SUBSCRIPTION",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Mode sumber profil: lokasi saat ini"
+      "target": "Sumber profil: Lokasi tersimpan"
     }
   ],
   "legacyReplacements": [
@@ -1034,7 +1034,7 @@
     },
     {
       "source": "Locations imported. Selected location is no longer available, proxy stopped",
-      "target": "Lokasi diimpor. Lokasi yang dipilih tidak tersedia lagi, proxy dihentikan"
+      "target": "Lokasi diimpor. Lokasi yang dipilih tidak tersedia lagi, jadi proksi dihentikan."
     },
     {
       "source": "Locations imported. Selected location is no longer available, vpn stopped",
@@ -1050,19 +1050,19 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "Perubahan lokasi dibatalkan karena proxy tidak dapat dihentikan"
+      "target": "Penghapusan lokasi dibatalkan karena proksi tidak dapat dihentikan"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "Perubahan lokasi dibatalkan karena VPN tidak dapat dihentikan"
+      "target": "Penghapusan lokasi dibatalkan karena VPN tidak dapat dihentikan"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "Perubahan lokasi dibatalkan karena proxy tidak dapat dihentikan"
+      "target": "Impor lokasi dibatalkan karena proksi tidak dapat dihentikan"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "Perubahan lokasi dibatalkan karena VPN tidak dapat dihentikan"
+      "target": "Impor lokasi dibatalkan karena VPN tidak dapat dihentikan"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",
@@ -1110,7 +1110,7 @@
     },
     {
       "source": "Best location selected and proxy started: ",
-      "target": "Lokasi terbaik dipilih dan proxy dimulai: "
+      "target": "Lokasi terbaik dipilih dan proksi dimulai: "
     },
     {
       "source": "VPN started, but failed to save the selected location",
@@ -1198,19 +1198,19 @@
     },
     {
       "source": "VPN start cancelled",
-      "target": "VPN mulai dibatalkan"
+      "target": "Proses memulai VPN dibatalkan"
     },
     {
       "source": "Proxy start cancelled",
-      "target": "Proksi mulai dibatalkan"
+      "target": "Proses memulai proksi dibatalkan"
     },
     {
       "source": "VPN stop cancelled",
-      "target": "VPN hentikan dibatalkan"
+      "target": "Proses menghentikan VPN dibatalkan"
     },
     {
       "source": "Proxy stop cancelled",
-      "target": "Proksi hentikan dibatalkan"
+      "target": "Proses menghentikan proksi dibatalkan"
     },
     {
       "source": "Starting local proxy...",
@@ -1226,7 +1226,7 @@
     },
     {
       "source": "Refreshing active subscription...",
-      "target": "Menyegarkan active langganan..."
+      "target": "Menyegarkan langganan aktif…"
     },
     {
       "source": "Refreshing subscriptions...",
@@ -1266,11 +1266,11 @@
     },
     {
       "source": "Location search cancelled",
-      "target": "Lokasi pencarian dibatalkan"
+      "target": "Pencarian lokasi dibatalkan"
     },
     {
       "source": "Location search failed",
-      "target": "Lokasi pencarian gagal"
+      "target": "Pencarian lokasi gagal"
     },
     {
       "source": "Grant VPN permission and try again",
@@ -1286,11 +1286,11 @@
     },
     {
       "source": "Select a location first",
-      "target": "Pilih a lokasi first"
+      "target": "Pilih lokasi terlebih dahulu"
     },
     {
       "source": "No subscriptions saved yet",
-      "target": "No langganan tersimpan yet"
+      "target": "Belum ada langganan tersimpan"
     },
     {
       "source": "Profile source set to subscription",
@@ -1306,7 +1306,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "Mode koneksi diatur ke proxy saja"
+      "target": "Mode koneksi diatur ke Hanya proksi"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -1318,11 +1318,11 @@
     },
     {
       "source": "Subscription name reset",
-      "target": "Langganan nama direset"
+      "target": "Nama langganan diatur ulang"
     },
     {
       "source": "Subscription name saved",
-      "target": "Langganan nama tersimpan"
+      "target": "Nama langganan disimpan"
     },
     {
       "source": "Language set to system default",
@@ -1330,7 +1330,7 @@
     },
     {
       "source": "Custom DNS saved",
-      "target": "Custom DNS tersimpan"
+      "target": "DNS khusus disimpan"
     },
     {
       "source": "Custom DNS disabled",
@@ -1338,11 +1338,11 @@
     },
     {
       "source": "Routing rules saved",
-      "target": "Perutean aturan tersimpan"
+      "target": "Aturan perutean disimpan"
     },
     {
       "source": "Routing rules imported",
-      "target": "Perutean aturan diimpor"
+      "target": "Aturan perutean diimpor"
     },
     {
       "source": "Locations imported",
@@ -1370,11 +1370,11 @@
     },
     {
       "source": "Diagnostics export failed",
-      "target": "Diagnostik export gagal"
+      "target": "Ekspor diagnostik gagal"
     },
     {
       "source": "Diagnostics export canceled",
-      "target": "Diagnostik export dibatalkan"
+      "target": "Ekspor diagnostik dibatalkan"
     },
     {
       "source": "Previous VPN location is no longer available",
@@ -1390,7 +1390,7 @@
     },
     {
       "source": "All subscriptions selected",
-      "target": "All langganan terpilih"
+      "target": "Semua langganan dipilih"
     },
     {
       "source": "Subscription selected",
@@ -1402,23 +1402,23 @@
     },
     {
       "source": "Locations copied to clipboard",
-      "target": "Lokasi disalin ke clipboard"
+      "target": "Lokasi disalin ke papan klip"
     },
     {
       "source": "Locations export canceled",
-      "target": "Lokasi export dibatalkan"
+      "target": "Ekspor lokasi dibatalkan"
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "Aturan perutean disalin ke clipboard"
+      "target": "Aturan perutean disalin ke papan klip"
     },
     {
       "source": "Routing rules export canceled",
-      "target": "Perutean aturan export dibatalkan"
+      "target": "Ekspor aturan perutean dibatalkan"
     },
     {
       "source": "Clipboard read failed",
-      "target": "Clipboard baca gagal"
+      "target": "Gagal membaca papan klip"
     },
     {
       "source": "No locations to export",
@@ -1450,19 +1450,19 @@
     },
     {
       "source": "Failed to open locations file",
-      "target": "Gagal membuka file lokasi"
+      "target": "Gagal membuka berkas lokasi"
     },
     {
       "source": "Failed to read locations file",
-      "target": "Gagal membaca file lokasi"
+      "target": "Gagal membaca berkas lokasi"
     },
     {
       "source": "Failed to open routing rules file",
-      "target": "Gagal membuka file aturan perutean"
+      "target": "Gagal membuka berkas aturan perutean"
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Lokasi terbaik tidak dapat dicocokkan dengan daftar desktop"
+      "target": "Lokasi terbaik tidak ditemukan dalam daftar di komputer"
     },
     {
       "source": "VPN ready on this computer",
@@ -1474,11 +1474,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Shell VPN desktop siap"
+      "target": "Antarmuka VPN di komputer siap"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Desktop Proksi shell siap"
+      "target": "Antarmuka proksi di komputer siap"
     },
     {
       "source": "VPN started on ",
@@ -1490,11 +1490,11 @@
     },
     {
       "source": "VPN stopped. App mode: ",
-      "target": "VPN dihentikan. Aplikasi mode: "
+      "target": "VPN dihentikan. Mode aplikasi: "
     },
     {
       "source": "Proxy stopped. App mode: ",
-      "target": "Proksi dihentikan. Aplikasi mode: "
+      "target": "Proksi dihentikan. Mode aplikasi: "
     },
     {
       "source": "Language set to ",
@@ -1506,7 +1506,7 @@
     },
     {
       "source": "Validation settings saved: ",
-      "target": "Pengaturan validasi tersimpan: "
+      "target": "Pengaturan pengujian disimpan: "
     },
     {
       "source": "Selected location unchanged: ",
@@ -1518,7 +1518,7 @@
     },
     {
       "source": "Selected location set: ",
-      "target": "Terpilih lokasi set: "
+      "target": "Lokasi yang dipilih: "
     },
     {
       "source": "Location updated and merged: ",
@@ -1590,11 +1590,11 @@
     },
     {
       "source": "Edited location #",
-      "target": "Diedit lokasi #"
+      "target": "Lokasi yang diedit: #"
     },
     {
       "source": "App mode: ",
-      "target": "Aplikasi mode: "
+      "target": "Mode aplikasi: "
     },
     {
       "source": " locations refreshed",
@@ -1606,7 +1606,7 @@
     },
     {
       "source": " • batch ",
-      "target": " • grup "
+      "target": " • kelompok "
     },
     {
       "source": " • retries ",
@@ -1626,7 +1626,7 @@
     },
     {
       "source": "selected subscription",
-      "target": "terpilih langganan"
+      "target": "langganan yang dipilih"
     },
     {
       "source": "proxy only",

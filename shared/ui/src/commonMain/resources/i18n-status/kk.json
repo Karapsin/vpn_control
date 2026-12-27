@@ -18,14 +18,14 @@
   },
   "benchmark": {
     "best": "Ең жақсы: ",
-    "test": "test ",
+    "test": "тексеру: ",
     "primary": "негізгі ",
     "secondary": "қосымша ",
     "tcp": "TCP ",
     "millisUnit": "мс",
     "statuses": {
       "ok": "жақсы",
-      "timeout": "уақыт бітті",
+      "timeout": "күту уақыты аяқталды",
       "error": "қате",
       "partial": "ішінара",
       "blocked": "бұғатталған",
@@ -33,9 +33,9 @@
       "manual": "қолмен",
       "cached": "кэштелген",
       "unreachable": "қолжетімсіз",
-      "validation_timeout": "тексеру уақыты бітті",
-      "tcp_timeout": "tcp уақыты бітті",
-      "tcp_error": "tcp қатесі",
+      "validation_timeout": "тексеру уақыты аяқталды",
+      "tcp_timeout": "TCP жауап беру уақыты аяқталды",
+      "tcp_error": "TCP қатесі",
       "custom_config_manual_only": "пайдаланушы конфигурациясы, тек қолмен"
     }
   },
@@ -43,35 +43,35 @@
     "IDLE": "Бос тұр",
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
-    "SUBSCRIPTION_AUTO_REFRESH_SET": "Жазылымды авто-жаңарту орнатылды: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "SUBSCRIPTION_AUTO_REFRESH_SET": "Жазылымды автоматты жаңарту: {refreshInterval}",
+    "VALIDATION_SETTINGS_SAVED": "Тексеру баптаулары сақталды: {0} • топ өлшемі: {1} • жаңарту: {2} • қайталау: {3} • терезе: {4}",
     "CUSTOM_DNS_SAVED": "Пайдаланушы DNS сақталды",
     "CUSTOM_DNS_DISABLED": "Пайдаланушы DNS өшірілді",
     "FIND_BEST_FROM_SUBSCRIPTION": "Жазылымнан ең жақсы локация ізделуде...",
     "FIND_BEST_FROM_SAVED": "Сақталған локациялардан ең жақсысы ізделуде...",
     "STARTING_CONNECTION.VPN": "VPN іске қосылуда...",
-    "STARTING_CONNECTION.PROXY_ONLY": "Жергілікті proxy іске қосылуда...",
+    "STARTING_CONNECTION.PROXY_ONLY": "Жергілікті прокси іске қосылуда...",
     "STARTING_CONNECTION_WITH_BEST.VPN": "VPN ең жақсы локациямен іске қосылуда...",
-    "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "Жергілікті proxy ең жақсы локациямен іске қосылуда...",
+    "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "Жергілікті прокси ең жақсы локациямен іске қосылуда...",
     "CONNECTION_STARTED.VPN": "VPN іске қосылды",
-    "CONNECTION_STARTED.PROXY_ONLY": "Proxy іске қосылды",
+    "CONNECTION_STARTED.PROXY_ONLY": "Прокси іске қосылды",
     "CONNECTION_STOPPED.VPN": "VPN тоқтатылды",
-    "CONNECTION_STOPPED.PROXY_ONLY": "Proxy тоқтатылды",
+    "CONNECTION_STOPPED.PROXY_ONLY": "Прокси тоқтатылды",
     "CONNECTION_READY_ON_COMPUTER.VPN": "Бұл компьютерде VPN дайын",
-    "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Бұл компьютерде Proxy дайын",
+    "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Бұл компьютерде прокси дайын",
     "DESKTOP_APP_INITIALIZED": "Қолданба іске қосылды",
-    "RUNTIME_MODE.VPN": "Runtime режимі: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Runtime режимі: Proxy",
-    "LOCAL_PROXY": "Жергілікті proxy: {0}",
-    "RUNTIME_LOG": "Runtime журналы: {0}",
+    "RUNTIME_MODE.VPN": "Ағымдағы режим: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "Ағымдағы режим: прокси",
+    "LOCAL_PROXY": "Жергілікті прокси: {0}",
+    "RUNTIME_LOG": "Жұмыс журналы: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN режимінің алдын ала тексеруі өтті",
-    "PREFLIGHT_PASSED.PROXY_ONLY": "Тек Proxy режимінің алдын ала тексеруі өтті",
+    "PREFLIGHT_PASSED.PROXY_ONLY": "Тек прокси режимінің алдын ала тексеруі өтті",
     "PREFLIGHT_FAILED.VPN": "VPN режимінің алдын ала тексеруі сәтсіз: {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "Тек Proxy режимінің алдын ала тексеруі сәтсіз: {checkCount}",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "Тек прокси режимінің алдын ала тексеруі сәтсіз: {checkCount}",
     "DESKTOP_VPN_CAPABILITY_READY": "Жұмыс үстелі VPN мүмкіндігі: дайын",
     "DESKTOP_VPN_CAPABILITY_ERROR": "Жұмыс үстелі VPN мүмкіндігі: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Жұмыс үстелі VPN мүмкіндігі: дайын емес",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Бенчмарк үшін қолжетімді локациялар жоқ",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Жылдамдығын тексеруге болатын локациялар жоқ",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Ең жақсы локацияны іздеу уақыты бітті; ағымдағы қосылым сақталады",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "Локация іздеу тоқтатылды",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Жазылымды жаңарту аяқталды. Ең жақсы локация ізделуде...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Жазылымды жаңарту аяқталды, бірақ фонда ауысу үшін VPN рұқсаты қажет. Бұрынғы VPN локациясы қосалқы нұсқа ретінде сақталды.",
     "NO_SUITABLE_LOCATION_FOUND": "Жарамды локация табылмады",
-    "BEST_LOCATION_NOT_MAPPED": "Ең жақсы локацияны жұмыс үстелі тізімімен сәйкестендіру мүмкін болмады",
+    "BEST_LOCATION_NOT_MAPPED": "Ең жақсы локация компьютердегі тізімнен табылмады",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Барлық жазылымдар белсендірілді",
     "ACTIVATED_SUBSCRIPTION": "{0} белсендірілді",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -124,17 +124,17 @@
     "SELECTED_LOCATION_REMOVED": "Таңдалған локация жойылды: {0}",
     "LOCATION_REMOVED": "Локация жойылды: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "Таңдалған локация жойылды. VPN тоқтатылды: {1}",
-    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Таңдалған локация жойылды. Proxy тоқтатылды: {1}",
+    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Таңдалған локация жойылды. прокси тоқтатылды: {1}",
     "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN тоқтатылмағандықтан локацияны жою қайтарылды",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Proxy тоқтатылмағандықтан локацияны жою қайтарылды",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Прокси тоқтатылмағандықтан локацияны жою қайтарылды",
     "IMPORT_LOCATIONS_BLOCKED": "Локацияларды импорттау үшін Сақталған локацияларға ауысыңыз",
     "IMPORT_LOCATIONS_FAILED": "Локацияларды импорттау сәтсіз аяқталды",
     "LOCATIONS_IMPORTED": "Локациялар импортталды",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "Локациялар импортталды. Таңдалған локация енді қолжетімді емес",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "Локациялар импортталды. Таңдалған локация енді қолжетімді емес, VPN тоқтатылды",
-    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Локациялар импортталды. Таңдалған локация енді қолжетімді емес, proxy тоқтатылды",
+    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Локациялар импортталды. Таңдалған локация енді қолжетімді емес, прокси тоқтатылды",
     "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN тоқтатылмағандықтан локация импорты қайтарылды",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Proxy тоқтатылмағандықтан локация импорты қайтарылды",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Прокси тоқтатылмағандықтан локация импорты қайтарылды",
     "CLIPBOARD_EMPTY": "Алмасу буфері бос",
     "CLIPBOARD_READ_FAILED": "Алмасу буферін оқу сәтсіз аяқталды",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "Жазылым мәтіні «Профиль» қойындысына жүктелді",
@@ -156,7 +156,7 @@
     "ROUTING_RULES_SAVED": "Маршруттау ережелері сақталды",
     "ROUTING_RULES_IMPORTED": "Маршруттау ережелері импортталды",
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "Маршруттау ережелері импортталды. Қолдану үшін VPN қайта іске қосыңыз",
-    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Маршруттау ережелері импортталды. Қолдану үшін proxy қайта іске қосыңыз",
+    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Маршруттау ережелері импортталды. Қолдану үшін прокси қайта іске қосыңыз",
     "ROUTING_RULES_IMPORT_FAILED": "Маршруттау ережелерін импорттау сәтсіз аяқталды",
     "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Маршруттау ережелері алмасу буферіне көшірілді",
     "ROUTING_RULES_EXPORT_CANCELED": "Маршруттау ережелерінің экспорты тоқтатылды",
@@ -192,16 +192,16 @@
     "PREVIOUS_LOCATION_UNAVAILABLE": "Алдыңғы VPN локациясы енді қолжетімді емес",
     "RESTORING_PREVIOUS_CONNECTION": "VPN қалпына келтірілуде: {0}...",
     "CONNECTION_STARTED_ON_TARGET.VPN": "VPN мына жерде іске қосылды: {1}",
-    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "Proxy мына жерде іске қосылды: {1}",
+    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "Прокси мына жерде іске қосылды: {1}",
     "CONNECTION_START_FAILED.VPN": "VPN іске қосу мүмкін болмады",
-    "CONNECTION_START_FAILED.PROXY_ONLY": "Proxy іске қосу мүмкін болмады",
+    "CONNECTION_START_FAILED.PROXY_ONLY": "Прокси іске қосу мүмкін болмады",
     "CONNECTION_STOP_FAILED.VPN": "VPN тоқтату мүмкін болмады",
-    "CONNECTION_STOP_FAILED.PROXY_ONLY": "Proxy тоқтату мүмкін болмады",
+    "CONNECTION_STOP_FAILED.PROXY_ONLY": "Прокси тоқтату мүмкін болмады",
     "APP_CLOSED_CONNECTION_WAS_OFF": "Қолданба жабылды. VPN өшірулі болды.",
     "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.VPN": "VPN тоқтатылды. Келесі іске қосқанда қайта қосылады.",
-    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Proxy тоқтатылды. Келесі іске қосқанда қайта қосылады.",
+    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Прокси тоқтатылды. Келесі іске қосқанда қайта қосылады.",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "Шығу алдында VPN тоқтату мүмкін болмады",
-    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "Шығу алдында Proxy тоқтату мүмкін болмады",
+    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "Шығу алдында прокси тоқтату мүмкін болмады",
     "CONNECTION_START_CANCELLED.VPN": "VPN іске қосу болдырылмады",
     "CONNECTION_START_CANCELLED.PROXY_ONLY": "Проксиді іске қосу болдырылмады",
     "CONNECTION_STOP_CANCELLED.VPN": "VPN тоқтату болдырылмады",
@@ -212,8 +212,8 @@
     "ADD_SAVED_LOCATION_FIRST": "Алдымен кемінде бір сақталған локация қосыңыз",
     "REFRESHING_SUBSCRIPTION": "Жазылым жаңартылуда...",
     "REFRESHING_SUBSCRIPTIONS": "Жазылымдар жаңартылуда...",
-    "AUTO_REFRESHING_SUBSCRIPTION": "Жазылым авто-жаңартылуда...",
-    "AUTO_REFRESHING_SUBSCRIPTIONS": "Жазылымдар авто-жаңартылуда...",
+    "AUTO_REFRESHING_SUBSCRIPTION": "Жазылым автоматты түрде жаңартылуда...",
+    "AUTO_REFRESHING_SUBSCRIPTIONS": "Жазылымдар автоматты түрде жаңартылуда...",
     "ACTIVE_SUBSCRIPTION_REFRESHED": "Белсенді жазылым жаңартылды",
     "ALL_SUBSCRIPTIONS_REFRESHED": "Барлық жазылымдар жаңартылды",
     "SUBSCRIPTION_REFRESHED": "Жазылым жаңартылды",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0} үшін TCP жылдамдығы тексерілуде...",
     "CHECKING_LOCATIONS": "{0} орын тексерілуде...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1} орны тексерілуде...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Тексеру сайты ашылғанша локациялар ең жылдамынан ең баяуына қарай топпен тексеріледі…",
     "TESTING_LOCATIONS_RANGE": "{0}-{1} аралығындағы орындар тексерілуде, барлығы {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Жазылымнан ең жақсы орын ізделуде... Ең жылдам нұсқалар топтап тексерілуде...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Сақталған орындардан ең жақсы орын ізделуде... Ең жылдам нұсқалар топтап тексерілуде...",
@@ -264,9 +264,9 @@
     "PASTE_SUBSCRIPTION_REQUIRED": "Жазылым URL мекенжайын қойыңыз немесе тізімнен біреуін таңдаңыз",
     "SUBSCRIPTION_SAVED": "Жазылым сақталды",
     "INVALID_REMOTE_SOURCE": "Қашықтағы дереккөз жарамсыз",
-    "INVALID_RULE_SET": "Rule-set жарамсыз",
-    "RULE_SET_ADDED": "Rule-set қосылды",
-    "RULE_SET_UPDATED": "Rule-set жаңартылды",
+    "INVALID_RULE_SET": "Ережелер жинағы жарамсыз",
+    "RULE_SET_ADDED": "Ережелер жинағы қосылды",
+    "RULE_SET_UPDATED": "Ережелер жинағы жаңартылды",
     "ALL_SUBSCRIPTIONS_SELECTED": "Барлық жазылымдар таңдалды",
     "SUBSCRIPTION_SELECTED": "Жазылым таңдалды",
     "SUBSCRIPTION_REFRESH_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} тоқтатылды. Жаңартылған жазылымдар таңдалған орынды алып тастады.",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} жаңартылуда...",
     "LOCATION_REFRESHED_COUNT": "{0} орын жаңартылды",
     "LOCATIONS_REFRESHED_COUNT": "{0} орын жаңартылды",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Қай елде екеніңіз анықталуда…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "«{0}» локациясы тексеруден өтпеді. Келесі локация тексерілуде…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Еліңізде орналасқандықтан өткізіп жіберілген локациялар саны: {0}",
+    "TRYING_BEST_CANDIDATE": "Локацияны тексеру ({0}/{1}): {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "«{0}» арқылы бұғатталған ресурсқа кіру мүмкіндігі тексерілуде…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Автоматты қорғалған DNS баптауы сақталды",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Жарамды DoH немесе DoT мекенжайын енгізіңіз",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH маршруттау жеке кілті импортталды",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH маршруттау жеке кілтін импорттау мүмкін болмады: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH маршруттау баптаулары жарамсыз: {0}",
@@ -382,7 +382,7 @@
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "Жарамды sing-box remote-profile импорт сілтемесін немесе тікелей жазылым URL қойыңыз."
+      "target": "Қашықтағы sing-box профилін импорттауға жарамды сілтемені немесе жазылымның тікелей URL мекенжайын қойыңыз."
     },
     {
       "source": "VPN import link",
@@ -482,7 +482,7 @@
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktop қолданбасы іске қосылды"
+      "target": "Компьютердегі қолданба іске қосылды"
     },
     {
       "source": "App initialized",
@@ -494,7 +494,7 @@
     },
     {
       "source": "Proxy ready on this computer",
-      "target": "Бұл компьютерде Proxy дайын"
+      "target": "Бұл компьютерде прокси дайын"
     },
     {
       "source": "Export Locations",
@@ -578,7 +578,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Бенчмарк үшін қолжетімді локациялар жоқ"
+      "target": "Жылдамдығын тексеруге болатын локациялар жоқ"
     },
     {
       "source": "No subscriptions to refresh",
@@ -646,15 +646,15 @@
     },
     {
       "source": "Runtime mode: ",
-      "target": "Runtime режимі: "
+      "target": "Ағымдағы режим: "
     },
     {
       "source": "Local proxy: ",
-      "target": "Жергілікті proxy: "
+      "target": "Жергілікті прокси: "
     },
     {
       "source": "Runtime log: ",
-      "target": "Runtime журналы: "
+      "target": "Жұмыс журналы: "
     },
     {
       "source": "VPN mode preflight passed",
@@ -662,7 +662,7 @@
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "Тек Proxy режимінің алдын ала тексеруі өтті"
+      "target": "Тек прокси режимінің алдын ала тексеруі өтті"
     },
     {
       "source": "VPN mode preflight failed: ",
@@ -670,7 +670,7 @@
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "Тек Proxy режимінің алдын ала тексеруі сәтсіз: "
+      "target": "Тек прокси режимінің алдын ала тексеруі сәтсіз: "
     },
     {
       "source": "VPN mode unavailable: ",
@@ -678,7 +678,7 @@
     },
     {
       "source": "Proxy-only mode unavailable: ",
-      "target": "Тек Proxy режимі қолжетімсіз: "
+      "target": "Тек прокси режимі қолжетімсіз: "
     },
     {
       "source": "Desktop VPN capability: ready",
@@ -694,7 +694,7 @@
     },
     {
       "source": "Proxy mode available",
-      "target": "Proxy режимі қолжетімді"
+      "target": "Прокси режимі қолжетімді"
     },
     {
       "source": "not ready",
@@ -714,11 +714,11 @@
     },
     {
       "source": "fail network privileges: ",
-      "target": "желі артықшылықтары сәтсіз: "
+      "target": "Желіге кіру құқықтарын тексеру қатесі: "
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "маршруттау/DNS құралдары сәтсіз: "
+      "target": "Маршруттау және DNS құралдарының қатесі: "
     },
     {
       "source": "TUN device",
@@ -726,11 +726,11 @@
     },
     {
       "source": "network privileges",
-      "target": "желі артықшылықтары"
+      "target": "желіге кіру құқықтары"
     },
     {
       "source": "route/DNS tooling",
-      "target": "маршруттау/DNS құралдары"
+      "target": "маршруттау және DNS құралдары"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -742,7 +742,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows маршруттау/DNS құралдары қолжетімсіз. VPN режиміне netsh.exe және DNS client PowerShell cmdlet-тері қажет."
+      "target": "Windows жүйесінде маршруттау және DNS құралдары қолжетімсіз. VPN режиміне netsh.exe және DNS клиентіне арналған PowerShell пәрмендері қажет."
     }
   ],
   "legacyExact": [
@@ -760,11 +760,11 @@
     },
     {
       "source": "Proxy started",
-      "target": "Proxy іске қосылды"
+      "target": "Прокси іске қосылды"
     },
     {
       "source": "Proxy stopped",
-      "target": "Proxy тоқтатылды"
+      "target": "Прокси тоқтатылды"
     },
     {
       "source": "Starting VPN...",
@@ -772,7 +772,7 @@
     },
     {
       "source": "Starting local proxy...",
-      "target": "Жергілікті proxy іске қосылуда..."
+      "target": "Жергілікті прокси іске қосылуда..."
     },
     {
       "source": "Starting VPN with the best location...",
@@ -780,7 +780,7 @@
     },
     {
       "source": "Starting local proxy with the best location...",
-      "target": "Жергілікті proxy ең жақсы локациямен іске қосылуда..."
+      "target": "Жергілікті прокси ең жақсы локациямен іске қосылуда..."
     },
     {
       "source": "Finding the best location from the subscription...",
@@ -836,11 +836,11 @@
     },
     {
       "source": "Auto-refreshing subscription...",
-      "target": "Жазылым авто-жаңартылуда..."
+      "target": "Жазылым автоматты түрде жаңартылуда..."
     },
     {
       "source": "Auto-refreshing subscriptions...",
-      "target": "Жазылымдар авто-жаңартылуда..."
+      "target": "Жазылымдар автоматты түрде жаңартылуда..."
     },
     {
       "source": "Subscription refreshed",
@@ -876,7 +876,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "Қосылым режимі тек proxy болып орнатылды"
+      "target": "Қосылым режимі тек прокси болып орнатылды"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Профиль дереккөзі режимі: ағымдағы локациялар"
+      "target": "Профиль дереккөзі: Сақталған локациялар"
     }
   ],
   "legacyReplacements": [
@@ -1006,7 +1006,7 @@
     },
     {
       "source": "Subscription auto-refresh set to ",
-      "target": "Жазылымды авто-жаңарту орнатылды: "
+      "target": "Жазылымды автоматты жаңарту: "
     },
     {
       "source": "Validation settings saved: ",
@@ -1042,7 +1042,7 @@
     },
     {
       "source": "Proxy stopped. App mode: ",
-      "target": "Proxy тоқтатылды. Қолданба режимі: "
+      "target": "Прокси тоқтатылды. Қолданба режимі: "
     },
     {
       "source": "VPN started on ",
@@ -1050,7 +1050,7 @@
     },
     {
       "source": "Proxy started on ",
-      "target": "Proxy мына жерде іске қосылды: "
+      "target": "Прокси мына жерде іске қосылды: "
     },
     {
       "source": "Restoring VPN: ",
@@ -1062,7 +1062,7 @@
     },
     {
       "source": "Proxy stopped. Will reconnect on next launch.",
-      "target": "Proxy тоқтатылды. Келесі іске қосқанда қайта қосылады."
+      "target": "Прокси тоқтатылды. Келесі іске қосқанда қайта қосылады."
     },
     {
       "source": "Refreshing ",
@@ -1074,7 +1074,7 @@
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "Proxy жаңа ең жақсы локациямен іске қосылуда..."
+      "target": "Прокси жаңа ең жақсы локациямен іске қосылуда..."
     },
     {
       "source": "Subscription locations are read-only. Switch to Saved Locations to save edits.",
@@ -1114,7 +1114,7 @@
     },
     {
       "source": "Selected location removed. Proxy stopped: ",
-      "target": "Таңдалған локация жойылды. Proxy тоқтатылды: "
+      "target": "Таңдалған локация жойылды. прокси тоқтатылды: "
     },
     {
       "source": "Selected location removed: ",
@@ -1126,7 +1126,7 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "Proxy тоқтатылмағандықтан локацияны жою қайтарылды"
+      "target": "Прокси тоқтатылмағандықтан локацияны жою қайтарылды"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
@@ -1138,7 +1138,7 @@
     },
     {
       "source": "Locations imported. Selected location is no longer available, proxy stopped",
-      "target": "Локациялар импортталды. Таңдалған локация енді қолжетімді емес, proxy тоқтатылды"
+      "target": "Локациялар импортталды. Таңдалған локация енді қолжетімді емес, прокси тоқтатылды"
     },
     {
       "source": "Locations imported. Selected location is no longer available, vpn stopped",
@@ -1154,7 +1154,7 @@
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "Proxy тоқтатылмағандықтан локация импорты қайтарылды"
+      "target": "Прокси тоқтатылмағандықтан локация импорты қайтарылды"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",

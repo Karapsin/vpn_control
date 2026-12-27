@@ -274,6 +274,9 @@ class WorkflowInterpreterOrderTests(unittest.TestCase):
         continuation = "      - name: {}\n        if: ${{{{ !cancelled() }}}}\n"
         for name, body in original.items():
             actual = original_agent_step(current[name]) if name == "Test affected agent tools" else current[name]
+            if name == "Check localization catalogs":
+                self.assertTrue(body.rstrip().endswith("run: ./scripts/check_localization.py"))
+                body = body.rstrip() + " --strict"
             # TEST-006 adds only a continuation after an earlier failed check
             # and lets Gradle finish its other tasks; commands stay exact.
             if actual.startswith(continuation.format(name)):
@@ -297,6 +300,7 @@ class WorkflowInterpreterOrderTests(unittest.TestCase):
         broker = current[DISPOSABLE_VPN_BROKER]
         without_broker = source.replace(broker, "", 1)
         mutations = (
+            source.replace("./scripts/check_localization.py --strict", "./scripts/check_localization.py", 1),
             without_broker,
             without_broker.replace(tray, broker + tray, 1),
             source.replace(broker, broker + broker, 1),

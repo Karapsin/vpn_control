@@ -43,12 +43,32 @@ class AppStringsCoverageTest {
             AppLanguage.PERSIAN,
             AppLanguage.HEBREW,
             AppLanguage.URDU,
-            AppLanguage.KURDISH,
             AppLanguage.PASHTO,
         ).forEach { language ->
             assertEquals(LayoutDirection.Rtl, appLayoutDirection(language), language.name)
         }
         assertEquals(LayoutDirection.Ltr, appLayoutDirection(AppLanguage.ENGLISH))
+        // The ku catalog is Kurmanji written in the Latin alphabet.
+        assertEquals(LayoutDirection.Ltr, appLayoutDirection(AppLanguage.KURDISH))
+    }
+
+    @Test
+    fun vpnRoutingHelpUsesTheVisibleSwitchName() {
+        val strings = AppStrings(AppLanguage.ENGLISH)
+        val switch = strings.get(UiText.IGNORE_RULES)
+        assertEquals("Use Rules", switch)
+        for (key in listOf(UiText.ROUTING_DESCRIPTION_VPN, UiText.APP_ASSIGNMENTS_DESCRIPTION_VPN)) {
+            val description = strings.get(key)
+            assertTrue(switch in description && "Ignore Rules" !in description, "$key: $description")
+        }
+    }
+
+    @Test
+    fun locationConfigLabelIncludesTheJsonFormat() {
+        val missing = generatedUiTextTranslations.filterValues { catalog ->
+            "JSON" !in catalog.getValue(UiText.LOCATION_CONFIG_LABEL)
+        }.keys
+        assertTrue(missing.isEmpty(), "Missing JSON format in the location editor: $missing")
     }
 
     @Test
@@ -133,6 +153,54 @@ class AppStringsCoverageTest {
             missing.isEmpty(),
             "Missing generated benchmark status translations: $missing",
         )
+    }
+
+    @Test
+    fun benchmarkStatusCodesAreRenderedAsLabels() {
+        val codes = listOf("tcp_error", "tcp_timeout", "validation_timeout", "custom_config_manual_only")
+        val failures = generatedStatusTranslations.flatMap { (language, catalog) ->
+            codes.mapNotNull { code ->
+                val label = catalog.benchmark.statuses.getValue(code)
+                val message = AppStrings(language).statusMessage("test $code")
+                if ('_' in label || message != catalog.benchmark.test + label) "$language $code -> $message" else null
+            }
+        }
+        assertTrue(failures.isEmpty(), "Untranslated benchmark codes: $failures")
+    }
+
+    @Test
+    fun legacyProfileSourcesUseTheVisibleSourceValues() {
+        val modes = mapOf(
+            ProfileSourceMode.SUBSCRIPTION to UiText.SUBSCRIPTION,
+            ProfileSourceMode.CURRENT_LOCATIONS to UiText.SAVED_LOCATIONS,
+        )
+        val failures = generatedStatusTranslations.keys.flatMap { language ->
+            val strings = AppStrings(language)
+            modes.mapNotNull { (mode, key) ->
+                val message = strings.statusMessage("Profile source mode: ${mode.name}")
+                if (message.contains(strings.get(key), ignoreCase = true)) null else "$language $mode -> $message"
+            }
+        }
+        assertTrue(failures.isEmpty(), "Mismatched legacy profile labels: $failures")
+    }
+
+    @Test
+    fun locationChangesKeepTheIndexAndRollbackAction() {
+        val failures = generatedStatusTranslations.keys.flatMap { language ->
+            val strings = AppStrings(language)
+            val edited = strings.statusMessage(LocationStatusMessages.locationEdited(42))
+            buildList {
+                if ("42" !in edited || ('#' in edited && !Regex("#\\s*42").containsMatchIn(edited))) {
+                    add("$language: $edited")
+                }
+                for (mode in listOf(AppMode.VPN, AppMode.PROXY_ONLY)) {
+                    val removal = strings.statusMessage(LocationStatusMessages.locationRemovalRollbackFailed(mode))
+                    val imported = strings.statusMessage(LocationStatusMessages.locationsImportRollbackFailed(mode))
+                    if (removal == imported) add("$language $mode: $removal")
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), "Ambiguous location messages: $failures")
     }
 
     @Test
@@ -251,6 +319,19 @@ class AppStringsCoverageTest {
             "selected none",
             "selected value",
             "rename subscription",
+            "abbonamento url placeholder",
+            "esporta kind",
+            "posizione config aiuto",
+            "profil deskripsi",
+            "segarkan deskripsi semua",
+            "aplikasi penugasan bantuan",
+            "No lokasi tersedia for ujiing",
+            "No langganan tersimpan yet",
+            "Pilih a lokasi first",
+            "Saved perutean aturan",
+            "recheck posizione",
+            "προσπάθειες πλήθος",
+            "σύστημα εφαρμογή",
             "subscrição kind",
             "rule counts",
             "ignore rules",

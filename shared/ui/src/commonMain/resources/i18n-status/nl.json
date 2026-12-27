@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Beste: ",
-    "test": "test ",
+    "test": "controle ",
     "primary": "primair ",
     "secondary": "secundair ",
     "tcp": "TCP ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Automatisch vernieuwen van abonnement ingesteld op {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Testinstellingen opgeslagen: {0} • groepsgrootte {1} • gelijktijdige vernieuwingen {2} • nieuwe pogingen {3} • locaties per ronde {4}",
     "CUSTOM_DNS_SAVED": "Aangepaste DNS opgeslagen",
     "CUSTOM_DNS_DISABLED": "Aangepaste DNS uitgeschakeld",
     "FIND_BEST_FROM_SUBSCRIPTION": "Beste locatie uit het abonnement zoeken...",
@@ -60,17 +60,17 @@
     "CONNECTION_READY_ON_COMPUTER.VPN": "VPN gereed op deze computer",
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Proxy gereed op deze computer",
     "DESKTOP_APP_INITIALIZED": "App gestart",
-    "RUNTIME_MODE.VPN": "Runtime-modus: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Runtime-modus: Proxy",
+    "RUNTIME_MODE.VPN": "Bedrijfsmodus: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "Bedrijfsmodus: Proxy",
     "LOCAL_PROXY": "Lokale proxy: {0}",
     "RUNTIME_LOG": "Runtimelogboek: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN-moduscontrole geslaagd",
     "PREFLIGHT_PASSED.PROXY_ONLY": "Alleen-proxymoduscontrole geslaagd",
     "PREFLIGHT_FAILED.VPN": "VPN-moduscontrole mislukt: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Alleen-proxymoduscontrole mislukt: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Desktop-VPN-mogelijkheid: gereed",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Desktop-VPN-mogelijkheid: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Desktop-VPN-mogelijkheid: niet gereed",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN op de computer: gereed",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN op de computer: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN op de computer: niet gereed",
     "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Geen locaties beschikbaar voor benchmark",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Zoeken naar beste locatie is verlopen; huidige verbinding wordt behouden",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "TCP-snelheid voor {0} controleren...",
     "CHECKING_LOCATIONS": "{0} locaties controleren...",
     "CHECKING_LOCATION_SOURCE": "{0} locaties uit {searchSourceLabel:1} controleren...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Locaties in groepen testen, van snel naar langzaam, totdat de testwebsite bereikbaar is…",
     "TESTING_LOCATIONS_RANGE": "Locaties {0}-{1} van {2} testen...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Beste locatie uit het abonnement zoeken... Snelste kandidaten in batches testen...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Beste locatie uit opgeslagen locaties zoeken... Snelste kandidaten in batches testen...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} bijwerken...",
     "LOCATION_REFRESHED_COUNT": "{0} locatie bijgewerkt",
     "LOCATIONS_REFRESHED_COUNT": "{0} locaties bijgewerkt",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Uw land bepalen…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Controle van {0} mislukt. De volgende locatie wordt geprobeerd…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Uitgesloten locaties in uw land: {0}",
+    "TRYING_BEST_CANDIDATE": "Locatie {0}/{1} proberen: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Toegang tot de geblokkeerde bron via {0} controleren…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Instellingen voor automatische beveiligde DNS opgeslagen",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Voer een geldig aangepast DoH- of DoT-eindpunt in",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Privésleutel voor SSH-routering geïmporteerd",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Privésleutel voor SSH-routering importeren mislukt: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Instellingen voor SSH-routering zijn ongeldig: {0}",
@@ -478,11 +478,11 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Desktop-shell: Nederland uit Whitelists"
+      "target": "Desktopapp: Nederland uit de lijsten met toegestane items"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktop-app gestart"
+      "target": "Desktopapp gestart"
     },
     {
       "source": "App initialized",
@@ -638,7 +638,7 @@
     },
     {
       "source": "Runtime mode: ",
-      "target": "Runtime-modus: "
+      "target": "Bedrijfsmodus: "
     },
     {
       "source": "Local proxy: ",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Desktop-VPN-mogelijkheid: gereed"
+      "target": "VPN op de computer: gereed"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Desktop-VPN-mogelijkheid: "
+      "target": "VPN op de computer: "
     },
     {
       "source": "VPN mode available",
@@ -1502,11 +1502,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Desktop-VPN-shell gereed"
+      "target": "De VPN-interface op de computer is gereed"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Desktop-Proxy-shell gereed"
+      "target": "De proxy-interface op de computer is gereed"
     },
     {
       "source": "VPN started on ",

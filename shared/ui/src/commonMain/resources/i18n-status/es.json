@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Mejor ubicación: ",
-    "test": "test ",
+    "test": "prueba ",
     "primary": "prueba principal: ",
     "secondary": "prueba secundaria: ",
     "tcp": "TCP: ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Actualización automática de suscripción: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Configuración de prueba guardada: {0} • tamaño del lote: {1} • actualizaciones en paralelo: {2} • reintentos: {3} • ubicaciones por ronda: {4}",
     "CUSTOM_DNS_SAVED": "DNS personalizado guardado",
     "CUSTOM_DNS_DISABLED": "DNS personalizado desactivado",
     "FIND_BEST_FROM_SUBSCRIPTION": "Buscando la mejor ubicación de la suscripción...",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "Ubicación seleccionada: {0}",
     "LOCATION_CHECKED": "Ubicación comprobada: {0}",
     "LOCATION_CHECK_FAILED": "Comprobación de ubicación fallida",
-    "LOCATION_EDITED": "Ubicación # editada: {0}",
+    "LOCATION_EDITED": "Ubicación n.º {0} editada",
     "SAMPLE_RULE_SET_ADDED": "Conjunto de reglas de ejemplo añadido",
     "RULE_SET_DELETED": "Conjunto de reglas {0} eliminado",
     "ROUTING_RULES_SAVED": "Reglas de enrutamiento guardadas",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Comprobando velocidad TCP de {0}...",
     "CHECKING_LOCATIONS": "Comprobando {0} ubicaciones...",
     "CHECKING_LOCATION_SOURCE": "Comprobando {0} ubicaciones de {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Probando las ubicaciones por grupos, de la más rápida a la más lenta, hasta que se pueda acceder al sitio de prueba…",
     "TESTING_LOCATIONS_RANGE": "Probando ubicaciones {0}-{1} de {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Buscando la mejor ubicación de la suscripción... Probando los candidatos más rápidos por lotes...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Buscando la mejor ubicación entre las ubicaciones guardadas... Probando los candidatos más rápidos por lotes...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Actualizando {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} ubicación actualizada",
     "LOCATIONS_REFRESHED_COUNT": "{0} ubicaciones actualizadas",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Detectando tu país…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Error al verificar {0}. Probando la siguiente ubicación…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Ubicaciones excluidas por estar en tu país: {0}",
+    "TRYING_BEST_CANDIDATE": "Probando la ubicación {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Comprobando el acceso al recurso bloqueado a través de {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Se ha guardado la configuración automática de DNS seguro",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Introduce una dirección DoH o DoT personalizada válida",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Clave privada de Enrutamiento SSH importada",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "No se pudo importar la clave privada de Enrutamiento SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "La configuración de Enrutamiento SSH no es válida: {0}",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Las herramientas de ruta/DNS de Windows no están disponibles. El modo VPN necesita netsh.exe y cmdlets de DNS client PowerShell."
+      "target": "Las herramientas de ruta/DNS de Windows no están disponibles. El modo VPN necesita netsh.exe y cmdlets de PowerShell del cliente DNS."
     }
   ],
   "legacyExact": [
@@ -1342,7 +1342,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "Ubicación # editada: "
+      "target": "Ubicación editada n.º "
     },
     {
       "source": "App mode: ",

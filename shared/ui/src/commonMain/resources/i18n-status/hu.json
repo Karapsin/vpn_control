@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Legjobb: ",
-    "test": "test ",
+    "test": "teszt ",
     "primary": "elsődleges ",
     "secondary": "másodlagos ",
     "tcp": "tcp ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Előfizetés automatikus frissítése beállítva: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Tesztbeállítások mentve: {0} • kötegméret: {1} • párhuzamos frissítések: {2} • újrapróbálkozások: {3} • helyek körönként: {4}",
     "CUSTOM_DNS_SAVED": "Egyéni DNS mentve",
     "CUSTOM_DNS_DISABLED": "Egyéni DNS letiltva",
     "FIND_BEST_FROM_SUBSCRIPTION": "Legjobb hely keresése az előfizetésből...",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0} TCP-sebességének ellenőrzése...",
     "CHECKING_LOCATIONS": "{0} hely ellenőrzése...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1} hely ellenőrzése...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "A helyek tesztelése csoportokban, a leggyorsabbtól a leglassabbig, amíg a tesztoldal elérhetővé nem válik…",
     "TESTING_LOCATIONS_RANGE": "Helyek tesztelése: {0}-{1} / {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "A legjobb hely keresése az előfizetésből... A leggyorsabb jelöltek tesztelése kötegekben...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "A legjobb hely keresése a mentett helyek közül... A leggyorsabb jelöltek tesztelése kötegekben...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} frissítése...",
     "LOCATION_REFRESHED_COUNT": "{0} hely frissítve",
     "LOCATIONS_REFRESHED_COUNT": "{0} hely frissítve",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Az országod meghatározása…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "A(z) {0} ellenőrzése sikertelen. A következő hely kipróbálása…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "A saját országodban lévő kizárt helyek száma: {0}",
+    "TRYING_BEST_CANDIDATE": "Hely kipróbálása ({0}/{1}): {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "A letiltott erőforrás elérésének ellenőrzése ezen keresztül: {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Az automatikus biztonságos DNS beállításai mentve",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Adj meg érvényes egyéni DoH- vagy DoT-végpontot",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Az SSH-útválasztás privát kulcsa importálva",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Nem sikerült importálni az SSH-útválasztás privát kulcsát: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Az SSH-útválasztás beállításai érvénytelenek: {0}",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Profilforrás mód: AKTUÁLIS_HELYEK"
+      "target": "Profilforrás: Mentett helyek"
     }
   ],
   "legacyReplacements": [

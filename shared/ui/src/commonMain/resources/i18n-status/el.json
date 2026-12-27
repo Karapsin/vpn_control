@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Καλύτερη: ",
-    "test": "test ",
+    "test": "δοκιμή ",
     "primary": "κύριος ",
     "secondary": "εφεδρικός ",
     "tcp": "TCP ",
@@ -27,16 +27,16 @@
       "blocked": "μπλοκαρισμένο",
       "cached": "από μνήμη",
       "challenge": "έλεγχος",
-      "custom_config_manual_only": "χειροκίνητο",
+      "custom_config_manual_only": "μόνο χειροκίνητος έλεγχος",
       "error": "σφάλμα",
       "manual": "χειροκίνητο",
       "ok": "εντάξει",
       "partial": "μερικό",
-      "tcp_error": "σφάλμα_tcp",
-      "tcp_timeout": "λήξη_tcp",
+      "tcp_error": "σφάλμα TCP",
+      "tcp_timeout": "λήξη χρονικού ορίου TCP",
       "timeout": "λήξη",
       "unreachable": "μη προσβάσιμο",
-      "validation_timeout": "λήξη_ελέγχου"
+      "validation_timeout": "λήξη χρονικού ορίου ελέγχου"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Αυτόματη ανανέωση συνδρομών: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Οι ρυθμίσεις ελέγχου αποθηκεύτηκαν: {0} • μέγεθος ομάδας: {1} • ταυτόχρονες ανανεώσεις: {2} • επαναλήψεις: {3} • τοποθεσίες ανά κύκλο: {4}",
     "CUSTOM_DNS_SAVED": "Το προσαρμοσμένο DNS αποθηκεύτηκε",
     "CUSTOM_DNS_DISABLED": "Το προσαρμοσμένο DNS απενεργοποιήθηκε",
     "FIND_BEST_FROM_SUBSCRIPTION": "Εύρεση καλύτερης τοποθεσίας από τη συνδρομή...",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Έλεγχος ταχύτητας TCP για {0}...",
     "CHECKING_LOCATIONS": "Έλεγχος {0} τοποθεσιών...",
     "CHECKING_LOCATION_SOURCE": "Έλεγχος {0} τοποθεσιών {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Δοκιμή τοποθεσιών σε ομάδες, από την ταχύτερη προς την πιο αργή, μέχρι να είναι προσβάσιμος ο ιστότοπος δοκιμής…",
     "TESTING_LOCATIONS_RANGE": "Δοκιμή τοποθεσιών {0}-{1} από {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Εύρεση της καλύτερης τοποθεσίας από τη συνδρομή... Δοκιμή των ταχύτερων υποψηφίων σε παρτίδες...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Εύρεση της καλύτερης τοποθεσίας από τις αποθηκευμένες τοποθεσίες... Δοκιμή των ταχύτερων υποψηφίων σε παρτίδες...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Ανανέωση {0}...",
     "LOCATION_REFRESHED_COUNT": "Ανανεώθηκε {0} τοποθεσία",
     "LOCATIONS_REFRESHED_COUNT": "Ανανεώθηκαν {0} τοποθεσίες",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Εντοπισμός της χώρας σας…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Ο έλεγχος για την τοποθεσία {0} απέτυχε. Δοκιμή της επόμενης τοποθεσίας…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Τοποθεσίες που εξαιρέθηκαν επειδή βρίσκονται στη χώρα σας: {0}",
+    "TRYING_BEST_CANDIDATE": "Δοκιμή τοποθεσίας {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Έλεγχος πρόσβασης στον αποκλεισμένο πόρο μέσω της τοποθεσίας {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Οι ρυθμίσεις αυτόματου ασφαλούς DNS αποθηκεύτηκαν",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Εισαγάγετε μια έγκυρη προσαρμοσμένη διεύθυνση DoH ή DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Το ιδιωτικό κλειδί για τη Δρομολόγηση SSH εισήχθη",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Δεν ήταν δυνατή η εισαγωγή του ιδιωτικού κλειδιού για τη Δρομολόγηση SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Οι ρυθμίσεις για τη Δρομολόγηση SSH δεν είναι έγκυρες: {0}",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "σφάλμα εργαλείων route/DNS: "
+      "target": "σφάλμα εργαλείων δρομολόγησης και DNS: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "εργαλεία route/DNS"
+      "target": "εργαλεία δρομολόγησης και DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Τα εργαλεία route/DNS των Windows δεν είναι διαθέσιμα. Η λειτουργία VPN απαιτεί το netsh.exe και τα cmdlet PowerShell του προγράμματος-πελάτη DNS."
+      "target": "Τα εργαλεία δρομολόγησης και DNS των Windows δεν είναι διαθέσιμα. Η λειτουργία VPN απαιτεί το netsh.exe και τα cmdlet PowerShell του προγράμματος-πελάτη DNS."
     },
     {
       "source": "VPN ready on this computer",

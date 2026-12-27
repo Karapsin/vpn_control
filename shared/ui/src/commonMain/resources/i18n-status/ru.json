@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Автообновление подписки: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Настройки проверки сохранены: {0} • группа {1} • обновление {2} • повторы {3} • окно {4}",
+    "VALIDATION_SETTINGS_SAVED": "Настройки проверки сохранены: {0} • группа {1} • обновлений: {2} • повторов: {3} • окно {4}",
     "CUSTOM_DNS_SAVED": "Пользовательский DNS сохранен",
     "CUSTOM_DNS_DISABLED": "Пользовательский DNS отключен",
     "FIND_BEST_FROM_SUBSCRIPTION": "Поиск лучшей локации из подписки...",
@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Прокси на компьютере готов",
     "DESKTOP_APP_INITIALIZED": "Приложение запущено",
     "RUNTIME_MODE.VPN": "Текущий режим: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Текущий режим: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "Текущий режим: прокси",
     "LOCAL_PROXY": "Локальный прокси: {0}",
     "RUNTIME_LOG": "Журнал работы: {0}",
     "PREFLIGHT_PASSED.VPN": "Проверка режима VPN пройдена",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Проверка скорости TCP для {0}...",
     "CHECKING_LOCATIONS": "Проверка локаций: {0}...",
     "CHECKING_LOCATION_SOURCE": "Проверка локаций {searchSourceLabel:1}: {0}...",
-    "TESTING_FASTEST_CANDIDATES": "Проверка локаций группами от самых быстрых к медленным, пока тестовый сайт не откроется...",
+    "TESTING_FASTEST_CANDIDATES": "Проверяем локации группами, начиная с самых быстрых, пока не откроется сайт для проверки…",
     "TESTING_LOCATIONS_RANGE": "Проверка локаций {0}-{1} из {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Поиск лучшей локации из подписки... Проверка самых быстрых кандидатов партиями...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Поиск лучшей сохранённой локации... Проверка самых быстрых кандидатов партиями...",
@@ -307,11 +307,11 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Обновление {0}...",
     "LOCATION_REFRESHED_COUNT": "Обновлена {0} локация",
     "LOCATIONS_REFRESHED_COUNT": "Обновлено локаций: {0}",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
+    "DETECTING_COUNTRY": "Определяем вашу страну…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Не удалось проверить локацию «{0}». Пробуем следующую…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Исключено локаций в вашей стране: {0}",
+    "TRYING_BEST_CANDIDATE": "Проверяем локацию {0} из {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Проверяем доступ к заблокированному ресурсу через «{0}»…",
     "SECURE_DNS_AUTOMATIC_SAVED": "Автоматический защищённый DNS сохранён",
     "CUSTOM_DNS_ENDPOINT_INVALID": "Введите корректный адрес DoH или DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Закрытый ключ для маршрутизации через SSH импортирован",
@@ -382,7 +382,7 @@
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "Вставьте корректную ссылку импорта remote-profile sing-box или прямой URL подписки."
+      "target": "Вставьте корректную ссылку для импорта удалённого профиля sing-box или прямой URL подписки."
     },
     {
       "source": "VPN import link",
@@ -742,7 +742,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Инструменты маршрутизации/DNS Windows недоступны. Режиму VPN нужны netsh.exe и команды PowerShell для DNS Client."
+      "target": "Инструменты маршрутизации и DNS в Windows недоступны. Для работы VPN нужны netsh.exe и команды PowerShell для DNS-клиента."
     }
   ],
   "legacyExact": [
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Источник профиля: сохранённые локации"
+      "target": "Источник профиля: Сохраненные локации"
     }
   ],
   "legacyReplacements": [

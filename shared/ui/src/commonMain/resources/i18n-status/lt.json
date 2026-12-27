@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Geriausia: ",
-    "test": "test ",
+    "test": "patikra ",
     "primary": "pirminis ",
     "secondary": "antrinis ",
     "tcp": "TCP ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Automatinis prenumeratos atnaujinimas nustatytas į {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Tikrinimo nustatymai išsaugoti: {0} • grupės dydis: {1} • vienalaikiai atnaujinimai: {2} • pakartojimai: {3} • vietos patikros grupėje: {4}",
     "CUSTOM_DNS_SAVED": "Pasirinktinis DNS išsaugotas",
     "CUSTOM_DNS_DISABLED": "Pasirinktinis DNS išjungtas",
     "FIND_BEST_FROM_SUBSCRIPTION": "Ieškoma geriausios vietos iš prenumeratos...",
@@ -65,9 +65,9 @@
     "LOCAL_PROXY": "Vietinis proxy: {0}",
     "RUNTIME_LOG": "Vykdymo žurnalas: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN režimo išankstinė patikra sėkminga",
-    "PREFLIGHT_PASSED.PROXY_ONLY": "Proxy-only režimo išankstinė patikra sėkminga",
+    "PREFLIGHT_PASSED.PROXY_ONLY": "Režimo „Tik proxy“ išankstinė patikra sėkminga",
     "PREFLIGHT_FAILED.VPN": "VPN režimo išankstinė patikra nepavyko: {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "Proxy-only režimo išankstinė patikra nepavyko: {checkCount}",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "Režimo „Tik proxy“ išankstinė patikra nepavyko: {checkCount}",
     "DESKTOP_VPN_CAPABILITY_READY": "Darbalaukio VPN galimybė: paruošta",
     "DESKTOP_VPN_CAPABILITY_ERROR": "Darbalaukio VPN galimybė: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Darbalaukio VPN galimybė: neparuošta",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Tikrinama {0} TCP sparta...",
     "CHECKING_LOCATIONS": "Tikrinamos {0} vietos...",
     "CHECKING_LOCATION_SOURCE": "Tikrinamos {0} {searchSourceLabel:1} vietos...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Vietos tikrinamos grupėmis nuo greičiausios iki lėčiausios, kol pavyks pasiekti tikrinimo svetainę…",
     "TESTING_LOCATIONS_RANGE": "Tikrinamos vietos {0}-{1} iš {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Ieškoma geriausios vietos prenumeratoje... Greičiausi kandidatai tikrinami paketais...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Ieškoma geriausios vietos tarp išsaugotų vietų... Greičiausi kandidatai tikrinami paketais...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Atnaujinama {0}...",
     "LOCATION_REFRESHED_COUNT": "Atnaujinta {0} vieta",
     "LOCATIONS_REFRESHED_COUNT": "Atnaujinta {0} vietų",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Nustatoma jūsų šalis…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Nepavyko patikrinti vietos „{0}“. Bandoma kita vieta…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Atmesta vietų jūsų šalyje: {0}",
+    "TRYING_BEST_CANDIDATE": "Bandoma vieta {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Tikrinama, ar per vietą „{0}“ galima pasiekti užblokuotą išteklių…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Automatinio saugiojo DNS nustatymai išsaugoti",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Įveskite tinkamą pasirinktinį DoH arba DoT adresą",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH maršrutizavimas: privatusis raktas importuotas",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH maršrutizavimas: nepavyko importuoti privačiojo rakto: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH maršrutizavimas: netinkami nustatymai: {0}",
@@ -482,7 +482,7 @@
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktop programa inicijuota"
+      "target": "Kompiuterio programa paruošta"
     },
     {
       "source": "App initialized",
@@ -662,7 +662,7 @@
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "Proxy-only režimo išankstinė patikra sėkminga"
+      "target": "Režimo „Tik proxy“ išankstinė patikra sėkminga"
     },
     {
       "source": "VPN mode preflight failed: ",
@@ -670,7 +670,7 @@
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "Proxy-only režimo išankstinė patikra nepavyko: "
+      "target": "Režimo „Tik proxy“ išankstinė patikra nepavyko: "
     },
     {
       "source": "VPN mode unavailable: ",
@@ -678,7 +678,7 @@
     },
     {
       "source": "Proxy-only mode unavailable: ",
-      "target": "Proxy-only režimas nepasiekiamas: "
+      "target": "Režimas „Tik proxy“ nepasiekiamas: "
     },
     {
       "source": "Desktop VPN capability: ready",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Profilio šaltinio režimas: DABARTINĖS_VIETOS"
+      "target": "Profilio šaltinis: Išsaugotos vietos"
     }
   ],
   "legacyReplacements": [

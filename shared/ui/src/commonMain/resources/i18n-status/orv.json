@@ -1,7 +1,7 @@
 {
   "dynamic": {
     "findingSubscription": "Поискъ лучшего места изъ грамоты...",
-    "findingSaved": "Поискъ лучшей сохраненной места...",
+    "findingSaved": "Поискъ лучшаго изъ сохранённыхъ мѣстъ...",
     "testingFastestCandidates": "Проверка самыхъ быстрыхъ кандидатовъ по группамъ...",
     "checkingLocations": "Проверка местъ: {count}...",
     "testingLocationsRange": "Проверка местъ {start}-{end} изъ {total}...",
@@ -17,8 +17,8 @@
     "refreshIntervalEveryHour": "каждый часъ"
   },
   "benchmark": {
-    "best": "Лучшая место: ",
-    "test": "test ",
+    "best": "Лучшее мѣсто: ",
+    "test": "испытаніе: ",
     "primary": "основной тестъ: ",
     "secondary": "резервный тестъ: ",
     "tcp": "TCP: ",
@@ -44,11 +44,11 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Автообновление грамоты: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Уставъ провѣрки сохранёнъ: {0} • группа {1} • обновленій: {2} • повторовъ: {3} • окно {4}",
     "CUSTOM_DNS_SAVED": "Свой DNS сохраненъ",
     "CUSTOM_DNS_DISABLED": "Свой DNS отключенъ",
     "FIND_BEST_FROM_SUBSCRIPTION": "Поискъ лучшего места изъ грамоты...",
-    "FIND_BEST_FROM_SAVED": "Поискъ лучшей сохраненной места...",
+    "FIND_BEST_FROM_SAVED": "Поискъ лучшаго изъ сохранённыхъ мѣстъ...",
     "STARTING_CONNECTION.VPN": "Запускъ тайной сѣти...",
     "STARTING_CONNECTION.PROXY_ONLY": "Запускъ местного посредника...",
     "STARTING_CONNECTION_WITH_BEST.VPN": "Запускъ тайной сѣти с лучшимъ местомъ...",
@@ -70,7 +70,7 @@
     "PREFLIGHT_FAILED.PROXY_ONLY": "Проверка режима одного посредника не пройдена: {checkCount}",
     "DESKTOP_VPN_CAPABILITY_READY": "Тайная сѣть на считальнице: готова",
     "DESKTOP_VPN_CAPABILITY_ERROR": "Тайная сѣть на считальнице: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Тайная сѣть на считальнице: не готово",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Тайная сѣть на считальницѣ: не готова",
     "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Нетъ местъ для проверки",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Поискъ лучшего места превысилъ время ожидания; текущее подключение сохранено",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
@@ -87,7 +87,7 @@
     "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Посредникъ запущенъ, но лучшее место сохранить не удалось",
     "BACKGROUND_REFRESH_FINDING_BEST": "Обновление грамоты завершено. Поискъ лучшего места...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Обновление грамоты завершено, но для фонового переключения требуется разрешение тайной сѣти. Предыдущее место тайной сѣти оставлено какъ запасное.",
-    "NO_SUITABLE_LOCATION_FOUND": "Подходящая место не найдена",
+    "NO_SUITABLE_LOCATION_FOUND": "Подходящаго мѣста не найдено",
     "BEST_LOCATION_NOT_MAPPED": "Лучшее место не удалось соотнести со спискомъ на считальнице",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Активированы все грамоты",
     "ACTIVATED_SUBSCRIPTION": "Грамота {0} активирована",
@@ -116,7 +116,7 @@
     "SUBSCRIPTION_LOCATION_SAVE_READ_ONLY": "Места изъ грамоты токмо для чтения. Перейдите къ сохранённымъ местамъ, дабы сохранить правки.",
     "INVALID_LOCATION_CONFIG": "Некорректная конфигурация места",
     "LOCATION_ALREADY_SAVED": "Место уже сохранено: {0}",
-    "LOCATION_EDIT_UNAVAILABLE": "Редактируемая место больше недоступна",
+    "LOCATION_EDIT_UNAVAILABLE": "Правимое мѣсто болѣе недоступно",
     "LOCATION_ADDED": "Место добавлено: {0}",
     "LOCATION_UPDATED_AND_MERGED": "Место обновлено и соединено: {0}",
     "LOCATION_UPDATED": "Место обновлено: {0}",
@@ -125,16 +125,16 @@
     "LOCATION_REMOVED": "Место удалено: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "Избранное место удалено. Тайная сѣть остановлена: {1}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Избранное место удалено. Посредникъ остановленъ: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "Удаление места откачено, понеже тайную сѣть не удалось остановить",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Удаление места откачено, понеже посредника не удалось остановить",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "Удаленіе мѣста отмѣнено, понеже тайную сѣть не удалось остановить",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Удаленіе мѣста отмѣнено, понеже посредника не удалось остановить",
     "IMPORT_LOCATIONS_BLOCKED": "Переключитесь на сохраненные места, чтобы внести места",
     "IMPORT_LOCATIONS_FAILED": "Не удалось принять места",
     "LOCATIONS_IMPORTED": "Места внесены",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "Места внесены. Выбранное место больше недоступно",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "Места приняты. Избранное место боле недоступно, тайная сѣть остановлена",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Места приняты. Избранное место боле недоступно, посредникъ остановленъ",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "Принятие местъ откачено, понеже тайную сѣть не удалось остановить",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Принятие местъ откачено, понеже посредника не удалось остановить",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "Внесеніе мѣстъ отмѣнено, понеже тайную сѣть не удалось остановить",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Внесеніе мѣстъ отмѣнено, понеже посредника не удалось остановить",
     "CLIPBOARD_EMPTY": "Буферъ обмена пустъ",
     "CLIPBOARD_READ_FAILED": "Не удалось прочести буферъ обмена",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "Текстъ грамоты загруженъ во вкладку личины",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Проверка скорости TCP для {0}...",
     "CHECKING_LOCATIONS": "Проверка местъ: {0}...",
     "CHECKING_LOCATION_SOURCE": "Проверка местъ {searchSourceLabel:1}: {0}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Испытываемъ мѣста группами, начиная съ самыхъ быстрыхъ, покуда не откроется сайтъ для провѣрки…",
     "TESTING_LOCATIONS_RANGE": "Проверка местъ {0}-{1} изъ {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Поискъ лучшего места изъ грамоты... Проверка самыхъ быстрыхъ кандидатовъ группами...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Поискъ лучшего места изъ сохраненныхъ местъ... Проверка самыхъ быстрыхъ кандидатовъ группами...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Обновление грамоты {0}...",
     "LOCATION_REFRESHED_COUNT": "Обновлено место: {0}",
     "LOCATIONS_REFRESHED_COUNT": "Обновлено местъ: {0}",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Опредѣляемъ вашу страну…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Не удалось провѣрить мѣсто «{0}». Испытуемъ слѣдующее…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Исключено мѣстъ въ вашей странѣ: {0}",
+    "TRYING_BEST_CANDIDATE": "Испытуемъ мѣсто {0} изъ {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Провѣряемъ доступъ къ запретному сѣтевому источнику чрезъ «{0}»…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Выборъ защищённаго DNS по умолчанію сохранёнъ",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Укажите вѣрный адресъ DoH или DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Тайный ключъ пути чрезъ SSH внесенъ",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Не удалось внести тайный ключъ пути чрезъ SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Уставы пути чрезъ SSH недѣйствительны: {0}",
@@ -382,7 +382,7 @@
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "Вставьте корректную ссылку внесения remote-profile sing-box или прямой URL грамоты."
+      "target": "Вставьте вѣрную ссылку для внесенія удалённой личины sing-box либо прямой URL грамоты."
     },
     {
       "source": "VPN import link",
@@ -430,11 +430,11 @@
     },
     {
       "source": "Applying selected location...",
-      "target": "Применение выбранной места..."
+      "target": "Примѣненіе избраннаго мѣста..."
     },
     {
       "source": "Applying updated selected location...",
-      "target": "Применение обновленной выбранной места..."
+      "target": "Примѣненіе обновлённаго избраннаго мѣста..."
     },
     {
       "source": "Best location search timed out; keeping the current connection",
@@ -502,7 +502,7 @@
     },
     {
       "source": "Failed to apply updated selected location",
-      "target": "Не удалось применить обновленную выбранную место"
+      "target": "Не удалось примѣнить обновлённое избранное мѣсто"
     },
     {
       "source": "Failed to export diagnostics",
@@ -518,7 +518,7 @@
     },
     {
       "source": "Failed to find a replacement location",
-      "target": "Не удалось найти заменяющую место"
+      "target": "Не удалось обрѣсти мѣсто на замѣну"
     },
     {
       "source": "Failed to import file",
@@ -586,7 +586,7 @@
     },
     {
       "source": "No suitable location found",
-      "target": "Подходящая место не найдена"
+      "target": "Подходящаго мѣста не найдено"
     },
     {
       "source": "Per-profile totals enabled",
@@ -754,7 +754,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Орудия путей/DNS Windows недоступны. Тайной сѣти нужны netsh.exe и команды PowerShell для DNS Client."
+      "target": "Орудія управленія путями и DNS въ Windows недоступны. Для тайной сѣти нужны netsh.exe и команды PowerShell для службы DNS."
     }
   ],
   "legacyExact": [
@@ -800,7 +800,7 @@
     },
     {
       "source": "Finding the best location from saved locations...",
-      "target": "Поискъ лучшей сохраненной места..."
+      "target": "Поискъ лучшаго изъ сохранённыхъ мѣстъ..."
     },
     {
       "source": "Location search cancelled",
@@ -820,7 +820,7 @@
     },
     {
       "source": "Add at least one saved location first",
-      "target": "Сначала добавьте хотя бы одну сохраненную место"
+      "target": "Сперва добавьте хотя бы одно сохранённое мѣсто"
     },
     {
       "source": "Select a location first",
@@ -948,7 +948,7 @@
     },
     {
       "source": "Location to edit is no longer available",
-      "target": "Редактируемая место больше недоступна"
+      "target": "Правимое мѣсто болѣе недоступно"
     },
     {
       "source": "Diagnostics export opened",
@@ -1146,11 +1146,11 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "Удаление места откачено, понеже посредника не удалось остановить"
+      "target": "Удаленіе мѣста отмѣнено, понеже посредника не удалось остановить"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "Удаление места откачено, понеже тайную сѣть не удалось остановить"
+      "target": "Удаленіе мѣста отмѣнено, понеже тайную сѣть не удалось остановить"
     },
     {
       "source": "Failed to import locations",
@@ -1174,11 +1174,11 @@
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "Принятие местъ откачено, понеже посредника не удалось остановить"
+      "target": "Внесеніе мѣстъ отмѣнено, понеже посредника не удалось остановить"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "Принятие местъ откачено, понеже тайную сѣть не удалось остановить"
+      "target": "Внесеніе мѣстъ отмѣнено, понеже тайную сѣть не удалось остановить"
     }
   ]
 }

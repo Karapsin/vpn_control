@@ -27,16 +27,16 @@
       "blocked": "blocked",
       "cached": "cached",
       "challenge": "challenge",
-      "custom_config_manual_only": "custom_config_manual_only",
+      "custom_config_manual_only": "manual check only for custom configurations",
       "error": "error",
       "manual": "manual",
       "ok": "ok",
       "partial": "partial",
-      "tcp_error": "tcp_error",
-      "tcp_timeout": "tcp_timeout",
+      "tcp_error": "TCP error",
+      "tcp_timeout": "TCP timeout",
       "timeout": "timeout",
       "unreachable": "unreachable",
-      "validation_timeout": "validation_timeout"
+      "validation_timeout": "verification timed out"
     }
   },
   "structured": {
@@ -988,11 +988,11 @@
     },
     {
       "source": "Profile source mode: SUBSCRIPTION",
-      "target": "Profile source mode: SUBSCRIPTION"
+      "target": "Profile Source: Subscription"
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Profile source mode: CURRENT_LOCATIONS"
+      "target": "Profile Source: Saved Locations"
     }
   ],
   "legacyReplacements": [

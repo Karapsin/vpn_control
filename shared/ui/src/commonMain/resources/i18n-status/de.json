@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Bester Standort: ",
-    "test": "test ",
+    "test": "Prüfung ",
     "primary": "Primärtest: ",
     "secondary": "Sekundärtest: ",
     "tcp": "TCP: ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Abo-Autoaktualisierung: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Testeinstellungen gespeichert: {0} • Gruppengröße {1} • parallele Aktualisierungen {2} • Wiederholungen {3} • Standorte pro Prüfrunde {4}",
     "CUSTOM_DNS_SAVED": "Benutzerdefiniertes DNS gespeichert",
     "CUSTOM_DNS_DISABLED": "Benutzerdefiniertes DNS deaktiviert",
     "FIND_BEST_FROM_SUBSCRIPTION": "Bester Standort aus dem Abo wird gesucht...",
@@ -86,7 +86,7 @@
     "BEST_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN gestartet, aber der beste Standort konnte nicht gespeichert werden",
     "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Proxy gestartet, aber der beste Standort konnte nicht gespeichert werden",
     "BACKGROUND_REFRESH_FINDING_BEST": "Abo-Aktualisierung abgeschlossen. Bester Standort wird gesucht...",
-    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Abo-Aktualisierung abgeschlossen, aber zum Wechseln im Hintergrund ist eine VPN-Berechtigung erforderlich. Vorheriger VPN-Standort bleibt als Fallback erhalten.",
+    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Abo-Aktualisierung abgeschlossen, aber zum Wechseln im Hintergrund ist eine VPN-Berechtigung erforderlich. Vorheriger VPN-Standort bleibt als Reserve erhalten.",
     "NO_SUITABLE_LOCATION_FOUND": "Kein geeigneter Standort gefunden",
     "BEST_LOCATION_NOT_MAPPED": "Bester Standort konnte nicht der Liste auf diesem Computer zugeordnet werden",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Alle Abos aktiviert",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "Ausgewählter Standort: {0}",
     "LOCATION_CHECKED": "Standort geprüft: {0}",
     "LOCATION_CHECK_FAILED": "Standortprüfung fehlgeschlagen",
-    "LOCATION_EDITED": "Standort # bearbeitet: {0}",
+    "LOCATION_EDITED": "Standort #{0} bearbeitet",
     "SAMPLE_RULE_SET_ADDED": "Beispiel-Regelsatz hinzugefügt",
     "RULE_SET_DELETED": "Regelsatz {0} gelöscht",
     "ROUTING_RULES_SAVED": "Routing-Regeln gespeichert",
@@ -234,10 +234,10 @@
     "CHECKING_TCP_SPEED": "TCP-Geschwindigkeit für {0} wird geprüft...",
     "CHECKING_LOCATIONS": "{0} Standorte werden geprüft...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1}-Standorte werden geprüft...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Die Standorte werden vom schnellsten bis zum langsamsten in Gruppen geprüft, bis die Testwebsite erreichbar ist…",
     "TESTING_LOCATIONS_RANGE": "Standorte {0}-{1} von {2} werden getestet...",
-    "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Bester Standort aus dem Abo wird gesucht... Schnellste Kandidaten werden stapelweise getestet...",
-    "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Bester Standort aus gespeicherten Standorten wird gesucht... Schnellste Kandidaten werden stapelweise getestet...",
+    "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Bester Standort aus dem Abo wird gesucht… Die schnellsten Standorte werden in Gruppen geprüft…",
+    "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Bester gespeicherter Standort wird gesucht… Die schnellsten Standorte werden in Gruppen geprüft…",
     "BEST_LOCATION_SUMMARY": "Bester: {0} • {1}",
     "SELECTED_LOCATION_APPLYING": "Ausgewählter Standort wird angewendet...",
     "UPDATED_SELECTED_LOCATION_APPLYING": "Aktualisierter ausgewählter Standort wird angewendet...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} wird aktualisiert...",
     "LOCATION_REFRESHED_COUNT": "{0} Standort aktualisiert",
     "LOCATIONS_REFRESHED_COUNT": "{0} Standorte aktualisiert",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Ihr Land wird ermittelt…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Prüfung für {0} fehlgeschlagen. Der nächste Standort wird getestet…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Ausgeschlossene Standorte im eigenen Land: {0}",
+    "TRYING_BEST_CANDIDATE": "Standort {0}/{1} wird getestet: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Zugriff auf die gesperrte Ressource über {0} wird geprüft…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Automatisches sicheres DNS gespeichert",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Geben Sie einen gültigen benutzerdefinierten DoH- oder DoT-Endpunkt ein",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Privater Schlüssel für SSH-Routing importiert",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Privater Schlüssel für SSH-Routing konnte nicht importiert werden: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Einstellungen für SSH-Routing sind ungültig: {0}",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Desktop-Shell: Niederlande aus Positivlisten"
+      "target": "Desktop-App: Niederlande aus den Freigabelisten"
     },
     {
       "source": "Desktop app initialized",
@@ -626,7 +626,7 @@
     },
     {
       "source": "Subscription refresh finished, but VPN permission is required to switch in background. Previous VPN location kept as a fallback.",
-      "target": "Abo-Aktualisierung abgeschlossen, aber zum Wechseln im Hintergrund ist eine VPN-Berechtigung erforderlich. Vorheriger VPN-Standort bleibt als Fallback erhalten."
+      "target": "Abo-Aktualisierung abgeschlossen, aber zum Wechseln im Hintergrund ist eine VPN-Berechtigung erforderlich. Vorheriger VPN-Standort bleibt als Reserve erhalten."
     },
     {
       "source": "Subscription refresh finished. Finding the best location...",
@@ -1342,7 +1342,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "Standort # bearbeitet: "
+      "target": "Bearbeiteter Standort #"
     },
     {
       "source": "App mode: ",

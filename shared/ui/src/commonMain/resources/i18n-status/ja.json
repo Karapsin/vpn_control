@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "最適: ",
-    "test": "test ",
+    "test": "テスト ",
     "primary": "プライマリ ",
     "secondary": "セカンダリ ",
     "tcp": "TCP ",
@@ -27,13 +27,13 @@
       "blocked": "ブロック",
       "cached": "キャッシュ",
       "challenge": "チャレンジ",
-      "custom_config_manual_only": "手動",
+      "custom_config_manual_only": "カスタム設定は手動テストのみ",
       "error": "エラー",
       "manual": "手動",
       "ok": "OK",
       "partial": "一部",
-      "tcp_error": "tcpエラー",
-      "tcp_timeout": "tcpタイムアウト",
+      "tcp_error": "TCP エラー",
+      "tcp_timeout": "TCP タイムアウト",
       "timeout": "タイムアウト",
       "unreachable": "到達不可",
       "validation_timeout": "検証タイムアウト"
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "サブスクリプション自動更新を設定しました: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "検証設定を保存しました：{0} • バッチサイズ {1} • 同時更新数 {2} • 再試行回数 {3} • 同時検証数 {4}",
     "CUSTOM_DNS_SAVED": "カスタム DNS を保存しました",
     "CUSTOM_DNS_DISABLED": "カスタム DNS を無効にしました",
     "FIND_BEST_FROM_SUBSCRIPTION": "サブスクリプションから最適なロケーションを検索中...",
@@ -125,16 +125,16 @@
     "LOCATION_REMOVED": "ロケーションを削除しました: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "選択中のロケーションを削除しました。VPN を停止しました: {1}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "選択中のロケーションを削除しました。プロキシを停止しました: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN を停止できなかったため、ロケーション変更を元に戻しました",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "プロキシを停止できなかったため、ロケーション変更を元に戻しました",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN を停止できなかったため、ロケーションの削除を取り消しました",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "プロキシを停止できなかったため、ロケーションの削除を取り消しました",
     "IMPORT_LOCATIONS_BLOCKED": "ロケーションをインポートするには保存済みロケーションに切り替えてください",
     "IMPORT_LOCATIONS_FAILED": "ロケーションをインポートできませんでした",
     "LOCATIONS_IMPORTED": "ロケーション インポート済み",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "選択中のロケーションは利用できなくなりました",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "ロケーションをインポートしました。選択中のロケーションは利用できなくなったため、VPN を停止しました",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "ロケーションをインポートしました。選択中のロケーションは利用できなくなったため、プロキシを停止しました",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN を停止できなかったため、ロケーション変更を元に戻しました",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "プロキシを停止できなかったため、ロケーション変更を元に戻しました",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN を停止できなかったため、ロケーションのインポートを取り消しました",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "プロキシを停止できなかったため、ロケーションのインポートを取り消しました",
     "CLIPBOARD_EMPTY": "クリップボードが空です",
     "CLIPBOARD_READ_FAILED": "クリップボード 読み取り 失敗",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "サブスクリプションのテキストをプロフィールタブに読み込みました",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "選択中のロケーションを設定しました: {0}",
     "LOCATION_CHECKED": "ロケーションを確認しました: {0}",
     "LOCATION_CHECK_FAILED": "ロケーション確認に失敗しました",
-    "LOCATION_EDITED": "編集しました ロケーション #{0}",
+    "LOCATION_EDITED": "ロケーション #{0} を編集しました",
     "SAMPLE_RULE_SET_ADDED": "サンプルのルールセットを追加しました",
     "RULE_SET_DELETED": "ルールセット {0} を削除しました",
     "ROUTING_RULES_SAVED": "ルーティング ルール 保存済み",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0}のTCP速度を確認しています...",
     "CHECKING_LOCATIONS": "{0}件のロケーションを確認しています...",
     "CHECKING_LOCATION_SOURCE": "{0}件の{searchSourceLabel:1}ロケーションを確認しています...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "テストサイトに接続できるまで、ロケーションを速い順にグループごとにテストしています…",
     "TESTING_LOCATIONS_RANGE": "ロケーション{0}～{1}件目（全{2}件）をテストしています...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "サブスクリプションから最適なロケーションを探しています... 最速の候補をバッチでテストしています...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "保存済みロケーションから最適なロケーションを探しています... 最速の候補をバッチでテストしています...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0}を更新しています...",
     "LOCATION_REFRESHED_COUNT": "{0}件のロケーションを更新しました",
     "LOCATIONS_REFRESHED_COUNT": "{0}件のロケーションを更新しました",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "現在の国を判定中…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "{0} の検証に失敗しました。次のロケーションを試しています…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "現在の国と同じ国のロケーションを除外しました：{0}",
+    "TRYING_BEST_CANDIDATE": "候補 {0}/{1} を試しています：{2}",
+    "VERIFYING_BLOCKED_RESOURCE": "{0} 経由でブロックされたリソースへの接続を確認中…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "セキュア DNS の自動設定を保存しました",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "有効な DoH または DoT エンドポイントを入力してください",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH ルーティングの秘密鍵をインポートしました",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH ルーティングの秘密鍵をインポートできませんでした: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH ルーティングの設定が無効です: {0}",
@@ -988,7 +988,7 @@
     },
     {
       "source": "Profile source mode: SUBSCRIPTION",
-      "target": "プロファイルソース: 購読"
+      "target": "プロファイルソース：サブスクリプション"
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
@@ -1050,19 +1050,19 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "プロキシを停止できなかったため、ロケーション変更を元に戻しました"
+      "target": "プロキシを停止できなかったため、ロケーションの削除を取り消しました"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "VPN を停止できなかったため、ロケーション変更を元に戻しました"
+      "target": "VPN を停止できなかったため、ロケーションの削除を取り消しました"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "プロキシを停止できなかったため、ロケーション変更を元に戻しました"
+      "target": "プロキシを停止できなかったため、ロケーションのインポートを取り消しました"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "VPN を停止できなかったため、ロケーション変更を元に戻しました"
+      "target": "VPN を停止できなかったため、ロケーションのインポートを取り消しました"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",
@@ -1590,7 +1590,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "編集しました ロケーション #"
+      "target": "編集したロケーション #"
     },
     {
       "source": "App mode: ",

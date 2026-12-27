@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "غوره: ",
-    "test": "test ",
+    "test": "ازموینه: ",
     "primary": "لومړنی ",
     "secondary": "دویم ",
     "tcp": "TCP ",
@@ -26,17 +26,17 @@
     "statuses": {
       "blocked": "بند شوی",
       "cached": "زېرمه شوی",
-      "challenge": "چلېنج",
-      "custom_config_manual_only": "دودیز_سازونه_یوازې_لاسي",
+      "challenge": "نورې کره‌کتنې ته اړتیا ده",
+      "custom_config_manual_only": "دودیزه سازونه یوازې په لاسي ډول ازمویل کېږي",
       "error": "تېروتنه",
       "manual": "لاسي",
       "ok": "سم",
       "partial": "جزوي",
-      "tcp_error": "TCP_تېروتنه",
-      "tcp_timeout": "TCP_وخت_پای",
-      "timeout": "وخت_پای",
-      "unreachable": "نه_رسېدونکی",
-      "validation_timeout": "د_اعتبار_وخت_پای"
+      "tcp_error": "د TCP تېروتنه",
+      "tcp_timeout": "د TCP وخت پای ته ورسېد",
+      "timeout": "وخت پای ته ورسېد",
+      "unreachable": "د لاسرسي وړ نه دی",
+      "validation_timeout": "د کره‌کتنې وخت پای ته ورسېد"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "د ګډون اتومات تازه کول وټاکل شول: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "د کره‌کتنې امستنې خوندي شوې: {0} • د ډلې اندازه {1} • هممهاله تازه کول {2} • بیا هڅې {3} • د کره‌کتنې ډله {4}",
     "CUSTOM_DNS_SAVED": "دودیز DNS خوندي شو",
     "CUSTOM_DNS_DISABLED": "دودیز DNS غیرفعال شو",
     "FIND_BEST_FROM_SUBSCRIPTION": "له ګډون څخه غوره ځای موندل کېږي...",
@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "پراکسي پر دې کمپیوټر چمتو دی",
     "DESKTOP_APP_INITIALIZED": "اپ پیل شو",
     "RUNTIME_MODE.VPN": "د چلولو حالت: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "د چلولو حالت: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "د چلولو حالت: پراکسي",
     "LOCAL_PROXY": "ځايي پراکسي: {0}",
     "RUNTIME_LOG": "د چلولو لاګ: {0}",
     "PREFLIGHT_PASSED.VPN": "د VPN حالت مخکېنی چک بریالی شو",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "ټاکل شوی ځای وټاکل شو: {0}",
     "LOCATION_CHECKED": "ځای وکتل شو: {0}",
     "LOCATION_CHECK_FAILED": "د ځای کتنه ناکامه شوه",
-    "LOCATION_EDITED": "ځای سم شو #{0}",
+    "LOCATION_EDITED": "ځای #{0} سم شو",
     "SAMPLE_RULE_SET_ADDED": "د بېلګې په توګه د قواعدو یوه ټولګه ورزیاته شوه",
     "RULE_SET_DELETED": "د قواعدو ټولګه {0} ړنګه شوه",
     "ROUTING_RULES_SAVED": "د روټنګ قاعدې خوندي شوې",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "د {0} لپاره د TCP سرعت کتل کېږي...",
     "CHECKING_LOCATIONS": "د {0} ځایونو کتنه کېږي...",
     "CHECKING_LOCATION_SOURCE": "د {0} {searchSourceLabel:1} ځایونو کتنه کېږي...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "ځایونه په ډلو کې له چټک څخه تر ورو پورې ازمویل کېږي، تر څو د ازموینې وېبپاڼه پرانیستل شي…",
     "TESTING_LOCATIONS_RANGE": "{0}-{1} ځایونه له {2} څخه ازمویل کېږي...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "له ګډون څخه غوره ځای موندل کېږي... تر ټولو چټک احتمالي ځایونه په ډلو کې ازمویل کېږي...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "له خوندي شوو ځایونو څخه غوره ځای موندل کېږي... تر ټولو چټک احتمالي ځایونه په ډلو کې ازمویل کېږي...",
@@ -264,9 +264,9 @@
     "PASTE_SUBSCRIPTION_REQUIRED": "د ګډون URL پېسټ کړئ یا له لېست څخه یو وټاکئ",
     "SUBSCRIPTION_SAVED": "ګډون خوندي شو",
     "INVALID_REMOTE_SOURCE": "ناسمه لرې سرچینه",
-    "INVALID_RULE_SET": "ناسم rule-set",
-    "RULE_SET_ADDED": "rule-set ورزیات شو",
-    "RULE_SET_UPDATED": "rule-set تازه شو",
+    "INVALID_RULE_SET": "د قاعدو ټولګه ناسمه ده",
+    "RULE_SET_ADDED": "د قاعدو ټولګه ورزیاته شوه",
+    "RULE_SET_UPDATED": "د قاعدو ټولګه تازه شوه",
     "ALL_SUBSCRIPTIONS_SELECTED": "ټول ګډونونه وټاکل شول",
     "SUBSCRIPTION_SELECTED": "ګډون وټاکل شو",
     "SUBSCRIPTION_REFRESH_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} ودرول شو. تازه شوو ګډونونو ټاکل شوی ځای لرې کړ.",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} تازه کېږي...",
     "LOCATION_REFRESHED_COUNT": "{0} ځای تازه شو",
     "LOCATIONS_REFRESHED_COUNT": "{0} ځایونه تازه شول",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "ستاسو هېواد معلومېږي…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "د {0} کره‌کتنه ناکامه شوه. بل ځای ازمویل کېږي…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "ستاسو په هېواد کې د لټون څخه د ایستل شویو ځایونو شمېر: {0}",
+    "TRYING_BEST_CANDIDATE": "له {1} څخه د {0} ځای ازموینه روانه ده: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "د {0} له لارې بندې شوې سرچینې ته لاسرسی کتل کېږي…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "د اتومات خوندي DNS امستنه خوندي شوه",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "د خپل دودیز DoH یا DoT سرور سمه پته ولیکئ",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "د SSH روټنګ شخصي کیلي وارده شوه",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "د SSH روټنګ شخصي کیلي وارده نه شوه: {0}",
     "HOME_SSH_SETTINGS_INVALID": "د SSH روټنګ امستنې ناسمې دي: {0}",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "د پروفایل سرچینې حالت: ساتل شوي ځایونه"
+      "target": "د پروفایل سرچینه: خوندي ځایونه"
     },
     {
       "source": "Starting VPN with the new best location...",
@@ -1000,7 +1000,7 @@
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "proxy د نوي غوره ځای سره پيلېږي..."
+      "target": "پراکسي له نوي غوره ځای سره پیلېږي…"
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
@@ -1602,7 +1602,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "ځای سم شو #"
+      "target": "سم شوی ځای #"
     },
     {
       "source": "App mode: ",

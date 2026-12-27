@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Най-добра: ",
-    "test": "test ",
+    "test": "проверка: ",
     "primary": "основен ",
     "secondary": "вторичен ",
     "tcp": "TCP ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Автоматичното обновяване на абонамента е зададено на {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Настройките за проверка са запазени: {0} • група: {1} • обновявания: {2} • повторни опити: {3} • прозорец: {4}",
     "CUSTOM_DNS_SAVED": "Персонализираният DNS е запазен",
     "CUSTOM_DNS_DISABLED": "Персонализираният DNS е изключен",
     "FIND_BEST_FROM_SUBSCRIPTION": "Търсене на най-добрата локация от абонамента...",
@@ -60,18 +60,18 @@
     "CONNECTION_READY_ON_COMPUTER.VPN": "VPN е готов на този компютър",
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Проксито е готово на този компютър",
     "DESKTOP_APP_INITIALIZED": "Приложението е инициализирано",
-    "RUNTIME_MODE.VPN": "Режим на runtime: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Режим на runtime: Proxy",
+    "RUNTIME_MODE.VPN": "Текущ режим: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "Текущ режим: прокси",
     "LOCAL_PROXY": "Локален прокси: {0}",
-    "RUNTIME_LOG": "Дневник на runtime: {0}",
+    "RUNTIME_LOG": "Дневник на работата: {0}",
     "PREFLIGHT_PASSED.VPN": "Предварителната проверка на VPN режим премина успешно",
     "PREFLIGHT_PASSED.PROXY_ONLY": "Предварителната проверка на режим само прокси премина успешно",
     "PREFLIGHT_FAILED.VPN": "Предварителната проверка на VPN режим е неуспешна: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Предварителната проверка на режим само прокси е неуспешна: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Възможност за десктоп VPN: готова",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Възможност за десктоп VPN: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Възможност за десктоп VPN: не е готово",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Няма налични локации за бенчмарк",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN на компютъра: в готовност",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN на компютъра: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN на компютъра: не е в готовност",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Няма локации за проверка",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Търсенето на най-добра локация изтече; текущата връзка се запазва",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "Търсенето на локация е отменено",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Обновяването на абонамента приключи. Търсене на най-добрата локация...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Обновяването на абонамента приключи, но е необходимо разрешение за VPN, за да се превключи във фонов режим. Предишната VPN локация е запазена като резервен вариант.",
     "NO_SUITABLE_LOCATION_FOUND": "Не е намерена подходяща локация",
-    "BEST_LOCATION_NOT_MAPPED": "Най-добрата локация не можа да бъде съпоставена със списъка на десктопа",
+    "BEST_LOCATION_NOT_MAPPED": "Най-добрата локация не беше открита в списъка на компютъра",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Всички абонаменти са активирани",
     "ACTIVATED_SUBSCRIPTION": "Активиран е {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Проверка на TCP скоростта за {0}...",
     "CHECKING_LOCATIONS": "Проверка на {0} локации...",
     "CHECKING_LOCATION_SOURCE": "Проверка на {0} локации от {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Проверяваме локациите на групи от най-бързите към най-бавните, докато сайтът за проверка се отвори…",
     "TESTING_LOCATIONS_RANGE": "Тестване на локации {0}-{1} от {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Търсене на най-добрата локация от абонамента... Тестване на най-бързите кандидати на групи...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Търсене на най-добрата локация от запазените локации... Тестване на най-бързите кандидати на групи...",
@@ -260,7 +260,7 @@
     "SUBSCRIPTION_RECEIVED": "Абонаментът е получен. Прегледайте го и го запазете в раздела Профил.",
     "SUBSCRIPTION_LINK_RECEIVED": "Връзката за абонамент е получена. Прегледайте я и я запазете в раздела Профил.",
     "LOCATION_CONFIG_RECEIVED": "Конфигурацията за локация е получена. Прегледайте я и я запазете в раздела Локации.",
-    "SHARED_TEXT_UNSUPPORTED_IMPORT": "Споделеният текст не е поддържан payload за импорт",
+    "SHARED_TEXT_UNSUPPORTED_IMPORT": "Форматът на споделения текст не се поддържа за импортиране",
     "PASTE_SUBSCRIPTION_REQUIRED": "Поставете URL на абонамент или изберете един от списъка",
     "SUBSCRIPTION_SAVED": "Абонаментът е запазен",
     "INVALID_REMOTE_SOURCE": "Невалиден отдалечен източник",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Обновяване на {0}...",
     "LOCATION_REFRESHED_COUNT": "Обновена е {0} локация",
     "LOCATIONS_REFRESHED_COUNT": "Обновени са {0} локации",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Определяме в коя държава се намирате…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Проверката на „{0}“ е неуспешна. Опитваме със следващата локация…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Изключени локации във вашата държава: {0}",
+    "TRYING_BEST_CANDIDATE": "Проверка на локация {0} от {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Проверяваме достъпа до блокирания ресурс през „{0}“…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Настройката за автоматичен защитен DNS е запазена",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Въведете валиден адрес за DoH или DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Частният ключ за маршрутизиране през SSH е импортиран",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Частният ключ за маршрутизиране през SSH не можа да бъде импортиран: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Настройките за маршрутизиране през SSH са невалидни: {0}",
@@ -382,7 +382,7 @@
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "Поставете валидна sing-box remote-profile връзка за импорт или директен URL на абонамент."
+      "target": "Поставете валидна връзка за импортиране на отдалечен профил на sing-box или директен URL адрес на абонамент."
     },
     {
       "source": "VPN import link",
@@ -478,11 +478,11 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Десктопна обвивка: Нидерландия от списъци с разрешени"
+      "target": "Приложение за компютър: Нидерландия от списъците с разрешени адреси"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktop приложението е инициализирано"
+      "target": "Приложението за компютър е стартирано"
     },
     {
       "source": "App initialized",
@@ -578,7 +578,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Няма налични локации за бенчмарк"
+      "target": "Няма локации за проверка"
     },
     {
       "source": "No subscriptions to refresh",
@@ -626,7 +626,7 @@
     },
     {
       "source": "Shared text is not a supported import payload",
-      "target": "Споделеният текст не е поддържан payload за импорт"
+      "target": "Форматът на споделения текст не се поддържа за импортиране"
     },
     {
       "source": "Subscription deleted",
@@ -646,7 +646,7 @@
     },
     {
       "source": "Runtime mode: ",
-      "target": "Режим на runtime: "
+      "target": "Текущ режим: "
     },
     {
       "source": "Local proxy: ",
@@ -654,7 +654,7 @@
     },
     {
       "source": "Runtime log: ",
-      "target": "Дневник на runtime: "
+      "target": "Дневник на работата: "
     },
     {
       "source": "VPN mode preflight passed",
@@ -682,11 +682,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Възможност за десктоп VPN: готова"
+      "target": "VPN на компютъра: в готовност"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Възможност за десктоп VPN: "
+      "target": "VPN на компютъра: "
     },
     {
       "source": "VPN mode available",
@@ -718,7 +718,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "неуспешни инструменти за route/DNS: "
+      "target": "Грешка в инструментите за маршрутизиране и DNS: "
     },
     {
       "source": "TUN device",
@@ -730,7 +730,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "инструменти за route/DNS"
+      "target": "инструменти за маршрутизиране и DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -742,7 +742,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Инструментите за route/DNS на Windows не са налични. VPN режимът изисква netsh.exe и PowerShell cmdlets за DNS client."
+      "target": "Инструментите за маршрутизиране и DNS в Windows не са достъпни. Режимът VPN изисква netsh.exe и команди на PowerShell за DNS клиента."
     }
   ],
   "legacyExact": [
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Режим на източник на профил: Текущи локации"
+      "target": "Източник на профил: Запазени локации"
     }
   ],
   "legacyReplacements": [

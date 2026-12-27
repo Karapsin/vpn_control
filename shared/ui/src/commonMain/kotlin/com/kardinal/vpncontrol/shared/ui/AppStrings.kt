@@ -431,7 +431,7 @@ fun rememberAppStrings(
 }
 
 fun appLayoutDirection(language: AppLanguage): LayoutDirection = when (language.code) {
-    "ar", "fa", "he", "ur", "ku", "ps" -> LayoutDirection.Rtl
+    "ar", "fa", "he", "ur", "ps" -> LayoutDirection.Rtl
     else -> LayoutDirection.Ltr
 }
 

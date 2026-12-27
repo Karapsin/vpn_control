@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "सर्वोत्तम: ",
-    "test": "test ",
+    "test": "चाचणी: ",
     "primary": "प्राथमिक ",
     "secondary": "दुय्यम ",
     "tcp": "TCP ",
@@ -26,7 +26,7 @@
     "statuses": {
       "blocked": "अवरोधित",
       "cached": "कॅश केलेले",
-      "challenge": "आव्हान",
+      "challenge": "अतिरिक्त पडताळणी आवश्यक",
       "custom_config_manual_only": "कस्टम कॉन्फिग - फक्त मॅन्युअल",
       "error": "त्रुटी",
       "manual": "मॅन्युअल",
@@ -36,7 +36,7 @@
       "tcp_timeout": "TCP टाइमआउट",
       "timeout": "टाइमआउट",
       "unreachable": "पोहोचता येत नाही",
-      "validation_timeout": "सत्यापन टाइमआउट"
+      "validation_timeout": "पडताळणीची वेळ संपली"
     }
   },
   "structured": {
@@ -44,34 +44,34 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "सदस्यता ऑटो-रीफ्रेश सेट केले: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "पडताळणीची सेटिंग्ज जतन केली: {0} • बॅचचा आकार {1} • एकाच वेळी रीफ्रेश {2} • पुन्हा प्रयत्न {3} • पडताळणी गटाचा आकार {4}",
     "CUSTOM_DNS_SAVED": "कस्टम DNS जतन केले",
     "CUSTOM_DNS_DISABLED": "कस्टम DNS अक्षम केले",
     "FIND_BEST_FROM_SUBSCRIPTION": "सदस्यतेमधून सर्वोत्तम स्थान शोधत आहे...",
     "FIND_BEST_FROM_SAVED": "जतन केलेल्या स्थानांमधून सर्वोत्तम स्थान शोधत आहे...",
     "STARTING_CONNECTION.VPN": "VPN सुरू करत आहे...",
-    "STARTING_CONNECTION.PROXY_ONLY": "स्थानिक Proxy सुरू करत आहे...",
+    "STARTING_CONNECTION.PROXY_ONLY": "स्थानिक प्रॉक्सी सुरू करत आहे...",
     "STARTING_CONNECTION_WITH_BEST.VPN": "सर्वोत्तम स्थानासह VPN सुरू करत आहे...",
-    "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "सर्वोत्तम स्थानासह स्थानिक Proxy सुरू करत आहे...",
+    "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "सर्वोत्तम स्थानासह स्थानिक प्रॉक्सी सुरू करत आहे...",
     "CONNECTION_STARTED.VPN": "VPN सुरू झाले",
-    "CONNECTION_STARTED.PROXY_ONLY": "Proxy सुरू झाले",
+    "CONNECTION_STARTED.PROXY_ONLY": "प्रॉक्सी सुरू झाला",
     "CONNECTION_STOPPED.VPN": "VPN थांबले",
-    "CONNECTION_STOPPED.PROXY_ONLY": "Proxy थांबले",
+    "CONNECTION_STOPPED.PROXY_ONLY": "प्रॉक्सी थांबला",
     "CONNECTION_READY_ON_COMPUTER.VPN": "या संगणकावर VPN तयार आहे",
-    "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "या संगणकावर Proxy तयार आहे",
+    "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "या संगणकावर प्रॉक्सी तयार आहे",
     "DESKTOP_APP_INITIALIZED": "अॅप सुरू झाले",
-    "RUNTIME_MODE.VPN": "Runtime मोड: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Runtime मोड: Proxy",
-    "LOCAL_PROXY": "स्थानिक Proxy: {0}",
-    "RUNTIME_LOG": "Runtime लॉग: {0}",
+    "RUNTIME_MODE.VPN": "रनटाइम मोड: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "रनटाइम मोड: प्रॉक्सी",
+    "LOCAL_PROXY": "स्थानिक प्रॉक्सी: {0}",
+    "RUNTIME_LOG": "रनटाइम लॉग: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN मोडची पूर्वतपासणी यशस्वी",
-    "PREFLIGHT_PASSED.PROXY_ONLY": "फक्त proxy मोडची पूर्वतपासणी यशस्वी",
+    "PREFLIGHT_PASSED.PROXY_ONLY": "फक्त प्रॉक्सी मोडची पूर्वतपासणी यशस्वी",
     "PREFLIGHT_FAILED.VPN": "VPN मोडची पूर्वतपासणी अयशस्वी: {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "फक्त proxy मोडची पूर्वतपासणी अयशस्वी: {checkCount}",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "फक्त प्रॉक्सी मोडची पूर्वतपासणी अयशस्वी: {checkCount}",
     "DESKTOP_VPN_CAPABILITY_READY": "संगणक VPN क्षमता: तयार",
     "DESKTOP_VPN_CAPABILITY_ERROR": "संगणक VPN क्षमता: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "संगणक VPN क्षमता: तयार नाही",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "benchmarking साठी स्थाने उपलब्ध नाहीत",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "चाचणीसाठी स्थाने उपलब्ध नाहीत",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "सर्वोत्तम स्थान शोध टाइमआउट झाला; सध्याचे कनेक्शन ठेवत आहे",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "स्थान शोध रद्द झाला",
@@ -79,16 +79,16 @@
     "VPN_PERMISSION_REQUIRED": "VPN परवानगी द्या आणि पुन्हा प्रयत्न करा",
     "SELECTED_LOCATION_SAVE_FAILED": "निवडलेले स्थान जतन करण्यात अयशस्वी",
     "SELECTED_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN सुरू झाले, पण निवडलेले स्थान जतन करण्यात अयशस्वी",
-    "SELECTED_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Proxy सुरू झाले, पण निवडलेले स्थान जतन करण्यात अयशस्वी",
+    "SELECTED_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "प्रॉक्सी सुरू झाला, पण निवडलेले स्थान जतन करण्यात अयशस्वी",
     "BEST_LOCATION_START_FAILED.VPN": "सर्वोत्तम स्थानासह VPN सुरू करण्यात अयशस्वी",
-    "BEST_LOCATION_START_FAILED.PROXY_ONLY": "सर्वोत्तम स्थानासह proxy सुरू करण्यात अयशस्वी",
+    "BEST_LOCATION_START_FAILED.PROXY_ONLY": "सर्वोत्तम स्थानासह प्रॉक्सी सुरू करण्यात अयशस्वी",
     "BEST_LOCATION_SAVE_FAILED": "सर्वोत्तम स्थान जतन करण्यात अयशस्वी",
     "BEST_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN सुरू झाले, पण सर्वोत्तम स्थान जतन करण्यात अयशस्वी",
-    "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Proxy सुरू झाले, पण सर्वोत्तम स्थान जतन करण्यात अयशस्वी",
+    "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "प्रॉक्सी सुरू झाला, पण सर्वोत्तम स्थान जतन करण्यात अयशस्वी",
     "BACKGROUND_REFRESH_FINDING_BEST": "सदस्यता रीफ्रेश पूर्ण झाले. सर्वोत्तम स्थान शोधत आहे...",
-    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "सदस्यता रीफ्रेश पूर्ण झाले, पण पार्श्वभूमीत स्विच करण्यासाठी VPN परवानगी आवश्यक आहे. मागील VPN स्थान fallback म्हणून ठेवले.",
+    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "सदस्यता रीफ्रेश पूर्ण झाले, पण पार्श्वभूमीत स्विच करण्यासाठी VPN परवानगी आवश्यक आहे. मागील VPN स्थान पर्यायी स्थान म्हणून ठेवले.",
     "NO_SUITABLE_LOCATION_FOUND": "योग्य स्थान सापडले नाही",
-    "BEST_LOCATION_NOT_MAPPED": "सर्वोत्तम स्थान desktop यादीशी map करता आले नाही",
+    "BEST_LOCATION_NOT_MAPPED": "सर्वोत्तम स्थान डेस्कटॉपवरील यादीत शोधता आले नाही",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "सर्व सदस्यता सक्रिय केल्या",
     "ACTIVATED_SUBSCRIPTION": "सक्रिय केले: {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -103,12 +103,12 @@
     "NO_LOCATIONS_TO_EXPORT": "निर्यात करण्यासाठी कोणतीही स्थाने नाहीत",
     "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.TRUE": "सेशन आकडेवारी सक्षम केली",
     "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.FALSE": "सेशन आकडेवारी लपवली",
-    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.TRUE": "live traffic आकडेवारी सक्षम केली",
-    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.FALSE": "live traffic आकडेवारी लपवली",
-    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.TRUE": "per-profile एकूण सक्षम केले",
-    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.FALSE": "per-profile एकूण लपवले",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "latency इतिहास सक्षम केला",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "latency इतिहास लपवला",
+    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.TRUE": "थेट ट्रॅफिकची आकडेवारी सक्षम केली",
+    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.FALSE": "थेट ट्रॅफिकची आकडेवारी लपवली",
+    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.TRUE": "प्रत्येक प्रोफाइलची एकूण आकडेवारी दाखवली",
+    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.FALSE": "प्रत्येक प्रोफाइलची एकूण आकडेवारी लपवली",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "विलंबाचा इतिहास सक्षम केला",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "विलंबाचा इतिहास लपवला",
     "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.TRUE": "कनेक्शन लॉग सक्षम केला",
     "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.FALSE": "कनेक्शन लॉग लपवला",
     "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.TRUE": "कनेक्शन चाचणी साधने सक्षम केली",
@@ -118,23 +118,23 @@
     "LOCATION_ALREADY_SAVED": "स्थान आधीच जतन केले आहे: {0}",
     "LOCATION_EDIT_UNAVAILABLE": "संपादित करायचे स्थान आता उपलब्ध नाही",
     "LOCATION_ADDED": "स्थान जोडले: {0}",
-    "LOCATION_UPDATED_AND_MERGED": "स्थान अपडेट करून merge केले: {0}",
+    "LOCATION_UPDATED_AND_MERGED": "स्थान अपडेट करून एकत्र केले: {0}",
     "LOCATION_UPDATED": "स्थान अपडेट केले: {0}",
     "SUBSCRIPTION_LOCATION_DELETE_READ_ONLY": "सदस्यता स्थाने फक्त-वाचन आहेत. ती हटवण्यासाठी जतन केलेल्या स्थानांवर स्विच करा.",
     "SELECTED_LOCATION_REMOVED": "निवडलेले स्थान काढले: {0}",
     "LOCATION_REMOVED": "स्थान काढले: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "निवडलेले स्थान काढले. VPN थांबले: {1}",
-    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "निवडलेले स्थान काढले. Proxy थांबले: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN थांबवता आला नाही म्हणून स्थान काढणे rollback केले",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "proxy थांबवता आला नाही म्हणून स्थान काढणे rollback केले",
+    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "निवडलेले स्थान काढले. प्रॉक्सी थांबला: {1}",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN थांबवता आला नाही म्हणून स्थान काढण्याची क्रिया मागे घेतली",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "प्रॉक्सी थांबवता आला नाही म्हणून स्थान काढण्याची क्रिया मागे घेतली",
     "IMPORT_LOCATIONS_BLOCKED": "स्थाने आयात करण्यासाठी जतन केलेल्या स्थानांवर स्विच करा",
     "IMPORT_LOCATIONS_FAILED": "स्थाने आयात करण्यात अयशस्वी",
     "LOCATIONS_IMPORTED": "स्थाने आयात केली",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "स्थाने आयात केली. निवडलेले स्थान आता उपलब्ध नाही",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "स्थाने आयात केली. निवडलेले स्थान आता उपलब्ध नाही, vpn थांबवला",
-    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "स्थाने आयात केली. निवडलेले स्थान आता उपलब्ध नाही, proxy थांबवला",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN थांबवता आला नाही म्हणून स्थाने आयात rollback केली",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "proxy थांबवता आला नाही म्हणून स्थाने आयात rollback केली",
+    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "स्थाने आयात केली. निवडलेले स्थान आता उपलब्ध नाही, प्रॉक्सी थांबवला",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN थांबवता आला नाही म्हणून स्थानांची आयात मागे घेतली",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "प्रॉक्सी थांबवता आला नाही म्हणून स्थानांची आयात मागे घेतली",
     "CLIPBOARD_EMPTY": "क्लिपबोर्ड रिकामा आहे",
     "CLIPBOARD_READ_FAILED": "क्लिपबोर्ड वाचन अयशस्वी",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "सदस्यत्वाचा मजकूर प्रोफाइल टॅबमध्ये लोड केला",
@@ -150,19 +150,19 @@
     "SELECTED_LOCATION_SET": "निवडलेले स्थान सेट केले: {0}",
     "LOCATION_CHECKED": "स्थान तपासले: {0}",
     "LOCATION_CHECK_FAILED": "स्थान तपासणी अयशस्वी",
-    "LOCATION_EDITED": "संपादित स्थान #{0}",
+    "LOCATION_EDITED": "स्थान #{0} संपादित केले",
     "SAMPLE_RULE_SET_ADDED": "नमुना नियम-संच जोडला",
     "RULE_SET_DELETED": "नियम-संच {0} हटवला",
-    "ROUTING_RULES_SAVED": "routing नियम जतन केले",
-    "ROUTING_RULES_IMPORTED": "routing नियम आयात केले",
-    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "routing नियम आयात केले. लागू करण्यासाठी VPN पुन्हा सुरू करा",
-    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "routing नियम आयात केले. लागू करण्यासाठी proxy पुन्हा सुरू करा",
-    "ROUTING_RULES_IMPORT_FAILED": "routing नियम आयात करण्यात अयशस्वी",
-    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "routing नियम क्लिपबोर्डवर कॉपी केले",
-    "ROUTING_RULES_EXPORT_CANCELED": "routing नियम निर्यात रद्द झाली",
-    "ROUTING_RULES_EXPORTED_TO": "routing नियम निर्यात केले येथे: {0}",
-    "ROUTING_RULES_EXPORT_FAILED": "routing नियम निर्यात करण्यात अयशस्वी",
-    "ROUTING_RULES_FILE_OPEN_FAILED": "routing नियम फाइल उघडण्यात अयशस्वी",
+    "ROUTING_RULES_SAVED": "रूटिंगचे नियम जतन केले",
+    "ROUTING_RULES_IMPORTED": "रूटिंगचे नियम आयात केले",
+    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "रूटिंगचे नियम आयात केले. लागू करण्यासाठी VPN पुन्हा सुरू करा",
+    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "रूटिंगचे नियम आयात केले. लागू करण्यासाठी प्रॉक्सी पुन्हा सुरू करा",
+    "ROUTING_RULES_IMPORT_FAILED": "रूटिंगचे नियम आयात करण्यात अयशस्वी",
+    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "रूटिंगचे नियम क्लिपबोर्डवर कॉपी केले",
+    "ROUTING_RULES_EXPORT_CANCELED": "रूटिंगचे नियम निर्यात रद्द झाली",
+    "ROUTING_RULES_EXPORTED_TO": "रूटिंगचे नियम येथे निर्यात केले: {0}",
+    "ROUTING_RULES_EXPORT_FAILED": "रूटिंगचे नियम निर्यात करण्यात अयशस्वी",
+    "ROUTING_RULES_FILE_OPEN_FAILED": "रूटिंगचे नियम फाइल उघडण्यात अयशस्वी",
     "LOCATIONS_COPIED_TO_CLIPBOARD": "स्थाने क्लिपबोर्डवर कॉपी केली",
     "LOCATIONS_EXPORT_CANCELED": "स्थाने निर्यात रद्द झाली",
     "LOCATIONS_EXPORTED_TO": "स्थाने निर्यात केली येथे: {0}",
@@ -170,14 +170,14 @@
     "LOCATIONS_FILE_OPEN_FAILED": "स्थाने फाइल उघडण्यात अयशस्वी",
     "LOCATIONS_FILE_READ_FAILED": "स्थाने फाइल वाचण्यात अयशस्वी",
     "DIAGNOSTICS_EXPORT_CANCELED": "निदान निर्यात रद्द झाली",
-    "DIAGNOSTICS_EXPORTED_TO": "निदान निर्यात केले येथे: {0}",
+    "DIAGNOSTICS_EXPORTED_TO": "निदान येथे निर्यात केले: {0}",
     "DIAGNOSTICS_EXPORT_FAILED": "निदान निर्यात करण्यात अयशस्वी",
-    "DIAGNOSTICS_DESTINATION_OPEN_FAILED": "निदान destination उघडण्यात अयशस्वी",
+    "DIAGNOSTICS_DESTINATION_OPEN_FAILED": "निदान माहिती जतन करण्याचे ठिकाण उघडता आले नाही",
     "NO_SUBSCRIPTIONS_TO_REFRESH": "रीफ्रेश करण्यासाठी सदस्यता नाहीत",
     "START_ON_LOGIN_ENABLED": "{ui:SETTINGS_START_ON_LOGIN}: {ui:SETTINGS_ENABLED}",
     "START_ON_LOGIN_DISABLED": "{ui:SETTINGS_START_ON_LOGIN}: {ui:SETTINGS_DISABLED}",
-    "STARTUP_SETTING_UPDATE_FAILED": "startup सेटिंग अपडेट करण्यात अयशस्वी",
-    "STARTUP_SETTING_UPDATE_FAILED.DETAIL": "startup सेटिंग अपडेट करण्यात अयशस्वी: {0}",
+    "STARTUP_SETTING_UPDATE_FAILED": "स्टार्टअप सेटिंग अपडेट करण्यात अयशस्वी",
+    "STARTUP_SETTING_UPDATE_FAILED.DETAIL": "स्टार्टअप सेटिंग अपडेट करण्यात अयशस्वी: {0}",
     "SUBSCRIPTION_HWID_CLEARED": "x-hwid: {ui:SETTINGS_DISABLED}",
     "SUBSCRIPTION_HWID_SAVED": "x-hwid: {ui:SETTINGS_ENABLED}",
     "REFRESH_SETTINGS_SAVE_FAILED": "रीफ्रेश सेटिंग्ज जतन करण्यात अयशस्वी",
@@ -192,20 +192,20 @@
     "PREVIOUS_LOCATION_UNAVAILABLE": "मागील VPN स्थान आता उपलब्ध नाही",
     "RESTORING_PREVIOUS_CONNECTION": "VPN पुनर्संचयित करत आहे: {0}...",
     "CONNECTION_STARTED_ON_TARGET.VPN": "VPN सुरू झाले: {1}",
-    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "Proxy सुरू झाले: {1}",
+    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "प्रॉक्सी सुरू झाला: {1}",
     "CONNECTION_START_FAILED.VPN": "VPN सुरू करण्यात अयशस्वी",
-    "CONNECTION_START_FAILED.PROXY_ONLY": "proxy सुरू करण्यात अयशस्वी",
+    "CONNECTION_START_FAILED.PROXY_ONLY": "प्रॉक्सी सुरू करण्यात अयशस्वी",
     "CONNECTION_STOP_FAILED.VPN": "VPN थांबवण्यात अयशस्वी",
-    "CONNECTION_STOP_FAILED.PROXY_ONLY": "proxy थांबवण्यात अयशस्वी",
+    "CONNECTION_STOP_FAILED.PROXY_ONLY": "प्रॉक्सी थांबवण्यात अयशस्वी",
     "APP_CLOSED_CONNECTION_WAS_OFF": "अॅप बंद झाले. VPN बंद होते.",
-    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.VPN": "VPN थांबले. पुढील launch वेळी पुन्हा कनेक्ट होईल.",
-    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Proxy थांबले. पुढील launch वेळी पुन्हा कनेक्ट होईल.",
+    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.VPN": "VPN थांबले. पुढील वेळी अॅप सुरू केल्यावर पुन्हा कनेक्ट होईल.",
+    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "प्रॉक्सी थांबला. पुढील वेळी अॅप सुरू केल्यावर पुन्हा कनेक्ट होईल.",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "बाहेर पडण्यापूर्वी VPN थांबवण्यात अयशस्वी",
-    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "बाहेर पडण्यापूर्वी Proxy थांबवण्यात अयशस्वी",
+    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "बाहेर पडण्यापूर्वी प्रॉक्सी थांबवण्यात अयशस्वी",
     "CONNECTION_START_CANCELLED.VPN": "VPN सुरू करणे रद्द झाले",
-    "CONNECTION_START_CANCELLED.PROXY_ONLY": "Proxy सुरू करणे रद्द झाले",
+    "CONNECTION_START_CANCELLED.PROXY_ONLY": "प्रॉक्सी सुरू करणे रद्द झाले",
     "CONNECTION_STOP_CANCELLED.VPN": "VPN थांबवणे रद्द झाले",
-    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "Proxy थांबवणे रद्द झाले",
+    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "प्रॉक्सी थांबवणे रद्द झाले",
     "LOCATION_SEARCH_CANCELLED_STOP_FAILED": "स्थानाचा शोध रद्द झाला. {connectionLabel:0} थांबवता आले नाही: {1}",
     "NO_SUBSCRIPTIONS_SAVED": "अद्याप सदस्यता जतन केलेल्या नाहीत",
     "NO_REMOTE_SOURCE": "आधी रिमोट स्रोत सेट करा",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0} साठी TCP वेग तपासत आहे...",
     "CHECKING_LOCATIONS": "{0} स्थाने तपासत आहे...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1} स्थाने तपासत आहे...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "चाचणीची वेबसाइट उघडेपर्यंत सर्वात जलद ते सर्वात मंद या क्रमाने गटागटाने स्थाने तपासत आहे…",
     "TESTING_LOCATIONS_RANGE": "{2} पैकी {0}-{1} स्थाने तपासत आहे...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "सब्स्क्रिप्शनमधून सर्वोत्तम स्थान शोधत आहे... सर्वात वेगवान पर्याय बॅचमध्ये तपासत आहे...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "जतन केलेल्या स्थानांमधून सर्वोत्तम स्थान शोधत आहे... सर्वात वेगवान पर्याय बॅचमध्ये तपासत आहे...",
@@ -252,15 +252,15 @@
     "PREVIOUS_CONNECTION_RESTORE_FAILED_STOPPED": "मागील {connectionLabel:0} स्थान पुनर्संचयित करता आले नाही: {1}. स्थिती सुसंगत ठेवण्यासाठी {connectionLabel:0} थांबवले.",
     "PREVIOUS_CONNECTION_RESTORE_OR_STOP_FAILED": "मागील {connectionLabel:0} स्थान पुनर्संचयित करता आले नाही: {1}. {connectionLabel:0} थांबवता आले नाही: {2}",
     "ROUTING_RULES_SAVED_RESTART_REQUIRED": "रूटिंग नियम जतन झाले. लागू करण्यासाठी {connectionLabel:0} पुन्हा सुरू करा",
-    "ROUTING_RULES_SAVE_FAILED": "routing नियम जतन करण्यात अयशस्वी",
+    "ROUTING_RULES_SAVE_FAILED": "रूटिंगचे नियम जतन करण्यात अयशस्वी",
     "ROUTING_RULES_OUTCOME_UNKNOWN": "राउटिंग बदलाचा परिणाम अज्ञात आहे. त्याच माहितीसह पुन्हा प्रयत्न करा.",
     "ROUTING_RULES_STALE_DRAFT": "राउटिंग सेटिंग्ज बदलल्या आहेत. जतन करण्यापूर्वी संपादक पुन्हा उघडा.",
     "DIAGNOSTICS_EXPORT_OPENED": "निदान निर्यात उघडली",
     "APPS_LOAD_FAILED": "अॅप्स लोड करण्यात अयशस्वी",
-    "SUBSCRIPTION_RECEIVED": "सदस्यता मिळाली. Profile टॅबवर तपासा आणि जतन करा.",
-    "SUBSCRIPTION_LINK_RECEIVED": "सदस्यता लिंक मिळाली. Profile टॅबवर तपासा आणि जतन करा.",
-    "LOCATION_CONFIG_RECEIVED": "स्थान कॉन्फिग मिळाले. Locations टॅबवर तपासा आणि जतन करा.",
-    "SHARED_TEXT_UNSUPPORTED_IMPORT": "शेअर केलेला मजकूर समर्थित import payload नाही",
+    "SUBSCRIPTION_RECEIVED": "सदस्यता मिळाली. “प्रोफाइल” टॅबवर तपासा आणि जतन करा.",
+    "SUBSCRIPTION_LINK_RECEIVED": "सदस्यता लिंक मिळाली. “प्रोफाइल” टॅबवर तपासा आणि जतन करा.",
+    "LOCATION_CONFIG_RECEIVED": "स्थान कॉन्फिग मिळाले. “स्थाने” टॅबवर तपासा आणि जतन करा.",
+    "SHARED_TEXT_UNSUPPORTED_IMPORT": "शेअर केलेला मजकूर आयात करता येत नाही",
     "PASTE_SUBSCRIPTION_REQUIRED": "सब्स्क्रिप्शन URL पेस्ट करा किंवा यादीतून एक निवडा",
     "SUBSCRIPTION_SAVED": "सदस्यता जतन केली",
     "INVALID_REMOTE_SOURCE": "अवैध रिमोट स्रोत",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} रीफ्रेश करत आहे...",
     "LOCATION_REFRESHED_COUNT": "{0} स्थान रीफ्रेश झाले",
     "LOCATIONS_REFRESHED_COUNT": "{0} स्थाने रीफ्रेश झाली",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "तुमचा देश शोधत आहे…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "{0} ची पडताळणी अयशस्वी झाली. पुढील स्थान वापरून पाहत आहे…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "तुमच्या देशातील वगळलेल्या स्थानांची संख्या: {0}",
+    "TRYING_BEST_CANDIDATE": "{1} पैकी क्रमांक {0} चे स्थान वापरून पाहत आहे: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "{0} द्वारे अवरोधित संसाधन वापरता येते का हे तपासत आहे…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "स्वयंचलित सुरक्षित DNS सेटिंग जतन केले",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "सानुकूल DoH किंवा DoT सर्व्हरचा वैध पत्ता द्या",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH रूटिंग खाजगी की आयात केली",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH रूटिंग खाजगी की आयात करता आली नाही: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH रूटिंग सेटिंग्ज अवैध आहेत: {0}",
@@ -342,7 +342,7 @@
     },
     {
       "source": "The URL must include a valid HTTPS host",
-      "target": "URL मध्ये वैध HTTPS host असणे आवश्यक आहे"
+      "target": "URL मध्ये वैध HTTPS होस्ट असणे आवश्यक आहे"
     },
     {
       "source": "Paste a valid https:// subscription URL.",
@@ -354,11 +354,11 @@
     },
     {
       "source": "sing-box import link",
-      "target": "sing-box import लिंक"
+      "target": "sing-box आयात लिंक"
     },
     {
       "source": "Unreadable sing-box import link",
-      "target": "वाचता न येणारी sing-box import लिंक"
+      "target": "वाचता न येणारी sing-box आयात लिंक"
     },
     {
       "source": "Only valid HTTPS remote URLs are supported",
@@ -366,47 +366,47 @@
     },
     {
       "source": "Use a sing-box import link that resolves to a valid https:// URL.",
-      "target": "वैध https:// URL कडे resolve होणारी sing-box import लिंक वापरा."
+      "target": "वैध https:// URL वर नेणारी sing-box आयात लिंक वापरा."
     },
     {
       "source": "Fetches remote content from the embedded URL",
-      "target": "एम्बेड केलेल्या URL वरून रिमोट content आणते"
+      "target": "एम्बेड केलेल्या URL वरून रिमोट डेटा मिळवतो"
     },
     {
       "source": "Fetches remote content from ",
-      "target": "रिमोट content आणते येथून: "
+      "target": "येथून रिमोट डेटा मिळवतो: "
     },
     {
       "source": "The import link could not be parsed",
-      "target": "import लिंक parse करता आली नाही"
+      "target": "आयात लिंक वाचता आली नाही"
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "वैध sing-box remote-profile import लिंक किंवा थेट सदस्यता URL पेस्ट करा."
+      "target": "वैध sing-box remote-profile आयात लिंक किंवा थेट सदस्यता URL पेस्ट करा."
     },
     {
       "source": "VPN import link",
-      "target": "VPN import लिंक"
+      "target": "VPN आयात लिंक"
     },
     {
       "source": "Unreadable VPN import link",
-      "target": "वाचता न येणारी VPN import लिंक"
+      "target": "वाचता न येणारी VPN आयात लिंक"
     },
     {
       "source": "Unsupported provider import",
-      "target": "असमर्थित provider import"
+      "target": "या पुरवठादाराकडून आयात समर्थित नाही"
     },
     {
       "source": "Amnezia and other vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
-      "target": "Amnezia आणि इतर vpn:// imports समर्थित नाहीत. सामान्य सदस्यता URL वापरा किंवा स्थाने मॅन्युअली जोडा."
+      "target": "Amnezia आणि इतर vpn:// लिंकवरून आयात करता येत नाही. सामान्य सदस्यता URL वापरा किंवा स्थाने मॅन्युअली जोडा."
     },
     {
       "source": "The import payload could not be decoded",
-      "target": "import payload decode करता आला नाही"
+      "target": "आयातीसाठी दिलेला डेटा वाचता आला नाही"
     },
     {
       "source": "vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
-      "target": "vpn:// imports समर्थित नाहीत. सामान्य सदस्यता URL वापरा किंवा स्थाने मॅन्युअली जोडा."
+      "target": "vpn:// लिंकवरून आयात करता येत नाही. सामान्य सदस्यता URL वापरा किंवा स्थाने मॅन्युअली जोडा."
     },
     {
       "source": "HTTP subscription URLs are not supported. Use https:// instead.",
@@ -414,7 +414,7 @@
     },
     {
       "source": "Remote source must be an https:// URL or a supported import link",
-      "target": "रिमोट स्रोत https:// URL किंवा समर्थित import लिंक असणे आवश्यक आहे"
+      "target": "रिमोट स्रोत https:// URL किंवा समर्थित आयात लिंक असणे आवश्यक आहे"
     },
     {
       "source": "Remote source is empty",
@@ -422,11 +422,11 @@
     },
     {
       "source": "Remote source must be a valid https:// URL with a host.",
-      "target": "रिमोट स्रोत host असलेला वैध https:// URL असणे आवश्यक आहे."
+      "target": "रिमोट स्रोत होस्ट असलेला वैध https:// URL असणे आवश्यक आहे."
     },
     {
       "source": "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead.",
-      "target": "हा sing-box import अवैध किंवा non-HTTPS URL कडे resolve होतो. त्याऐवजी वैध https:// URL वापरा."
+      "target": "ही sing-box आयात लिंक अवैध किंवा HTTPS न वापरणाऱ्या URL वर नेते. त्याऐवजी वैध https:// URL वापरा."
     },
     {
       "source": "Applying selected location...",
@@ -462,7 +462,7 @@
     },
     {
       "source": "Could not open export destination",
-      "target": "निर्यात destination उघडता आले नाही"
+      "target": "निर्यातीचे ठिकाण उघडता आले नाही"
     },
     {
       "source": "Could not open selected file",
@@ -478,11 +478,11 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Desktop shell: Whitelists मधील Netherlands"
+      "target": "डेस्कटॉप शेल: परवानगी यादीतील नेदरलँड्स"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktop अॅप सुरू झाले"
+      "target": "डेस्कटॉप अॅप सुरू झाले"
     },
     {
       "source": "App initialized",
@@ -506,7 +506,7 @@
     },
     {
       "source": "Failed to export routing rules",
-      "target": "routing नियम निर्यात करण्यात अयशस्वी"
+      "target": "रूटिंगचे नियम निर्यात करण्यात अयशस्वी"
     },
     {
       "source": "Failed to find a replacement location",
@@ -518,7 +518,7 @@
     },
     {
       "source": "Failed to open diagnostics destination",
-      "target": "निदान destination उघडण्यात अयशस्वी"
+      "target": "निदान माहिती जतन करण्याचे ठिकाण उघडता आले नाही"
     },
     {
       "source": "Failed to save refresh settings",
@@ -526,7 +526,7 @@
     },
     {
       "source": "Failed to update startup setting",
-      "target": "startup सेटिंग अपडेट करण्यात अयशस्वी"
+      "target": "स्टार्टअप सेटिंग अपडेट करण्यात अयशस्वी"
     },
     {
       "source": "Import canceled",
@@ -538,19 +538,19 @@
     },
     {
       "source": "Latency history enabled",
-      "target": "latency इतिहास सक्षम केला"
+      "target": "विलंबाचा इतिहास सक्षम केला"
     },
     {
       "source": "Latency history hidden",
-      "target": "latency इतिहास लपवला"
+      "target": "विलंबाचा इतिहास लपवला"
     },
     {
       "source": "Live traffic stats enabled",
-      "target": "live traffic आकडेवारी सक्षम केली"
+      "target": "थेट ट्रॅफिकची आकडेवारी सक्षम केली"
     },
     {
       "source": "Live traffic stats hidden",
-      "target": "live traffic आकडेवारी लपवली"
+      "target": "थेट ट्रॅफिकची आकडेवारी लपवली"
     },
     {
       "source": "Location check cancelled",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "benchmarking साठी स्थाने उपलब्ध नाहीत"
+      "target": "चाचणीसाठी स्थाने उपलब्ध नाहीत"
     },
     {
       "source": "No subscriptions to refresh",
@@ -582,11 +582,11 @@
     },
     {
       "source": "Per-profile totals enabled",
-      "target": "per-profile एकूण सक्षम केले"
+      "target": "प्रत्येक प्रोफाइलची एकूण आकडेवारी दाखवली"
     },
     {
       "source": "Per-profile totals hidden",
-      "target": "per-profile एकूण लपवले"
+      "target": "प्रत्येक प्रोफाइलची एकूण आकडेवारी लपवली"
     },
     {
       "source": "Previous VPN session will be restored",
@@ -594,19 +594,19 @@
     },
     {
       "source": "QR scan canceled",
-      "target": "QR scan रद्द झाला"
+      "target": "QR स्कॅन रद्द झाला"
     },
     {
       "source": "Routing rules exported",
-      "target": "routing नियम निर्यात झाले"
+      "target": "रूटिंगचे नियम निर्यात झाले"
     },
     {
       "source": "Routing rules import canceled",
-      "target": "routing नियम आयात रद्द झाली"
+      "target": "रूटिंगचे नियम आयात रद्द झाली"
     },
     {
       "source": "Saved routing rules",
-      "target": "routing नियम जतन केले"
+      "target": "रूटिंगचे नियम जतन केले"
     },
     {
       "source": "Session stats enabled",
@@ -618,7 +618,7 @@
     },
     {
       "source": "Shared text is not a supported import payload",
-      "target": "शेअर केलेला मजकूर समर्थित import payload नाही"
+      "target": "शेअर केलेला मजकूर आयात करता येत नाही"
     },
     {
       "source": "Subscription deleted",
@@ -626,7 +626,7 @@
     },
     {
       "source": "Subscription refresh finished, but VPN permission is required to switch in background. Previous VPN location kept as a fallback.",
-      "target": "सदस्यता रीफ्रेश पूर्ण झाले, पण पार्श्वभूमीत स्विच करण्यासाठी VPN परवानगी आवश्यक आहे. मागील VPN स्थान fallback म्हणून ठेवले."
+      "target": "सदस्यता रीफ्रेश पूर्ण झाले, पण पार्श्वभूमीत स्विच करण्यासाठी VPN परवानगी आवश्यक आहे. मागील VPN स्थान पर्यायी स्थान म्हणून ठेवले."
     },
     {
       "source": "Subscription refresh finished. Finding the best location...",
@@ -638,15 +638,15 @@
     },
     {
       "source": "Runtime mode: ",
-      "target": "Runtime मोड: "
+      "target": "रनटाइम मोड: "
     },
     {
       "source": "Local proxy: ",
-      "target": "स्थानिक Proxy: "
+      "target": "स्थानिक प्रॉक्सी: "
     },
     {
       "source": "Runtime log: ",
-      "target": "Runtime लॉग: "
+      "target": "रनटाइम लॉग: "
     },
     {
       "source": "VPN mode preflight passed",
@@ -654,7 +654,7 @@
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "फक्त proxy मोडची पूर्वतपासणी यशस्वी"
+      "target": "फक्त प्रॉक्सी मोडची पूर्वतपासणी यशस्वी"
     },
     {
       "source": "VPN mode preflight failed: ",
@@ -662,7 +662,7 @@
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "फक्त proxy मोडची पूर्वतपासणी अयशस्वी: "
+      "target": "फक्त प्रॉक्सी मोडची पूर्वतपासणी अयशस्वी: "
     },
     {
       "source": "VPN mode unavailable: ",
@@ -670,7 +670,7 @@
     },
     {
       "source": "Proxy-only mode unavailable: ",
-      "target": "Proxy-only मोड उपलब्ध नाही: "
+      "target": "फक्त प्रॉक्सी मोड उपलब्ध नाही: "
     },
     {
       "source": "Desktop VPN capability: ready",
@@ -686,7 +686,7 @@
     },
     {
       "source": "Proxy mode available",
-      "target": "Proxy मोड उपलब्ध"
+      "target": "प्रॉक्सी मोड उपलब्ध"
     },
     {
       "source": "not ready",
@@ -702,31 +702,31 @@
     },
     {
       "source": "fail TUN device: ",
-      "target": "TUN device अयशस्वी: "
+      "target": "TUN डिव्हाइस अयशस्वी: "
     },
     {
       "source": "fail network privileges: ",
-      "target": "network privileges अयशस्वी: "
+      "target": "नेटवर्कच्या परवानग्या अयशस्वी: "
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "route/DNS tooling अयशस्वी: "
+      "target": "रूटिंग किंवा DNS साधनांची तपासणी अयशस्वी: "
     },
     {
       "source": "TUN device",
-      "target": "TUN device घटक"
+      "target": "TUN डिव्हाइस घटक"
     },
     {
       "source": "network privileges",
-      "target": "network विशेषाधिकार"
+      "target": "नेटवर्कचे विशेषाधिकार"
     },
     {
       "source": "route/DNS tooling",
-      "target": "route/DNS साधने"
+      "target": "रूटिंग आणि DNS साधने"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
-      "target": "Linux TUN device /dev/net/tun येथे नाही. वापरून पहा: sudo modprobe tun"
+      "target": "Linux TUN डिव्हाइस /dev/net/tun येथे नाही. वापरून पहा: sudo modprobe tun"
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
@@ -742,7 +742,7 @@
     },
     {
       "source": "Proxy ready on this computer",
-      "target": "या संगणकावर Proxy तयार आहे"
+      "target": "या संगणकावर प्रॉक्सी तयार आहे"
     }
   ],
   "legacyExact": [
@@ -760,11 +760,11 @@
     },
     {
       "source": "Proxy started",
-      "target": "Proxy सुरू झाले"
+      "target": "प्रॉक्सी सुरू झाला"
     },
     {
       "source": "Proxy stopped",
-      "target": "Proxy थांबले"
+      "target": "प्रॉक्सी थांबला"
     },
     {
       "source": "Starting VPN...",
@@ -772,7 +772,7 @@
     },
     {
       "source": "Starting local proxy...",
-      "target": "स्थानिक Proxy सुरू करत आहे..."
+      "target": "स्थानिक प्रॉक्सी सुरू करत आहे..."
     },
     {
       "source": "Starting VPN with the best location...",
@@ -780,7 +780,7 @@
     },
     {
       "source": "Starting local proxy with the best location...",
-      "target": "सर्वोत्तम स्थानासह स्थानिक Proxy सुरू करत आहे..."
+      "target": "सर्वोत्तम स्थानासह स्थानिक प्रॉक्सी सुरू करत आहे..."
     },
     {
       "source": "Finding the best location from the subscription...",
@@ -876,7 +876,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "कनेक्शन मोड फक्त proxy वर सेट केला"
+      "target": "कनेक्शन मोड फक्त प्रॉक्सी वर सेट केला"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -908,11 +908,11 @@
     },
     {
       "source": "Routing rules saved",
-      "target": "routing नियम जतन केले"
+      "target": "रूटिंगचे नियम जतन केले"
     },
     {
       "source": "Routing rules imported",
-      "target": "routing नियम आयात केले"
+      "target": "रूटिंगचे नियम आयात केले"
     },
     {
       "source": "Locations imported",
@@ -980,11 +980,11 @@
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "routing नियम क्लिपबोर्डवर कॉपी केले"
+      "target": "रूटिंगचे नियम क्लिपबोर्डवर कॉपी केले"
     },
     {
       "source": "Routing rules export canceled",
-      "target": "routing नियम निर्यात रद्द झाली"
+      "target": "रूटिंगचे नियम निर्यात रद्द झाली"
     },
     {
       "source": "Profile source mode: SUBSCRIPTION",
@@ -1000,7 +1000,7 @@
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "नवीन सर्वोत्तम स्थानासह proxy सुरू करत आहे..."
+      "target": "नवीन सर्वोत्तम स्थानासह प्रॉक्सी सुरू करत आहे..."
     },
     {
       "source": "VPN mode preflight passed",
@@ -1008,7 +1008,7 @@
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "फक्त proxy मोडची पूर्वतपासणी यशस्वी"
+      "target": "फक्त प्रॉक्सी मोडची पूर्वतपासणी यशस्वी"
     },
     {
       "source": "VPN mode preflight failed: ",
@@ -1016,7 +1016,7 @@
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "फक्त proxy मोडची पूर्वतपासणी अयशस्वी: "
+      "target": "फक्त प्रॉक्सी मोडची पूर्वतपासणी अयशस्वी: "
     },
     {
       "source": "Desktop VPN capability: ready",
@@ -1040,7 +1040,7 @@
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "संगणक proxy शेल तयार"
+      "target": "संगणक प्रॉक्सी शेल तयार"
     }
   ],
   "legacyReplacements": [
@@ -1054,19 +1054,19 @@
     },
     {
       "source": "Subscription received. Review and save it on the Profile tab.",
-      "target": "सदस्यता मिळाली. Profile टॅबवर तपासा आणि जतन करा."
+      "target": "सदस्यता मिळाली. “प्रोफाइल” टॅबवर तपासा आणि जतन करा."
     },
     {
       "source": "Subscription link received. Review and save it on the Profile tab.",
-      "target": "सदस्यता लिंक मिळाली. Profile टॅबवर तपासा आणि जतन करा."
+      "target": "सदस्यता लिंक मिळाली. “प्रोफाइल” टॅबवर तपासा आणि जतन करा."
     },
     {
       "source": "Location config received. Review and save it on the Locations tab.",
-      "target": "स्थान कॉन्फिग मिळाले. Locations टॅबवर तपासा आणि जतन करा."
+      "target": "स्थान कॉन्फिग मिळाले. “स्थाने” टॅबवर तपासा आणि जतन करा."
     },
     {
       "source": "Starting local proxy with the best location...",
-      "target": "सर्वोत्तम स्थानासह स्थानिक Proxy सुरू करत आहे..."
+      "target": "सर्वोत्तम स्थानासह स्थानिक प्रॉक्सी सुरू करत आहे..."
     },
     {
       "source": "Starting VPN with the best location...",
@@ -1082,7 +1082,7 @@
     },
     {
       "source": "Locations imported. Selected location is no longer available, proxy stopped",
-      "target": "स्थाने आयात केली. निवडलेले स्थान आता उपलब्ध नाही, proxy थांबवला"
+      "target": "स्थाने आयात केली. निवडलेले स्थान आता उपलब्ध नाही, प्रॉक्सी थांबवला"
     },
     {
       "source": "Locations imported. Selected location is no longer available, vpn stopped",
@@ -1098,19 +1098,19 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "proxy थांबवता आला नाही म्हणून स्थान काढणे rollback केले"
+      "target": "प्रॉक्सी थांबवता आला नाही म्हणून स्थान काढण्याची क्रिया मागे घेतली"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "VPN थांबवता आला नाही म्हणून स्थान काढणे rollback केले"
+      "target": "VPN थांबवता आला नाही म्हणून स्थान काढण्याची क्रिया मागे घेतली"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "proxy थांबवता आला नाही म्हणून स्थाने आयात rollback केली"
+      "target": "प्रॉक्सी थांबवता आला नाही म्हणून स्थानांची आयात मागे घेतली"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "VPN थांबवता आला नाही म्हणून स्थाने आयात rollback केली"
+      "target": "VPN थांबवता आला नाही म्हणून स्थानांची आयात मागे घेतली"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",
@@ -1118,31 +1118,31 @@
     },
     {
       "source": "Proxy stopped. Refreshed subscriptions removed the selected location.",
-      "target": "Proxy थांबले. रीफ्रेश झालेल्या सदस्यतांनी निवडलेले स्थान काढले."
+      "target": "प्रॉक्सी थांबला. रीफ्रेश झालेल्या सदस्यतांनी निवडलेले स्थान काढले."
     },
     {
       "source": "VPN stopped. Will reconnect on next launch.",
-      "target": "VPN थांबले. पुढील launch वेळी पुन्हा कनेक्ट होईल."
+      "target": "VPN थांबले. पुढील वेळी अॅप सुरू केल्यावर पुन्हा कनेक्ट होईल."
     },
     {
       "source": "Proxy stopped. Will reconnect on next launch.",
-      "target": "Proxy थांबले. पुढील launch वेळी पुन्हा कनेक्ट होईल."
+      "target": "प्रॉक्सी थांबला. पुढील वेळी अॅप सुरू केल्यावर पुन्हा कनेक्ट होईल."
     },
     {
       "source": "Routing rules saved. Restart VPN to apply",
-      "target": "routing नियम जतन केले. लागू करण्यासाठी VPN पुन्हा सुरू करा"
+      "target": "रूटिंगचे नियम जतन केले. लागू करण्यासाठी VPN पुन्हा सुरू करा"
     },
     {
       "source": "Routing rules saved. Restart proxy to apply",
-      "target": "routing नियम जतन केले. लागू करण्यासाठी proxy पुन्हा सुरू करा"
+      "target": "रूटिंगचे नियम जतन केले. लागू करण्यासाठी प्रॉक्सी पुन्हा सुरू करा"
     },
     {
       "source": "Routing rules imported. Restart VPN to apply",
-      "target": "routing नियम आयात केले. लागू करण्यासाठी VPN पुन्हा सुरू करा"
+      "target": "रूटिंगचे नियम आयात केले. लागू करण्यासाठी VPN पुन्हा सुरू करा"
     },
     {
       "source": "Routing rules imported. Restart proxy to apply",
-      "target": "routing नियम आयात केले. लागू करण्यासाठी proxy पुन्हा सुरू करा"
+      "target": "रूटिंगचे नियम आयात केले. लागू करण्यासाठी प्रॉक्सी पुन्हा सुरू करा"
     },
     {
       "source": "Selected location removed. VPN stopped: ",
@@ -1150,7 +1150,7 @@
     },
     {
       "source": "Selected location removed. Proxy stopped: ",
-      "target": "निवडलेले स्थान काढले. Proxy थांबले: "
+      "target": "निवडलेले स्थान काढले. प्रॉक्सी थांबला: "
     },
     {
       "source": "Best location selected and vpn started: ",
@@ -1158,7 +1158,7 @@
     },
     {
       "source": "Best location selected and proxy started: ",
-      "target": "सर्वोत्तम स्थान निवडले आणि proxy सुरू झाले: "
+      "target": "सर्वोत्तम स्थान निवडले आणि प्रॉक्सी सुरू झाला: "
     },
     {
       "source": "VPN started, but failed to save the selected location",
@@ -1166,7 +1166,7 @@
     },
     {
       "source": "Proxy started, but failed to save the selected location",
-      "target": "Proxy सुरू झाले, पण निवडलेले स्थान जतन करण्यात अयशस्वी"
+      "target": "प्रॉक्सी सुरू झाला, पण निवडलेले स्थान जतन करण्यात अयशस्वी"
     },
     {
       "source": "VPN started, but failed to save the best location",
@@ -1174,7 +1174,7 @@
     },
     {
       "source": "Proxy started, but failed to save the best location",
-      "target": "Proxy सुरू झाले, पण सर्वोत्तम स्थान जतन करण्यात अयशस्वी"
+      "target": "प्रॉक्सी सुरू झाला, पण सर्वोत्तम स्थान जतन करण्यात अयशस्वी"
     },
     {
       "source": "Failed to start VPN with the best location",
@@ -1182,7 +1182,7 @@
     },
     {
       "source": "Failed to start proxy with the best location",
-      "target": "सर्वोत्तम स्थानासह proxy सुरू करण्यात अयशस्वी"
+      "target": "सर्वोत्तम स्थानासह प्रॉक्सी सुरू करण्यात अयशस्वी"
     },
     {
       "source": "Failed to save the selected location",
@@ -1210,7 +1210,7 @@
     },
     {
       "source": "Failed to stop Proxy before exit",
-      "target": "बाहेर पडण्यापूर्वी Proxy थांबवण्यात अयशस्वी"
+      "target": "बाहेर पडण्यापूर्वी प्रॉक्सी थांबवण्यात अयशस्वी"
     },
     {
       "source": "Failed to stop VPN",
@@ -1218,7 +1218,7 @@
     },
     {
       "source": "Failed to stop proxy",
-      "target": "proxy थांबवण्यात अयशस्वी"
+      "target": "प्रॉक्सी थांबवण्यात अयशस्वी"
     },
     {
       "source": "Failed to start VPN",
@@ -1226,7 +1226,7 @@
     },
     {
       "source": "Failed to start proxy",
-      "target": "proxy सुरू करण्यात अयशस्वी"
+      "target": "प्रॉक्सी सुरू करण्यात अयशस्वी"
     },
     {
       "source": "Could not prepare VPN",
@@ -1234,7 +1234,7 @@
     },
     {
       "source": "Could not prepare proxy",
-      "target": "proxy तयार करता आले नाही"
+      "target": "प्रॉक्सी तयार करता आले नाही"
     },
     {
       "source": "Preparing VPN",
@@ -1242,7 +1242,7 @@
     },
     {
       "source": "Preparing proxy",
-      "target": "proxy तयार करत आहे"
+      "target": "प्रॉक्सी तयार करत आहे"
     },
     {
       "source": "VPN start cancelled",
@@ -1250,7 +1250,7 @@
     },
     {
       "source": "Proxy start cancelled",
-      "target": "Proxy सुरू करणे रद्द झाले"
+      "target": "प्रॉक्सी सुरू करणे रद्द झाले"
     },
     {
       "source": "VPN stop cancelled",
@@ -1258,11 +1258,11 @@
     },
     {
       "source": "Proxy stop cancelled",
-      "target": "Proxy थांबवणे रद्द झाले"
+      "target": "प्रॉक्सी थांबवणे रद्द झाले"
     },
     {
       "source": "Starting local proxy...",
-      "target": "स्थानिक Proxy सुरू करत आहे..."
+      "target": "स्थानिक प्रॉक्सी सुरू करत आहे..."
     },
     {
       "source": "Starting VPN...",
@@ -1354,7 +1354,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "कनेक्शन मोड फक्त proxy वर सेट केला"
+      "target": "कनेक्शन मोड फक्त प्रॉक्सी वर सेट केला"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -1386,11 +1386,11 @@
     },
     {
       "source": "Routing rules saved",
-      "target": "routing नियम जतन केले"
+      "target": "रूटिंगचे नियम जतन केले"
     },
     {
       "source": "Routing rules imported",
-      "target": "routing नियम आयात केले"
+      "target": "रूटिंगचे नियम आयात केले"
     },
     {
       "source": "Locations imported",
@@ -1458,11 +1458,11 @@
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "routing नियम क्लिपबोर्डवर कॉपी केले"
+      "target": "रूटिंगचे नियम क्लिपबोर्डवर कॉपी केले"
     },
     {
       "source": "Routing rules export canceled",
-      "target": "routing नियम निर्यात रद्द झाली"
+      "target": "रूटिंगचे नियम निर्यात रद्द झाली"
     },
     {
       "source": "Clipboard read failed",
@@ -1486,11 +1486,11 @@
     },
     {
       "source": "Failed to import routing rules",
-      "target": "routing नियम आयात करण्यात अयशस्वी"
+      "target": "रूटिंगचे नियम आयात करण्यात अयशस्वी"
     },
     {
       "source": "Failed to save routing rules",
-      "target": "routing नियम जतन करण्यात अयशस्वी"
+      "target": "रूटिंगचे नियम जतन करण्यात अयशस्वी"
     },
     {
       "source": "Failed to import locations",
@@ -1506,11 +1506,11 @@
     },
     {
       "source": "Failed to open routing rules file",
-      "target": "routing नियम फाइल उघडण्यात अयशस्वी"
+      "target": "रूटिंगचे नियम फाइल उघडण्यात अयशस्वी"
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "सर्वोत्तम स्थान desktop यादीशी map करता आले नाही"
+      "target": "सर्वोत्तम स्थान डेस्कटॉपवरील यादीत शोधता आले नाही"
     },
     {
       "source": "VPN ready on this computer",
@@ -1518,7 +1518,7 @@
     },
     {
       "source": "Proxy ready on this computer",
-      "target": "या संगणकावर Proxy तयार आहे"
+      "target": "या संगणकावर प्रॉक्सी तयार आहे"
     },
     {
       "source": "Desktop VPN shell ready",
@@ -1526,7 +1526,7 @@
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "संगणक proxy शेल तयार"
+      "target": "संगणक प्रॉक्सी शेल तयार"
     },
     {
       "source": "VPN started on ",
@@ -1534,7 +1534,7 @@
     },
     {
       "source": "Proxy started on ",
-      "target": "Proxy सुरू झाले: "
+      "target": "प्रॉक्सी सुरू झाला: "
     },
     {
       "source": "VPN stopped. App mode: ",
@@ -1542,7 +1542,7 @@
     },
     {
       "source": "Proxy stopped. App mode: ",
-      "target": "Proxy थांबले. अॅप मोड: "
+      "target": "प्रॉक्सी थांबला. अॅप मोड: "
     },
     {
       "source": "Language set to ",
@@ -1570,7 +1570,7 @@
     },
     {
       "source": "Location updated and merged: ",
-      "target": "स्थान अपडेट करून merge केले: "
+      "target": "स्थान अपडेट करून एकत्र केले: "
     },
     {
       "source": "Location already saved: ",
@@ -1610,15 +1610,15 @@
     },
     {
       "source": "Routing rules exported to ",
-      "target": "routing नियम निर्यात केले येथे: "
+      "target": "रूटिंगचे नियम येथे निर्यात केले: "
     },
     {
       "source": "Diagnostics exported to ",
-      "target": "निदान निर्यात केले येथे: "
+      "target": "निदान येथे निर्यात केले: "
     },
     {
       "source": "Failed to benchmark ",
-      "target": "benchmark करण्यात अयशस्वी: "
+      "target": "चाचणी करण्यात अयशस्वी: "
     },
     {
       "source": "Activated ",
@@ -1678,7 +1678,7 @@
     },
     {
       "source": "proxy only",
-      "target": "फक्त proxy"
+      "target": "फक्त प्रॉक्सी"
     },
     {
       "source": "off",
@@ -1698,11 +1698,11 @@
     },
     {
       "source": "Proxy started",
-      "target": "Proxy सुरू झाले"
+      "target": "प्रॉक्सी सुरू झाला"
     },
     {
       "source": "Proxy stopped",
-      "target": "Proxy थांबले"
+      "target": "प्रॉक्सी थांबला"
     }
   ]
 }

@@ -18,10 +18,10 @@
   },
   "benchmark": {
     "best": "Iň gowusy: ",
-    "test": "test ",
+    "test": "barlag: ",
     "primary": "esasy ",
     "secondary": "ikinji ",
-    "tcp": "tcp ",
+    "tcp": "TCP: ",
     "millisUnit": "ms",
     "statuses": {
       "blocked": "bloklanan",
@@ -32,8 +32,8 @@
       "manual": "el bilen",
       "ok": "bolýar",
       "partial": "bölekleýin",
-      "tcp_error": "tcp ýalňyşlygy",
-      "tcp_timeout": "tcp wagty gutardy",
+      "tcp_error": "TCP ýalňyşlygy",
+      "tcp_timeout": "TCP jogabyna garaşmagyň wagty gutardy",
       "timeout": "wagt gutardy",
       "unreachable": "ýetip bolmaýar",
       "validation_timeout": "barlag wagty gutardy"
@@ -44,34 +44,34 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Abuna ýazylmany awtomatik täzeleme şuna düzüldi: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Barlag sazlamalary saklandy: {0} • topar ölçegi: {1} • täzeleme: {2} • gaýtalama: {3} • penjire: {4}",
     "CUSTOM_DNS_SAVED": "Ýörite DNS saklandy",
     "CUSTOM_DNS_DISABLED": "Ýörite DNS öçürildi",
     "FIND_BEST_FROM_SUBSCRIPTION": "Abuna ýazylmadan iň gowy ýer tapylýar...",
     "FIND_BEST_FROM_SAVED": "Saklanan ýerlerden iň gowy ýer tapylýar...",
     "STARTING_CONNECTION.VPN": "VPN başladylýar...",
-    "STARTING_CONNECTION.PROXY_ONLY": "Ýerli proxy başladylýar...",
+    "STARTING_CONNECTION.PROXY_ONLY": "Ýerli proksi başladylýar...",
     "STARTING_CONNECTION_WITH_BEST.VPN": "VPN iň gowy ýer bilen başladylýar...",
-    "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "Ýerli proxy iň gowy ýer bilen başladylýar...",
+    "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "Ýerli proksi iň gowy ýer bilen başladylýar...",
     "CONNECTION_STARTED.VPN": "VPN başlady",
-    "CONNECTION_STARTED.PROXY_ONLY": "Proxy başlady",
+    "CONNECTION_STARTED.PROXY_ONLY": "Proksi başlady",
     "CONNECTION_STOPPED.VPN": "VPN durdy",
-    "CONNECTION_STOPPED.PROXY_ONLY": "Proxy durdy",
+    "CONNECTION_STOPPED.PROXY_ONLY": "Proksi durdy",
     "CONNECTION_READY_ON_COMPUTER.VPN": "Bu kompýuterde VPN taýýar",
-    "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Bu kompýuterde proxy taýýar",
+    "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Bu kompýuterde proksi taýýar",
     "DESKTOP_APP_INITIALIZED": "Programma taýýarlandy",
     "RUNTIME_MODE.VPN": "Işlediş tertibi: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Işlediş tertibi: Proxy",
-    "LOCAL_PROXY": "Ýerli proxy: {0}",
+    "RUNTIME_MODE.PROXY_ONLY": "Işlediş tertibi: proksi",
+    "LOCAL_PROXY": "Ýerli proksi: {0}",
     "RUNTIME_LOG": "Işlediş žurnaly: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN tertibiniň deslapky barlagy geçdi",
-    "PREFLIGHT_PASSED.PROXY_ONLY": "Diňe proxy tertibiniň deslapky barlagy geçdi",
+    "PREFLIGHT_PASSED.PROXY_ONLY": "Diňe proksi tertibiniň deslapky barlagy geçdi",
     "PREFLIGHT_FAILED.VPN": "VPN tertibiniň deslapky barlagy başa barmady: {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "Diňe proxy tertibiniň deslapky barlagy başa barmady: {checkCount}",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "Diňe proksi tertibiniň deslapky barlagy başa barmady: {checkCount}",
     "DESKTOP_VPN_CAPABILITY_READY": "Iş stoly VPN ukyby: taýýar",
     "DESKTOP_VPN_CAPABILITY_ERROR": "Iş stoly VPN ukyby: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Iş stoly VPN ukyby: taýýar däl",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Benchmark üçin elýeterli ýer ýok",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Tizligini barlamak üçin elýeterli ýer ýok",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Iň gowy ýer gözleginiň wagty gutardy; häzirki birikme saklanýar",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "Ýer gözlegi ýatyryldy",
@@ -79,16 +79,16 @@
     "VPN_PERMISSION_REQUIRED": "VPN rugsadyny beriň we täzeden synanyşyň",
     "SELECTED_LOCATION_SAVE_FAILED": "Saýlanan ýeri saklap bolmady",
     "SELECTED_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN başlady, ýöne saýlanan ýeri saklap bolmady",
-    "SELECTED_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Proxy başlady, ýöne saýlanan ýeri saklap bolmady",
+    "SELECTED_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Proksi başlady, ýöne saýlanan ýeri saklap bolmady",
     "BEST_LOCATION_START_FAILED.VPN": "VPN-i iň gowy ýer bilen başlatmak başa barmady",
-    "BEST_LOCATION_START_FAILED.PROXY_ONLY": "Proxy-ni iň gowy ýer bilen başlatmak başa barmady",
+    "BEST_LOCATION_START_FAILED.PROXY_ONLY": "Proksini iň gowy ýer bilen başlatmak başa barmady",
     "BEST_LOCATION_SAVE_FAILED": "Iň gowy ýeri saklap bolmady",
     "BEST_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN başlady, ýöne iň gowy ýeri saklap bolmady",
-    "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Proxy başlady, ýöne iň gowy ýeri saklap bolmady",
+    "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Proksi başlady, ýöne iň gowy ýeri saklap bolmady",
     "BACKGROUND_REFRESH_FINDING_BEST": "Abuna ýazylma täzelenmesi gutardy. Iň gowy ýer tapylýar...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Abuna ýazylma täzelenmesi gutardy, ýöne fonda geçmek üçin VPN rugsady gerek. Öňki VPN ýeri ätiýaçlyk hökmünde saklandy.",
     "NO_SUITABLE_LOCATION_FOUND": "Laýyk ýer tapylmady",
-    "BEST_LOCATION_NOT_MAPPED": "Iň gowy ýeri desktop sanawyna baglap bolmady",
+    "BEST_LOCATION_NOT_MAPPED": "Iň gowy ýer kompýuterdäki sanawda tapylmady",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Ähli abuna ýazylmalar işjeňleşdirildi",
     "ACTIVATED_SUBSCRIPTION": "Işjeňleşdirildi: {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -124,17 +124,17 @@
     "SELECTED_LOCATION_REMOVED": "Saýlanan ýer aýryldy: {0}",
     "LOCATION_REMOVED": "Ýer aýryldy: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "Saýlanan ýer aýryldy. VPN durdy: {1}",
-    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Saýlanan ýer aýryldy. Proxy durdy: {1}",
+    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Saýlanan ýer aýryldy. proksi durdy: {1}",
     "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN-i duruzyp bolmandygy üçin ýer pozmak yzyna gaýtaryldy",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Proxy-ni duruzyp bolmandygy üçin ýer pozmak yzyna gaýtaryldy",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Proksini duruzyp bolmandygy üçin ýer pozmak yzyna gaýtaryldy",
     "IMPORT_LOCATIONS_BLOCKED": "Ýerleri import etmek üçin Saklanan ýerlere geçiň",
     "IMPORT_LOCATIONS_FAILED": "Ýerleri import edip bolmady",
     "LOCATIONS_IMPORTED": "Ýerler import edildi",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "Ýerler import edildi. Saýlanan ýer indi elýeterli däl",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "Ýerler import edildi. Saýlanan ýer indi elýeterli däl, vpn duruzdy",
-    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Ýerler import edildi. Saýlanan ýer indi elýeterli däl, proxy duruzdy",
+    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Ýerler import edildi. Saýlanan ýer indi elýeterli däl, proksi duruzdy",
     "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN-i duruzyp bolmandygy üçin ýerler importy yzyna gaýtaryldy",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Proxy-ni duruzyp bolmandygy üçin ýerler importy yzyna gaýtaryldy",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Proksini duruzyp bolmandygy üçin ýerler importy yzyna gaýtaryldy",
     "CLIPBOARD_EMPTY": "Bufer boş",
     "CLIPBOARD_READ_FAILED": "Buferi okamak başa barmady",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "Abuna ýazylma teksti Profil goýmasyna ýüklendi",
@@ -156,7 +156,7 @@
     "ROUTING_RULES_SAVED": "Ugrukdyryş düzgünleri saklandy",
     "ROUTING_RULES_IMPORTED": "Ugrukdyryş düzgünleri import edildi",
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "Ugrukdyryş düzgünleri import edildi. Ulanmak üçin VPN-i täzeden başladyň",
-    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Ugrukdyryş düzgünleri import edildi. Ulanmak üçin proxy-ni täzeden başladyň",
+    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Ugrukdyryş düzgünleri import edildi. Ulanmak üçin proksini täzeden başladyň",
     "ROUTING_RULES_IMPORT_FAILED": "Ugrukdyryş düzgünlerini import edip bolmady",
     "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Ugrukdyryş düzgünleri bufere göçürildi",
     "ROUTING_RULES_EXPORT_CANCELED": "Ugrukdyryş düzgünleriniň eksporty ýatyryldy",
@@ -192,16 +192,16 @@
     "PREVIOUS_LOCATION_UNAVAILABLE": "Öňki VPN ýeri indi elýeterli däl",
     "RESTORING_PREVIOUS_CONNECTION": "VPN dikeldilýär: {0}...",
     "CONNECTION_STARTED_ON_TARGET.VPN": "VPN başlanan ýeri: {1}",
-    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "Proxy başlanan ýeri: {1}",
+    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "Proksi başlanan ýeri: {1}",
     "CONNECTION_START_FAILED.VPN": "VPN-i başlatmak başa barmady",
-    "CONNECTION_START_FAILED.PROXY_ONLY": "Proxy-ni başlatmak başa barmady",
+    "CONNECTION_START_FAILED.PROXY_ONLY": "Proksini başlatmak başa barmady",
     "CONNECTION_STOP_FAILED.VPN": "VPN-i duruzyp bolmady",
-    "CONNECTION_STOP_FAILED.PROXY_ONLY": "Proxy-ni duruzyp bolmady",
+    "CONNECTION_STOP_FAILED.PROXY_ONLY": "Proksini duruzyp bolmady",
     "APP_CLOSED_CONNECTION_WAS_OFF": "Programma ýapyldy. VPN öçükdi.",
     "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.VPN": "VPN durdy. Indiki açylyşda täzeden biriger.",
-    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Proxy durdy. Indiki açylyşda täzeden biriger.",
+    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Proksi durdy. Indiki açylyşda täzeden biriger.",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "Çykmazdan öň VPN-i duruzyp bolmady",
-    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "Çykmazdan öň Proxy-ni duruzyp bolmady",
+    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "Çykmazdan öň Proksini duruzyp bolmady",
     "CONNECTION_START_CANCELLED.VPN": "VPN-i başlatmak ýatyryldy",
     "CONNECTION_START_CANCELLED.PROXY_ONLY": "Proksi başlatmak ýatyryldy",
     "CONNECTION_STOP_CANCELLED.VPN": "VPN-i duruzmak ýatyryldy",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0} üçin TCP tizligi barlanýar...",
     "CHECKING_LOCATIONS": "{0} ýerleşiş barlanýar...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1} ýerleşişi barlanýar...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Barlag saýty açylýança ýerler iň çalt ýerden iň haýal ýere çenli toparlaýyn barlanýar…",
     "TESTING_LOCATIONS_RANGE": "{0}-{1} aralygyndaky ýerleşişler synag edilýär, jemi {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Abunadan iň gowy ýerleşiş tapylýar... Iň çalt wariantlar toparlaýyn synag edilýär...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Saklanan ýerleşişlerden iň gowy ýerleşiş tapylýar... Iň çalt wariantlar toparlaýyn synag edilýär...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} täzelenýär...",
     "LOCATION_REFRESHED_COUNT": "{0} ýerleşiş täzelendi",
     "LOCATIONS_REFRESHED_COUNT": "{0} ýerleşiş täzelendi",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Haýsy ýurtdadygyňyz anyklanýar…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "«{0}» barlagdan geçmedi. Indiki ýer barlanýar…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Siziň ýurduňyzda ýerleşýändigi sebäpli geçilen ýerleriň sany: {0}",
+    "TRYING_BEST_CANDIDATE": "Ýer barlanýar ({0}/{1}): {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "«{0}» arkaly petiklenen çeşmä girip bolýandygy barlanýar…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Awtomatik ygtybarly DNS sazlamasy saklandy",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Dogry DoH ýa-da DoT salgysyny giriziň",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH ugrukdyryşy üçin şahsy açar import edildi",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH ugrukdyryşy üçin şahsy açary import edip bolmady: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH ugrukdyryşy sazlamalary nädogry: {0}",
@@ -482,7 +482,7 @@
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktop programma taýýarlandy"
+      "target": "Kompýuterdäki programma işe girizildi"
     },
     {
       "source": "App initialized",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Benchmark üçin elýeterli ýer ýok"
+      "target": "Tizligini barlamak üçin elýeterli ýer ýok"
     },
     {
       "source": "No subscriptions to refresh",
@@ -642,7 +642,7 @@
     },
     {
       "source": "Local proxy: ",
-      "target": "Ýerli proxy: "
+      "target": "Ýerli proksi: "
     },
     {
       "source": "Runtime log: ",
@@ -654,7 +654,7 @@
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "Diňe proxy tertibiniň deslapky barlagy geçdi"
+      "target": "Diňe proksi tertibiniň deslapky barlagy geçdi"
     },
     {
       "source": "VPN mode preflight failed: ",
@@ -662,7 +662,7 @@
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "Diňe proxy tertibiniň deslapky barlagy başa barmady: "
+      "target": "Diňe proksi tertibiniň deslapky barlagy başa barmady: "
     },
     {
       "source": "VPN mode unavailable: ",
@@ -670,7 +670,7 @@
     },
     {
       "source": "Proxy-only mode unavailable: ",
-      "target": "Diňe proxy tertibi elýeterli däl: "
+      "target": "Diňe proksi tertibi elýeterli däl: "
     },
     {
       "source": "Desktop VPN capability: ready",
@@ -686,7 +686,7 @@
     },
     {
       "source": "Proxy mode available",
-      "target": "Proxy tertibi elýeterli"
+      "target": "Proksi tertibi elýeterli"
     },
     {
       "source": "not ready",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "route/DNS gurallary şowsuz: "
+      "target": "Ugrukdyryş we DNS gurallarynda ýalňyşlyk: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "route/DNS gurallary"
+      "target": "ugrukdyryş we DNS gurallary"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows route/DNS gurallary elýeterli däl. VPN tertibine netsh.exe we DNS müşderi PowerShell cmdletleri gerek."
+      "target": "Windows ulgamynda ugrukdyryş we DNS gurallary elýeterli däl. VPN tertibi üçin netsh.exe we DNS müşderisine degişli PowerShell buýruklary gerek."
     },
     {
       "source": "VPN ready on this computer",
@@ -742,7 +742,7 @@
     },
     {
       "source": "Proxy ready on this computer",
-      "target": "Bu kompýuterde proxy taýýar"
+      "target": "Bu kompýuterde proksi taýýar"
     }
   ],
   "legacyExact": [
@@ -760,11 +760,11 @@
     },
     {
       "source": "Proxy started",
-      "target": "Proxy başlady"
+      "target": "Proksi başlady"
     },
     {
       "source": "Proxy stopped",
-      "target": "Proxy durdy"
+      "target": "Proksi durdy"
     },
     {
       "source": "Starting VPN...",
@@ -772,7 +772,7 @@
     },
     {
       "source": "Starting local proxy...",
-      "target": "Ýerli proxy başladylýar..."
+      "target": "Ýerli proksi başladylýar..."
     },
     {
       "source": "Starting VPN with the best location...",
@@ -780,7 +780,7 @@
     },
     {
       "source": "Starting local proxy with the best location...",
-      "target": "Ýerli proxy iň gowy ýer bilen başladylýar..."
+      "target": "Ýerli proksi iň gowy ýer bilen başladylýar..."
     },
     {
       "source": "Finding the best location from the subscription...",
@@ -876,7 +876,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "Birikme tertibi diňe proxy edildi"
+      "target": "Birikme tertibi diňe proksi edildi"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -988,11 +988,11 @@
     },
     {
       "source": "Profile source mode: SUBSCRIPTION",
-      "target": "Profil çeşmesi tertibi: abuna"
+      "target": "Profil çeşmesi: Abuna ýazylma"
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Profil çeşmesi tertibi: häzirki ýerleşişler"
+      "target": "Profil çeşmesi: Saklanan ýerler"
     }
   ],
   "legacyReplacements": [
@@ -1018,7 +1018,7 @@
     },
     {
       "source": "Starting local proxy with the best location...",
-      "target": "Ýerli proxy iň gowy ýer bilen başladylýar..."
+      "target": "Ýerli proksi iň gowy ýer bilen başladylýar..."
     },
     {
       "source": "Starting VPN with the best location...",
@@ -1042,7 +1042,7 @@
     },
     {
       "source": "Locations imported. Selected location is no longer available, proxy stopped",
-      "target": "Ýerler import edildi. Saýlanan ýer indi elýeterli däl, proxy duruzdy"
+      "target": "Ýerler import edildi. Saýlanan ýer indi elýeterli däl, proksi duruzdy"
     },
     {
       "source": "Locations imported. Selected location is no longer available, vpn stopped",
@@ -1058,7 +1058,7 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "Proxy-ni duruzyp bolmandygy üçin ýer pozmak yzyna gaýtaryldy"
+      "target": "Proksini duruzyp bolmandygy üçin ýer pozmak yzyna gaýtaryldy"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
@@ -1066,7 +1066,7 @@
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "Proxy-ni duruzyp bolmandygy üçin ýerler importy yzyna gaýtaryldy"
+      "target": "Proksini duruzyp bolmandygy üçin ýerler importy yzyna gaýtaryldy"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
@@ -1078,7 +1078,7 @@
     },
     {
       "source": "Proxy stopped. Refreshed subscriptions removed the selected location.",
-      "target": "Proxy durdy. Täzelenen abuna ýazylmalar saýlanan ýeri aýyrdy."
+      "target": "Proksi durdy. Täzelenen abuna ýazylmalar saýlanan ýeri aýyrdy."
     },
     {
       "source": "VPN stopped. Will reconnect on next launch.",
@@ -1086,7 +1086,7 @@
     },
     {
       "source": "Proxy stopped. Will reconnect on next launch.",
-      "target": "Proxy durdy. Indiki açylyşda täzeden biriger."
+      "target": "Proksi durdy. Indiki açylyşda täzeden biriger."
     },
     {
       "source": "Routing rules saved. Restart VPN to apply",
@@ -1094,7 +1094,7 @@
     },
     {
       "source": "Routing rules saved. Restart proxy to apply",
-      "target": "Ugrukdyryş düzgünleri saklandy. Ulanmak üçin proxy-ni täzeden başladyň"
+      "target": "Ugrukdyryş düzgünleri saklandy. Ulanmak üçin proksini täzeden başladyň"
     },
     {
       "source": "Routing rules imported. Restart VPN to apply",
@@ -1102,7 +1102,7 @@
     },
     {
       "source": "Routing rules imported. Restart proxy to apply",
-      "target": "Ugrukdyryş düzgünleri import edildi. Ulanmak üçin proxy-ni täzeden başladyň"
+      "target": "Ugrukdyryş düzgünleri import edildi. Ulanmak üçin proksini täzeden başladyň"
     },
     {
       "source": "Selected location removed. VPN stopped: ",
@@ -1110,7 +1110,7 @@
     },
     {
       "source": "Selected location removed. Proxy stopped: ",
-      "target": "Saýlanan ýer aýryldy. Proxy durdy: "
+      "target": "Saýlanan ýer aýryldy. proksi durdy: "
     },
     {
       "source": "Best location selected and vpn started: ",
@@ -1118,7 +1118,7 @@
     },
     {
       "source": "Best location selected and proxy started: ",
-      "target": "Iň gowy ýer saýlandy we proxy başlady: "
+      "target": "Iň gowy ýer saýlandy we proksi başlady: "
     },
     {
       "source": "VPN started, but failed to save the selected location",
@@ -1126,7 +1126,7 @@
     },
     {
       "source": "Proxy started, but failed to save the selected location",
-      "target": "Proxy başlady, ýöne saýlanan ýeri saklap bolmady"
+      "target": "Proksi başlady, ýöne saýlanan ýeri saklap bolmady"
     },
     {
       "source": "VPN started, but failed to save the best location",
@@ -1134,7 +1134,7 @@
     },
     {
       "source": "Proxy started, but failed to save the best location",
-      "target": "Proxy başlady, ýöne iň gowy ýeri saklap bolmady"
+      "target": "Proksi başlady, ýöne iň gowy ýeri saklap bolmady"
     },
     {
       "source": "Failed to start VPN with the best location",
@@ -1142,7 +1142,7 @@
     },
     {
       "source": "Failed to start proxy with the best location",
-      "target": "Proxy-ni iň gowy ýer bilen başlatmak başa barmady"
+      "target": "Proksini iň gowy ýer bilen başlatmak başa barmady"
     },
     {
       "source": "Failed to save the selected location",
@@ -1170,7 +1170,7 @@
     },
     {
       "source": "Failed to stop Proxy before exit",
-      "target": "Çykmazdan öň Proxy-ni duruzyp bolmady"
+      "target": "Çykmazdan öň Proksini duruzyp bolmady"
     },
     {
       "source": "Failed to stop VPN",
@@ -1178,7 +1178,7 @@
     },
     {
       "source": "Failed to stop proxy",
-      "target": "Proxy-ni duruzyp bolmady"
+      "target": "Proksini duruzyp bolmady"
     },
     {
       "source": "Failed to start VPN",
@@ -1186,7 +1186,7 @@
     },
     {
       "source": "Failed to start proxy",
-      "target": "Proxy-ni başlatmak başa barmady"
+      "target": "Proksini başlatmak başa barmady"
     },
     {
       "source": "Could not prepare VPN",
@@ -1194,7 +1194,7 @@
     },
     {
       "source": "Could not prepare proxy",
-      "target": "Proxy-ni taýýarlap bolmady"
+      "target": "Proksini taýýarlap bolmady"
     },
     {
       "source": "Preparing VPN",
@@ -1202,7 +1202,7 @@
     },
     {
       "source": "Preparing proxy",
-      "target": "Proxy taýýarlanýar"
+      "target": "Proksi taýýarlanýar"
     },
     {
       "source": "VPN start cancelled",
@@ -1210,7 +1210,7 @@
     },
     {
       "source": "Proxy start cancelled",
-      "target": "Proxy başlatmak ýatyryldy"
+      "target": "Proksi başlatmak ýatyryldy"
     },
     {
       "source": "VPN stop cancelled",
@@ -1218,11 +1218,11 @@
     },
     {
       "source": "Proxy stop cancelled",
-      "target": "Proxy duruzmak ýatyryldy"
+      "target": "Proksi duruzmak ýatyryldy"
     },
     {
       "source": "Starting local proxy...",
-      "target": "Ýerli proxy başladylýar..."
+      "target": "Ýerli proksi başladylýar..."
     },
     {
       "source": "Starting VPN...",
@@ -1314,7 +1314,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "Birikme tertibi diňe proxy edildi"
+      "target": "Birikme tertibi diňe proksi edildi"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -1470,7 +1470,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Iň gowy ýeri desktop sanawyna baglap bolmady"
+      "target": "Iň gowy ýer kompýuterdäki sanawda tapylmady"
     },
     {
       "source": "VPN ready on this computer",
@@ -1478,7 +1478,7 @@
     },
     {
       "source": "Proxy ready on this computer",
-      "target": "Bu kompýuterde proxy taýýar"
+      "target": "Bu kompýuterde proksi taýýar"
     },
     {
       "source": "Desktop VPN shell ready",
@@ -1486,7 +1486,7 @@
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Iş stoly Proxy gabygy taýýar"
+      "target": "Iş stoly proksi gabygy taýýar"
     },
     {
       "source": "VPN started on ",
@@ -1494,7 +1494,7 @@
     },
     {
       "source": "Proxy started on ",
-      "target": "Proxy başlanan ýeri: "
+      "target": "Proksi başlanan ýeri: "
     },
     {
       "source": "VPN stopped. App mode: ",
@@ -1502,7 +1502,7 @@
     },
     {
       "source": "Proxy stopped. App mode: ",
-      "target": "Proxy durdy. Programma tertibi: "
+      "target": "Proksi durdy. Programma tertibi: "
     },
     {
       "source": "Language set to ",
@@ -1578,7 +1578,7 @@
     },
     {
       "source": "Failed to benchmark ",
-      "target": "Benchmark etmek başa barmady: "
+      "target": "Tizligi barlap bolmady: "
     },
     {
       "source": "Activated ",
@@ -1638,7 +1638,7 @@
     },
     {
       "source": "proxy only",
-      "target": "diňe proxy"
+      "target": "diňe proksi"
     },
     {
       "source": "off",
@@ -1658,11 +1658,11 @@
     },
     {
       "source": "Proxy started",
-      "target": "Proxy başlady"
+      "target": "Proksi başlady"
     },
     {
       "source": "Proxy stopped",
-      "target": "Proxy durdy"
+      "target": "Proksi durdy"
     }
   ]
 }

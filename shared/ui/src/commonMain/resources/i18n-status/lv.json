@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Labākā: ",
-    "test": "test ",
+    "test": "pārbaude ",
     "primary": "primārā ",
     "secondary": "sekundārā ",
     "tcp": "TCP ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Abonementa automātiskā atsvaidzināšana iestatīta uz {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Pārbaudes iestatījumi saglabāti: {0} • grupas lielums: {1} • vienlaicīgas atsvaidzināšanas: {2} • atkārtojumi: {3} • vietas pārbaudes grupā: {4}",
     "CUSTOM_DNS_SAVED": "Pielāgots DNS saglabāts",
     "CUSTOM_DNS_DISABLED": "Pielāgots DNS atspējots",
     "FIND_BEST_FROM_SUBSCRIPTION": "Meklē labāko atrašanās vietu abonementā...",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Tiek pārbaudīts TCP ātrums vietai {0}...",
     "CHECKING_LOCATIONS": "Tiek pārbaudītas {0} atrašanās vietas...",
     "CHECKING_LOCATION_SOURCE": "Tiek pārbaudītas {0} atrašanās vietas no {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Atrašanās vietas tiek pārbaudītas grupās no ātrākās līdz lēnākajai, līdz izdodas piekļūt pārbaudes vietnei…",
     "TESTING_LOCATIONS_RANGE": "Tiek testētas atrašanās vietas {0}-{1} no {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Tiek meklēta labākā atrašanās vieta abonementā... Ātrākie kandidāti tiek testēti grupās...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Tiek meklēta labākā atrašanās vieta starp saglabātajām atrašanās vietām... Ātrākie kandidāti tiek testēti grupās...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Tiek atsvaidzināts {0}...",
     "LOCATION_REFRESHED_COUNT": "Atsvaidzināta {0} atrašanās vieta",
     "LOCATIONS_REFRESHED_COUNT": "Atsvaidzinātas {0} atrašanās vietas",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Tiek noteikta jūsu valsts…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Neizdevās pārbaudīt vietu “{0}”. Tiek izmēģināta nākamā vieta…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Jūsu valstī izslēgto vietu skaits: {0}",
+    "TRYING_BEST_CANDIDATE": "Tiek izmēģināta vieta {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Tiek pārbaudīta piekļuve bloķētajam resursam, izmantojot vietu “{0}”…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Automātiskā drošā DNS iestatījumi saglabāti",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Ievadiet derīgu pielāgotu DoH vai DoT adresi",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH maršrutēšana: privātā atslēga importēta",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH maršrutēšana: neizdevās importēt privāto atslēgu: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH maršrutēšana: nederīgi iestatījumi: {0}",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Profila avota režīms: pašreizējās atrašanās vietas"
+      "target": "Profila avots: Saglabātās atrašanās vietas"
     }
   ],
   "legacyReplacements": [

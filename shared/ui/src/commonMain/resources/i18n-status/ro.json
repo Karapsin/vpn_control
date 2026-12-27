@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Cea mai bună: ",
-    "test": "test ",
+    "test": "verificare ",
     "primary": "principal ",
     "secondary": "secundar ",
     "tcp": "TCP ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Actualizarea automată a abonamentului setată la {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Setările de testare au fost salvate: {0} • mărimea lotului: {1} • actualizări simultane: {2} • reîncercări: {3} • locații pe rundă: {4}",
     "CUSTOM_DNS_SAVED": "DNS-ul personalizat a fost salvat",
     "CUSTOM_DNS_DISABLED": "DNS-ul personalizat a fost dezactivat",
     "FIND_BEST_FROM_SUBSCRIPTION": "Se caută cea mai bună locație din abonament...",
@@ -68,9 +68,9 @@
     "PREFLIGHT_PASSED.PROXY_ONLY": "Verificarea preliminară a modului doar proxy a reușit",
     "PREFLIGHT_FAILED.VPN": "Verificarea preliminară a modului VPN a eșuat: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Verificarea preliminară a modului doar proxy a eșuat: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Capacitate VPN desktop: gata",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Capacitate VPN desktop: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Capacitate VPN desktop: nu este gata",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN pe calculator: gata",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN pe calculator: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN pe calculator: nu este gata",
     "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Nu există locații disponibile pentru testare",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Căutarea celei mai bune locații a expirat; se păstrează conexiunea curentă",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Actualizarea abonamentului s-a încheiat. Se caută cea mai bună locație...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Actualizarea abonamentului s-a încheiat, dar este necesară permisiunea VPN pentru a comuta în fundal. Locația VPN anterioară a fost păstrată ca rezervă.",
     "NO_SUITABLE_LOCATION_FOUND": "Nu s-a găsit nicio locație potrivită",
-    "BEST_LOCATION_NOT_MAPPED": "Cea mai bună locație nu a putut fi asociată cu lista desktop",
+    "BEST_LOCATION_NOT_MAPPED": "Cea mai bună locație nu a putut fi asociată cu lista de pe calculator",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Toate abonamentele au fost activate",
     "ACTIVATED_SUBSCRIPTION": "Activat {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -158,12 +158,12 @@
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "Regulile de rutare au fost importate. Repornește VPN-ul pentru aplicare",
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Regulile de rutare au fost importate. Repornește proxy-ul pentru aplicare",
     "ROUTING_RULES_IMPORT_FAILED": "Nu s-au putut importa regulile de rutare",
-    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Regulile de rutare au fost copiate în clipboard",
+    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Regulile de rutare au fost copiate în zona de transfer",
     "ROUTING_RULES_EXPORT_CANCELED": "Exportul regulilor de rutare a fost anulat",
     "ROUTING_RULES_EXPORTED_TO": "Reguli de rutare exportate în {0}",
     "ROUTING_RULES_EXPORT_FAILED": "Nu s-au putut exporta regulile de rutare",
     "ROUTING_RULES_FILE_OPEN_FAILED": "Nu s-a putut deschide fișierul cu reguli de rutare",
-    "LOCATIONS_COPIED_TO_CLIPBOARD": "Locațiile au fost copiate în clipboard",
+    "LOCATIONS_COPIED_TO_CLIPBOARD": "Locațiile au fost copiate în zona de transfer",
     "LOCATIONS_EXPORT_CANCELED": "Exportul locațiilor a fost anulat",
     "LOCATIONS_EXPORTED_TO": "Locații exportate în {0}",
     "LOCATIONS_EXPORT_FAILED": "Nu s-au putut exporta locațiile",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Se verifică viteza TCP pentru {0}...",
     "CHECKING_LOCATIONS": "Se verifică locațiile ({0})...",
     "CHECKING_LOCATION_SOURCE": "Se verifică locațiile din {searchSourceLabel:1} ({0})...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Se testează locațiile în grupuri, de la cea mai rapidă la cea mai lentă, până când site-ul de testare devine accesibil…",
     "TESTING_LOCATIONS_RANGE": "Se testează locațiile {0}-{1} din {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Se caută cea mai bună locație din abonament... Se testează în loturi locațiile candidate cele mai rapide...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Se caută cea mai bună locație dintre locațiile salvate... Se testează în loturi locațiile candidate cele mai rapide...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Se actualizează {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} locație actualizată",
     "LOCATIONS_REFRESHED_COUNT": "{0} locații actualizate",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Se identifică țara în care te afli…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verificarea locației {0} a eșuat. Se încearcă următoarea locație…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Locații excluse din țara ta: {0}",
+    "TRYING_BEST_CANDIDATE": "Se încearcă locația {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Se verifică accesul la resursa blocată prin {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Setările automate pentru DNS securizat au fost salvate",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Introdu o adresă DoH sau DoT personalizată validă",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Cheia privată pentru Rutare SSH a fost importată",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Nu s-a putut importa cheia privată pentru Rutare SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Setările pentru Rutare SSH sunt nevalide: {0}",
@@ -478,11 +478,11 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Interfață desktop: Țările de Jos din listele permise"
+      "target": "Interfața pentru calculator: Țările de Jos din listele permise"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Aplicația desktop a fost inițializată"
+      "target": "Aplicația pentru calculator a fost inițializată"
     },
     {
       "source": "App initialized",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Capacitate VPN desktop: gata"
+      "target": "VPN pe calculator: gata"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Capacitate VPN desktop: "
+      "target": "VPN pe calculator: "
     },
     {
       "source": "VPN mode available",
@@ -730,7 +730,7 @@
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
-      "target": "Modul VPN desktop necesită CAP_NET_ADMIN. Rulează ca root sau acordă capabilități pentru sing-box: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
+      "target": "Modul VPN pe calculator necesită CAP_NET_ADMIN. Rulează ca root sau acordă capabilități pentru sing-box: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
@@ -744,7 +744,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Mod sursă profil: locații curente"
+      "target": "Sursa profilului: Locații salvate"
     }
   ],
   "legacyReplacements": [
@@ -1154,7 +1154,7 @@
     },
     {
       "source": "Locations copied to clipboard",
-      "target": "Locațiile au fost copiate în clipboard"
+      "target": "Locațiile au fost copiate în zona de transfer"
     },
     {
       "source": "Locations export canceled",
@@ -1162,7 +1162,7 @@
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "Regulile de rutare au fost copiate în clipboard"
+      "target": "Regulile de rutare au fost copiate în zona de transfer"
     },
     {
       "source": "Routing rules export canceled",
@@ -1214,7 +1214,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Cea mai bună locație nu a putut fi asociată cu lista desktop"
+      "target": "Cea mai bună locație nu a putut fi asociată cu lista de pe calculator"
     },
     {
       "source": "VPN ready on this computer",
@@ -1226,11 +1226,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Interfața VPN desktop este pregătită"
+      "target": "Interfața VPN de pe calculator este pregătită"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Interfața proxy desktop este pregătită"
+      "target": "Interfața proxy de pe calculator este pregătită"
     },
     {
       "source": "VPN started on ",

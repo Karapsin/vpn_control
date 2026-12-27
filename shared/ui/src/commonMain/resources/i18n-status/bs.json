@@ -17,8 +17,8 @@
     "refreshIntervalEveryHour": "svakog sata"
   },
   "benchmark": {
-    "best": "Najbolje: ",
-    "test": "test ",
+    "best": "Najbolja lokacija: ",
+    "test": "provjera: ",
     "primary": "primarno ",
     "secondary": "sekundarno ",
     "tcp": "TCP ",
@@ -27,16 +27,16 @@
       "blocked": "blokirano",
       "cached": "keširano",
       "challenge": "izazov",
-      "custom_config_manual_only": "samo_ručna_prilagođena_konfiguracija",
+      "custom_config_manual_only": "prilagođena konfiguracija zahtijeva ručnu provjeru",
       "error": "greška",
       "manual": "ručno",
       "ok": "u redu",
       "partial": "djelimično",
-      "tcp_error": "tcp_greška",
-      "tcp_timeout": "tcp_istek",
-      "timeout": "istek",
+      "tcp_error": "greška TCP-a",
+      "tcp_timeout": "isteklo vrijeme za TCP",
+      "timeout": "isteklo vrijeme",
       "unreachable": "nedostupno",
-      "validation_timeout": "istek_validacije"
+      "validation_timeout": "isteklo vrijeme za provjeru"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Automatsko osvježavanje pretplate postavljeno je na {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Postavke provjere su sačuvane: {0} • veličina serije: {1} • osvježavanja: {2} • ponovni pokušaji: {3} • prozor: {4}",
     "CUSTOM_DNS_SAVED": "Prilagođeni DNS je sačuvan",
     "CUSTOM_DNS_DISABLED": "Prilagođeni DNS je onemogućen",
     "FIND_BEST_FROM_SUBSCRIPTION": "Traži se najbolja lokacija iz pretplate...",
@@ -71,7 +71,7 @@
     "DESKTOP_VPN_CAPABILITY_READY": "VPN mogućnost računara: spremno",
     "DESKTOP_VPN_CAPABILITY_ERROR": "VPN mogućnost računara: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN mogućnost računara: nije spremno",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Nema dostupnih lokacija za benchmark",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Nema dostupnih lokacija za provjeru brzine",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Pretraga najbolje lokacije je istekla; zadržava se trenutna veza",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "Pretraga lokacije je otkazana",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Osvježavanje pretplate je završeno. Traži se najbolja lokacija...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Osvježavanje pretplate je završeno, ali je za prebacivanje u pozadini potrebna VPN dozvola. Prethodna VPN lokacija je zadržana kao rezerva.",
     "NO_SUITABLE_LOCATION_FOUND": "Nije pronađena odgovarajuća lokacija",
-    "BEST_LOCATION_NOT_MAPPED": "Najbolju lokaciju nije bilo moguće mapirati na desktop listu",
+    "BEST_LOCATION_NOT_MAPPED": "Najbolja lokacija nije pronađena na listi na računaru",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Sve pretplate su aktivirane",
     "ACTIVATED_SUBSCRIPTION": "Aktivirano: {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Provjera TCP brzine za {0}...",
     "CHECKING_LOCATIONS": "Provjera {0} lokacija...",
     "CHECKING_LOCATION_SOURCE": "Provjera {0} lokacija ({searchSourceLabel:1})...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Provjeravamo lokacije u grupama od najbržih do najsporijih dok se stranica za provjeru ne otvori…",
     "TESTING_LOCATIONS_RANGE": "Testiranje lokacija {0}-{1} od {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Traženje najbolje lokacije iz pretplate... Testiranje najbržih kandidata u grupama...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Traženje najbolje lokacije među sačuvanim lokacijama... Testiranje najbržih kandidata u grupama...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Osvježavanje {0}...",
     "LOCATION_REFRESHED_COUNT": "Osvježena je {0} lokacija",
     "LOCATIONS_REFRESHED_COUNT": "Osvježeno je {0} lokacija",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Utvrđujemo u kojoj ste državi…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Provjera lokacije „{0}“ nije uspjela. Pokušavamo sa sljedećom lokacijom…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Izostavljene lokacije u vašoj državi: {0}",
+    "TRYING_BEST_CANDIDATE": "Provjera lokacije {0} od {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Provjeravamo pristup blokiranom sadržaju preko lokacije „{0}“…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Postavka automatskog sigurnog DNS-a je sačuvana",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Unesite važeću DoH ili DoT adresu",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Privatni ključ za usmjeravanje kroz SSH je uvezen",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Uvoz privatnog ključa za usmjeravanje kroz SSH nije uspio: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Postavke usmjeravanja kroz SSH su neispravne: {0}",
@@ -478,11 +478,11 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Desktop shell: Nizozemska iz lista dozvoljenih"
+      "target": "Aplikacija za računar: Nizozemska s lista dozvoljenih adresa"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktop aplikacija je inicijalizirana"
+      "target": "Aplikacija za računar je pokrenuta"
     },
     {
       "source": "App initialized",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Nema dostupnih lokacija za benchmark"
+      "target": "Nema dostupnih lokacija za provjeru brzine"
     },
     {
       "source": "No subscriptions to refresh",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows alati za usmjeravanje/DNS nisu dostupni. VPN način zahtijeva netsh.exe i PowerShell cmdlete DNS klijenta."
+      "target": "Alati za usmjeravanje i DNS u sistemu Windows nisu dostupni. Za VPN su potrebni netsh.exe i naredbe PowerShella za DNS klijent."
     },
     {
       "source": "VPN ready on this computer",
@@ -1490,7 +1490,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Najbolju lokaciju nije bilo moguće mapirati na desktop listu"
+      "target": "Najbolja lokacija nije pronađena na listi na računaru"
     },
     {
       "source": "VPN ready on this computer",
@@ -1598,7 +1598,7 @@
     },
     {
       "source": "Failed to benchmark ",
-      "target": "Benchmarkiranje nije uspjelo za "
+      "target": "Provjera brzine nije uspjela za "
     },
     {
       "source": "Activated ",

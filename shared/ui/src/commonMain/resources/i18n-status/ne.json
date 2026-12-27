@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "उत्तम: ",
-    "test": "test ",
+    "test": "परीक्षण: ",
     "primary": "प्राथमिक ",
     "secondary": "दोस्रो ",
     "tcp": "TCP ",
@@ -26,7 +26,7 @@
     "statuses": {
       "blocked": "अवरुद्ध",
       "cached": "क्यास गरिएको",
-      "challenge": "चुनौती",
+      "challenge": "थप प्रमाणीकरण आवश्यक छ",
       "custom_config_manual_only": "अनुकूल कन्फिग, म्यानुअल मात्र",
       "error": "त्रुटि",
       "manual": "म्यानुअल",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "सदस्यता स्वतः-रिफ्रेस सेट गरियो: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "प्रमाणीकरणका सेटिङहरू सुरक्षित गरिए: {0} • ब्याचको आकार {1} • एकैपटक रिफ्रेस {2} • पुनः प्रयास {3} • प्रमाणीकरण समूहको आकार {4}",
     "CUSTOM_DNS_SAVED": "अनुकूल DNS सुरक्षित गरियो",
     "CUSTOM_DNS_DISABLED": "अनुकूल DNS अक्षम गरियो",
     "FIND_BEST_FROM_SUBSCRIPTION": "सदस्यताबाट उत्तम स्थान खोजिँदै...",
@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "यो कम्प्युटरमा प्रोक्सी तयार छ",
     "DESKTOP_APP_INITIALIZED": "एप आरम्भ भयो",
     "RUNTIME_MODE.VPN": "रनटाइम मोड: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "रनटाइम मोड: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "रनटाइम मोड: प्रोक्सी",
     "LOCAL_PROXY": "स्थानीय प्रोक्सी: {0}",
     "RUNTIME_LOG": "रनटाइम लग: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN मोड पूर्व-जाँच सफल भयो",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "चयन गरिएको स्थान सेट गरियो: {0}",
     "LOCATION_CHECKED": "स्थान जाँच गरियो: {0}",
     "LOCATION_CHECK_FAILED": "स्थान जाँच असफल भयो",
-    "LOCATION_EDITED": "सम्पादित स्थान #{0}",
+    "LOCATION_EDITED": "स्थान #{0} सम्पादन गरियो",
     "SAMPLE_RULE_SET_ADDED": "नमूना नियम-सेट थपियो",
     "RULE_SET_DELETED": "नियम-सेट {0} मेटाइयो",
     "ROUTING_RULES_SAVED": "रुटिङ नियमहरू सुरक्षित गरियो",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0} को TCP गति जाँच हुँदैछ...",
     "CHECKING_LOCATIONS": "{0} स्थानहरू जाँच हुँदैछन्...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1} स्थानहरू जाँच हुँदैछन्...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "परीक्षण गर्ने वेबसाइट नखुलेसम्म सबैभन्दा छिटोदेखि सबैभन्दा ढिलोसम्मको क्रममा समूह बनाएर स्थानहरू परीक्षण गरिँदै छ…",
     "TESTING_LOCATIONS_RANGE": "{0}-{1} स्थानहरू {2} मध्ये परीक्षण हुँदैछन्...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "सदस्यताबाट सबैभन्दा राम्रो स्थान खोजिँदैछ... सबैभन्दा छिटा उम्मेदवारहरू ब्याचमा परीक्षण हुँदैछन्...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "सुरक्षित स्थानहरूबाट सबैभन्दा राम्रो स्थान खोजिँदैछ... सबैभन्दा छिटा उम्मेदवारहरू ब्याचमा परीक्षण हुँदैछन्...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} रिफ्रेस हुँदैछ...",
     "LOCATION_REFRESHED_COUNT": "{0} स्थान रिफ्रेस गरियो",
     "LOCATIONS_REFRESHED_COUNT": "{0} स्थानहरू रिफ्रेस गरिए",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "तपाईंको देश पत्ता लगाइँदै छ…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "{0} को प्रमाणीकरण असफल भयो। अर्को स्थान प्रयास गरिँदै छ…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "तपाईंको देशमा रहेका कारण हटाइएका स्थानहरूको सङ्ख्या: {0}",
+    "TRYING_BEST_CANDIDATE": "{1} मध्ये {0} नम्बरको स्थान परीक्षण गरिँदै छ: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "{0} मार्फत रोकिएको स्रोतमा पहुँच छ कि छैन जाँचिँदै छ…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "स्वचालित सुरक्षित DNS को सेटिङ सुरक्षित गरियो",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "अनुकूल DoH वा DoT सर्भरको मान्य ठेगाना हाल्नुहोस्",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH रुटिङ निजी कुञ्जी आयात गरियो",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH रुटिङ निजी कुञ्जी आयात गर्न सकिएन: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH रुटिङ सेटिङहरू अमान्य छन्: {0}",
@@ -426,7 +426,7 @@
     },
     {
       "source": "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead.",
-      "target": "यो sing-box आयात अमान्य वा non-HTTPS URL मा परिणत हुन्छ। यसको सट्टा वैध https:// URL प्रयोग गर्नुहोस्।"
+      "target": "यो sing-box आयात लिङ्कले अमान्य वा HTTPS नचल्ने URL मा लैजान्छ। यसको सट्टा वैध https:// URL प्रयोग गर्नुहोस्।"
     },
     {
       "source": "Applying selected location...",
@@ -1000,7 +1000,7 @@
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "नयाँ उत्कृष्ट स्थानसँग proxy सुरु हुँदैछ..."
+      "target": "नयाँ उत्तम स्थान प्रयोग गरेर प्रोक्सी सुरु हुँदै छ…"
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",

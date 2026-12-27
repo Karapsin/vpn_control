@@ -4960,3 +4960,16 @@ enrollment regression are in the [failure index](parity-failure-regressions.md).
 Require a new qualified package pair and complete frozen sweep, including
 independent cancellation after both account reviews. Existing passes remain
 historical. This change affects Windows test setup only.
+
+## Localization and v2.3.18 release verification (2026-12-27)
+
+The first pass at `f7472ca28121` found 3,622 untranslated entries. Four
+Android routing captures also showed instructions for the former Ignore Rules
+switch. The localization commit covers the 66 UI and status catalog pairs,
+Kurmanji text direction and the regression checks for these findings.
+
+The visual review must use fresh captures of the corrected build. Keep the
+original failures as evidence. Verify the Windows elevation prompt and both
+macOS security dialogs in their isolated local environments. Record only the
+intended changes after each complete platform review. Release metadata follows
+the verified development changes.

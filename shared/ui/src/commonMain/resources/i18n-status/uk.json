@@ -18,10 +18,10 @@
   },
   "benchmark": {
     "best": "Найкраща: ",
-    "test": "test ",
-    "primary": "основний ",
-    "secondary": "вторинний ",
-    "tcp": "tcp ",
+    "test": "перевірка: ",
+    "primary": "основна перевірка: ",
+    "secondary": "резервна перевірка: ",
+    "tcp": "TCP: ",
     "millisUnit": "мс",
     "statuses": {
       "blocked": "заблоковано",
@@ -32,8 +32,8 @@
       "manual": "вручну",
       "ok": "успішно",
       "partial": "частково",
-      "tcp_error": "помилка tcp",
-      "tcp_timeout": "тайм-аут tcp",
+      "tcp_error": "помилка TCP",
+      "tcp_timeout": "час очікування TCP минув",
       "timeout": "тайм-аут",
       "unreachable": "недоступно",
       "validation_timeout": "тайм-аут перевірки"
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Автооновлення підписки встановлено на {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Налаштування перевірки збережено: {0} • розмір пакета: {1} • оновлень: {2} • повторів: {3} • вікно: {4}",
     "CUSTOM_DNS_SAVED": "Власний DNS збережено",
     "CUSTOM_DNS_DISABLED": "Власний DNS вимкнено",
     "FIND_BEST_FROM_SUBSCRIPTION": "Пошук найкращої локації з підписки...",
@@ -60,10 +60,10 @@
     "CONNECTION_READY_ON_COMPUTER.VPN": "VPN готовий на цьому комп’ютері",
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Проксі готовий на цьому комп’ютері",
     "DESKTOP_APP_INITIALIZED": "Застосунок ініціалізовано",
-    "RUNTIME_MODE.VPN": "Режим виконання: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Режим виконання: Proxy",
+    "RUNTIME_MODE.VPN": "Поточний режим: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "Поточний режим: проксі",
     "LOCAL_PROXY": "Локальний проксі: {0}",
-    "RUNTIME_LOG": "Журнал виконання: {0}",
+    "RUNTIME_LOG": "Журнал роботи: {0}",
     "PREFLIGHT_PASSED.VPN": "Попередню перевірку режиму VPN пройдено",
     "PREFLIGHT_PASSED.PROXY_ONLY": "Попередню перевірку режиму лише проксі пройдено",
     "PREFLIGHT_FAILED.VPN": "Попередню перевірку режиму VPN не пройдено: {checkCount}",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Перевірка швидкості TCP для {0}...",
     "CHECKING_LOCATIONS": "Перевірка локацій: {0}...",
     "CHECKING_LOCATION_SOURCE": "Перевірка {0} локацій {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Перевіряємо локації групами від найшвидших до найповільніших, доки не відкриється сайт для перевірки…",
     "TESTING_LOCATIONS_RANGE": "Тестування локацій {0}-{1} із {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Пошук найкращої локації з підписки... Тестування найшвидших кандидатів пакетами...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Пошук найкращої локації зі збережених локацій... Тестування найшвидших кандидатів пакетами...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Оновлення {0}...",
     "LOCATION_REFRESHED_COUNT": "Оновлено {0} локацію",
     "LOCATIONS_REFRESHED_COUNT": "Оновлено локацій: {0}",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Визначаємо вашу країну…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Не вдалося перевірити локацію «{0}». Пробуємо наступну…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Виключено локацій у вашій країні: {0}",
+    "TRYING_BEST_CANDIDATE": "Перевіряємо локацію {0} з {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Перевіряємо доступ до заблокованого ресурсу через «{0}»…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Налаштування автоматичного захищеного DNS збережено",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Введіть дійсну адресу DoH або DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Приватний ключ для маршрутизації через SSH імпортовано",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Не вдалося імпортувати приватний ключ для маршрутизації через SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Недійсні налаштування маршрутизації через SSH: {0}",
@@ -382,7 +382,7 @@
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "Вставте дійсне посилання імпорту remote-profile sing-box або прямий URL підписки."
+      "target": "Вставте дійсне посилання для імпорту віддаленого профілю sing-box або пряму URL-адресу підписки."
     },
     {
       "source": "VPN import link",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Інструменти маршрутизації/DNS Windows недоступні. Режиму VPN потрібні netsh.exe і cmdlet PowerShell клієнта DNS."
+      "target": "Засоби маршрутизації та DNS у Windows недоступні. Для роботи VPN потрібні netsh.exe і команди PowerShell для DNS-клієнта."
     },
     {
       "source": "VPN ready on this computer",

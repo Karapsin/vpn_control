@@ -17,8 +17,8 @@
     "refreshIntervalEveryHour": "vsako uro"
   },
   "benchmark": {
-    "best": "Najboljše: ",
-    "test": "test ",
+    "best": "Najboljša lokacija: ",
+    "test": "preizkus: ",
     "primary": "primarno ",
     "secondary": "sekundarno ",
     "tcp": "TCP ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Samodejno osveževanje naročnin nastavljeno na {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Nastavitve preverjanja so shranjene: {0} • velikost paketa: {1} • osvežitve: {2} • ponovitve: {3} • okno: {4}",
     "CUSTOM_DNS_SAVED": "DNS po meri shranjen",
     "CUSTOM_DNS_DISABLED": "DNS po meri onemogočen",
     "FIND_BEST_FROM_SUBSCRIPTION": "Iskanje najboljše lokacije iz naročnine...",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Preverjanje hitrosti TCP za {0}...",
     "CHECKING_LOCATIONS": "Preverjanje {0} lokacij...",
     "CHECKING_LOCATION_SOURCE": "Preverjanje {0} lokacij iz vira {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Lokacije preverjamo v skupinah od najhitrejših do najpočasnejših, dokler se ne odpre spletno mesto za preverjanje…",
     "TESTING_LOCATIONS_RANGE": "Preizkušanje lokacij {0}-{1} od {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Iskanje najboljše lokacije iz naročnine... Preizkušanje najhitrejših kandidatov v sklopih...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Iskanje najboljše lokacije med shranjenimi lokacijami... Preizkušanje najhitrejših kandidatov v sklopih...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Osveževanje {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} lokacija je bila osvežena",
     "LOCATIONS_REFRESHED_COUNT": "Osveženih lokacij: {0}",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Ugotavljamo, v kateri državi ste…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Preverjanje lokacije »{0}« ni uspelo. Poskušamo z naslednjo lokacijo…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Izpuščene lokacije v vaši državi: {0}",
+    "TRYING_BEST_CANDIDATE": "Preverjanje lokacije {0} od {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Preverjamo dostop do blokiranega vira prek lokacije »{0}«…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Nastavitev samodejnega varnega DNS-a je shranjena",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Vnesite veljaven naslov DoH ali DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Zasebni ključ za usmerjanje prek SSH uvožen",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Zasebnega ključa za usmerjanje prek SSH ni bilo mogoče uvoziti: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Nastavitve usmerjanja prek SSH so neveljavne: {0}",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Namizna lupina: Nizozemska iz Whitelists"
+      "target": "Namizna aplikacija: Nizozemska s seznamov dovoljenih naslovov"
     },
     {
       "source": "Desktop app initialized",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Orodja za usmerjanje/DNS v Windows niso na voljo. Način VPN potrebuje netsh.exe in cmdlete odjemalca DNS v PowerShell."
+      "target": "Orodja za usmerjanje in DNS v sistemu Windows niso na voljo. Za način VPN potrebujete netsh.exe in ukaze PowerShell za odjemalca DNS."
     },
     {
       "source": "VPN ready on this computer",

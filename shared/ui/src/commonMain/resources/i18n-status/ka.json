@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "საუკეთესო: ",
-    "test": "test ",
+    "test": "შემოწმება ",
     "primary": "ძირითადი ",
     "secondary": "მეორადი ",
     "tcp": "tcp ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "გამოწერის ავტომატური განახლება დაყენდა: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "შემოწმების პარამეტრები შენახულია: {0} • ჯგუფის ზომა: {1} • პარალელური განახლებები: {2} • ხელახალი ცდები: {3} • ლოკაციები ერთ ეტაპზე: {4}",
     "CUSTOM_DNS_SAVED": "მორგებული DNS შენახულია",
     "CUSTOM_DNS_DISABLED": "მორგებული DNS გამორთულია",
     "FIND_BEST_FROM_SUBSCRIPTION": "საუკეთესო ლოკაციის ძებნა გამოწერიდან...",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "მოწმდება {0}-ის TCP სიჩქარე...",
     "CHECKING_LOCATIONS": "მოწმდება {0} ლოკაცია...",
     "CHECKING_LOCATION_SOURCE": "მოწმდება {0} ლოკაცია წყაროდან {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "ლოკაციები ჯგუფებად მოწმდება, უსწრაფესიდან ყველაზე ნელამდე, სანამ სატესტო საიტი ხელმისაწვდომი გახდება…",
     "TESTING_LOCATIONS_RANGE": "იტესტება ლოკაციები {0}-{1} სულ {2}-დან...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "გამოწერიდან საუკეთესო ლოკაციის ძიება... უსწრაფესი კანდიდატები ჯგუფებად იტესტება...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "შენახული ლოკაციებიდან საუკეთესო ლოკაციის ძიება... უსწრაფესი კანდიდატები ჯგუფებად იტესტება...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0}-ის განახლება...",
     "LOCATION_REFRESHED_COUNT": "{0} ლოკაცია განახლდა",
     "LOCATIONS_REFRESHED_COUNT": "{0} ლოკაცია განახლდა",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "დგინდება თქვენი ქვეყანა…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "ლოკაციის „{0}“ შემოწმება ვერ მოხერხდა. მოწმდება შემდეგი ლოკაცია…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "თქვენს ქვეყანაში მდებარეობის გამო გამორიცხული ლოკაციების რაოდენობა: {0}",
+    "TRYING_BEST_CANDIDATE": "მოწმდება ლოკაცია {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "მოწმდება დაბლოკილ რესურსზე წვდომა ლოკაციის „{0}“ მეშვეობით…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "ავტომატური უსაფრთხო DNS-ის პარამეტრები შენახულია",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "შეიყვანეთ მორგებული DoH ან DoT სერვერის სწორი მისამართი",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH მარშრუტიზაცია: პირადი გასაღები იმპორტირებულია",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH მარშრუტიზაცია: პირადი გასაღების იმპორტი ვერ მოხერხდა: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH მარშრუტიზაცია: პარამეტრები არასწორია: {0}",
@@ -482,7 +482,7 @@
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktop აპი ინიციალიზებულია"
+      "target": "კომპიუტერის აპი ჩაირთო"
     },
     {
       "source": "App initialized",
@@ -742,7 +742,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows-ის მარშრუტიზაციის/DNS ხელსაწყოები მიუწვდომელია. VPN რეჟიმს სჭირდება netsh.exe და DNS client PowerShell cmdlet-ები."
+      "target": "Windows-ის მარშრუტიზაციის/DNS ხელსაწყოები მიუწვდომელია. VPN რეჟიმს სჭირდება netsh.exe და DNS კლიენტის PowerShell-ის ბრძანებები."
     }
   ],
   "legacyExact": [
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "პროფილის წყაროს რეჟიმი: მიმდინარე მდებარეობები"
+      "target": "პროფილის წყარო: შენახული ლოკაციები"
     }
   ],
   "legacyReplacements": [

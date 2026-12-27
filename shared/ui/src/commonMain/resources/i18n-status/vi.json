@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Tốt nhất: ",
-    "test": "test ",
+    "test": "kiểm tra: ",
     "primary": "chính ",
     "secondary": "phụ ",
     "tcp": "tcp ",
@@ -26,17 +26,17 @@
     "statuses": {
       "blocked": "bị chặn",
       "cached": "đã lưu đệm",
-      "challenge": "thử thách",
-      "custom_config_manual_only": "cấu_hình_tùy_chỉnh_chỉ_thủ_công",
+      "challenge": "cần xác minh thêm",
+      "custom_config_manual_only": "cấu hình tùy chỉnh chỉ cho phép kiểm tra thủ công",
       "error": "lỗi",
       "manual": "thủ công",
-      "ok": "ok",
+      "ok": "thành công",
       "partial": "một phần",
-      "tcp_error": "lỗi_tcp",
-      "tcp_timeout": "hết_giờ_tcp",
-      "timeout": "hết giờ",
+      "tcp_error": "lỗi TCP",
+      "tcp_timeout": "hết thời gian chờ TCP",
+      "timeout": "hết thời gian chờ",
       "unreachable": "không thể truy cập",
-      "validation_timeout": "hết_giờ_xác_thực"
+      "validation_timeout": "hết thời gian xác minh"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Tự động làm mới đăng ký đã đặt thành {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Đã lưu cài đặt xác minh: {0} • kích thước lô {1} • làm mới đồng thời {2} • thử lại {3} lần • kích thước nhóm xác minh {4}",
     "CUSTOM_DNS_SAVED": "Đã lưu DNS tùy chỉnh",
     "CUSTOM_DNS_DISABLED": "Đã tắt DNS tùy chỉnh",
     "FIND_BEST_FROM_SUBSCRIPTION": "Đang tìm vị trí tốt nhất từ đăng ký...",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Đang kiểm tra tốc độ TCP cho {0}...",
     "CHECKING_LOCATIONS": "Đang kiểm tra {0} vị trí...",
     "CHECKING_LOCATION_SOURCE": "Đang kiểm tra {0} vị trí {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Đang kiểm tra từng nhóm vị trí từ nhanh nhất đến chậm nhất cho đến khi truy cập được trang web kiểm tra…",
     "TESTING_LOCATIONS_RANGE": "Đang kiểm tra các vị trí {0}-{1} trong tổng số {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Đang tìm vị trí tốt nhất từ gói đăng ký... Đang kiểm tra các ứng viên nhanh nhất theo từng nhóm...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Đang tìm vị trí tốt nhất từ các vị trí đã lưu... Đang kiểm tra các ứng viên nhanh nhất theo từng nhóm...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Đang làm mới {0}...",
     "LOCATION_REFRESHED_COUNT": "Đã làm mới {0} vị trí",
     "LOCATIONS_REFRESHED_COUNT": "Đã làm mới {0} vị trí",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Đang xác định quốc gia của bạn…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Không thể xác minh {0}. Đang thử vị trí tiếp theo…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Số vị trí bị loại vì ở cùng quốc gia với bạn: {0}",
+    "TRYING_BEST_CANDIDATE": "Đang thử vị trí thứ {0} trong số {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Đang kiểm tra khả năng truy cập tài nguyên bị chặn qua {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Đã lưu cài đặt DNS bảo mật tự động",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Nhập địa chỉ máy chủ DoH hoặc DoT tùy chỉnh hợp lệ",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Đã nhập khóa riêng tư Định tuyến SSH",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Không thể nhập khóa riêng tư Định tuyến SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Cài đặt Định tuyến SSH không hợp lệ: {0}",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Chế độ nguồn hồ sơ: vị trí hiện tại"
+      "target": "Nguồn hồ sơ: Vị trí đã lưu"
     }
   ],
   "legacyReplacements": [

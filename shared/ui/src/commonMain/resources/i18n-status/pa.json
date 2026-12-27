@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "ਵਧੀਆ: ",
-    "test": "test ",
+    "test": "ਜਾਂਚ: ",
     "primary": "ਮੁੱਖ ",
     "secondary": "ਦੂਜਾ ",
     "tcp": "TCP ",
@@ -26,7 +26,7 @@
     "statuses": {
       "blocked": "ਬਲੌਕ",
       "cached": "ਕੈਸ਼ ਕੀਤਾ",
-      "challenge": "ਚੁਣੌਤੀ",
+      "challenge": "ਹੋਰ ਪੁਸ਼ਟੀ ਲੋੜੀਂਦੀ ਹੈ",
       "custom_config_manual_only": "ਕਸਟਮ ਕਨਫਿਗ ਕੇਵਲ ਮੈਨੁਅਲ",
       "error": "ਗਲਤੀ",
       "manual": "ਮੈਨੁਅਲ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਆਟੋ-ਰੀਫ੍ਰੈਸ਼ ਸੈੱਟ ਕੀਤਾ ਗਿਆ: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "ਪੁਸ਼ਟੀ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਸੰਭਾਲੀਆਂ ਗਈਆਂ: {0} • ਬੈਚ ਦਾ ਆਕਾਰ {1} • ਇੱਕੋ ਵੇਲੇ ਰੀਫ੍ਰੈਸ਼ {2} • ਮੁੜ ਕੋਸ਼ਿਸ਼ਾਂ {3} • ਪੁਸ਼ਟੀ ਗਰੁੱਪ ਦਾ ਆਕਾਰ {4}",
     "CUSTOM_DNS_SAVED": "ਕਸਟਮ DNS ਸੰਭਾਲਿਆ ਗਿਆ",
     "CUSTOM_DNS_DISABLED": "ਕਸਟਮ DNS ਬੰਦ ਕੀਤਾ ਗਿਆ",
     "FIND_BEST_FROM_SUBSCRIPTION": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਤੋਂ ਸਭ ਤੋਂ ਵਧੀਆ ਟਿਕਾਣਾ ਲੱਭਿਆ ਜਾ ਰਿਹਾ ਹੈ...",
@@ -61,13 +61,13 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "ਇਸ ਕੰਪਿਊਟਰ ਤੇ ਪ੍ਰਾਕਸੀ ਤਿਆਰ ਹੈ",
     "DESKTOP_APP_INITIALIZED": "ਐਪ ਸ਼ੁਰੂ ਹੋਈ",
     "RUNTIME_MODE.VPN": "ਰਨਟਾਈਮ ਮੋਡ: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "ਰਨਟਾਈਮ ਮੋਡ: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "ਰਨਟਾਈਮ ਮੋਡ: ਪ੍ਰਾਕਸੀ",
     "LOCAL_PROXY": "ਸਥਾਨਕ ਪ੍ਰਾਕਸੀ: {0}",
     "RUNTIME_LOG": "ਰਨਟਾਈਮ ਲਾਗ: {0}",
-    "PREFLIGHT_PASSED.VPN": "VPN ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਸਫਲ",
-    "PREFLIGHT_PASSED.PROXY_ONLY": "ਕੇਵਲ proxy ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਸਫਲ",
-    "PREFLIGHT_FAILED.VPN": "VPN ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਅਸਫਲ: {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "ਕੇਵਲ proxy ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਅਸਫਲ: {checkCount}",
+    "PREFLIGHT_PASSED.VPN": "VPN ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਸਫਲ",
+    "PREFLIGHT_PASSED.PROXY_ONLY": "ਕੇਵਲ ਪ੍ਰਾਕਸੀ ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਸਫਲ",
+    "PREFLIGHT_FAILED.VPN": "VPN ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਅਸਫਲ: {checkCount}",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "ਕੇਵਲ ਪ੍ਰਾਕਸੀ ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਅਸਫਲ: {checkCount}",
     "DESKTOP_VPN_CAPABILITY_READY": "ਡੈਸਕਟਾਪ VPN ਸਮਰੱਥਾ: ਤਿਆਰ",
     "DESKTOP_VPN_CAPABILITY_ERROR": "ਡੈਸਕਟਾਪ VPN ਸਮਰੱਥਾ: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "ਡੈਸਕਟਾਪ VPN ਸਮਰੱਥਾ: ਤਿਆਰ ਨਹੀਂ",
@@ -86,9 +86,9 @@
     "BEST_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN ਸ਼ੁਰੂ ਹੋਇਆ, ਪਰ ਵਧੀਆ ਟਿਕਾਣਾ ਸੰਭਾਲਣ ਵਿੱਚ ਅਸਫਲ",
     "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "ਪ੍ਰਾਕਸੀ ਸ਼ੁਰੂ ਹੋਈ, ਪਰ ਵਧੀਆ ਟਿਕਾਣਾ ਸੰਭਾਲਣ ਵਿੱਚ ਅਸਫਲ",
     "BACKGROUND_REFRESH_FINDING_BEST": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਰੀਫ੍ਰੈਸ਼ ਮੁੱਕ ਗਿਆ। ਸਭ ਤੋਂ ਵਧੀਆ ਟਿਕਾਣਾ ਲੱਭਿਆ ਜਾ ਰਿਹਾ ਹੈ...",
-    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਰੀਫ੍ਰੈਸ਼ ਮੁੱਕ ਗਿਆ, ਪਰ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਬਦਲਣ ਲਈ VPN ਇਜਾਜ਼ਤ ਲੋੜੀਂਦੀ ਹੈ। ਪਿਛਲਾ VPN ਟਿਕਾਣਾ fallback ਵਜੋਂ ਰੱਖਿਆ ਗਿਆ।",
+    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਰੀਫ੍ਰੈਸ਼ ਮੁੱਕ ਗਿਆ, ਪਰ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਬਦਲਣ ਲਈ VPN ਇਜਾਜ਼ਤ ਲੋੜੀਂਦੀ ਹੈ। ਪਿਛਲਾ VPN ਟਿਕਾਣਾ ਬਦਲ ਵਜੋਂ ਰੱਖਿਆ ਗਿਆ।",
     "NO_SUITABLE_LOCATION_FOUND": "ਕੋਈ ਢੁੱਕਵਾਂ ਟਿਕਾਣਾ ਨਹੀਂ ਮਿਲਿਆ",
-    "BEST_LOCATION_NOT_MAPPED": "ਸਭ ਤੋਂ ਵਧੀਆ ਟਿਕਾਣਾ ਡੈਸਕਟਾਪ ਸੂਚੀ ਨਾਲ map ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ",
+    "BEST_LOCATION_NOT_MAPPED": "ਸਭ ਤੋਂ ਵਧੀਆ ਟਿਕਾਣਾ ਡੈਸਕਟਾਪ ਦੀ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਮਿਲਿਆ",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "ਸਾਰੀਆਂ ਸਬਸਕ੍ਰਿਪਸ਼ਨਾਂ ਚਾਲੂ ਕੀਤੀਆਂ",
     "ACTIVATED_SUBSCRIPTION": "ਚਾਲੂ ਕੀਤਾ: {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "ਚੁਣਿਆ ਟਿਕਾਣਾ ਸੈੱਟ ਕੀਤਾ ਗਿਆ: {0}",
     "LOCATION_CHECKED": "ਟਿਕਾਣਾ ਜਾਂਚਿਆ ਗਿਆ: {0}",
     "LOCATION_CHECK_FAILED": "ਟਿਕਾਣਾ ਜਾਂਚ ਅਸਫਲ",
-    "LOCATION_EDITED": "ਟਿਕਾਣਾ # ਸੋਧਿਆ{0}",
+    "LOCATION_EDITED": "ਟਿਕਾਣਾ #{0} ਸੋਧਿਆ ਗਿਆ",
     "SAMPLE_RULE_SET_ADDED": "ਨਮੂਨਾ ਨਿਯਮ-ਸੈੱਟ ਜੋੜਿਆ ਗਿਆ",
     "RULE_SET_DELETED": "ਨਿਯਮ-ਸੈੱਟ {0} ਮਿਟਾਇਆ ਗਿਆ",
     "ROUTING_RULES_SAVED": "ਰੂਟਿੰਗ ਨਿਯਮ ਸੰਭਾਲੇ ਗਏ",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0} ਲਈ TCP ਗਤੀ ਜਾਂਚੀ ਜਾ ਰਹੀ ਹੈ...",
     "CHECKING_LOCATIONS": "{0} ਸਥਾਨ ਜਾਂਚੇ ਜਾ ਰਹੇ ਹਨ...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1} ਸਥਾਨ ਜਾਂਚੇ ਜਾ ਰਹੇ ਹਨ...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "ਜਾਂਚ ਵਾਲੀ ਵੈੱਬਸਾਈਟ ਖੁੱਲ੍ਹਣ ਤੱਕ ਸਭ ਤੋਂ ਤੇਜ਼ ਤੋਂ ਸਭ ਤੋਂ ਹੌਲੀ ਤਰਤੀਬ ਵਿੱਚ ਟਿਕਾਣਿਆਂ ਦੀ ਗਰੁੱਪਾਂ ਵਿੱਚ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ…",
     "TESTING_LOCATIONS_RANGE": "ਸਥਾਨ {0}-{1}, ਕੁੱਲ {2} ਵਿੱਚੋਂ, ਜਾਂਚੇ ਜਾ ਰਹੇ ਹਨ...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਵਿੱਚੋਂ ਸਭ ਤੋਂ ਵਧੀਆ ਸਥਾਨ ਲੱਭਿਆ ਜਾ ਰਿਹਾ ਹੈ... ਸਭ ਤੋਂ ਤੇਜ਼ ਸੰਭਾਵੀ ਸਥਾਨਾਂ ਦੀ ਬੈਚਾਂ ਵਿੱਚ ਜਾਂਚ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "ਸੰਭਾਲੇ ਹੋਏ ਸਥਾਨਾਂ ਵਿੱਚੋਂ ਸਭ ਤੋਂ ਵਧੀਆ ਸਥਾਨ ਲੱਭਿਆ ਜਾ ਰਿਹਾ ਹੈ... ਸਭ ਤੋਂ ਤੇਜ਼ ਸੰਭਾਵੀ ਸਥਾਨਾਂ ਦੀ ਬੈਚਾਂ ਵਿੱਚ ਜਾਂਚ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ...",
@@ -260,7 +260,7 @@
     "SUBSCRIPTION_RECEIVED": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਮਿਲੀ। ਪ੍ਰੋਫਾਈਲ ਟੈਬ ਤੇ ਇਸਦੀ ਸਮੀਖਿਆ ਕਰਕੇ ਸੰਭਾਲੋ।",
     "SUBSCRIPTION_LINK_RECEIVED": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਲਿੰਕ ਮਿਲਿਆ। ਪ੍ਰੋਫਾਈਲ ਟੈਬ ਤੇ ਇਸਦੀ ਸਮੀਖਿਆ ਕਰਕੇ ਸੰਭਾਲੋ।",
     "LOCATION_CONFIG_RECEIVED": "ਟਿਕਾਣਾ ਕਨਫਿਗ ਮਿਲਿਆ। ਟਿਕਾਣੇ ਟੈਬ ਤੇ ਇਸਦੀ ਸਮੀਖਿਆ ਕਰਕੇ ਸੰਭਾਲੋ।",
-    "SHARED_TEXT_UNSUPPORTED_IMPORT": "ਸਾਂਝਾ ਕੀਤਾ ਪਾਠ ਸਮਰਥਿਤ ਆਯਾਤ payload ਨਹੀਂ ਹੈ",
+    "SHARED_TEXT_UNSUPPORTED_IMPORT": "ਸਾਂਝੀ ਕੀਤੀ ਲਿਖਤ ਆਯਾਤ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕਦੀ",
     "PASTE_SUBSCRIPTION_REQUIRED": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ URL ਪੇਸਟ ਕਰੋ ਜਾਂ ਸੂਚੀ ਵਿੱਚੋਂ ਇੱਕ ਚੁਣੋ",
     "SUBSCRIPTION_SAVED": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਸੰਭਾਲੀ ਗਈ",
     "INVALID_REMOTE_SOURCE": "ਅਵੈਧ ਰਿਮੋਟ ਸਰੋਤ",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} ਰਿਫ੍ਰੈਸ਼ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
     "LOCATION_REFRESHED_COUNT": "{0} ਸਥਾਨ ਰਿਫ੍ਰੈਸ਼ ਹੋਇਆ",
     "LOCATIONS_REFRESHED_COUNT": "{0} ਸਥਾਨ ਰਿਫ੍ਰੈਸ਼ ਹੋਏ",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "ਤੁਹਾਡੇ ਦੇਸ਼ ਦਾ ਪਤਾ ਲਗਾਇਆ ਜਾ ਰਿਹਾ ਹੈ…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "{0} ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋ ਸਕੀ। ਅਗਲਾ ਟਿਕਾਣਾ ਅਜ਼ਮਾਇਆ ਜਾ ਰਿਹਾ ਹੈ…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "ਤੁਹਾਡੇ ਦੇਸ਼ ਦੇ ਟਿਕਾਣੇ ਜੋ ਖੋਜ ਵਿੱਚੋਂ ਹਟਾਏ ਗਏ: {0}",
+    "TRYING_BEST_CANDIDATE": "{1} ਵਿੱਚੋਂ {0} ਨੰਬਰ ਦਾ ਟਿਕਾਣਾ ਅਜ਼ਮਾਇਆ ਜਾ ਰਿਹਾ ਹੈ: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "ਜਾਂਚ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ ਕਿ {0} ਰਾਹੀਂ ਬਲੌਕ ਕੀਤੇ ਸਰੋਤ ਤੱਕ ਪਹੁੰਚ ਹੋ ਸਕਦੀ ਹੈ ਜਾਂ ਨਹੀਂ…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "ਸਵੈਚਲਿਤ ਸੁਰੱਖਿਅਤ DNS ਦੀ ਸੈਟਿੰਗ ਸੰਭਾਲੀ ਗਈ",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "ਕਸਟਮ DoH ਜਾਂ DoT ਸਰਵਰ ਦਾ ਸਹੀ ਪਤਾ ਦਿਓ",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH ਰੂਟਿੰਗ ਨਿੱਜੀ ਕੁੰਜੀ ਆਯਾਤ ਕੀਤੀ ਗਈ",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH ਰੂਟਿੰਗ ਨਿੱਜੀ ਕੁੰਜੀ ਆਯਾਤ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕੀ: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH ਰੂਟਿੰਗ ਸੈਟਿੰਗਾਂ ਅਵੈਧ ਹਨ: {0}",
@@ -342,7 +342,7 @@
     },
     {
       "source": "The URL must include a valid HTTPS host",
-      "target": "URL ਵਿੱਚ ਵੈਧ HTTPS host ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ"
+      "target": "URL ਵਿੱਚ ਵੈਧ HTTPS ਹੋਸਟ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ"
     },
     {
       "source": "Paste a valid https:// subscription URL.",
@@ -366,11 +366,11 @@
     },
     {
       "source": "Use a sing-box import link that resolves to a valid https:// URL.",
-      "target": "ਉਹ sing-box ਆਯਾਤ ਲਿੰਕ ਵਰਤੋ ਜੋ ਵੈਧ https:// URL ਤੇ resolve ਹੁੰਦਾ ਹੋਵੇ।"
+      "target": "ਉਹ sing-box ਆਯਾਤ ਲਿੰਕ ਵਰਤੋ ਜੋ ਵੈਧ https:// URL ’ਤੇ ਲੈ ਜਾਂਦਾ ਹੋਵੇ।"
     },
     {
       "source": "Fetches remote content from the embedded URL",
-      "target": "embedded URL ਤੋਂ ਰਿਮੋਟ ਸਮੱਗਰੀ ਲਿਆਉਂਦਾ ਹੈ"
+      "target": "ਸ਼ਾਮਲ ਕੀਤੇ URL ਤੋਂ ਰਿਮੋਟ ਸਮੱਗਰੀ ਲਿਆਉਂਦਾ ਹੈ"
     },
     {
       "source": "Fetches remote content from ",
@@ -378,7 +378,7 @@
     },
     {
       "source": "The import link could not be parsed",
-      "target": "ਆਯਾਤ ਲਿੰਕ parse ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ"
+      "target": "ਆਯਾਤ ਲਿੰਕ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ"
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
@@ -394,7 +394,7 @@
     },
     {
       "source": "Unsupported provider import",
-      "target": "ਅਸਮਰਥਿਤ provider ਆਯਾਤ"
+      "target": "ਇਸ ਸੇਵਾ ਪ੍ਰਦਾਤਾ ਤੋਂ ਆਯਾਤ ਕਰਨਾ ਸੰਭਵ ਨਹੀਂ ਹੈ"
     },
     {
       "source": "Amnezia and other vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
@@ -402,7 +402,7 @@
     },
     {
       "source": "The import payload could not be decoded",
-      "target": "ਆਯਾਤ payload decode ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ"
+      "target": "ਆਯਾਤ ਕੀਤਾ ਡਾਟਾ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ"
     },
     {
       "source": "vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
@@ -422,11 +422,11 @@
     },
     {
       "source": "Remote source must be a valid https:// URL with a host.",
-      "target": "ਰਿਮੋਟ ਸਰੋਤ host ਵਾਲਾ ਵੈਧ https:// URL ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।"
+      "target": "ਰਿਮੋਟ ਸਰੋਤ ਹੋਸਟ ਵਾਲਾ ਵੈਧ https:// URL ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।"
     },
     {
       "source": "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead.",
-      "target": "ਇਹ sing-box ਆਯਾਤ ਅਵੈਧ ਜਾਂ non-HTTPS URL ਤੇ resolve ਹੁੰਦਾ ਹੈ। ਇਸ ਦੀ ਬਜਾਏ ਵੈਧ https:// URL ਵਰਤੋ।"
+      "target": "ਇਹ sing-box ਆਯਾਤ ਲਿੰਕ ਗ਼ਲਤ ਜਾਂ HTTPS ਤੋਂ ਬਿਨਾਂ ਕਿਸੇ URL ’ਤੇ ਲੈ ਜਾਂਦਾ ਹੈ। ਇਸ ਦੀ ਬਜਾਏ ਵੈਧ https:// URL ਵਰਤੋ।"
     },
     {
       "source": "Applying selected location...",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "ਡੈਸਕਟਾਪ shell: Whitelists ਤੋਂ ਨੀਦਰਲੈਂਡ"
+      "target": "ਡੈਸਕਟਾਪ ਸ਼ੈੱਲ: ਮਨਜ਼ੂਰਸ਼ੁਦਾ ਸੂਚੀਆਂ ਵਿੱਚੋਂ ਨੀਦਰਲੈਂਡ"
     },
     {
       "source": "Desktop app initialized",
@@ -618,7 +618,7 @@
     },
     {
       "source": "Shared text is not a supported import payload",
-      "target": "ਸਾਂਝਾ ਕੀਤਾ ਪਾਠ ਸਮਰਥਿਤ ਆਯਾਤ payload ਨਹੀਂ ਹੈ"
+      "target": "ਸਾਂਝੀ ਕੀਤੀ ਲਿਖਤ ਆਯਾਤ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕਦੀ"
     },
     {
       "source": "Subscription deleted",
@@ -626,7 +626,7 @@
     },
     {
       "source": "Subscription refresh finished, but VPN permission is required to switch in background. Previous VPN location kept as a fallback.",
-      "target": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਰੀਫ੍ਰੈਸ਼ ਮੁੱਕ ਗਿਆ, ਪਰ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਬਦਲਣ ਲਈ VPN ਇਜਾਜ਼ਤ ਲੋੜੀਂਦੀ ਹੈ। ਪਿਛਲਾ VPN ਟਿਕਾਣਾ fallback ਵਜੋਂ ਰੱਖਿਆ ਗਿਆ।"
+      "target": "ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਰੀਫ੍ਰੈਸ਼ ਮੁੱਕ ਗਿਆ, ਪਰ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਬਦਲਣ ਲਈ VPN ਇਜਾਜ਼ਤ ਲੋੜੀਂਦੀ ਹੈ। ਪਿਛਲਾ VPN ਟਿਕਾਣਾ ਬਦਲ ਵਜੋਂ ਰੱਖਿਆ ਗਿਆ।"
     },
     {
       "source": "Subscription refresh finished. Finding the best location...",
@@ -650,19 +650,19 @@
     },
     {
       "source": "VPN mode preflight passed",
-      "target": "VPN ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਸਫਲ"
+      "target": "VPN ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਸਫਲ"
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "ਕੇਵਲ proxy ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਸਫਲ"
+      "target": "ਕੇਵਲ ਪ੍ਰਾਕਸੀ ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਸਫਲ"
     },
     {
       "source": "VPN mode preflight failed: ",
-      "target": "VPN ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਅਸਫਲ: "
+      "target": "VPN ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਅਸਫਲ: "
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "ਕੇਵਲ proxy ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਅਸਫਲ: "
+      "target": "ਕੇਵਲ ਪ੍ਰਾਕਸੀ ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਅਸਫਲ: "
     },
     {
       "source": "VPN mode unavailable: ",
@@ -702,7 +702,7 @@
     },
     {
       "source": "fail TUN device: ",
-      "target": "TUN device ਅਸਫਲ: "
+      "target": "TUN ਡਿਵਾਈਸ ਅਸਫਲ: "
     },
     {
       "source": "fail network privileges: ",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "route/DNS tooling ਅਸਫਲ: "
+      "target": "ਰੂਟਿੰਗ ਜਾਂ DNS ਟੂਲ ਦੀ ਜਾਂਚ ਅਸਫਲ: "
     },
     {
       "source": "TUN device",
@@ -722,11 +722,11 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "route/DNS ਟੂਲਿੰਗ"
+      "target": "ਰੂਟਿੰਗ ਅਤੇ DNS ਟੂਲ"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
-      "target": "Linux TUN device /dev/net/tun ਤੇ ਨਹੀਂ ਮਿਲਿਆ। ਕੋਸ਼ਿਸ਼ ਕਰੋ: sudo modprobe tun"
+      "target": "Linux TUN ਡਿਵਾਈਸ /dev/net/tun ਤੇ ਨਹੀਂ ਮਿਲਿਆ। ਕੋਸ਼ਿਸ਼ ਕਰੋ: sudo modprobe tun"
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
@@ -988,11 +988,11 @@
     },
     {
       "source": "Profile source mode: SUBSCRIPTION",
-      "target": "ਪ੍ਰੋਫਾਈਲ ਸਰੋਤ ਮੋਡ: ਗਾਹਕੀ"
+      "target": "ਪ੍ਰੋਫਾਈਲ ਸਰੋਤ: ਸਬਸਕ੍ਰਿਪਸ਼ਨ"
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "ਪ੍ਰੋਫਾਈਲ ਸਰੋਤ ਮੋਡ: ਸੰਭਾਲੇ ਸਥਾਨ"
+      "target": "ਪ੍ਰੋਫਾਈਲ ਸਰੋਤ: ਸੰਭਾਲੇ ਟਿਕਾਣੇ"
     },
     {
       "source": "Starting VPN with the new best location...",
@@ -1000,23 +1000,23 @@
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "ਨਵੇਂ ਸਭ ਤੋਂ ਵਧੀਆ ਸਥਾਨ ਨਾਲ proxy ਸ਼ੁਰੂ ਹੋ ਰਹੀ ਹੈ..."
+      "target": "ਨਵੇਂ ਸਭ ਤੋਂ ਵਧੀਆ ਸਥਾਨ ਨਾਲ ਪ੍ਰਾਕਸੀ ਸ਼ੁਰੂ ਹੋ ਰਹੀ ਹੈ..."
     },
     {
       "source": "VPN mode preflight passed",
-      "target": "VPN ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਸਫਲ"
+      "target": "VPN ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਸਫਲ"
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "ਕੇਵਲ proxy ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਸਫਲ"
+      "target": "ਕੇਵਲ ਪ੍ਰਾਕਸੀ ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਸਫਲ"
     },
     {
       "source": "VPN mode preflight failed: ",
-      "target": "VPN ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਅਸਫਲ: "
+      "target": "VPN ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਅਸਫਲ: "
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "ਕੇਵਲ proxy ਮੋਡ ਦੀ ਪਹਿਲਾਂ ਜਾਂਚ ਅਸਫਲ: "
+      "target": "ਕੇਵਲ ਪ੍ਰਾਕਸੀ ਮੋਡ ਦੀ ਮੁੱਢਲੀ ਜਾਂਚ ਅਸਫਲ: "
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
@@ -1490,7 +1490,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "ਸਭ ਤੋਂ ਵਧੀਆ ਟਿਕਾਣਾ ਡੈਸਕਟਾਪ ਸੂਚੀ ਨਾਲ map ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ"
+      "target": "ਸਭ ਤੋਂ ਵਧੀਆ ਟਿਕਾਣਾ ਡੈਸਕਟਾਪ ਦੀ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਮਿਲਿਆ"
     },
     {
       "source": "VPN ready on this computer",
@@ -1502,11 +1502,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "ਡੈਸਕਟਾਪ VPN shell ਤਿਆਰ ਹੈ"
+      "target": "ਡੈਸਕਟਾਪ VPN ਸ਼ੈੱਲ ਤਿਆਰ ਹੈ"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "ਡੈਸਕਟਾਪ ਪ੍ਰਾਕਸੀ shell ਤਿਆਰ ਹੈ"
+      "target": "ਡੈਸਕਟਾਪ ਪ੍ਰਾਕਸੀ ਸ਼ੈੱਲ ਤਿਆਰ ਹੈ"
     },
     {
       "source": "VPN started on ",
@@ -1618,7 +1618,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "ਟਿਕਾਣਾ # ਸੋਧਿਆ"
+      "target": "ਸੋਧਿਆ ਟਿਕਾਣਾ #"
     },
     {
       "source": "App mode: ",

@@ -18,25 +18,25 @@
   },
   "benchmark": {
     "best": "Беҳтарин: ",
-    "test": "test ",
+    "test": "санҷиш: ",
     "primary": "асосӣ ",
     "secondary": "дуюм ",
-    "tcp": "tcp ",
+    "tcp": "TCP: ",
     "millisUnit": "мс",
     "statuses": {
       "blocked": "баста",
       "cached": "кэшшуда",
       "challenge": "чолиш",
-      "custom_config_manual_only": "танҳо_дастӣ_барои_танзими_фармоишӣ",
+      "custom_config_manual_only": "танзимоти фармоишӣ танҳо дастӣ санҷида мешаванд",
       "error": "хато",
       "manual": "дастӣ",
       "ok": "хуб",
       "partial": "қисман",
-      "tcp_error": "хатои_tcp",
-      "tcp_timeout": "муҳлати_tcp_гузашт",
-      "timeout": "муҳлат_гузашт",
+      "tcp_error": "хатои TCP",
+      "tcp_timeout": "муҳлати интизории TCP гузашт",
+      "timeout": "муҳлати интизорӣ гузашт",
       "unreachable": "дастнорас",
-      "validation_timeout": "муҳлати_санҷиш_гузашт"
+      "validation_timeout": "муҳлати санҷиш гузашт"
     }
   },
   "structured": {
@@ -44,30 +44,30 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Навсозии худкори обуна гузошта шуд ба {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Танзимоти санҷиш захира шуд: {0} • андозаи гурӯҳ: {1} • навсозӣ: {2} • такрорҳо: {3} • равзана: {4}",
     "CUSTOM_DNS_SAVED": "DNS-и фармоишӣ захира шуд",
     "CUSTOM_DNS_DISABLED": "DNS-и фармоишӣ ғайрифаъол шуд",
     "FIND_BEST_FROM_SUBSCRIPTION": "Ҷустуҷӯи беҳтарин ҷой аз обуна...",
     "FIND_BEST_FROM_SAVED": "Ҷустуҷӯи беҳтарин ҷой аз ҷойҳои захирашуда...",
     "STARTING_CONNECTION.VPN": "VPN оғоз мешавад...",
-    "STARTING_CONNECTION.PROXY_ONLY": "Proxy-и маҳаллӣ оғоз мешавад...",
+    "STARTING_CONNECTION.PROXY_ONLY": "Проксии маҳаллӣ оғоз мешавад...",
     "STARTING_CONNECTION_WITH_BEST.VPN": "VPN бо беҳтарин ҷой оғоз мешавад...",
-    "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "Proxy-и маҳаллӣ бо беҳтарин ҷой оғоз мешавад...",
+    "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "Проксии маҳаллӣ бо беҳтарин ҷой оғоз мешавад...",
     "CONNECTION_STARTED.VPN": "VPN оғоз шуд",
-    "CONNECTION_STARTED.PROXY_ONLY": "Proxy оғоз шуд",
+    "CONNECTION_STARTED.PROXY_ONLY": "Прокси оғоз шуд",
     "CONNECTION_STOPPED.VPN": "VPN қатъ шуд",
-    "CONNECTION_STOPPED.PROXY_ONLY": "Proxy қатъ шуд",
+    "CONNECTION_STOPPED.PROXY_ONLY": "Прокси қатъ шуд",
     "CONNECTION_READY_ON_COMPUTER.VPN": "VPN дар ин компютер омода аст",
-    "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Proxy дар ин компютер омода аст",
+    "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Прокси дар ин компютер омода аст",
     "DESKTOP_APP_INITIALIZED": "Барнома оғоз шуд",
     "RUNTIME_MODE.VPN": "Реҷаи иҷро: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Реҷаи иҷро: Proxy",
-    "LOCAL_PROXY": "Proxy-и маҳаллӣ: {0}",
+    "RUNTIME_MODE.PROXY_ONLY": "Реҷаи иҷро: прокси",
+    "LOCAL_PROXY": "Проксии маҳаллӣ: {0}",
     "RUNTIME_LOG": "Сабти иҷро: {0}",
     "PREFLIGHT_PASSED.VPN": "Санҷиши пешакии реҷаи VPN гузашт",
-    "PREFLIGHT_PASSED.PROXY_ONLY": "Санҷиши пешакии реҷаи Proxy-only гузашт",
+    "PREFLIGHT_PASSED.PROXY_ONLY": "Санҷиши пешакии реҷаи «Танҳо прокси» бомуваффақият гузашт",
     "PREFLIGHT_FAILED.VPN": "Санҷиши пешакии реҷаи VPN ноком шуд: {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "Санҷиши пешакии реҷаи Proxy-only ноком шуд: {checkCount}",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "Санҷиши пешакии реҷаи «Танҳо прокси» ноком шуд: {checkCount}",
     "DESKTOP_VPN_CAPABILITY_READY": "Қобилияти VPN-и мизи корӣ: омода",
     "DESKTOP_VPN_CAPABILITY_ERROR": "Қобилияти VPN-и мизи корӣ: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Қобилияти VPN-и мизи корӣ: омода нест",
@@ -79,16 +79,16 @@
     "VPN_PERMISSION_REQUIRED": "Иҷозати VPN диҳед ва дубора кӯшиш кунед",
     "SELECTED_LOCATION_SAVE_FAILED": "Захираи ҷойи интихобшуда ноком шуд",
     "SELECTED_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN оғоз шуд, аммо ҷойи интихобшуда захира нашуд",
-    "SELECTED_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Proxy оғоз шуд, аммо ҷойи интихобшуда захира нашуд",
+    "SELECTED_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Прокси оғоз шуд, аммо ҷойи интихобшуда захира нашуд",
     "BEST_LOCATION_START_FAILED.VPN": "Оғози VPN бо беҳтарин ҷой ноком шуд",
-    "BEST_LOCATION_START_FAILED.PROXY_ONLY": "Оғози proxy бо беҳтарин ҷой ноком шуд",
+    "BEST_LOCATION_START_FAILED.PROXY_ONLY": "Оғози прокси бо беҳтарин ҷой ноком шуд",
     "BEST_LOCATION_SAVE_FAILED": "Захираи беҳтарин ҷой ноком шуд",
     "BEST_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN оғоз шуд, аммо беҳтарин ҷой захира нашуд",
-    "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Proxy оғоз шуд, аммо беҳтарин ҷой захира нашуд",
+    "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Прокси оғоз шуд, аммо беҳтарин ҷой захира нашуд",
     "BACKGROUND_REFRESH_FINDING_BEST": "Навсозии обуна анҷом ёфт. Ҷустуҷӯи беҳтарин ҷой...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Навсозии обуна анҷом ёфт, аммо барои гузариши пасзамина иҷозати VPN лозим аст. Ҷойи пешинаи VPN ҳамчун эҳтиёт нигоҳ дошта шуд.",
     "NO_SUITABLE_LOCATION_FOUND": "Ҷойи мувофиқ ёфт нашуд",
-    "BEST_LOCATION_NOT_MAPPED": "Беҳтарин ҷой ба рӯйхати desktop мутобиқ карда нашуд",
+    "BEST_LOCATION_NOT_MAPPED": "Беҳтарин ҷой дар рӯйхати компютер ёфт нашуд",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Ҳама обунаҳо фаъол шуданд",
     "ACTIVATED_SUBSCRIPTION": "Фаъол шуд {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -124,17 +124,17 @@
     "SELECTED_LOCATION_REMOVED": "Ҷойи интихобшуда хориҷ шуд: {0}",
     "LOCATION_REMOVED": "Ҷой хориҷ шуд: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "Ҷойи интихобшуда хориҷ шуд. VPN қатъ шуд: {1}",
-    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Ҷойи интихобшуда хориҷ шуд. Proxy қатъ шуд: {1}",
+    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Ҷойи интихобшуда хориҷ шуд. прокси қатъ шуд: {1}",
     "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "Несткунии ҷой баргардонда шуд, зеро VPN қатъ нашуд",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Несткунии ҷой баргардонда шуд, зеро proxy қатъ нашуд",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Несткунии ҷой баргардонда шуд, зеро прокси қатъ нашуд",
     "IMPORT_LOCATIONS_BLOCKED": "Барои ворид кардани ҷойҳо ба Ҷойҳои захирашуда гузаред",
     "IMPORT_LOCATIONS_FAILED": "Воридоти ҷойҳо ноком шуд",
     "LOCATIONS_IMPORTED": "Ҷойҳо ворид шуданд",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "Ҷойҳо ворид шуданд. Ҷойи интихобшуда дигар дастрас нест",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "Ҷойҳо ворид шуданд. Ҷойи интихобшуда дигар дастрас нест, vpn қатъ шуд",
-    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Ҷойҳо ворид шуданд. Ҷойи интихобшуда дигар дастрас нест, proxy қатъ шуд",
+    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Ҷойҳо ворид шуданд. Ҷойи интихобшуда дигар дастрас нест, прокси қатъ шуд",
     "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "Воридоти ҷойҳо баргардонда шуд, зеро VPN қатъ нашуд",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Воридоти ҷойҳо баргардонда шуд, зеро proxy қатъ нашуд",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Воридоти ҷойҳо баргардонда шуд, зеро прокси қатъ нашуд",
     "CLIPBOARD_EMPTY": "Буфери нусхабардорӣ холӣ аст",
     "CLIPBOARD_READ_FAILED": "Хондани буфер ноком шуд",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "Матни обуна ба ҷадвали Профил бор карда шуд",
@@ -156,7 +156,7 @@
     "ROUTING_RULES_SAVED": "Қоидаҳои масир захира шуданд",
     "ROUTING_RULES_IMPORTED": "Қоидаҳои масир ворид шуданд",
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "Қоидаҳои масир ворид шуданд. Барои татбиқ VPN-ро дубора оғоз кунед",
-    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Қоидаҳои масир ворид шуданд. Барои татбиқ proxy-ро дубора оғоз кунед",
+    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Қоидаҳои масир ворид шуданд. Барои татбиқ проксиро дубора оғоз кунед",
     "ROUTING_RULES_IMPORT_FAILED": "Воридоти қоидаҳои масир ноком шуд",
     "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Қоидаҳои масир ба буфери нусхабардорӣ нусха шуданд",
     "ROUTING_RULES_EXPORT_CANCELED": "Содироти қоидаҳои масир бекор шуд",
@@ -192,16 +192,16 @@
     "PREVIOUS_LOCATION_UNAVAILABLE": "Ҷойи пешинаи VPN дигар дастрас нест",
     "RESTORING_PREVIOUS_CONNECTION": "VPN барқарор мешавад: {0}...",
     "CONNECTION_STARTED_ON_TARGET.VPN": "VPN оғоз шуд дар {1}",
-    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "Proxy оғоз шуд дар {1}",
+    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "Прокси оғоз шуд дар {1}",
     "CONNECTION_START_FAILED.VPN": "Оғози VPN ноком шуд",
-    "CONNECTION_START_FAILED.PROXY_ONLY": "Оғози proxy ноком шуд",
+    "CONNECTION_START_FAILED.PROXY_ONLY": "Оғози прокси ноком шуд",
     "CONNECTION_STOP_FAILED.VPN": "Қатъи VPN ноком шуд",
-    "CONNECTION_STOP_FAILED.PROXY_ONLY": "Қатъи proxy ноком шуд",
+    "CONNECTION_STOP_FAILED.PROXY_ONLY": "Қатъи прокси ноком шуд",
     "APP_CLOSED_CONNECTION_WAS_OFF": "Барнома пӯшида шуд. VPN хомӯш буд.",
     "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.VPN": "VPN қатъ шуд. Дар оғози навбатӣ дубора пайваст мешавад.",
-    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Proxy қатъ шуд. Дар оғози навбатӣ дубора пайваст мешавад.",
+    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Прокси қатъ шуд. Дар оғози навбатӣ дубора пайваст мешавад.",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "Қатъи VPN пеш аз баромад ноком шуд",
-    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "Қатъи Proxy пеш аз баромад ноком шуд",
+    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "Қатъи прокси пеш аз баромад ноком шуд",
     "CONNECTION_START_CANCELLED.VPN": "Оғози VPN бекор карда шуд",
     "CONNECTION_START_CANCELLED.PROXY_ONLY": "Оғози прокси бекор карда шуд",
     "CONNECTION_STOP_CANCELLED.VPN": "Қатъи VPN бекор карда шуд",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Суръати TCP барои {0} санҷида мешавад...",
     "CHECKING_LOCATIONS": "{0} макон санҷида мешавад...",
     "CHECKING_LOCATION_SOURCE": "{0} макони {searchSourceLabel:1} санҷида мешавад...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Ҷойҳо гурӯҳ-гурӯҳ аз зудтарин то сусттарин санҷида мешаванд, то сомонаи санҷишӣ кушода шавад…",
     "TESTING_LOCATIONS_RANGE": "Маконҳои {0}-{1} аз {2} санҷида мешаванд...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Беҳтарин макон аз обуна ёфт мешавад... Номзадҳои зудтарин даста-даста санҷида мешаванд...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Беҳтарин макон аз маконҳои захирашуда ёфт мешавад... Номзадҳои зудтарин даста-даста санҷида мешаванд...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} навсозӣ мешавад...",
     "LOCATION_REFRESHED_COUNT": "{0} макон навсозӣ шуд",
     "LOCATIONS_REFRESHED_COUNT": "{0} макон навсозӣ шуданд",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Кишвари шумо муайян шуда истодааст…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Санҷиши «{0}» ноком шуд. Ҷойи навбатиро месанҷем…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Шумораи ҷойҳои истисношуда дар кишвари шумо: {0}",
+    "TRYING_BEST_CANDIDATE": "Санҷиши ҷойи {0} аз {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Санҷиши дастрасӣ ба манбаи басташуда тавассути «{0}»…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Танзими DNS-и бехатари худкор захира шуд",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Суроғаи дурусти DoH ё DoT-ро ворид кунед",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Калиди хусусии Масири SSH ворид шуд",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Калиди хусусии Масири SSH ворид карда нашуд: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Танзимоти Масири SSH нодуруст аст: {0}",
@@ -382,7 +382,7 @@
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "Пайванди дурусти воридоти remote-profile-и sing-box ё URL-и мустақими обунаро гузоред."
+      "target": "Пайванди дурусти ворид кардани профили дурдасти sing-box ё URL-и мустақими обунаро гузоред."
     },
     {
       "source": "VPN import link",
@@ -482,7 +482,7 @@
     },
     {
       "source": "Desktop app initialized",
-      "target": "Барномаи desktop оғоз шуд"
+      "target": "Барномаи компютерӣ оғоз шуд"
     },
     {
       "source": "App initialized",
@@ -642,7 +642,7 @@
     },
     {
       "source": "Local proxy: ",
-      "target": "Proxy-и маҳаллӣ: "
+      "target": "Проксии маҳаллӣ: "
     },
     {
       "source": "Runtime log: ",
@@ -654,7 +654,7 @@
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "Санҷиши пешакии реҷаи Proxy-only гузашт"
+      "target": "Санҷиши пешакии реҷаи «Танҳо прокси» бомуваффақият гузашт"
     },
     {
       "source": "VPN mode preflight failed: ",
@@ -662,7 +662,7 @@
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "Санҷиши пешакии реҷаи Proxy-only ноком шуд: "
+      "target": "Санҷиши пешакии реҷаи «Танҳо прокси» ноком шуд: "
     },
     {
       "source": "VPN mode unavailable: ",
@@ -670,7 +670,7 @@
     },
     {
       "source": "Proxy-only mode unavailable: ",
-      "target": "Реҷаи Proxy-only дастрас нест: "
+      "target": "Реҷаи «Танҳо прокси» дастрас нест: "
     },
     {
       "source": "Desktop VPN capability: ready",
@@ -686,7 +686,7 @@
     },
     {
       "source": "Proxy mode available",
-      "target": "Реҷаи Proxy дастрас аст"
+      "target": "Реҷаи прокси дастрас аст"
     },
     {
       "source": "not ready",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "нокомии абзорҳои route/DNS: "
+      "target": "Хатои абзорҳои масирдиҳӣ ва DNS: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "абзорҳои route/DNS"
+      "target": "абзорҳои масирдиҳӣ ва DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -730,11 +730,11 @@
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
-      "target": "Реҷаи VPN-и мизи корӣ ба CAP_NET_ADMIN ниёз дорад. Ҳамчун root иҷро кунед ё ба sing-box қобилият диҳед: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
+      "target": "Барои VPN дар компютер CAP_NET_ADMIN лозим аст. Барномаро бо ҳуқуқи root оғоз кунед ё ба sing-box бо ин фармон ҳуқуқ диҳед: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Абзорҳои route/DNS-и Windows дастрас нестанд. Реҷаи VPN ба netsh.exe ва cmdlet-ҳои DNS client PowerShell ниёз дорад."
+      "target": "Абзорҳои масирдиҳӣ ва DNS дар Windows дастрас нестанд. Барои VPN файли netsh.exe ва фармонҳои PowerShell барои муштарии DNS лозиманд."
     },
     {
       "source": "VPN ready on this computer",
@@ -742,7 +742,7 @@
     },
     {
       "source": "Proxy ready on this computer",
-      "target": "Proxy дар ин компютер омода аст"
+      "target": "Прокси дар ин компютер омода аст"
     }
   ],
   "legacyExact": [
@@ -760,11 +760,11 @@
     },
     {
       "source": "Proxy started",
-      "target": "Proxy оғоз шуд"
+      "target": "Прокси оғоз шуд"
     },
     {
       "source": "Proxy stopped",
-      "target": "Proxy қатъ шуд"
+      "target": "Прокси қатъ шуд"
     },
     {
       "source": "Starting VPN...",
@@ -772,7 +772,7 @@
     },
     {
       "source": "Starting local proxy...",
-      "target": "Proxy-и маҳаллӣ оғоз мешавад..."
+      "target": "Проксии маҳаллӣ оғоз мешавад..."
     },
     {
       "source": "Starting VPN with the best location...",
@@ -780,7 +780,7 @@
     },
     {
       "source": "Starting local proxy with the best location...",
-      "target": "Proxy-и маҳаллӣ бо беҳтарин ҷой оғоз мешавад..."
+      "target": "Проксии маҳаллӣ бо беҳтарин ҷой оғоз мешавад..."
     },
     {
       "source": "Finding the best location from the subscription...",
@@ -876,7 +876,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "Реҷаи пайваст ба танҳо proxy гузошта шуд"
+      "target": "Реҷаи пайваст ба танҳо прокси гузошта шуд"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Реҷаи манбаи профил: маконҳои ҷорӣ"
+      "target": "Манбаи профил: Ҷойҳои захирашуда"
     }
   ],
   "legacyReplacements": [
@@ -1018,7 +1018,7 @@
     },
     {
       "source": "Starting local proxy with the best location...",
-      "target": "Proxy-и маҳаллӣ бо беҳтарин ҷой оғоз мешавад..."
+      "target": "Проксии маҳаллӣ бо беҳтарин ҷой оғоз мешавад..."
     },
     {
       "source": "Starting VPN with the best location...",
@@ -1042,7 +1042,7 @@
     },
     {
       "source": "Locations imported. Selected location is no longer available, proxy stopped",
-      "target": "Ҷойҳо ворид шуданд. Ҷойи интихобшуда дигар дастрас нест, proxy қатъ шуд"
+      "target": "Ҷойҳо ворид шуданд. Ҷойи интихобшуда дигар дастрас нест, прокси қатъ шуд"
     },
     {
       "source": "Locations imported. Selected location is no longer available, vpn stopped",
@@ -1058,7 +1058,7 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "Несткунии ҷой баргардонда шуд, зеро proxy қатъ нашуд"
+      "target": "Несткунии ҷой баргардонда шуд, зеро прокси қатъ нашуд"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
@@ -1066,7 +1066,7 @@
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "Воридоти ҷойҳо баргардонда шуд, зеро proxy қатъ нашуд"
+      "target": "Воридоти ҷойҳо баргардонда шуд, зеро прокси қатъ нашуд"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
@@ -1078,7 +1078,7 @@
     },
     {
       "source": "Proxy stopped. Refreshed subscriptions removed the selected location.",
-      "target": "Proxy қатъ шуд. Обунаҳои навшуда ҷойи интихобшударо хориҷ карданд."
+      "target": "Прокси қатъ шуд. Обунаҳои навшуда ҷойи интихобшударо хориҷ карданд."
     },
     {
       "source": "VPN stopped. Will reconnect on next launch.",
@@ -1086,7 +1086,7 @@
     },
     {
       "source": "Proxy stopped. Will reconnect on next launch.",
-      "target": "Proxy қатъ шуд. Дар оғози навбатӣ дубора пайваст мешавад."
+      "target": "Прокси қатъ шуд. Дар оғози навбатӣ дубора пайваст мешавад."
     },
     {
       "source": "Routing rules saved. Restart VPN to apply",
@@ -1094,7 +1094,7 @@
     },
     {
       "source": "Routing rules saved. Restart proxy to apply",
-      "target": "Қоидаҳои масир захира шуданд. Барои татбиқ proxy-ро дубора оғоз кунед"
+      "target": "Қоидаҳои масир захира шуданд. Барои татбиқ проксиро дубора оғоз кунед"
     },
     {
       "source": "Routing rules imported. Restart VPN to apply",
@@ -1102,7 +1102,7 @@
     },
     {
       "source": "Routing rules imported. Restart proxy to apply",
-      "target": "Қоидаҳои масир ворид шуданд. Барои татбиқ proxy-ро дубора оғоз кунед"
+      "target": "Қоидаҳои масир ворид шуданд. Барои татбиқ проксиро дубора оғоз кунед"
     },
     {
       "source": "Selected location removed. VPN stopped: ",
@@ -1110,7 +1110,7 @@
     },
     {
       "source": "Selected location removed. Proxy stopped: ",
-      "target": "Ҷойи интихобшуда хориҷ шуд. Proxy қатъ шуд: "
+      "target": "Ҷойи интихобшуда хориҷ шуд. прокси қатъ шуд: "
     },
     {
       "source": "Best location selected and vpn started: ",
@@ -1118,7 +1118,7 @@
     },
     {
       "source": "Best location selected and proxy started: ",
-      "target": "Беҳтарин ҷой интихоб шуд ва proxy оғоз шуд: "
+      "target": "Беҳтарин ҷой интихоб шуд ва прокси оғоз шуд: "
     },
     {
       "source": "VPN started, but failed to save the selected location",
@@ -1126,7 +1126,7 @@
     },
     {
       "source": "Proxy started, but failed to save the selected location",
-      "target": "Proxy оғоз шуд, аммо ҷойи интихобшуда захира нашуд"
+      "target": "Прокси оғоз шуд, аммо ҷойи интихобшуда захира нашуд"
     },
     {
       "source": "VPN started, but failed to save the best location",
@@ -1134,7 +1134,7 @@
     },
     {
       "source": "Proxy started, but failed to save the best location",
-      "target": "Proxy оғоз шуд, аммо беҳтарин ҷой захира нашуд"
+      "target": "Прокси оғоз шуд, аммо беҳтарин ҷой захира нашуд"
     },
     {
       "source": "Failed to start VPN with the best location",
@@ -1142,7 +1142,7 @@
     },
     {
       "source": "Failed to start proxy with the best location",
-      "target": "Оғози proxy бо беҳтарин ҷой ноком шуд"
+      "target": "Оғози прокси бо беҳтарин ҷой ноком шуд"
     },
     {
       "source": "Failed to save the selected location",
@@ -1170,7 +1170,7 @@
     },
     {
       "source": "Failed to stop Proxy before exit",
-      "target": "Қатъи Proxy пеш аз баромад ноком шуд"
+      "target": "Қатъи прокси пеш аз баромад ноком шуд"
     },
     {
       "source": "Failed to stop VPN",
@@ -1178,7 +1178,7 @@
     },
     {
       "source": "Failed to stop proxy",
-      "target": "Қатъи proxy ноком шуд"
+      "target": "Қатъи прокси ноком шуд"
     },
     {
       "source": "Failed to start VPN",
@@ -1186,7 +1186,7 @@
     },
     {
       "source": "Failed to start proxy",
-      "target": "Оғози proxy ноком шуд"
+      "target": "Оғози прокси ноком шуд"
     },
     {
       "source": "Could not prepare VPN",
@@ -1194,7 +1194,7 @@
     },
     {
       "source": "Could not prepare proxy",
-      "target": "Proxy омода нашуд"
+      "target": "Прокси омода нашуд"
     },
     {
       "source": "Preparing VPN",
@@ -1202,7 +1202,7 @@
     },
     {
       "source": "Preparing proxy",
-      "target": "Proxy омода мешавад"
+      "target": "Прокси омода мешавад"
     },
     {
       "source": "VPN start cancelled",
@@ -1210,7 +1210,7 @@
     },
     {
       "source": "Proxy start cancelled",
-      "target": "Оғози Proxy бекор шуд"
+      "target": "Оғози прокси бекор шуд"
     },
     {
       "source": "VPN stop cancelled",
@@ -1218,11 +1218,11 @@
     },
     {
       "source": "Proxy stop cancelled",
-      "target": "Қатъи Proxy бекор шуд"
+      "target": "Қатъи прокси бекор шуд"
     },
     {
       "source": "Starting local proxy...",
-      "target": "Proxy-и маҳаллӣ оғоз мешавад..."
+      "target": "Проксии маҳаллӣ оғоз мешавад..."
     },
     {
       "source": "Starting VPN...",
@@ -1314,7 +1314,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "Реҷаи пайваст ба танҳо proxy гузошта шуд"
+      "target": "Реҷаи пайваст ба танҳо прокси гузошта шуд"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -1470,7 +1470,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Беҳтарин ҷой ба рӯйхати desktop мутобиқ карда нашуд"
+      "target": "Беҳтарин ҷой дар рӯйхати компютер ёфт нашуд"
     },
     {
       "source": "VPN ready on this computer",
@@ -1478,7 +1478,7 @@
     },
     {
       "source": "Proxy ready on this computer",
-      "target": "Proxy дар ин компютер омода аст"
+      "target": "Прокси дар ин компютер омода аст"
     },
     {
       "source": "Desktop VPN shell ready",
@@ -1486,7 +1486,7 @@
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Қабати Proxy-и мизи корӣ омода аст"
+      "target": "Қабати проксии мизи корӣ омода аст"
     },
     {
       "source": "VPN started on ",
@@ -1494,7 +1494,7 @@
     },
     {
       "source": "Proxy started on ",
-      "target": "Proxy оғоз шуд дар "
+      "target": "Прокси оғоз шуд дар "
     },
     {
       "source": "VPN stopped. App mode: ",
@@ -1502,7 +1502,7 @@
     },
     {
       "source": "Proxy stopped. App mode: ",
-      "target": "Proxy қатъ шуд. Реҷаи барнома: "
+      "target": "Прокси қатъ шуд. Реҷаи барнома: "
     },
     {
       "source": "Language set to ",
@@ -1638,7 +1638,7 @@
     },
     {
       "source": "proxy only",
-      "target": "танҳо proxy"
+      "target": "танҳо прокси"
     },
     {
       "source": "off",
@@ -1658,11 +1658,11 @@
     },
     {
       "source": "Proxy started",
-      "target": "Proxy оғоз шуд"
+      "target": "Прокси оғоз шуд"
     },
     {
       "source": "Proxy stopped",
-      "target": "Proxy қатъ шуд"
+      "target": "Прокси қатъ шуд"
     }
   ]
 }

@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Bäst: ",
-    "test": "test ",
+    "test": "kontroll ",
     "primary": "primär ",
     "secondary": "sekundär ",
     "tcp": "TCP ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Automatisk prenumerationsuppdatering inställd på {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Testinställningarna har sparats: {0} • gruppstorlek {1} • samtidiga uppdateringar {2} • nya försök {3} • platser per kontrollomgång {4}",
     "CUSTOM_DNS_SAVED": "Anpassad DNS sparad",
     "CUSTOM_DNS_DISABLED": "Anpassad DNS inaktiverad",
     "FIND_BEST_FROM_SUBSCRIPTION": "Hittar bästa platsen från prenumerationen...",
@@ -68,9 +68,9 @@
     "PREFLIGHT_PASSED.PROXY_ONLY": "Förhandskontroll för läget Endast proxy godkänd",
     "PREFLIGHT_FAILED.VPN": "Förhandskontroll för VPN-läge misslyckades: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Förhandskontroll för läget Endast proxy misslyckades: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Desktop-VPN-kapacitet: redo",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Desktop-VPN-kapacitet: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Desktop-VPN-kapacitet: inte redo",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN på datorn: redo",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN på datorn: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN på datorn: inte redo",
     "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Inga platser tillgängliga för benchmark",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Sökningen efter bästa platsen nådde tidsgränsen; behåller den aktuella anslutningen",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Kontrollerar TCP-hastighet för {0}...",
     "CHECKING_LOCATIONS": "Kontrollerar {0} platser...",
     "CHECKING_LOCATION_SOURCE": "Kontrollerar {0} platser från {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Testar platser i grupper från den snabbaste till den långsammaste tills testwebbplatsen går att nå…",
     "TESTING_LOCATIONS_RANGE": "Testar platser {0}-{1} av {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Söker efter den bästa platsen från prenumerationen... Testar de snabbaste kandidaterna i grupper...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Söker efter den bästa platsen bland sparade platser... Testar de snabbaste kandidaterna i grupper...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Uppdaterar {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} plats uppdaterad",
     "LOCATIONS_REFRESHED_COUNT": "{0} platser uppdaterade",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Identifierar vilket land du befinner dig i…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Kontrollen av {0} misslyckades. Provar nästa plats…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Uteslutna platser i ditt land: {0}",
+    "TRYING_BEST_CANDIDATE": "Provar plats {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Kontrollerar åtkomsten till den blockerade resursen via {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Inställningarna för automatisk säker DNS har sparats",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Ange en giltig anpassad DoH- eller DoT-slutpunkt",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Privat nyckel för SSH-routning importerad",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Kunde inte importera privat nyckel för SSH-routning: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Inställningarna för SSH-routning är ogiltiga: {0}",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Desktopskal: Nederländerna från Whitelists"
+      "target": "Datorapp: Nederländerna från tillåtelselistorna"
     },
     {
       "source": "Desktop app initialized",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Desktop-VPN-kapacitet: redo"
+      "target": "VPN på datorn: redo"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Desktop-VPN-kapacitet: "
+      "target": "VPN på datorn: "
     },
     {
       "source": "VPN mode available",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "fel på route/DNS-verktyg: "
+      "target": "fel på verktyg för routning och DNS: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "route/DNS-verktyg"
+      "target": "verktyg för routning och DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows route/DNS-verktyg är inte tillgängliga. VPN-läget kräver netsh.exe och DNS-klientens PowerShell-cmdlets."
+      "target": "Windows verktyg för routning och DNS är inte tillgängliga. VPN-läget kräver netsh.exe och DNS-klientens PowerShell-cmdlets."
     },
     {
       "source": "VPN ready on this computer",
@@ -1486,11 +1486,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Desktop-VPN-skal redo"
+      "target": "Datorns VPN-gränssnitt är klart"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Desktop-proxyskal redo"
+      "target": "Datorns proxygränssnitt är klart"
     },
     {
       "source": "VPN started on ",

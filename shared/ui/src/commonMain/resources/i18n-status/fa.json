@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "بهترین: ",
-    "test": "test ",
+    "test": "آزمایش: ",
     "primary": "اصلی ",
     "secondary": "پشتیبان ",
     "tcp": "TCP ",
@@ -26,17 +26,17 @@
     "statuses": {
       "blocked": "مسدود",
       "cached": "ذخیره‌شده",
-      "challenge": "چالش",
-      "custom_config_manual_only": "دستی",
+      "challenge": "نیاز به تأیید بیشتر",
+      "custom_config_manual_only": "پیکربندی سفارشی فقط به‌صورت دستی آزمایش می‌شود",
       "error": "خطا",
       "manual": "دستی",
       "ok": "خوب",
       "partial": "جزئی",
-      "tcp_error": "خطای_tcp",
-      "tcp_timeout": "مهلت_tcp",
-      "timeout": "مهلت",
+      "tcp_error": "خطای TCP",
+      "tcp_timeout": "پایان مهلت اتصال TCP",
+      "timeout": "پایان مهلت",
       "unreachable": "دسترس‌ناپذیر",
-      "validation_timeout": "مهلت_اعتبارسنجی"
+      "validation_timeout": "پایان مهلت اعتبارسنجی"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "به‌روزرسانی خودکار اشتراک تنظیم شد روی {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "تنظیمات اعتبارسنجی ذخیره شد: {0} • اندازهٔ دسته {1} • نوسازی هم‌زمان {2} • تلاش مجدد {3} • اندازهٔ گروه بررسی {4}",
     "CUSTOM_DNS_SAVED": "DNS سفارشی ذخیره شد",
     "CUSTOM_DNS_DISABLED": "DNS سفارشی غیرفعال شد",
     "FIND_BEST_FROM_SUBSCRIPTION": "در حال یافتن بهترین مکان از اشتراک...",
@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "پراکسی روی این رایانه آماده است",
     "DESKTOP_APP_INITIALIZED": "برنامه آماده شد",
     "RUNTIME_MODE.VPN": "حالت اجرا: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "حالت اجرا: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "حالت اجرا: پراکسی",
     "LOCAL_PROXY": "پراکسی محلی: {0}",
     "RUNTIME_LOG": "گزارش اجرا: {0}",
     "PREFLIGHT_PASSED.VPN": "بررسی‌های حالت VPN موفق بود",
@@ -125,16 +125,16 @@
     "LOCATION_REMOVED": "مکان حذف شد: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "مکان انتخاب‌شده حذف شد. VPN متوقف شد: {1}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "مکان انتخاب‌شده حذف شد. پروکسی متوقف شد: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "تغییر مکان بازگردانده شد چون VPN متوقف نشد",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "تغییر مکان بازگردانده شد چون پروکسی متوقف نشد",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "چون توقف VPN ممکن نبود، حذف مکان لغو شد",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "چون توقف پراکسی ممکن نبود، حذف مکان لغو شد",
     "IMPORT_LOCATIONS_BLOCKED": "برای وارد کردن مکان‌ها به مکان‌های ذخیره‌شده بروید",
     "IMPORT_LOCATIONS_FAILED": "وارد کردن مکان‌ها ناموفق بود",
     "LOCATIONS_IMPORTED": "مکان‌ها وارد شد",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "مکان انتخاب‌شده دیگر در دسترس نیست",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "مکان‌ها وارد شدند. مکان انتخاب‌شده دیگر در دسترس نیست، VPN متوقف شد",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "مکان‌ها وارد شدند. مکان انتخاب‌شده دیگر در دسترس نیست، پروکسی متوقف شد",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "تغییر مکان بازگردانده شد چون VPN متوقف نشد",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "تغییر مکان بازگردانده شد چون پروکسی متوقف نشد",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "چون توقف VPN ممکن نبود، وارد کردن مکان‌ها لغو شد",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "چون توقف پراکسی ممکن نبود، وارد کردن مکان‌ها لغو شد",
     "CLIPBOARD_EMPTY": "کلیپ‌بورد خالی است",
     "CLIPBOARD_READ_FAILED": "کلیپ‌بورد خواندن ناموفق",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "متن اشتراک در زبانهٔ پروفایل بارگذاری شد",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "مکان انتخاب‌شده تنظیم شد: {0}",
     "LOCATION_CHECKED": "مکان بررسی شد: {0}",
     "LOCATION_CHECK_FAILED": "بررسی مکان ناموفق بود",
-    "LOCATION_EDITED": "ویرایش شد مکان #{0}",
+    "LOCATION_EDITED": "مکان #{0} ویرایش شد",
     "SAMPLE_RULE_SET_ADDED": "یک مجموعه قوانین نمونه اضافه شد",
     "RULE_SET_DELETED": "مجموعه قوانین {0} حذف شد",
     "ROUTING_RULES_SAVED": "قوانین مسیریابی ذخیره شدند",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "در حال بررسی سرعت TCP برای {0}...",
     "CHECKING_LOCATIONS": "در حال بررسی {0} مکان...",
     "CHECKING_LOCATION_SOURCE": "در حال بررسی {0} مکان {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "مکان‌ها به‌صورت گروهی از سریع‌ترین تا کندترین آزمایش می‌شوند تا اتصال به سایت آزمایش برقرار شود…",
     "TESTING_LOCATIONS_RANGE": "در حال آزمایش مکان‌های {0}-{1} از {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "در حال یافتن بهترین مکان از اشتراک... گزینه‌های سریع‌تر به‌صورت دسته‌ای آزمایش می‌شوند...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "در حال یافتن بهترین مکان از مکان‌های ذخیره‌شده... گزینه‌های سریع‌تر به‌صورت دسته‌ای آزمایش می‌شوند...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "در حال به‌روزرسانی {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} مکان به‌روزرسانی شد",
     "LOCATIONS_REFRESHED_COUNT": "{0} مکان به‌روزرسانی شدند",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "در حال تشخیص کشور شما…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "اعتبارسنجی {0} ناموفق بود. در حال امتحان کردن مکان بعدی…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "تعداد مکان‌های کنار گذاشته‌شده در کشور شما: {0}",
+    "TRYING_BEST_CANDIDATE": "در حال آزمایش گزینهٔ {0} از {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "در حال بررسی دسترسی به منبع مسدودشده از طریق {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "تنظیم DNS امن خودکار ذخیره شد",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "نشانی معتبر سرور DoH یا DoT سفارشی را وارد کنید",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "کلید خصوصی مسیریابی SSH وارد شد",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "واردکردن کلید خصوصی مسیریابی SSH ممکن نشد: {0}",
     "HOME_SSH_SETTINGS_INVALID": "تنظیمات مسیریابی SSH نامعتبر است: {0}",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "حالت منبع نمایه: مکان‌های فعلی"
+      "target": "منبع نمایه: مکان‌های ذخیره‌شده"
     }
   ],
   "legacyReplacements": [
@@ -1050,19 +1050,19 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "تغییر مکان بازگردانده شد چون پروکسی متوقف نشد"
+      "target": "چون توقف پراکسی ممکن نبود، حذف مکان لغو شد"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "تغییر مکان بازگردانده شد چون VPN متوقف نشد"
+      "target": "چون توقف VPN ممکن نبود، حذف مکان لغو شد"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "تغییر مکان بازگردانده شد چون پروکسی متوقف نشد"
+      "target": "چون توقف پراکسی ممکن نبود، وارد کردن مکان‌ها لغو شد"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "تغییر مکان بازگردانده شد چون VPN متوقف نشد"
+      "target": "چون توقف VPN ممکن نبود، وارد کردن مکان‌ها لغو شد"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",
@@ -1590,7 +1590,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "ویرایش شد مکان #"
+      "target": "مکان ویرایش‌شده: #"
     },
     {
       "source": "App mode: ",

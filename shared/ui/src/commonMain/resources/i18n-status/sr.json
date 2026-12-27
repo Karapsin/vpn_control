@@ -5,11 +5,11 @@
     "testingFastestCandidates": "Тестирају се најбржи кандидати у серијама...",
     "checkingLocations": "Проверава се {count} локација...",
     "testingLocationsRange": "Тестирају се локације {start}-{end} од {total}...",
-    "selectLocationFirst": "Prvo izaberite lokaciju",
-    "checkingLocation": "Provera {name}...",
-    "testingLocation": "Testiranje {name}...",
-    "locationCheckCancelled": "Provera lokacije je otkazana",
-    "noLocationsToExport": "Nema lokacija za izvoz",
+    "selectLocationFirst": "Прво изаберите локацију",
+    "checkingLocation": "Провера локације {name}...",
+    "testingLocation": "Тестирање локације {name}...",
+    "locationCheckCancelled": "Провера локације је отказана",
+    "noLocationsToExport": "Нема локација за извоз",
     "refreshIntervalMinutes": "{count} мин",
     "refreshIntervalHours": "{count} ч",
     "refreshIntervalHoursMinutes": "{hours} ч {minutes} мин",
@@ -17,26 +17,26 @@
     "refreshIntervalEveryHour": "сваког сата"
   },
   "benchmark": {
-    "best": "Најбоље: ",
-    "test": "test ",
+    "best": "Најбоља локација: ",
+    "test": "провера: ",
     "primary": "примарно ",
     "secondary": "секундарно ",
-    "tcp": "tcp ",
-    "millisUnit": "ms",
+    "tcp": "TCP: ",
+    "millisUnit": "мс",
     "statuses": {
       "blocked": "блокирано",
       "cached": "кеширано",
       "challenge": "изазов",
-      "custom_config_manual_only": "само_ручна_прилагођена_конфигурација",
+      "custom_config_manual_only": "прилагођена конфигурација захтева ручну проверу",
       "error": "грешка",
       "manual": "ручно",
       "ok": "у реду",
       "partial": "делимично",
-      "tcp_error": "tcp_грешка",
-      "tcp_timeout": "tcp_истекло",
-      "timeout": "истекло",
+      "tcp_error": "грешка TCP-а",
+      "tcp_timeout": "истекло је време за TCP",
+      "timeout": "истекло је време",
       "unreachable": "недоступно",
-      "validation_timeout": "истек_валидације"
+      "validation_timeout": "истекло је време за проверу"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Аутоматско освежавање претплате је подешено на {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Подешавања провере су сачувана: {0} • величина серије: {1} • освежавања: {2} • поновни покушаји: {3} • прозор: {4}",
     "CUSTOM_DNS_SAVED": "Прилагођени DNS је сачуван",
     "CUSTOM_DNS_DISABLED": "Прилагођени DNS је онемогућен",
     "FIND_BEST_FROM_SUBSCRIPTION": "Проналази се најбоља локација из претплате...",
@@ -61,16 +61,16 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Прокси је спреман на овом рачунару",
     "DESKTOP_APP_INITIALIZED": "Апликација је иницијализована",
     "RUNTIME_MODE.VPN": "Режим извршавања: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Режим извршавања: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "Режим извршавања: прокси",
     "LOCAL_PROXY": "Локални прокси: {0}",
     "RUNTIME_LOG": "Дневник извршавања: {0}",
     "PREFLIGHT_PASSED.VPN": "Предпровера VPN режима је прошла",
     "PREFLIGHT_PASSED.PROXY_ONLY": "Предпровера режима само проксија је прошла",
     "PREFLIGHT_FAILED.VPN": "Предпровера VPN режима није успела: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Предпровера режима само проксија није успела: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Могућност десктоп VPN-а: спремно",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Могућност десктоп VPN-а: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Могућност десктоп VPN-а: није спремно",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN на рачунару: спреман",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN на рачунару: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN на рачунару: није спреман",
     "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Нема доступних локација за мерење перформанси",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Претрага најбоље локације је истекла; задржава се тренутна веза",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Освежавање претплате је завршено. Проналази се најбоља локација...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Освежавање претплате је завршено, али је потребна VPN дозвола за промену у позадини. Претходна VPN локација је задржана као резерва.",
     "NO_SUITABLE_LOCATION_FOUND": "Није пронађена одговарајућа локација",
-    "BEST_LOCATION_NOT_MAPPED": "Најбоља локација није могла да се мапира на desktop листу",
+    "BEST_LOCATION_NOT_MAPPED": "Најбоља локација није пронађена на списку на рачунару",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Све претплате су активиране",
     "ACTIVATED_SUBSCRIPTION": "Активирано: {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -96,11 +96,11 @@
     "SUBSCRIPTION_NAME_RESET": "Назив претплате је ресетован",
     "SUBSCRIPTION_NAME_SAVED": "Назив претплате је сачуван",
     "SUBSCRIPTION_DELETED": "Претплата је избрисана",
-    "SELECT_LOCATION_FIRST": "Prvo izaberite lokaciju",
-    "CHECKING_LOCATION": "Provera {0}...",
-    "TESTING_LOCATION": "Testiranje {0}...",
-    "LOCATION_CHECK_CANCELLED": "Provera lokacije je otkazana",
-    "NO_LOCATIONS_TO_EXPORT": "Nema lokacija za izvoz",
+    "SELECT_LOCATION_FIRST": "Прво изаберите локацију",
+    "CHECKING_LOCATION": "Провера локације {0}...",
+    "TESTING_LOCATION": "Тестирање локације {0}...",
+    "LOCATION_CHECK_CANCELLED": "Провера локације је отказана",
+    "NO_LOCATIONS_TO_EXPORT": "Нема локација за извоз",
     "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.TRUE": "Статистика сесије је омогућена",
     "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.FALSE": "Статистика сесије је сакривена",
     "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.TRUE": "Статистика саобраћаја уживо је омогућена",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Провера TCP брзине за {0}...",
     "CHECKING_LOCATIONS": "Провера {0} локација...",
     "CHECKING_LOCATION_SOURCE": "Провера {0} локација из извора {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Проверавамо локације у групама од најбржих до најспоријих док се не отвори сајт за проверу…",
     "TESTING_LOCATIONS_RANGE": "Тестирање локација {0}-{1} од {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Проналажење најбоље локације из претплате... Тестирање најбржих кандидата у групама...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Проналажење најбоље локације из сачуваних локација... Тестирање најбржих кандидата у групама...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Освежавање {0}...",
     "LOCATION_REFRESHED_COUNT": "Освежена је {0} локација",
     "LOCATIONS_REFRESHED_COUNT": "Освежено је {0} локација",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Утврђујемо у којој сте држави…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Провера локације „{0}“ није успела. Покушавамо са следећом локацијом…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Изостављене локације у вашој држави: {0}",
+    "TRYING_BEST_CANDIDATE": "Провера локације {0} од {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Проверавамо приступ блокираном ресурсу преко локације „{0}“…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Подешавање аутоматског безбедног DNS-а је сачувано",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Унесите важећу DoH или DoT адресу",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Приватни кључ за рутирање преко SSH је увезен",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Увоз приватног кључа за рутирање преко SSH није успео: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Подешавања рутирања преко SSH су неисправна: {0}",
@@ -478,11 +478,11 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Десктоп љуска: Холандија из дозвољених листа"
+      "target": "Апликација за рачунар: Холандија са спискова дозвољених адреса"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktop апликација је иницијализована"
+      "target": "Апликација за рачунар је покренута"
     },
     {
       "source": "App initialized",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Могућност десктоп VPN-а: спремно"
+      "target": "VPN на рачунару: спреман"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Могућност десктоп VPN-а: "
+      "target": "VPN на рачунару: "
     },
     {
       "source": "VPN mode available",
@@ -730,11 +730,11 @@
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
-      "target": "Десктоп VPN режим захтева CAP_NET_ADMIN. Покрените као root или доделите sing-box могућности: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
+      "target": "За VPN на рачунару потребан је CAP_NET_ADMIN. Покрените програм као root или доделите програму sing-box потребна овлашћења командом sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows алатке за рутирање/DNS нису доступне. VPN режим захтева netsh.exe и PowerShell cmdlet-ове DNS клијента."
+      "target": "Алатке за рутирање и DNS у систему Windows нису доступне. За VPN су потребни netsh.exe и команде PowerShell-а за DNS клијент."
     },
     {
       "source": "VPN ready on this computer",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Режим извора профила: тренутне локације"
+      "target": "Извор профила: Сачуване локације"
     }
   ],
   "legacyReplacements": [
@@ -1470,7 +1470,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Најбоља локација није могла да се мапира на desktop листу"
+      "target": "Најбоља локација није пронађена на списку на рачунару"
     },
     {
       "source": "VPN ready on this computer",
@@ -1482,11 +1482,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Десктоп VPN љуска је спремна"
+      "target": "VPN на рачунару је спреман"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Desktop прокси љуска је спремна"
+      "target": "Прокси на рачунару је спреман"
     },
     {
       "source": "VPN started on ",

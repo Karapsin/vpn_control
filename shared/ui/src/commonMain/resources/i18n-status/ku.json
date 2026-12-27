@@ -18,25 +18,25 @@
   },
   "benchmark": {
     "best": "Herî baş: ",
-    "test": "test ",
+    "test": "ceribandin: ",
     "primary": "sereke ",
     "secondary": "duyemîn ",
     "tcp": "TCP ",
     "millisUnit": "ms",
     "statuses": {
       "blocked": "astengkirî",
-      "cached": "cachekirî",
+      "cached": "di bîra demkî de",
       "challenge": "astenga kontrolê",
-      "custom_config_manual_only": "mîhenga taybet tenê destan",
+      "custom_config_manual_only": "mîhenga taybet tenê bi destan tê ceribandin",
       "error": "çewtî",
-      "manual": "destan",
+      "manual": "bi destan",
       "ok": "baş",
       "partial": "qismî",
       "tcp_error": "çewtiya TCP",
-      "tcp_timeout": "demtêketina TCP",
-      "timeout": "demtêketin",
+      "tcp_timeout": "dema TCP qediya",
+      "timeout": "dem qediya",
       "unreachable": "negihîştbar",
-      "validation_timeout": "demtêketina erêkirinê"
+      "validation_timeout": "dema piştrastkirinê qediya"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Xweber nûkirina abonetiyê hate danîn: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Mîhengên piştrastkirinê hatin tomarkirin: {0} • mezinahiya komê {1} • nûkirinên hevdem {2} • ceribandinên dubare {3} • koma piştrastkirinê {4}",
     "CUSTOM_DNS_SAVED": "DNS ya taybet hate tomarkirin",
     "CUSTOM_DNS_DISABLED": "DNS ya taybet hate neçalakkirin",
     "FIND_BEST_FROM_SUBSCRIPTION": "Cihê herî baş ji abonetiyê tê dîtin...",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "Cihê hilbijartî hate danîn: {0}",
     "LOCATION_CHECKED": "Cih hat kontrolkirin: {0}",
     "LOCATION_CHECK_FAILED": "Kontrola cihê bi ser neket",
-    "LOCATION_EDITED": "Cih hate sererastkirin #{0}",
+    "LOCATION_EDITED": "Cihê #{0} hat sererastkirin",
     "SAMPLE_RULE_SET_ADDED": "Koma rêzikan a mînak hate zêdekirin",
     "RULE_SET_DELETED": "Koma rêzikan {0} hate jêbirin",
     "ROUTING_RULES_SAVED": "Rêzikên rêkirinê hatin tomarkirin",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Leza TCP ji bo {0} tê kontrolkirin...",
     "CHECKING_LOCATIONS": "{0} cih tên kontrolkirin...",
     "CHECKING_LOCATION_SOURCE": "{0} cihên {searchSourceLabel:1} tên kontrolkirin...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Cih kom bi kom ji yê herî bilez ber bi yê herî hêdî ve tên ceribandin heta ku malpera ceribandinê vebe…",
     "TESTING_LOCATIONS_RANGE": "Cihên {0}-{1} ji {2} tên ceribandin...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Cihê herî baş ji abonetiyê tê dîtin... Berbijarên herî lezgîn di koman de tên ceribandin...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Cihê herî baş ji cihên tomarkirî tê dîtin... Berbijarên herî lezgîn di koman de tên ceribandin...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} tê nûkirin...",
     "LOCATION_REFRESHED_COUNT": "{0} cih hate nûkirin",
     "LOCATIONS_REFRESHED_COUNT": "{0} cih hatin nûkirin",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Welatê te tê dîtin…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Piştrastkirina {0} bi ser neket. Cihê din tê ceribandin…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Hejmara cihên li welatê te yên ku hatin derxistin: {0}",
+    "TRYING_BEST_CANDIDATE": "Namzetê {0} ji {1} tê ceribandin: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Gihîştina çavkaniya astengkirî bi riya {0} tê piştrastkirin…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Mîhenga DNS ya ewle ya xweber hat tomarkirin",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Navnîşaneke derbasdar a rajekara DoH an DoT ya taybet binivîse",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Kilîta taybet a Rêkirina SSH hat têxistin",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Kilîta taybet a Rêkirina SSH nehat têxistin: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Mîhengên Rêkirina SSH nederbasdar in: {0}",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Şêla desktopê: Holanda ji Whitelists"
+      "target": "Şêla sermaseyê: Holanda ji lîsteyên destûrê"
     },
     {
       "source": "Desktop app initialized",
@@ -1598,7 +1598,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "Cih hate sererastkirin #"
+      "target": "Cihê sererastkirî #"
     },
     {
       "source": "App mode: ",

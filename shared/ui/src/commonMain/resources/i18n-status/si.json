@@ -18,15 +18,15 @@
   },
   "benchmark": {
     "best": "හොඳම: ",
-    "test": "test ",
+    "test": "පරීක්ෂණය: ",
     "primary": "ප්‍රධාන ",
     "secondary": "ද්විතීයික ",
     "tcp": "TCP ",
     "millisUnit": "ms",
     "statuses": {
       "blocked": "අවහිර",
-      "cached": "cache කළ",
-      "challenge": "අභියෝගය",
+      "cached": "හැඹිලියේ ඇති",
+      "challenge": "අමතර සත්‍යාපනය අවශ්‍යයි",
       "custom_config_manual_only": "අභිරුචි වින්‍යාසය අතින් පමණි",
       "error": "දෝෂය",
       "manual": "අතින්",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "දායකත්ව ස්වයං-නැවුම් කිරීම සකසා ඇත්තේ {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "සත්‍යාපන සැකසුම් සුරැකිණි: {0} • කාණ්ඩයේ ප්‍රමාණය {1} • එකවර නැවුම් කිරීම් {2} • නැවත උත්සාහ {3} • සත්‍යාපන කාණ්ඩය {4}",
     "CUSTOM_DNS_SAVED": "අභිරුචි DNS සුරැකිණි",
     "CUSTOM_DNS_DISABLED": "අභිරුචි DNS අක්‍රිය කෙරිණි",
     "FIND_BEST_FROM_SUBSCRIPTION": "දායකත්වයෙන් හොඳම ස්ථානය සොයමින්...",
@@ -61,9 +61,9 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "මෙම පරිගණකයේ ප්‍රොක්සි සූදානම්",
     "DESKTOP_APP_INITIALIZED": "යෙදුම ආරම්භ කෙරිණි",
     "RUNTIME_MODE.VPN": "ධාවන ප්‍රකාරය: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "ධාවන ප්‍රකාරය: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "ධාවන ප්‍රකාරය: ප්‍රොක්සි",
     "LOCAL_PROXY": "දේශීය ප්‍රොක්සි: {0}",
-    "RUNTIME_LOG": "Runtime ලොගය: {0}",
+    "RUNTIME_LOG": "ධාවන සටහන: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN ප්‍රකාර පෙර-පරීක්ෂාව සමත් විය",
     "PREFLIGHT_PASSED.PROXY_ONLY": "ප්‍රොක්සි-පමණක් ප්‍රකාර පෙර-පරීක්ෂාව සමත් විය",
     "PREFLIGHT_FAILED.VPN": "VPN ප්‍රකාර පෙර-පරීක්ෂාව අසමත් විය: {checkCount}",
@@ -71,7 +71,7 @@
     "DESKTOP_VPN_CAPABILITY_READY": "ඩෙස්ක්ටොප් VPN හැකියාව: සූදානම්",
     "DESKTOP_VPN_CAPABILITY_ERROR": "ඩෙස්ක්ටොප් VPN හැකියාව: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "ඩෙස්ක්ටොප් VPN හැකියාව: සූදානම් නැත",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "benchmark කිරීමට ස්ථාන නොමැත",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "කාර්යසාධනය පරීක්ෂා කිරීමට ස්ථාන නොමැත",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "හොඳම ස්ථානය සෙවීමේ කාලය ඉක්මවා ගියේය; වත්මන් සම්බන්ධතාව තබාගනී",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "ස්ථාන සෙවීම අවලංගු කෙරිණි",
@@ -86,9 +86,9 @@
     "BEST_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN ආරම්භ විය, නමුත් හොඳම ස්ථානය සුරැකීමට අසමත් විය",
     "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "ප්‍රොක්සි ආරම්භ විය, නමුත් හොඳම ස්ථානය සුරැකීමට අසමත් විය",
     "BACKGROUND_REFRESH_FINDING_BEST": "දායකත්ව නැවුම් කිරීම අවසන්. හොඳම ස්ථානය සොයමින්...",
-    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "දායකත්ව නැවුම් කිරීම අවසන්, නමුත් පසුබිමේ මාරු වීමට VPN අවසරය අවශ්‍යයි. fallback ලෙස පෙර VPN ස්ථානය තබාගෙන ඇත.",
+    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "දායකත්ව නැවුම් කිරීම අවසන්, නමුත් පසුබිමේ මාරු වීමට VPN අවසරය අවශ්‍යයි. විකල්පයක් ලෙස පෙර VPN ස්ථානය තබාගෙන ඇත.",
     "NO_SUITABLE_LOCATION_FOUND": "සුදුසු ස්ථානයක් හමු නොවීය",
-    "BEST_LOCATION_NOT_MAPPED": "හොඳම ස්ථානය ඩෙස්ක්ටොප් ලැයිස්තුවට map කළ නොහැකි විය",
+    "BEST_LOCATION_NOT_MAPPED": "හොඳම ස්ථානය ඩෙස්ක්ටොප් ලැයිස්තුවෙන් සොයාගත නොහැකි විය",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "සියලු දායකත්ව සක්‍රිය කෙරිණි",
     "ACTIVATED_SUBSCRIPTION": "සක්‍රිය කළේ {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -125,16 +125,16 @@
     "LOCATION_REMOVED": "ස්ථානය ඉවත් විය: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "තෝරාගත් ස්ථානය ඉවත් විය. VPN නවත්වා ඇත: {1}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "තෝරාගත් ස්ථානය ඉවත් විය. ප්‍රොක්සි නවත්වා ඇත: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN නවත්විය නොහැකි වූ නිසා ස්ථානය ඉවත් කිරීම rollback කෙරිණි",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "ප්‍රොක්සි නවත්විය නොහැකි වූ නිසා ස්ථානය ඉවත් කිරීම rollback කෙරිණි",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN නවත්විය නොහැකි වූ නිසා ස්ථානය ඉවත් කිරීම ආපසු හැරවිණි",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "ප්‍රොක්සි නවත්විය නොහැකි වූ නිසා ස්ථානය ඉවත් කිරීම ආපසු හැරවිණි",
     "IMPORT_LOCATIONS_BLOCKED": "ස්ථාන ආනයනය කිරීමට සුරැකි ස්ථාන වෙත මාරු වන්න",
     "IMPORT_LOCATIONS_FAILED": "ස්ථාන ආනයනය කිරීමට අසමත් විය",
     "LOCATIONS_IMPORTED": "ස්ථාන ආනයනය විය",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "ස්ථාන ආනයනය විය. තෝරාගත් ස්ථානය තවදුරටත් ලබාගත නොහැක",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "ස්ථාන ආනයනය විය. තෝරාගත් ස්ථානය තවදුරටත් ලබාගත නොහැක, VPN නවත්වා ඇත",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "ස්ථාන ආනයනය විය. තෝරාගත් ස්ථානය තවදුරටත් ලබාගත නොහැක, ප්‍රොක්සි නවත්වා ඇත",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN නවත්විය නොහැකි වූ නිසා ස්ථාන ආනයනය rollback කෙරිණි",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "ප්‍රොක්සි නවත්විය නොහැකි වූ නිසා ස්ථාන ආනයනය rollback කෙරිණි",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN නවත්විය නොහැකි වූ නිසා ස්ථාන ආනයනය ආපසු හැරවිණි",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "ප්‍රොක්සි නවත්විය නොහැකි වූ නිසා ස්ථාන ආනයනය ආපසු හැරවිණි",
     "CLIPBOARD_EMPTY": "ක්ලිප්බෝඩ් හිස්ය",
     "CLIPBOARD_READ_FAILED": "ක්ලිප්බෝඩ් කියවීම අසමත් විය",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "දායකත්ව පෙළ පැතිකඩ ටැබයට පූරණය කර ඇත",
@@ -150,19 +150,19 @@
     "SELECTED_LOCATION_SET": "තෝරාගත් ස්ථානය සකසා ඇත: {0}",
     "LOCATION_CHECKED": "ස්ථානය පරීක්ෂා කරන ලදී: {0}",
     "LOCATION_CHECK_FAILED": "ස්ථාන පරීක්ෂාව අසමත් විය",
-    "LOCATION_EDITED": "සංස්කරණය කළ ස්ථානය #{0}",
+    "LOCATION_EDITED": "ස්ථානය #{0} සංස්කරණය කළා",
     "SAMPLE_RULE_SET_ADDED": "නියැදි නීති කට්ටලයක් එක් කරන ලදී",
     "RULE_SET_DELETED": "නීති කට්ටලය {0} මකා දමන ලදී",
-    "ROUTING_RULES_SAVED": "routing නීති සුරැකිණි",
-    "ROUTING_RULES_IMPORTED": "routing නීති ආනයනය විය",
-    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "routing නීති ආනයනය විය. යෙදීමට VPN නැවත ආරම්භ කරන්න",
-    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "routing නීති ආනයනය විය. යෙදීමට ප්‍රොක්සි නැවත ආරම්භ කරන්න",
-    "ROUTING_RULES_IMPORT_FAILED": "routing නීති ආනයනය කිරීමට අසමත් විය",
-    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "routing නීති ක්ලිප්බෝඩ් වෙත පිටපත් විය",
-    "ROUTING_RULES_EXPORT_CANCELED": "routing නීති අපනයනය අවලංගු කෙරිණි",
-    "ROUTING_RULES_EXPORTED_TO": "routing නීති අපනයනය කළේ {0}",
-    "ROUTING_RULES_EXPORT_FAILED": "routing නීති අපනයනය කිරීමට අසමත් විය",
-    "ROUTING_RULES_FILE_OPEN_FAILED": "routing නීති ගොනුව විවෘත කිරීමට අසමත් විය",
+    "ROUTING_RULES_SAVED": "මාර්ගගත කිරීමේ නීති සුරැකිණි",
+    "ROUTING_RULES_IMPORTED": "මාර්ගගත කිරීමේ නීති ආනයනය විය",
+    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "මාර්ගගත කිරීමේ නීති ආනයනය විය. යෙදීමට VPN නැවත ආරම්භ කරන්න",
+    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "මාර්ගගත කිරීමේ නීති ආනයනය විය. යෙදීමට ප්‍රොක්සි නැවත ආරම්භ කරන්න",
+    "ROUTING_RULES_IMPORT_FAILED": "මාර්ගගත කිරීමේ නීති ආනයනය කිරීමට අසමත් විය",
+    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "මාර්ගගත කිරීමේ නීති ක්ලිප්බෝඩ් වෙත පිටපත් විය",
+    "ROUTING_RULES_EXPORT_CANCELED": "මාර්ගගත කිරීමේ නීති අපනයනය අවලංගු කෙරිණි",
+    "ROUTING_RULES_EXPORTED_TO": "මාර්ගගත කිරීමේ නීති අපනයනය කළේ {0}",
+    "ROUTING_RULES_EXPORT_FAILED": "මාර්ගගත කිරීමේ නීති අපනයනය කිරීමට අසමත් විය",
+    "ROUTING_RULES_FILE_OPEN_FAILED": "මාර්ගගත කිරීමේ නීති ගොනුව විවෘත කිරීමට අසමත් විය",
     "LOCATIONS_COPIED_TO_CLIPBOARD": "ස්ථාන ක්ලිප්බෝඩ් වෙත පිටපත් විය",
     "LOCATIONS_EXPORT_CANCELED": "ස්ථාන අපනයනය අවලංගු කෙරිණි",
     "LOCATIONS_EXPORTED_TO": "ස්ථාන අපනයනය කළේ {0}",
@@ -203,9 +203,9 @@
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "පිටවීමට පෙර VPN නවත්වීමට අසමත් විය",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "පිටවීමට පෙර ප්‍රොක්සි නවත්වීමට අසමත් විය",
     "CONNECTION_START_CANCELLED.VPN": "VPN ආරම්භ කිරීම අවලංගු විය",
-    "CONNECTION_START_CANCELLED.PROXY_ONLY": "Proxy ආරම්භ කිරීම අවලංගු විය",
+    "CONNECTION_START_CANCELLED.PROXY_ONLY": "ප්‍රොක්සි ආරම්භ කිරීම අවලංගු විය",
     "CONNECTION_STOP_CANCELLED.VPN": "VPN නැවැත්වීම අවලංගු විය",
-    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "Proxy නැවැත්වීම අවලංගු විය",
+    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "ප්‍රොක්සි නැවැත්වීම අවලංගු විය",
     "LOCATION_SEARCH_CANCELLED_STOP_FAILED": "ස්ථාන සෙවීම අවලංගු විය. {connectionLabel:0} නැවැත්වීමට අසමත් විය: {1}",
     "NO_SUBSCRIPTIONS_SAVED": "තවම සුරැකි දායකත්ව නැත",
     "NO_REMOTE_SOURCE": "පළමුව දුරස්ථ මූලාශ්‍රයක් සකසන්න",
@@ -219,7 +219,7 @@
     "SUBSCRIPTION_REFRESHED": "දායකත්වය නැවුම් විය",
     "SUBSCRIPTIONS_REFRESHED": "දායකත්ව නැවුම් විය",
     "SUBSCRIPTIONS_REFRESHED_COUNT": "දායකත්ව යාවත්කාලීන විය: {0}/{1}",
-    "SUBSCRIPTIONS_REFRESHED_PARTIAL": "දායකත්ව යාවත්කාලීන විය: {0}/{1}. අසමත් වූవి: {2}",
+    "SUBSCRIPTIONS_REFRESHED_PARTIAL": "නැවුම් කළ දායකත්ව: {0}/{1}. අසාර්ථක වූ දායකත්ව: {2}",
     "FAILED_TO_REFRESH": "යාවත්කාලීන කිරීමට අසමත් විය: {0}",
     "SUBSCRIPTION_REFRESH_TLS_FAILED": "නැවුම් කිරීමේදී ආරක්ෂිත සම්බන්ධතාවය අසාර්ථක විය: {0}",
     "SUBSCRIPTION_REFRESH_CONNECTIVITY_FAILED": "නැවුම් කිරීමේදී සම්බන්ධතාවය අසාර්ථක විය: {0}",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0} සඳහා TCP වේගය පරීක්ෂා වෙමින්...",
     "CHECKING_LOCATIONS": "ස්ථාන {0}ක් පරීක්ෂා වෙමින්...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1} ස්ථාන පරීක්ෂා වෙමින්...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "පරීක්ෂණ වෙබ් අඩවිය විවෘත වන තෙක් වේගය වැඩිම ස්ථානයේ සිට අඩුම ස්ථානය දක්වා කාණ්ඩ වශයෙන් පරීක්ෂා කරමින්…",
     "TESTING_LOCATIONS_RANGE": "ස්ථාන {0}-{1} (මුළු {2}න්) පරීක්ෂා වෙමින්...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "දායකත්වයෙන් හොඳම ස්ථානය සොයමින්... වේගවත්ම අපේක්ෂක ස්ථාන කණ්ඩායම් ලෙස පරීක්ෂා වෙමින්...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "සුරැකි ස්ථානවලින් හොඳම ස්ථානය සොයමින්... වේගවත්ම අපේක්ෂක ස්ථාන කණ්ඩායම් ලෙස පරීක්ෂා වෙමින්...",
@@ -251,8 +251,8 @@
     "PREVIOUS_CONNECTION_RESTORED_WITH_REASON": "{1} පෙර {connectionLabel:0} ස්ථානය ප්‍රතිස්ථාපනය විය.",
     "PREVIOUS_CONNECTION_RESTORE_FAILED_STOPPED": "පෙර {connectionLabel:0} ස්ථානය ප්‍රතිස්ථාපනය කිරීමට අසමත් විය: {1}. තත්ත්වය සංගතව තබා ගැනීමට {connectionLabel:0} නවතා ඇත.",
     "PREVIOUS_CONNECTION_RESTORE_OR_STOP_FAILED": "පෙර {connectionLabel:0} ස්ථානය ප්‍රතිස්ථාපනය කිරීමට අසමත් විය: {1}. {connectionLabel:0} නැවැත්වීමට අසමත් විය: {2}",
-    "ROUTING_RULES_SAVED_RESTART_REQUIRED": "Routing rules සුරැකිණි. යෙදීමට {connectionLabel:0} නැවත ආරම්භ කරන්න",
-    "ROUTING_RULES_SAVE_FAILED": "routing නීති සුරැකීමට අසමත් විය",
+    "ROUTING_RULES_SAVED_RESTART_REQUIRED": "මාර්ගගත කිරීමේ නීති සුරැකිණි. යෙදීමට {connectionLabel:0} නැවත ආරම්භ කරන්න",
+    "ROUTING_RULES_SAVE_FAILED": "මාර්ගගත කිරීමේ නීති සුරැකීමට අසමත් විය",
     "ROUTING_RULES_OUTCOME_UNKNOWN": "මාර්ගගත කිරීමේ වෙනසෙහි ප්‍රතිඵලය නොදනී. එම ආදානයෙන්ම නැවත උත්සාහ කරන්න.",
     "ROUTING_RULES_STALE_DRAFT": "මාර්ගගත කිරීමේ සැකසුම් වෙනස් වී ඇත. සුරැකීමට පෙර සංස්කාරකය නැවත විවෘත කරන්න.",
     "DIAGNOSTICS_EXPORT_OPENED": "රෝගනිර්ණ අපනයනය විවෘත විය",
@@ -260,18 +260,18 @@
     "SUBSCRIPTION_RECEIVED": "දායකත්වය ලැබුණි. පැතිකඩ ටැබයේ එය සමාලෝචනය කර සුරකින්න.",
     "SUBSCRIPTION_LINK_RECEIVED": "දායකත්ව සබැඳිය ලැබුණි. පැතිකඩ ටැබයේ එය සමාලෝචනය කර සුරකින්න.",
     "LOCATION_CONFIG_RECEIVED": "ස්ථාන වින්‍යාසය ලැබුණි. ස්ථාන ටැබයේ එය සමාලෝචනය කර සුරකින්න.",
-    "SHARED_TEXT_UNSUPPORTED_IMPORT": "බෙදාගත් පාඨය සහාය දක්වන ආනයන payload එකක් නොවේ",
+    "SHARED_TEXT_UNSUPPORTED_IMPORT": "බෙදාගත් පාඨය ආනයනය කළ නොහැක",
     "PASTE_SUBSCRIPTION_REQUIRED": "දායකත්ව URL එකක් අලවන්න හෝ ලැයිස්තුවෙන් එකක් තෝරන්න",
     "SUBSCRIPTION_SAVED": "දායකත්වය සුරැකිණි",
     "INVALID_REMOTE_SOURCE": "වලංගු නොවන දුරස්ථ මූලාශ්‍රයකි",
-    "INVALID_RULE_SET": "වලංගු නොවන rule-set එකකි",
-    "RULE_SET_ADDED": "Rule-set එක් කරන ලදී",
-    "RULE_SET_UPDATED": "Rule-set යාවත්කාලීන කරන ලදී",
+    "INVALID_RULE_SET": "වලංගු නොවන නීති කට්ටලයකි",
+    "RULE_SET_ADDED": "නීති කට්ටලය එක් කරන ලදී",
+    "RULE_SET_UPDATED": "නීති කට්ටලය යාවත්කාලීන කරන ලදී",
     "ALL_SUBSCRIPTIONS_SELECTED": "සියලු දායකත්ව තෝරා ඇත",
     "SUBSCRIPTION_SELECTED": "දායකත්වය තෝරා ඇත",
     "SUBSCRIPTION_REFRESH_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} නවතා ඇත. යාවත්කාලීන කළ දායකත්ව මඟින් තෝරාගත් ස්ථානය ඉවත් කර ඇත.",
-    "BENCHMARKED_LOCATION": "{0} benchmark කරන ලදී: {1}",
-    "BENCHMARK_LOCATION_FAILED": "{0} benchmark කිරීමට අසමත් විය",
+    "BENCHMARKED_LOCATION": "{0} කාර්යසාධනය පරීක්ෂා කරන ලදී: {1}",
+    "BENCHMARK_LOCATION_FAILED": "{0} කාර්යසාධනය පරීක්ෂා කිරීමට අසමත් විය",
     "BACKGROUND_REFRESH_SWITCHED": "දායකත්ව යාවත්කාලීන විය. {connectionLabel:0} {1} වෙත මාරු විය",
     "BACKGROUND_REFRESH_SWITCHED_SOURCE": "දායකත්ව යාවත්කාලීන විය. {connectionLabel:0} {1} වෙත මාරු විය ({2} වෙතින් හොඳම)",
     "BACKGROUND_REFRESH_SWITCHED_PARTIAL": "අර්ධ අසමත්වීම් සමඟ දායකත්ව යාවත්කාලීන විය. {connectionLabel:0} {1} වෙත මාරු විය. යාවත්කාලීන කිරීමට අසමත් විය: {3}",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} යාවත්කාලීන වෙමින්...",
     "LOCATION_REFRESHED_COUNT": "{0} ස්ථානයක් යාවත්කාලීන විය",
     "LOCATIONS_REFRESHED_COUNT": "ස්ථාන {0}ක් යාවත්කාලීන විය",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "ඔබේ රට හඳුනා ගනිමින්…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "{0} සත්‍යාපනය අසාර්ථක විය. ඊළඟ ස්ථානය උත්සාහ කරමින්…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "ඔබේ රටේ පිහිටි නිසා ඉවත් කළ ස්ථාන ගණන: {0}",
+    "TRYING_BEST_CANDIDATE": "ස්ථාන {1} අතරින් අංක {0} උත්සාහ කරමින්: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "{0} හරහා අවහිර කළ සම්පතට පිවිසිය හැකිදැයි පරීක්ෂා කරමින්…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "ස්වයංක්‍රීය ආරක්ෂිත DNS සැකසුම සුරැකිණි",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "අභිරුචි DoH හෝ DoT සේවාදායකයේ වලංගු ලිපිනයක් ඇතුළත් කරන්න",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH මාර්ගගත කිරීමේ පෞද්ගලික යතුර ආනයනය විය",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH මාර්ගගත කිරීමේ පෞද්ගලික යතුර ආනයනය කළ නොහැකි විය: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH මාර්ගගත කිරීමේ සැකසුම් වලංගු නොවේ: {0}",
@@ -342,7 +342,7 @@
     },
     {
       "source": "The URL must include a valid HTTPS host",
-      "target": "URL හි වලංගු HTTPS host එකක් තිබිය යුතුය"
+      "target": "URL හි වලංගු HTTPS ධාරකයක් තිබිය යුතුය"
     },
     {
       "source": "Paste a valid https:// subscription URL.",
@@ -394,7 +394,7 @@
     },
     {
       "source": "Unsupported provider import",
-      "target": "සහාය නොදක්වන provider ආනයනය"
+      "target": "මෙම සැපයුම්කරුගෙන් ආනයනය කිරීමට සහාය නැත"
     },
     {
       "source": "Amnezia and other vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
@@ -402,7 +402,7 @@
     },
     {
       "source": "The import payload could not be decoded",
-      "target": "ආනයන payload එක decode කළ නොහැකි විය"
+      "target": "ආනයන දත්ත කියවිය නොහැකි විය"
     },
     {
       "source": "vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
@@ -422,7 +422,7 @@
     },
     {
       "source": "Remote source must be a valid https:// URL with a host.",
-      "target": "දුරස්ථ මූලාශ්‍රය host එකක් සහිත වලංගු https:// URL එකක් විය යුතුය."
+      "target": "දුරස්ථ මූලාශ්‍රය ධාරකයක් සහිත වලංගු https:// URL එකක් විය යුතුය."
     },
     {
       "source": "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead.",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "ඩෙස්ක්ටොප් shell: Whitelists වෙතින් Netherlands"
+      "target": "ඩෙස්ක්ටොප් ෂෙල්: අවසර ලැයිස්තුවලින් නෙදර්ලන්තය"
     },
     {
       "source": "Desktop app initialized",
@@ -506,7 +506,7 @@
     },
     {
       "source": "Failed to export routing rules",
-      "target": "routing නීති අපනයනය කිරීමට අසමත් විය"
+      "target": "මාර්ගගත කිරීමේ නීති අපනයනය කිරීමට අසමත් විය"
     },
     {
       "source": "Failed to find a replacement location",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "benchmark කිරීමට ස්ථාන නොමැත"
+      "target": "කාර්යසාධනය පරීක්ෂා කිරීමට ස්ථාන නොමැත"
     },
     {
       "source": "No subscriptions to refresh",
@@ -594,19 +594,19 @@
     },
     {
       "source": "QR scan canceled",
-      "target": "QR scan කිරීම අවලංගු කෙරිණි"
+      "target": "QR ස්කෑන් කිරීම අවලංගු කෙරිණි"
     },
     {
       "source": "Routing rules exported",
-      "target": "routing නීති අපනයනය විය"
+      "target": "මාර්ගගත කිරීමේ නීති අපනයනය විය"
     },
     {
       "source": "Routing rules import canceled",
-      "target": "routing නීති ආනයනය අවලංගු කෙරිණි"
+      "target": "මාර්ගගත කිරීමේ නීති ආනයනය අවලංගු කෙරිණි"
     },
     {
       "source": "Saved routing rules",
-      "target": "routing නීති සුරැකිණි"
+      "target": "මාර්ගගත කිරීමේ නීති සුරැකිණි"
     },
     {
       "source": "Session stats enabled",
@@ -618,7 +618,7 @@
     },
     {
       "source": "Shared text is not a supported import payload",
-      "target": "බෙදාගත් පාඨය සහාය දක්වන ආනයන payload එකක් නොවේ"
+      "target": "බෙදාගත් පාඨය ආනයනය කළ නොහැක"
     },
     {
       "source": "Subscription deleted",
@@ -626,7 +626,7 @@
     },
     {
       "source": "Subscription refresh finished, but VPN permission is required to switch in background. Previous VPN location kept as a fallback.",
-      "target": "දායකත්ව නැවුම් කිරීම අවසන්, නමුත් පසුබිමේ මාරු වීමට VPN අවසරය අවශ්‍යයි. fallback ලෙස පෙර VPN ස්ථානය තබාගෙන ඇත."
+      "target": "දායකත්ව නැවුම් කිරීම අවසන්, නමුත් පසුබිමේ මාරු වීමට VPN අවසරය අවශ්‍යයි. විකල්පයක් ලෙස පෙර VPN ස්ථානය තබාගෙන ඇත."
     },
     {
       "source": "Subscription refresh finished. Finding the best location...",
@@ -646,7 +646,7 @@
     },
     {
       "source": "Runtime log: ",
-      "target": "Runtime ලොගය: "
+      "target": "ධාවන සටහන: "
     },
     {
       "source": "VPN mode preflight passed",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "route/DNS tooling අසමත්: "
+      "target": "මාර්ගගත කිරීමේ හෝ DNS මෙවලම් පරීක්ෂාව අසමත්: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "route/DNS මෙවලම්"
+      "target": "මාර්ගගත කිරීමේ සහ DNS මෙවලම්"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -908,11 +908,11 @@
     },
     {
       "source": "Routing rules saved",
-      "target": "routing නීති සුරැකිණි"
+      "target": "මාර්ගගත කිරීමේ නීති සුරැකිණි"
     },
     {
       "source": "Routing rules imported",
-      "target": "routing නීති ආනයනය විය"
+      "target": "මාර්ගගත කිරීමේ නීති ආනයනය විය"
     },
     {
       "source": "Locations imported",
@@ -980,11 +980,11 @@
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "routing නීති ක්ලිප්බෝඩ් වෙත පිටපත් විය"
+      "target": "මාර්ගගත කිරීමේ නීති ක්ලිප්බෝඩ් වෙත පිටපත් විය"
     },
     {
       "source": "Routing rules export canceled",
-      "target": "routing නීති අපනයනය අවලංගු කෙරිණි"
+      "target": "මාර්ගගත කිරීමේ නීති අපනයනය අවලංගු කෙරිණි"
     },
     {
       "source": "Profile source mode: SUBSCRIPTION",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "පැතිකඩ මූලාශ්‍ර ප්‍රකාරය: සුරකින ලද ස්ථාන"
+      "target": "පැතිකඩ මූලාශ්‍රය: සුරැකි ස්ථාන"
     },
     {
       "source": "Starting VPN with the new best location...",
@@ -1000,7 +1000,7 @@
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "නව හොඳම ස්ථානය සමඟ proxy ආරම්භ වේ..."
+      "target": "නව හොඳම ස්ථානය සමඟ ප්‍රොක්සි ආරම්භ වේ..."
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
@@ -1066,19 +1066,19 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "ප්‍රොක්සි නවත්විය නොහැකි වූ නිසා ස්ථානය ඉවත් කිරීම rollback කෙරිණි"
+      "target": "ප්‍රොක්සි නවත්විය නොහැකි වූ නිසා ස්ථානය ඉවත් කිරීම ආපසු හැරවිණි"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "VPN නවත්විය නොහැකි වූ නිසා ස්ථානය ඉවත් කිරීම rollback කෙරිණි"
+      "target": "VPN නවත්විය නොහැකි වූ නිසා ස්ථානය ඉවත් කිරීම ආපසු හැරවිණි"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "ප්‍රොක්සි නවත්විය නොහැකි වූ නිසා ස්ථාන ආනයනය rollback කෙරිණි"
+      "target": "ප්‍රොක්සි නවත්විය නොහැකි වූ නිසා ස්ථාන ආනයනය ආපසු හැරවිණි"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "VPN නවත්විය නොහැකි වූ නිසා ස්ථාන ආනයනය rollback කෙරිණි"
+      "target": "VPN නවත්විය නොහැකි වූ නිසා ස්ථාන ආනයනය ආපසු හැරවිණි"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",
@@ -1098,19 +1098,19 @@
     },
     {
       "source": "Routing rules saved. Restart VPN to apply",
-      "target": "routing නීති සුරැකිණි. යෙදීමට VPN නැවත ආරම්භ කරන්න"
+      "target": "මාර්ගගත කිරීමේ නීති සුරැකිණි. යෙදීමට VPN නැවත ආරම්භ කරන්න"
     },
     {
       "source": "Routing rules saved. Restart proxy to apply",
-      "target": "routing නීති සුරැකිණි. යෙදීමට ප්‍රොක්සි නැවත ආරම්භ කරන්න"
+      "target": "මාර්ගගත කිරීමේ නීති සුරැකිණි. යෙදීමට ප්‍රොක්සි නැවත ආරම්භ කරන්න"
     },
     {
       "source": "Routing rules imported. Restart VPN to apply",
-      "target": "routing නීති ආනයනය විය. යෙදීමට VPN නැවත ආරම්භ කරන්න"
+      "target": "මාර්ගගත කිරීමේ නීති ආනයනය විය. යෙදීමට VPN නැවත ආරම්භ කරන්න"
     },
     {
       "source": "Routing rules imported. Restart proxy to apply",
-      "target": "routing නීති ආනයනය විය. යෙදීමට ප්‍රොක්සි නැවත ආරම්භ කරන්න"
+      "target": "මාර්ගගත කිරීමේ නීති ආනයනය විය. යෙදීමට ප්‍රොක්සි නැවත ආරම්භ කරන්න"
     },
     {
       "source": "Selected location removed. VPN stopped: ",
@@ -1354,11 +1354,11 @@
     },
     {
       "source": "Routing rules saved",
-      "target": "routing නීති සුරැකිණි"
+      "target": "මාර්ගගත කිරීමේ නීති සුරැකිණි"
     },
     {
       "source": "Routing rules imported",
-      "target": "routing නීති ආනයනය විය"
+      "target": "මාර්ගගත කිරීමේ නීති ආනයනය විය"
     },
     {
       "source": "Locations imported",
@@ -1426,11 +1426,11 @@
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "routing නීති ක්ලිප්බෝඩ් වෙත පිටපත් විය"
+      "target": "මාර්ගගත කිරීමේ නීති ක්ලිප්බෝඩ් වෙත පිටපත් විය"
     },
     {
       "source": "Routing rules export canceled",
-      "target": "routing නීති අපනයනය අවලංගු කෙරිණි"
+      "target": "මාර්ගගත කිරීමේ නීති අපනයනය අවලංගු කෙරිණි"
     },
     {
       "source": "Clipboard read failed",
@@ -1454,11 +1454,11 @@
     },
     {
       "source": "Failed to import routing rules",
-      "target": "routing නීති ආනයනය කිරීමට අසමත් විය"
+      "target": "මාර්ගගත කිරීමේ නීති ආනයනය කිරීමට අසමත් විය"
     },
     {
       "source": "Failed to save routing rules",
-      "target": "routing නීති සුරැකීමට අසමත් විය"
+      "target": "මාර්ගගත කිරීමේ නීති සුරැකීමට අසමත් විය"
     },
     {
       "source": "Failed to import locations",
@@ -1474,11 +1474,11 @@
     },
     {
       "source": "Failed to open routing rules file",
-      "target": "routing නීති ගොනුව විවෘත කිරීමට අසමත් විය"
+      "target": "මාර්ගගත කිරීමේ නීති ගොනුව විවෘත කිරීමට අසමත් විය"
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "හොඳම ස්ථානය ඩෙස්ක්ටොප් ලැයිස්තුවට map කළ නොහැකි විය"
+      "target": "හොඳම ස්ථානය ඩෙස්ක්ටොප් ලැයිස්තුවෙන් සොයාගත නොහැකි විය"
     },
     {
       "source": "VPN ready on this computer",
@@ -1490,11 +1490,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "ඩෙස්ක්ටොප් VPN shell සූදානම්"
+      "target": "ඩෙස්ක්ටොප් VPN ෂෙල් සූදානම්"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "ඩෙස්ක්ටොප් ප්‍රොක්සි shell සූදානම්"
+      "target": "ඩෙස්ක්ටොප් ප්‍රොක්සි ෂෙල් සූදානම්"
     },
     {
       "source": "VPN started on ",
@@ -1578,7 +1578,7 @@
     },
     {
       "source": "Routing rules exported to ",
-      "target": "routing නීති අපනයනය කළේ "
+      "target": "මාර්ගගත කිරීමේ නීති අපනයනය කළේ "
     },
     {
       "source": "Diagnostics exported to ",
@@ -1586,7 +1586,7 @@
     },
     {
       "source": "Failed to benchmark ",
-      "target": "benchmark කිරීමට අසමත් විය "
+      "target": "කාර්යසාධනය පරීක්ෂා කිරීමට අසමත් විය "
     },
     {
       "source": "Activated ",

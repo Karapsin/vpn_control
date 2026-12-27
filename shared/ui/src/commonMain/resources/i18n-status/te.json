@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "ఉత్తమం: ",
-    "test": "test ",
+    "test": "పరీక్ష: ",
     "primary": "ప్రాథమిక ",
     "secondary": "ద్వితీయ ",
     "tcp": "TCP ",
@@ -26,8 +26,8 @@
     "statuses": {
       "blocked": "నిరోధించబడింది",
       "cached": "క్యాష్‌లో ఉంది",
-      "challenge": "సవాలు",
-      "custom_config_manual_only": "కస్టమ్ config: మాన్యువల్ మాత్రమే",
+      "challenge": "అదనపు ధృవీకరణ అవసరం",
+      "custom_config_manual_only": "కస్టమ్ కాన్ఫిగరేషన్: మాన్యువల్ మాత్రమే",
       "error": "లోపం",
       "manual": "మాన్యువల్",
       "ok": "సరే",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "సబ్‌స్క్రిప్షన్ ఆటో-రిఫ్రెష్ ఇలా సెట్ చేయబడింది: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "ధృవీకరణ సెట్టింగ్‌లు సేవ్ అయ్యాయి: {0} • బ్యాచ్ పరిమాణం {1} • ఒకేసారి రిఫ్రెష్ {2} • మళ్లీ ప్రయత్నాలు {3} • ధృవీకరణ సమూహం పరిమాణం {4}",
     "CUSTOM_DNS_SAVED": "కస్టమ్ DNS సేవ్ అయ్యింది",
     "CUSTOM_DNS_DISABLED": "కస్టమ్ DNS నిలిపివేయబడింది",
     "FIND_BEST_FROM_SUBSCRIPTION": "సబ్‌స్క్రిప్షన్ నుండి ఉత్తమ స్థానాన్ని కనుగొంటోంది...",
@@ -60,18 +60,18 @@
     "CONNECTION_READY_ON_COMPUTER.VPN": "ఈ కంప్యూటర్‌లో VPN సిద్ధంగా ఉంది",
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "ఈ కంప్యూటర్‌లో ప్రాక్సీ సిద్ధంగా ఉంది",
     "DESKTOP_APP_INITIALIZED": "యాప్ ప్రారంభించబడింది",
-    "RUNTIME_MODE.VPN": "Runtime మోడ్: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Runtime మోడ్: Proxy",
+    "RUNTIME_MODE.VPN": "రన్‌టైమ్ మోడ్: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "రన్‌టైమ్ మోడ్: ప్రాక్సీ",
     "LOCAL_PROXY": "స్థానిక ప్రాక్సీ: {0}",
-    "RUNTIME_LOG": "Runtime లాగ్: {0}",
+    "RUNTIME_LOG": "రన్‌టైమ్ లాగ్: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN మోడ్ ముందస్తు తనిఖీ విజయవంతమైంది",
     "PREFLIGHT_PASSED.PROXY_ONLY": "ప్రాక్సీ-మాత్రమే మోడ్ ముందస్తు తనిఖీ విజయవంతమైంది",
     "PREFLIGHT_FAILED.VPN": "VPN మోడ్ ముందస్తు తనిఖీ విఫలమైంది: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "ప్రాక్సీ-మాత్రమే మోడ్ ముందస్తు తనిఖీ విఫలమైంది: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "డెస్క్‌టాప్ VPN capability: సిద్ధం",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "డెస్క్‌టాప్ VPN capability: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "డెస్క్‌టాప్ VPN capability: సిద్ధంగా లేదు",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Benchmarking కోసం స్థానాలు అందుబాటులో లేవు",
+    "DESKTOP_VPN_CAPABILITY_READY": "డెస్క్‌టాప్ VPN సామర్థ్యం: సిద్ధం",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "డెస్క్‌టాప్ VPN సామర్థ్యం: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "డెస్క్‌టాప్ VPN సామర్థ్యం: సిద్ధంగా లేదు",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "పనితీరు పరీక్షకు స్థానాలు అందుబాటులో లేవు",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "ఉత్తమ స్థాన శోధన సమయం ముగిసింది; ప్రస్తుత కనెక్షన్‌ను ఉంచుతోంది",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "స్థాన శోధన రద్దయింది",
@@ -86,9 +86,9 @@
     "BEST_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN ప్రారంభమైంది, కానీ ఉత్తమ స్థానాన్ని సేవ్ చేయడంలో విఫలమైంది",
     "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "ప్రాక్సీ ప్రారంభమైంది, కానీ ఉత్తమ స్థానాన్ని సేవ్ చేయడంలో విఫలమైంది",
     "BACKGROUND_REFRESH_FINDING_BEST": "సబ్‌స్క్రిప్షన్ రిఫ్రెష్ పూర్తైంది. ఉత్తమ స్థానాన్ని కనుగొంటోంది...",
-    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "సబ్‌స్క్రిప్షన్ రిఫ్రెష్ పూర్తైంది, కానీ నేపథ్యంలో మారడానికి VPN అనుమతి అవసరం. మునుపటి VPN స్థానం fallbackగా ఉంచబడింది.",
+    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "సబ్‌స్క్రిప్షన్ రిఫ్రెష్ పూర్తైంది, కానీ నేపథ్యంలో మారడానికి VPN అనుమతి అవసరం. మునుపటి VPN స్థానాన్ని ప్రత్యామ్నాయంగా ఉంచాం.",
     "NO_SUITABLE_LOCATION_FOUND": "అనుకూలమైన స్థానం కనబడలేదు",
-    "BEST_LOCATION_NOT_MAPPED": "ఉత్తమ స్థానాన్ని డెస్క్‌టాప్ జాబితాకు map చేయలేకపోయింది",
+    "BEST_LOCATION_NOT_MAPPED": "ఉత్తమ స్థానాన్ని డెస్క్‌టాప్ జాబితాలో గుర్తించలేకపోయింది",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "అన్ని సబ్‌స్క్రిప్షన్‌లు సక్రియం చేయబడ్డాయి",
     "ACTIVATED_SUBSCRIPTION": "సక్రియం చేయబడింది: {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -103,18 +103,18 @@
     "NO_LOCATIONS_TO_EXPORT": "ఎగుమతి చేయడానికి స్థానాలు లేవు",
     "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.TRUE": "సెషన్ గణాంకాలు ప్రారంభించబడ్డాయి",
     "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.FALSE": "సెషన్ గణాంకాలు దాచబడ్డాయి",
-    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.TRUE": "Live traffic గణాంకాలు ప్రారంభించబడ్డాయి",
-    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.FALSE": "Live traffic గణాంకాలు దాచబడ్డాయి",
-    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.TRUE": "ప్రతి-ప్రొఫైల్ totals ప్రారంభించబడ్డాయి",
-    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.FALSE": "ప్రతి-ప్రొఫైల్ totals దాచబడ్డాయి",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "Latency చరిత్ర ప్రారంభించబడింది",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "Latency చరిత్ర దాచబడింది",
+    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.TRUE": "ప్రస్తుత ట్రాఫిక్ గణాంకాలు ప్రారంభించబడ్డాయి",
+    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.FALSE": "ప్రస్తుత ట్రాఫిక్ గణాంకాలు దాచబడ్డాయి",
+    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.TRUE": "ప్రతి ప్రొఫైల్‌కు మొత్తం గణాంకాలు ప్రారంభించబడ్డాయి",
+    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.FALSE": "ప్రతి ప్రొఫైల్‌కు మొత్తం గణాంకాలు దాచబడ్డాయి",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "జాప్యం చరిత్ర ప్రారంభించబడింది",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "జాప్యం చరిత్ర దాచబడింది",
     "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.TRUE": "కనెక్షన్ లాగ్ ప్రారంభించబడింది",
     "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.FALSE": "కనెక్షన్ లాగ్ దాచబడింది",
-    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.TRUE": "కనెక్షన్ పరీక్ష tools ప్రారంభించబడ్డాయి",
-    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.FALSE": "కనెక్షన్ పరీక్ష tools దాచబడ్డాయి",
+    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.TRUE": "కనెక్షన్ పరీక్ష సాధనాలు ప్రారంభించబడ్డాయి",
+    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.FALSE": "కనెక్షన్ పరీక్ష సాధనాలు దాచబడ్డాయి",
     "SUBSCRIPTION_LOCATION_SAVE_READ_ONLY": "సబ్‌స్క్రిప్షన్ స్థానాలు చదవడానికి మాత్రమే. సవరణలను సేవ్ చేయడానికి సేవ్ చేసిన స్థానాలకు మారండి.",
-    "INVALID_LOCATION_CONFIG": "చెల్లని స్థాన config",
+    "INVALID_LOCATION_CONFIG": "చెల్లని స్థాన కాన్ఫిగరేషన్",
     "LOCATION_ALREADY_SAVED": "స్థానం ఇప్పటికే సేవ్ అయ్యింది: {0}",
     "LOCATION_EDIT_UNAVAILABLE": "సవరించాల్సిన స్థానం ఇక అందుబాటులో లేదు",
     "LOCATION_ADDED": "స్థానం జోడించబడింది: {0}",
@@ -125,16 +125,16 @@
     "LOCATION_REMOVED": "స్థానం తొలగించబడింది: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "ఎంచుకున్న స్థానం తొలగించబడింది. VPN ఆగింది: {1}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "ఎంచుకున్న స్థానం తొలగించబడింది. ప్రాక్సీ ఆగింది: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPNను ఆపలేకపోయినందున స్థాన తొలగింపు rollback చేయబడింది",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "ప్రాక్సీని ఆపలేకపోయినందున స్థాన తొలగింపు rollback చేయబడింది",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPNను ఆపలేకపోయినందున స్థాన తొలగింపు రద్దు చేయబడింది",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "ప్రాక్సీని ఆపలేకపోయినందున స్థాన తొలగింపు రద్దు చేయబడింది",
     "IMPORT_LOCATIONS_BLOCKED": "స్థానాలను దిగుమతి చేయడానికి సేవ్ చేసిన స్థానాలకు మారండి",
     "IMPORT_LOCATIONS_FAILED": "స్థానాలను దిగుమతి చేయడంలో విఫలమైంది",
     "LOCATIONS_IMPORTED": "స్థానాలు దిగుమతి అయ్యాయి",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "స్థానాలు దిగుమతి అయ్యాయి. ఎంచుకున్న స్థానం ఇక అందుబాటులో లేదు",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "స్థానాలు దిగుమతి అయ్యాయి. ఎంచుకున్న స్థానం ఇక అందుబాటులో లేదు, vpn ఆగింది",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "స్థానాలు దిగుమతి అయ్యాయి. ఎంచుకున్న స్థానం ఇక అందుబాటులో లేదు, ప్రాక్సీ ఆగింది",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPNను ఆపలేకపోయినందున స్థానాల దిగుమతి rollback చేయబడింది",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "ప్రాక్సీని ఆపలేకపోయినందున స్థానాల దిగుమతి rollback చేయబడింది",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPNను ఆపలేకపోయినందున స్థానాల దిగుమతి రద్దు చేయబడింది",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "ప్రాక్సీని ఆపలేకపోయినందున స్థానాల దిగుమతి రద్దు చేయబడింది",
     "CLIPBOARD_EMPTY": "క్లిప్‌బోర్డ్ ఖాళీగా ఉంది",
     "CLIPBOARD_READ_FAILED": "క్లిప్‌బోర్డ్ చదవడం విఫలమైంది",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "సబ్‌స్క్రిప్షన్ టెక్స్ట్ ప్రొఫైల్ ట్యాబ్‌లో లోడ్ చేయబడింది",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "ఎంచుకున్న స్థానం సెట్ చేయబడింది: {0}",
     "LOCATION_CHECKED": "స్థానం తనిఖీ చేయబడింది: {0}",
     "LOCATION_CHECK_FAILED": "స్థాన తనిఖీ విఫలమైంది",
-    "LOCATION_EDITED": "సవరించిన స్థానం #{0}",
+    "LOCATION_EDITED": "స్థానం #{0} సవరించబడింది",
     "SAMPLE_RULE_SET_ADDED": "నమూనా రూల్-సెట్ జోడించబడింది",
     "RULE_SET_DELETED": "రూల్-సెట్ {0} తొలగించబడింది",
     "ROUTING_RULES_SAVED": "రూటింగ్ నియమాలు సేవ్ అయ్యాయి",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0} కోసం TCP వేగాన్ని తనిఖీ చేస్తోంది...",
     "CHECKING_LOCATIONS": "{0} స్థానాలను తనిఖీ చేస్తోంది...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1} స్థానాలను తనిఖీ చేస్తోంది...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "పరీక్ష వెబ్‌సైట్ తెరుచుకునే వరకు అత్యంత వేగవంతమైన స్థానం నుంచి నెమ్మదైన స్థానం వరకు సమూహాలుగా పరీక్షిస్తోంది…",
     "TESTING_LOCATIONS_RANGE": "{0}-{1} స్థానాలను {2}లో పరీక్షిస్తోంది...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "సబ్‌స్క్రిప్షన్ నుంచి ఉత్తమ స్థానాన్ని కనుగొంటోంది... వేగవంతమైన అభ్యర్థులను బ్యాచ్‌లుగా పరీక్షిస్తోంది...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "సేవ్ చేసిన స్థానాల నుంచి ఉత్తమ స్థానాన్ని కనుగొంటోంది... వేగవంతమైన అభ్యర్థులను బ్యాచ్‌లుగా పరీక్షిస్తోంది...",
@@ -256,11 +256,11 @@
     "ROUTING_RULES_OUTCOME_UNKNOWN": "రూటింగ్ మార్పు ఫలితం తెలియదు. అదే ఇన్‌పుట్‌తో మళ్లీ ప్రయత్నించండి.",
     "ROUTING_RULES_STALE_DRAFT": "రూటింగ్ సెట్టింగ్‌లు మారాయి. సేవ్ చేసే ముందు ఎడిటర్‌ను మళ్లీ తెరవండి.",
     "DIAGNOSTICS_EXPORT_OPENED": "డయాగ్నస్టిక్స్ ఎగుమతి తెరవబడింది",
-    "APPS_LOAD_FAILED": "appsను లోడ్ చేయడంలో విఫలమైంది",
+    "APPS_LOAD_FAILED": "యాప్‌లను లోడ్ చేయడంలో విఫలమైంది",
     "SUBSCRIPTION_RECEIVED": "సబ్‌స్క్రిప్షన్ అందింది. ప్రొఫైల్ ట్యాబ్‌లో సమీక్షించి సేవ్ చేయండి.",
     "SUBSCRIPTION_LINK_RECEIVED": "సబ్‌స్క్రిప్షన్ లింక్ అందింది. ప్రొఫైల్ ట్యాబ్‌లో సమీక్షించి సేవ్ చేయండి.",
-    "LOCATION_CONFIG_RECEIVED": "స్థాన config అందింది. స్థానాలు ట్యాబ్‌లో సమీక్షించి సేవ్ చేయండి.",
-    "SHARED_TEXT_UNSUPPORTED_IMPORT": "షేర్ చేసిన text మద్దతు ఉన్న import payload కాదు",
+    "LOCATION_CONFIG_RECEIVED": "స్థాన కాన్ఫిగరేషన్ అందింది. స్థానాలు ట్యాబ్‌లో సమీక్షించి సేవ్ చేయండి.",
+    "SHARED_TEXT_UNSUPPORTED_IMPORT": "షేర్ చేసిన వచనాన్ని దిగుమతి చేయడం సాధ్యం కాదు",
     "PASTE_SUBSCRIPTION_REQUIRED": "సబ్‌స్క్రిప్షన్ URLను అతికించండి లేదా జాబితా నుంచి ఒకదాన్ని ఎంచుకోండి",
     "SUBSCRIPTION_SAVED": "సబ్‌స్క్రిప్షన్ సేవ్ అయ్యింది",
     "INVALID_REMOTE_SOURCE": "చెల్లని రిమోట్ సోర్స్",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0}ను రిఫ్రెష్ చేస్తోంది...",
     "LOCATION_REFRESHED_COUNT": "{0} స్థానం రిఫ్రెష్ అయ్యింది",
     "LOCATIONS_REFRESHED_COUNT": "{0} స్థానాలు రిఫ్రెష్ అయ్యాయి",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "మీ దేశాన్ని గుర్తిస్తోంది…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "{0} ధృవీకరణ విఫలమైంది. తర్వాతి స్థానాన్ని ప్రయత్నిస్తోంది…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "మీ దేశంలో ఉన్నందున మినహాయించిన స్థానాల సంఖ్య: {0}",
+    "TRYING_BEST_CANDIDATE": "{1} స్థానాల్లో {0}వ స్థానాన్ని ప్రయత్నిస్తోంది: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "{0} ద్వారా బ్లాక్ చేసిన వనరును యాక్సెస్ చేయగలమో లేదో పరీక్షిస్తోంది…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "ఆటోమేటిక్ సురక్షిత DNS సెట్టింగ్ సేవ్ అయింది",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "కస్టమ్ DoH లేదా DoT సర్వర్ చెల్లుబాటు అయ్యే చిరునామాను నమోదు చేయండి",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH రూటింగ్ ప్రైవేట్ కీ దిగుమతి అయ్యింది",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH రూటింగ్ ప్రైవేట్ కీని దిగుమతి చేయడంలో విఫలమైంది: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH రూటింగ్ సెట్టింగ్‌లు చెల్లవు: {0}",
@@ -342,11 +342,11 @@
     },
     {
       "source": "The URL must include a valid HTTPS host",
-      "target": "URLలో చెల్లుబాటు అయ్యే HTTPS host ఉండాలి"
+      "target": "URLలో చెల్లుబాటు అయ్యే HTTPS హోస్ట్ ఉండాలి"
     },
     {
       "source": "Paste a valid https:// subscription URL.",
-      "target": "చెల్లుబాటు అయ్యే https:// సబ్‌స్క్రిప్షన్ URLను paste చేయండి."
+      "target": "చెల్లుబాటు అయ్యే https:// సబ్‌స్క్రిప్షన్ URLను అతికించండి."
     },
     {
       "source": "Direct remote source",
@@ -354,11 +354,11 @@
     },
     {
       "source": "sing-box import link",
-      "target": "sing-box import లింక్"
+      "target": "sing-box దిగుమతి లింక్"
     },
     {
       "source": "Unreadable sing-box import link",
-      "target": "చదవలేని sing-box import లింక్"
+      "target": "చదవలేని sing-box దిగుమతి లింక్"
     },
     {
       "source": "Only valid HTTPS remote URLs are supported",
@@ -366,55 +366,55 @@
     },
     {
       "source": "Use a sing-box import link that resolves to a valid https:// URL.",
-      "target": "చెల్లుబాటు అయ్యే https:// URLకు resolve అయ్యే sing-box import linkను ఉపయోగించండి."
+      "target": "చెల్లుబాటు అయ్యే https:// URLకు తీసుకెళ్లే sing-box దిగుమతి లింక్‌ను ఉపయోగించండి."
     },
     {
       "source": "Fetches remote content from the embedded URL",
-      "target": "ఎంబెడ్ చేసిన URL నుండి రిమోట్ కంటెంట్‌ను fetch చేస్తుంది"
+      "target": "ఎంబెడ్ చేసిన URL నుండి రిమోట్ కంటెంట్‌ను తెస్తుంది"
     },
     {
       "source": "Fetches remote content from ",
-      "target": "రిమోట్ కంటెంట్‌ను ఇక్కడి నుండి fetch చేస్తుంది: "
+      "target": "రిమోట్ కంటెంట్‌ను ఇక్కడి నుండి తెస్తుంది: "
     },
     {
       "source": "The import link could not be parsed",
-      "target": "import linkను parse చేయలేకపోయింది"
+      "target": "దిగుమతి లింక్‌ను చదవలేకపోయింది"
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "చెల్లుబాటు అయ్యే sing-box remote-profile import లింక్ లేదా నేరుగా subscription URLను అతికించండి."
+      "target": "చెల్లుబాటు అయ్యే sing-box remote-profile దిగుమతి లింక్ లేదా నేరుగా సబ్‌స్క్రిప్షన్ URLను అతికించండి."
     },
     {
       "source": "VPN import link",
-      "target": "VPN import లింక్"
+      "target": "VPN దిగుమతి లింక్"
     },
     {
       "source": "Unreadable VPN import link",
-      "target": "చదవలేని VPN import లింక్"
+      "target": "చదవలేని VPN దిగుమతి లింక్"
     },
     {
       "source": "Unsupported provider import",
-      "target": "మద్దతు లేని provider import"
+      "target": "ఈ ప్రదాత నుంచి దిగుమతికి మద్దతు లేదు"
     },
     {
       "source": "Amnezia and other vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
-      "target": "Amnezia మరియు ఇతర vpn:// importsకు మద్దతు లేదు. సాధారణ subscription URL ఉపయోగించండి లేదా స్థానాలను మాన్యువల్‌గా జోడించండి."
+      "target": "Amnezia మరియు ఇతర vpn:// దిగుమతులకు మద్దతు లేదు. సాధారణ సబ్‌స్క్రిప్షన్ URL ఉపయోగించండి లేదా స్థానాలను మాన్యువల్‌గా జోడించండి."
     },
     {
       "source": "The import payload could not be decoded",
-      "target": "import payloadను decode చేయలేకపోయింది"
+      "target": "దిగుమతి డేటాను చదవలేకపోయింది"
     },
     {
       "source": "vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
-      "target": "vpn:// importsకు మద్దతు లేదు. సాధారణ subscription URL ఉపయోగించండి లేదా స్థానాలను మాన్యువల్‌గా జోడించండి."
+      "target": "vpn:// దిగుమతులకు మద్దతు లేదు. సాధారణ సబ్‌స్క్రిప్షన్ URL ఉపయోగించండి లేదా స్థానాలను మాన్యువల్‌గా జోడించండి."
     },
     {
       "source": "HTTP subscription URLs are not supported. Use https:// instead.",
-      "target": "HTTP subscription URLలకు మద్దతు లేదు. బదులుగా https:// ఉపయోగించండి."
+      "target": "HTTP సబ్‌స్క్రిప్షన్ URLలకు మద్దతు లేదు. బదులుగా https:// ఉపయోగించండి."
     },
     {
       "source": "Remote source must be an https:// URL or a supported import link",
-      "target": "రిమోట్ మూలం తప్పనిసరిగా https:// URL లేదా మద్దతు ఉన్న import లింక్ అయి ఉండాలి"
+      "target": "రిమోట్ మూలం తప్పనిసరిగా https:// URL లేదా మద్దతు ఉన్న దిగుమతి లింక్ అయి ఉండాలి"
     },
     {
       "source": "Remote source is empty",
@@ -422,11 +422,11 @@
     },
     {
       "source": "Remote source must be a valid https:// URL with a host.",
-      "target": "రిమోట్ మూలం hostతో కూడిన చెల్లుబాటు అయ్యే https:// URL అయి ఉండాలి."
+      "target": "రిమోట్ మూలం హోస్ట్తో కూడిన చెల్లుబాటు అయ్యే https:// URL అయి ఉండాలి."
     },
     {
       "source": "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead.",
-      "target": "ఈ sing-box import చెల్లని లేదా HTTPS కాని URLకు resolve అవుతోంది. బదులుగా చెల్లుబాటు అయ్యే https:// URL ఉపయోగించండి."
+      "target": "ఈ sing-box దిగుమతి లింక్ చెల్లని లేదా HTTPS కాని URLకు తీసుకెళ్తోంది. బదులుగా చెల్లుబాటు అయ్యే https:// URL ఉపయోగించండి."
     },
     {
       "source": "Applying selected location...",
@@ -454,11 +454,11 @@
     },
     {
       "source": "Connection test tools enabled",
-      "target": "కనెక్షన్ పరీక్ష tools ప్రారంభించబడ్డాయి"
+      "target": "కనెక్షన్ పరీక్ష సాధనాలు ప్రారంభించబడ్డాయి"
     },
     {
       "source": "Connection test tools hidden",
-      "target": "కనెక్షన్ పరీక్ష tools దాచబడ్డాయి"
+      "target": "కనెక్షన్ పరీక్ష సాధనాలు దాచబడ్డాయి"
     },
     {
       "source": "Could not open export destination",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "డెస్క్‌టాప్ shell: Whitelists నుండి Netherlands"
+      "target": "డెస్క్‌టాప్ షెల్: అనుమతి జాబితాల నుంచి నెదర్లాండ్స్"
     },
     {
       "source": "Desktop app initialized",
@@ -538,19 +538,19 @@
     },
     {
       "source": "Latency history enabled",
-      "target": "Latency చరిత్ర ప్రారంభించబడింది"
+      "target": "జాప్యం చరిత్ర ప్రారంభించబడింది"
     },
     {
       "source": "Latency history hidden",
-      "target": "Latency చరిత్ర దాచబడింది"
+      "target": "జాప్యం చరిత్ర దాచబడింది"
     },
     {
       "source": "Live traffic stats enabled",
-      "target": "Live traffic గణాంకాలు ప్రారంభించబడ్డాయి"
+      "target": "ప్రస్తుత ట్రాఫిక్ గణాంకాలు ప్రారంభించబడ్డాయి"
     },
     {
       "source": "Live traffic stats hidden",
-      "target": "Live traffic గణాంకాలు దాచబడ్డాయి"
+      "target": "ప్రస్తుత ట్రాఫిక్ గణాంకాలు దాచబడ్డాయి"
     },
     {
       "source": "Location check cancelled",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Benchmarking కోసం స్థానాలు అందుబాటులో లేవు"
+      "target": "పనితీరు పరీక్షకు స్థానాలు అందుబాటులో లేవు"
     },
     {
       "source": "No subscriptions to refresh",
@@ -582,11 +582,11 @@
     },
     {
       "source": "Per-profile totals enabled",
-      "target": "ప్రతి-ప్రొఫైల్ totals ప్రారంభించబడ్డాయి"
+      "target": "ప్రతి ప్రొఫైల్‌కు మొత్తం గణాంకాలు ప్రారంభించబడ్డాయి"
     },
     {
       "source": "Per-profile totals hidden",
-      "target": "ప్రతి-ప్రొఫైల్ totals దాచబడ్డాయి"
+      "target": "ప్రతి ప్రొఫైల్‌కు మొత్తం గణాంకాలు దాచబడ్డాయి"
     },
     {
       "source": "Previous VPN session will be restored",
@@ -594,7 +594,7 @@
     },
     {
       "source": "QR scan canceled",
-      "target": "QR scan రద్దయింది"
+      "target": "QR స్కాన్ రద్దయింది"
     },
     {
       "source": "Routing rules exported",
@@ -618,7 +618,7 @@
     },
     {
       "source": "Shared text is not a supported import payload",
-      "target": "షేర్ చేసిన text మద్దతు ఉన్న import payload కాదు"
+      "target": "షేర్ చేసిన వచనాన్ని దిగుమతి చేయడం సాధ్యం కాదు"
     },
     {
       "source": "Subscription deleted",
@@ -626,7 +626,7 @@
     },
     {
       "source": "Subscription refresh finished, but VPN permission is required to switch in background. Previous VPN location kept as a fallback.",
-      "target": "సబ్‌స్క్రిప్షన్ రిఫ్రెష్ పూర్తైంది, కానీ నేపథ్యంలో మారడానికి VPN అనుమతి అవసరం. మునుపటి VPN స్థానం fallbackగా ఉంచబడింది."
+      "target": "సబ్‌స్క్రిప్షన్ రిఫ్రెష్ పూర్తైంది, కానీ నేపథ్యంలో మారడానికి VPN అనుమతి అవసరం. మునుపటి VPN స్థానాన్ని ప్రత్యామ్నాయంగా ఉంచాం."
     },
     {
       "source": "Subscription refresh finished. Finding the best location...",
@@ -638,7 +638,7 @@
     },
     {
       "source": "Runtime mode: ",
-      "target": "Runtime మోడ్: "
+      "target": "రన్‌టైమ్ మోడ్: "
     },
     {
       "source": "Local proxy: ",
@@ -646,7 +646,7 @@
     },
     {
       "source": "Runtime log: ",
-      "target": "Runtime లాగ్: "
+      "target": "రన్‌టైమ్ లాగ్: "
     },
     {
       "source": "VPN mode preflight passed",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "డెస్క్‌టాప్ VPN capability: సిద్ధం"
+      "target": "డెస్క్‌టాప్ VPN సామర్థ్యం: సిద్ధం"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "డెస్క్‌టాప్ VPN capability: "
+      "target": "డెస్క్‌టాప్ VPN సామర్థ్యం: "
     },
     {
       "source": "VPN mode available",
@@ -706,11 +706,11 @@
     },
     {
       "source": "fail network privileges: ",
-      "target": "network privileges విఫలం: "
+      "target": "నెట్‌వర్క్ అనుమతుల తనిఖీ విఫలం: "
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "route/DNS tooling విఫలం: "
+      "target": "రూటింగ్ లేదా DNS సాధనాల తనిఖీ విఫలం: "
     },
     {
       "source": "TUN device",
@@ -718,11 +718,11 @@
     },
     {
       "source": "network privileges",
-      "target": "network privileges అనుమతులు"
+      "target": "నెట్‌వర్క్ అనుమతులు"
     },
     {
       "source": "route/DNS tooling",
-      "target": "route/DNS tooling సాధనాలు"
+      "target": "రూటింగ్ మరియు DNS సాధనాలు"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -932,7 +932,7 @@
     },
     {
       "source": "Invalid location config",
-      "target": "చెల్లని స్థాన config"
+      "target": "చెల్లని స్థాన కాన్ఫిగరేషన్"
     },
     {
       "source": "Location to edit is no longer available",
@@ -988,7 +988,7 @@
     },
     {
       "source": "Profile source mode: SUBSCRIPTION",
-      "target": "ప్రొఫైల్ మూల మోడ్: సభ్యత్వం"
+      "target": "ప్రొఫైల్ మూలం: సబ్‌స్క్రిప్షన్"
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
@@ -1000,7 +1000,7 @@
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "కొత్త ఉత్తమ స్థానంతో proxy ప్రారంభిస్తోంది..."
+      "target": "కొత్త ఉత్తమ స్థానంతో ప్రాక్సీ ప్రారంభిస్తోంది..."
     },
     {
       "source": "VPN mode preflight passed",
@@ -1046,7 +1046,7 @@
     },
     {
       "source": "Location config received. Review and save it on the Locations tab.",
-      "target": "స్థాన config అందింది. స్థానాలు ట్యాబ్‌లో సమీక్షించి సేవ్ చేయండి."
+      "target": "స్థాన కాన్ఫిగరేషన్ అందింది. స్థానాలు ట్యాబ్‌లో సమీక్షించి సేవ్ చేయండి."
     },
     {
       "source": "Starting local proxy with the best location...",
@@ -1082,19 +1082,19 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "ప్రాక్సీని ఆపలేకపోయినందున స్థాన తొలగింపు rollback చేయబడింది"
+      "target": "ప్రాక్సీని ఆపలేకపోయినందున స్థాన తొలగింపు రద్దు చేయబడింది"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "VPNను ఆపలేకపోయినందున స్థాన తొలగింపు rollback చేయబడింది"
+      "target": "VPNను ఆపలేకపోయినందున స్థాన తొలగింపు రద్దు చేయబడింది"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "ప్రాక్సీని ఆపలేకపోయినందున స్థానాల దిగుమతి rollback చేయబడింది"
+      "target": "ప్రాక్సీని ఆపలేకపోయినందున స్థానాల దిగుమతి రద్దు చేయబడింది"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "VPNను ఆపలేకపోయినందున స్థానాల దిగుమతి rollback చేయబడింది"
+      "target": "VPNను ఆపలేకపోయినందున స్థానాల దిగుమతి రద్దు చేయబడింది"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",
@@ -1390,7 +1390,7 @@
     },
     {
       "source": "Invalid location config",
-      "target": "చెల్లని స్థాన config"
+      "target": "చెల్లని స్థాన కాన్ఫిగరేషన్"
     },
     {
       "source": "Location to edit is no longer available",
@@ -1458,7 +1458,7 @@
     },
     {
       "source": "Failed to load apps",
-      "target": "appsను లోడ్ చేయడంలో విఫలమైంది"
+      "target": "యాప్‌లను లోడ్ చేయడంలో విఫలమైంది"
     },
     {
       "source": "Failed to refresh subscriptions",
@@ -1494,7 +1494,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "ఉత్తమ స్థానాన్ని డెస్క్‌టాప్ జాబితాకు map చేయలేకపోయింది"
+      "target": "ఉత్తమ స్థానాన్ని డెస్క్‌టాప్ జాబితాలో గుర్తించలేకపోయింది"
     },
     {
       "source": "VPN ready on this computer",
@@ -1506,11 +1506,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "డెస్క్‌టాప్ VPN shell సిద్ధంగా ఉంది"
+      "target": "డెస్క్‌టాప్ VPN షెల్ సిద్ధంగా ఉంది"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "డెస్క్‌టాప్ ప్రాక్సీ shell సిద్ధంగా ఉంది"
+      "target": "డెస్క్‌టాప్ ప్రాక్సీ షెల్ సిద్ధంగా ఉంది"
     },
     {
       "source": "VPN started on ",
@@ -1602,7 +1602,7 @@
     },
     {
       "source": "Failed to benchmark ",
-      "target": "Benchmark చేయడంలో విఫలమైంది: "
+      "target": "పనితీరు పరీక్షలో విఫలమైంది: "
     },
     {
       "source": "Activated ",

@@ -18,23 +18,23 @@
   },
   "benchmark": {
     "best": "الأفضل: ",
-    "test": "test ",
+    "test": "الاختبار: ",
     "primary": "أساسي ",
     "secondary": "احتياطي ",
     "tcp": "TCP ",
     "millisUnit": "مللي ثانية",
     "statuses": {
       "blocked": "محظور",
-      "cached": "مخزن",
-      "challenge": "تحدي",
-      "custom_config_manual_only": "يدوي",
+      "cached": "مخزّن مؤقتًا",
+      "challenge": "يلزم تحقق إضافي",
+      "custom_config_manual_only": "الإعداد المخصّص يتطلّب اختبارًا يدويًا",
       "error": "خطأ",
       "manual": "يدوي",
       "ok": "جيد",
       "partial": "جزئي",
       "tcp_error": "خطأ TCP",
       "tcp_timeout": "انتهت مهلة TCP",
-      "timeout": "مهلة",
+      "timeout": "انتهت المهلة",
       "unreachable": "غير متاح",
       "validation_timeout": "انتهت مهلة التحقق"
     }
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "تم ضبط التحديث التلقائي للاشتراك على {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "حُفظت إعدادات التحقق: {0} • حجم الدفعة {1} • التحديثات المتزامنة {2} • مرات إعادة المحاولة {3} • حجم مجموعة التحقق {4}",
     "CUSTOM_DNS_SAVED": "تم حفظ DNS المخصص",
     "CUSTOM_DNS_DISABLED": "تم تعطيل DNS المخصص",
     "FIND_BEST_FROM_SUBSCRIPTION": "جارٍ العثور على أفضل موقع من الاشتراك...",
@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "الوسيط جاهز على هذا الحاسوب",
     "DESKTOP_APP_INITIALIZED": "تم بدء التطبيق",
     "RUNTIME_MODE.VPN": "وضع التشغيل: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "وضع التشغيل: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "وضع التشغيل: الوسيط",
     "LOCAL_PROXY": "وسيط محلي: {0}",
     "RUNTIME_LOG": "سجل التشغيل: {0}",
     "PREFLIGHT_PASSED.VPN": "نجحت فحوصات وضع VPN",
@@ -125,16 +125,16 @@
     "LOCATION_REMOVED": "أزيل الموقع: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "أزيل الموقع المحدد. توقف VPN: {1}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "أزيل الموقع المحدد. توقف الوكيل: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "تم التراجع عن تغيير الموقع لأن VPN لم يتوقف",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "تم التراجع عن تغيير الموقع لأن الوكيل لم يتوقف",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "تم التراجع عن حذف الموقع لتعذّر إيقاف VPN",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "تم التراجع عن حذف الموقع لتعذّر إيقاف الوسيط",
     "IMPORT_LOCATIONS_BLOCKED": "انتقل إلى المواقع المحفوظة لاستيراد المواقع",
     "IMPORT_LOCATIONS_FAILED": "فشل استيراد المواقع",
     "LOCATIONS_IMPORTED": "المواقع تم الاستيراد",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "الموقع المحدد لم يعد متاحاً",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "تم استيراد المواقع. الموقع المحدد لم يعد متاحاً، وتم إيقاف VPN",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "تم استيراد المواقع. الموقع المحدد لم يعد متاحاً، وتم إيقاف الوكيل",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "تم التراجع عن تغيير الموقع لأن VPN لم يتوقف",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "تم التراجع عن تغيير الموقع لأن الوكيل لم يتوقف",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "تم التراجع عن استيراد المواقع لتعذّر إيقاف VPN",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "تم التراجع عن استيراد المواقع لتعذّر إيقاف الوسيط",
     "CLIPBOARD_EMPTY": "الحافظة فارغة",
     "CLIPBOARD_READ_FAILED": "الحافظة قراءة فشل",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "تم تحميل نص الاشتراك في تبويب الملف الشخصي",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "جارٍ فحص سرعة TCP لـ {0}...",
     "CHECKING_LOCATIONS": "جارٍ فحص {0} موقع...",
     "CHECKING_LOCATION_SOURCE": "جارٍ فحص {0} موقع من {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "جارٍ اختبار المواقع على دفعات من الأسرع إلى الأبطأ حتى ينجح الاتصال بموقع الاختبار…",
     "TESTING_LOCATIONS_RANGE": "جارٍ اختبار المواقع {0}-{1} من {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "جارٍ العثور على أفضل موقع من الاشتراك... جارٍ اختبار أسرع المرشحين على دفعات...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "جارٍ العثور على أفضل موقع من المواقع المحفوظة... جارٍ اختبار أسرع المرشحين على دفعات...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "جارٍ تحديث {0}...",
     "LOCATION_REFRESHED_COUNT": "تم تحديث {0} موقع",
     "LOCATIONS_REFRESHED_COUNT": "تم تحديث {0} مواقع",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "جارٍ تحديد بلدك…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "تعذّر التحقق من {0}. جارٍ تجربة الموقع التالي…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "عدد المواقع المستبعدة في بلدك: {0}",
+    "TRYING_BEST_CANDIDATE": "جارٍ تجربة الموقع المرشح {0} من {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "جارٍ التحقق من إمكانية الوصول إلى المورد المحظور عبر {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "حُفظ إعداد DNS الآمن التلقائي",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "أدخل عنوانًا صالحًا لخادم DoH أو DoT مخصّص",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "تم استيراد مفتاح توجيه SSH الخاص",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "تعذّر استيراد مفتاح توجيه SSH الخاص: {0}",
     "HOME_SSH_SETTINGS_INVALID": "إعدادات توجيه SSH غير صالحة: {0}",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "وضع مصدر الملف: المواقع الحالية"
+      "target": "مصدر الملف: المواقع المحفوظة"
     }
   ],
   "legacyReplacements": [
@@ -1050,19 +1050,19 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "تم التراجع عن تغيير الموقع لأن الوكيل لم يتوقف"
+      "target": "تم التراجع عن حذف الموقع لتعذّر إيقاف الوسيط"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "تم التراجع عن تغيير الموقع لأن VPN لم يتوقف"
+      "target": "تم التراجع عن حذف الموقع لتعذّر إيقاف VPN"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "تم التراجع عن تغيير الموقع لأن الوكيل لم يتوقف"
+      "target": "تم التراجع عن استيراد المواقع لتعذّر إيقاف الوسيط"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "تم التراجع عن تغيير الموقع لأن VPN لم يتوقف"
+      "target": "تم التراجع عن استيراد المواقع لتعذّر إيقاف VPN"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",

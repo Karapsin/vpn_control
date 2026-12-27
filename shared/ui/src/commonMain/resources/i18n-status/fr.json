@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Meilleur emplacement : ",
-    "test": "test ",
+    "test": "vérification ",
     "primary": "test principal : ",
     "secondary": "test secondaire : ",
     "tcp": "TCP : ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Actualisation automatique de l'abonnement : {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Paramètres de test enregistrés : {0} • taille du lot : {1} • actualisations simultanées : {2} • nouvelles tentatives : {3} • emplacements par série : {4}",
     "CUSTOM_DNS_SAVED": "DNS personnalisé enregistré",
     "CUSTOM_DNS_DISABLED": "DNS personnalisé désactivé",
     "FIND_BEST_FROM_SUBSCRIPTION": "Recherche du meilleur emplacement dans l'abonnement...",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "Emplacement sélectionné : {0}",
     "LOCATION_CHECKED": "Emplacement vérifié : {0}",
     "LOCATION_CHECK_FAILED": "Vérification d'emplacement échouée",
-    "LOCATION_EDITED": "Emplacement # modifié : {0}",
+    "LOCATION_EDITED": "Emplacement n° {0} modifié",
     "SAMPLE_RULE_SET_ADDED": "Ensemble de règles d'exemple ajouté",
     "RULE_SET_DELETED": "Ensemble de règles {0} supprimé",
     "ROUTING_RULES_SAVED": "Règles de routage enregistrées",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Vérification de la vitesse TCP pour {0}...",
     "CHECKING_LOCATIONS": "Vérification de {0} emplacements...",
     "CHECKING_LOCATION_SOURCE": "Vérification de {0} emplacements ({searchSourceLabel:1})...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Test des emplacements par groupes, du plus rapide au plus lent, jusqu’à ce que le site de test soit accessible…",
     "TESTING_LOCATIONS_RANGE": "Test des emplacements {0}-{1} sur {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Recherche du meilleur emplacement dans l'abonnement... Test des candidats les plus rapides par lots...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Recherche du meilleur emplacement parmi les emplacements enregistrés... Test des candidats les plus rapides par lots...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Actualisation de {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} emplacement actualisé",
     "LOCATIONS_REFRESHED_COUNT": "{0} emplacements actualisés",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Détection de votre pays…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Échec de la vérification pour {0}. Essai de l’emplacement suivant…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Emplacements exclus dans votre pays : {0}",
+    "TRYING_BEST_CANDIDATE": "Essai de l’emplacement {0}/{1} : {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Vérification de l’accès à la ressource bloquée via {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Paramètres du DNS sécurisé automatique enregistrés",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Saisissez une adresse DoH ou DoT personnalisée valide",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Clé privée du Routage SSH importée",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Impossible d'importer la clé privée du Routage SSH : {0}",
     "HOME_SSH_SETTINGS_INVALID": "Les paramètres du Routage SSH sont invalides : {0}",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "Échec des outils route/DNS : "
+      "target": "Échec des outils de routage et de DNS : "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "outils route/DNS"
+      "target": "outils de routage et de DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Les outils route/DNS Windows sont indisponibles. Le mode VPN nécessite netsh.exe et les cmdlets DNS client PowerShell."
+      "target": "Les outils de routage et de DNS de Windows sont indisponibles. Le mode VPN nécessite netsh.exe et les commandes PowerShell du client DNS."
     }
   ],
   "legacyExact": [
@@ -1342,7 +1342,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "Emplacement # modifié : "
+      "target": "Emplacement modifié n° "
     },
     {
       "source": "App mode: ",

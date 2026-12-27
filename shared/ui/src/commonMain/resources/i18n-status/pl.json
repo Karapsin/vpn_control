@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Najlepsza: ",
-    "test": "test ",
+    "test": "wynik testu: ",
     "primary": "główna ",
     "secondary": "dodatkowa ",
     "tcp": "TCP ",
@@ -32,11 +32,11 @@
       "manual": "ręcznie",
       "ok": "OK",
       "partial": "częściowo",
-      "tcp_error": "błąd tcp",
-      "tcp_timeout": "limit czasu tcp",
-      "timeout": "limit czasu",
+      "tcp_error": "błąd TCP",
+      "tcp_timeout": "przekroczono limit czasu TCP",
+      "timeout": "przekroczono limit czasu",
       "unreachable": "nieosiągalne",
-      "validation_timeout": "limit czasu walidacji"
+      "validation_timeout": "przekroczono limit czasu weryfikacji"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Automatyczne odświeżanie subskrypcji ustawione na {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Zapisano ustawienia weryfikacji: {0} • rozmiar partii: {1} • odświeżanie: {2} • ponowienia: {3} • okno: {4}",
     "CUSTOM_DNS_SAVED": "Niestandardowy DNS zapisany",
     "CUSTOM_DNS_DISABLED": "Niestandardowy DNS wyłączony",
     "FIND_BEST_FROM_SUBSCRIPTION": "Wyszukiwanie najlepszej lokalizacji z subskrypcji...",
@@ -63,14 +63,14 @@
     "RUNTIME_MODE.VPN": "Tryb uruchomieniowy: VPN",
     "RUNTIME_MODE.PROXY_ONLY": "Tryb uruchomieniowy: Proxy",
     "LOCAL_PROXY": "Lokalny proxy: {0}",
-    "RUNTIME_LOG": "Dziennik runtime: {0}",
+    "RUNTIME_LOG": "Dziennik działania: {0}",
     "PREFLIGHT_PASSED.VPN": "Kontrola wstępna trybu VPN zakończona pomyślnie",
     "PREFLIGHT_PASSED.PROXY_ONLY": "Kontrola wstępna trybu tylko proxy zakończona pomyślnie",
     "PREFLIGHT_FAILED.VPN": "Kontrola wstępna trybu VPN nie powiodła się: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Kontrola wstępna trybu tylko proxy nie powiodła się: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Możliwość desktopowego VPN: gotowa",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Możliwość desktopowego VPN: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Możliwość desktopowego VPN: niegotowe",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN na komputerze: gotowe",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN na komputerze: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN na komputerze: brak gotowości",
     "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Brak lokalizacji dostępnych do testu wydajności",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Wyszukiwanie najlepszej lokalizacji przekroczyło limit czasu; bieżące połączenie zostaje zachowane",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Odświeżanie subskrypcji zakończone. Wyszukiwanie najlepszej lokalizacji...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Odświeżanie subskrypcji zakończone, ale do przełączenia w tle wymagane jest uprawnienie VPN. Poprzednia lokalizacja VPN została zachowana jako zapasowa.",
     "NO_SUITABLE_LOCATION_FOUND": "Nie znaleziono odpowiedniej lokalizacji",
-    "BEST_LOCATION_NOT_MAPPED": "Nie można dopasować najlepszej lokalizacji do listy desktopowej",
+    "BEST_LOCATION_NOT_MAPPED": "Nie znaleziono najlepszej lokalizacji na liście na komputerze",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Aktywowano wszystkie subskrypcje",
     "ACTIVATED_SUBSCRIPTION": "Aktywowano {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Sprawdzanie szybkości TCP dla {0}...",
     "CHECKING_LOCATIONS": "Sprawdzanie lokalizacji: {0}...",
     "CHECKING_LOCATION_SOURCE": "Sprawdzanie {0} lokalizacji ({searchSourceLabel:1})...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Sprawdzamy lokalizacje grupami, od najszybszych do najwolniejszych, aż uda się otworzyć stronę testową…",
     "TESTING_LOCATIONS_RANGE": "Testowanie lokalizacji {0}-{1} z {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Szukanie najlepszej lokalizacji z subskrypcji... Testowanie najszybszych kandydatów partiami...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Szukanie najlepszej lokalizacji z zapisanych lokalizacji... Testowanie najszybszych kandydatów partiami...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Odświeżanie {0}...",
     "LOCATION_REFRESHED_COUNT": "Odświeżono {0} lokalizację",
     "LOCATIONS_REFRESHED_COUNT": "Odświeżono lokalizacje: {0}",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Ustalamy, w jakim kraju się znajdujesz…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Weryfikacja lokalizacji „{0}” nie powiodła się. Próbujemy następnej lokalizacji…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Pominięte lokalizacje w Twoim kraju: {0}",
+    "TRYING_BEST_CANDIDATE": "Sprawdzanie lokalizacji {0} z {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Sprawdzanie dostępu do zablokowanego zasobu przez lokalizację „{0}”…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Zapisano ustawienia automatycznego bezpiecznego DNS",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Wpisz prawidłowy adres serwera DoH lub DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Klucz prywatny routingu SSH zaimportowany",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Nie udało się zaimportować klucza prywatnego routingu SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Nieprawidłowe ustawienia routingu SSH: {0}",
@@ -382,7 +382,7 @@
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "Wklej prawidłowy link importu remote-profile sing-box albo bezpośredni URL subskrypcji."
+      "target": "Wklej prawidłowy link do importu zdalnego profilu sing-box lub bezpośredni adres URL subskrypcji."
     },
     {
       "source": "VPN import link",
@@ -482,7 +482,7 @@
     },
     {
       "source": "Desktop app initialized",
-      "target": "Aplikacja desktopowa zainicjowana"
+      "target": "Uruchomiono aplikację na komputerze"
     },
     {
       "source": "App initialized",
@@ -646,7 +646,7 @@
     },
     {
       "source": "Runtime log: ",
-      "target": "Dziennik runtime: "
+      "target": "Dziennik działania: "
     },
     {
       "source": "VPN mode preflight passed",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Możliwość desktopowego VPN: gotowa"
+      "target": "VPN na komputerze: gotowe"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Możliwość desktopowego VPN: "
+      "target": "VPN na komputerze: "
     },
     {
       "source": "VPN mode available",
@@ -730,11 +730,11 @@
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
-      "target": "Desktopowy tryb VPN wymaga CAP_NET_ADMIN. Uruchom jako root albo nadaj sing-box capability: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
+      "target": "Tryb VPN na komputerze wymaga CAP_NET_ADMIN. Uruchom program jako root lub nadaj programowi sing-box uprawnienia poleceniem sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Narzędzia routingu/DNS Windows są niedostępne. Tryb VPN wymaga netsh.exe oraz poleceń cmdlet klienta DNS w PowerShell."
+      "target": "Narzędzia do obsługi routingu i DNS w systemie Windows są niedostępne. Tryb VPN wymaga netsh.exe oraz poleceń programu PowerShell dla klienta DNS."
     },
     {
       "source": "VPN ready on this computer",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Tryb źródła profilu: BIEŻĄCE_LOKALIZACJE"
+      "target": "Źródło profilu: zapisane lokalizacje"
     }
   ],
   "legacyReplacements": [
@@ -1470,7 +1470,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Nie można dopasować najlepszej lokalizacji do listy desktopowej"
+      "target": "Nie znaleziono najlepszej lokalizacji na liście na komputerze"
     },
     {
       "source": "VPN ready on this computer",
@@ -1482,11 +1482,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Powłoka desktopowego VPN gotowa"
+      "target": "VPN na komputerze jest gotowy"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Powłoka desktopowego proxy gotowa"
+      "target": "Serwer proxy na komputerze jest gotowy"
     },
     {
       "source": "VPN started on ",

@@ -18,15 +18,15 @@
   },
   "benchmark": {
     "best": "ល្អបំផុត៖ ",
-    "test": "test ",
+    "test": "សាកល្បង៖ ",
     "primary": "ចម្បង ",
     "secondary": "បន្ទាប់បន្សំ ",
     "tcp": "TCP ",
     "millisUnit": "ms",
     "statuses": {
       "blocked": "បានរារាំង",
-      "cached": "បាន cache",
-      "challenge": "ត្រូវការការផ្ទៀងផ្ទាត់ challenge",
+      "cached": "បានរក្សាទុកបណ្ដោះអាសន្ន",
+      "challenge": "ត្រូវការការផ្ទៀងផ្ទាត់បន្ថែម",
       "custom_config_manual_only": "ការកំណត់ផ្ទាល់ខ្លួនតែដោយដៃ",
       "error": "កំហុស",
       "manual": "ដោយដៃ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "បានកំណត់ការធ្វើបច្ចុប្បន្នភាពការជាវស្វ័យប្រវត្តិទៅ {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "បានរក្សាទុកការកំណត់ការផ្ទៀងផ្ទាត់៖ {0} • ទំហំកញ្ចប់ {1} • ធ្វើបច្ចុប្បន្នភាពព្រមគ្នា {2} • សាកល្បងឡើងវិញ {3} • ទំហំក្រុមផ្ទៀងផ្ទាត់ {4}",
     "CUSTOM_DNS_SAVED": "DNS ផ្ទាល់ខ្លួនបានរក្សាទុក",
     "CUSTOM_DNS_DISABLED": "DNS ផ្ទាល់ខ្លួនបានបិទ",
     "FIND_BEST_FROM_SUBSCRIPTION": "កំពុងរកទីតាំងល្អបំផុតពីការជាវ...",
@@ -60,10 +60,10 @@
     "CONNECTION_READY_ON_COMPUTER.VPN": "VPN រួចរាល់នៅលើកុំព្យូទ័រនេះ",
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "ប្រូកស៊ីរួចរាល់នៅលើកុំព្យូទ័រនេះ",
     "DESKTOP_APP_INITIALIZED": "កម្មវិធីបានចាប់ផ្តើម",
-    "RUNTIME_MODE.VPN": "របៀប runtime៖ VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "របៀប runtime៖ Proxy",
+    "RUNTIME_MODE.VPN": "របៀប ពេលដំណើរការ៖ VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "របៀប ពេលដំណើរការ៖ ប្រូកស៊ី",
     "LOCAL_PROXY": "ប្រូកស៊ីមូលដ្ឋាន៖ {0}",
-    "RUNTIME_LOG": "កំណត់ត្រា runtime៖ {0}",
+    "RUNTIME_LOG": "កំណត់ត្រា ពេលដំណើរការ៖ {0}",
     "PREFLIGHT_PASSED.VPN": "ការត្រួតពិនិត្យមុនដំណើរការរបៀប VPN បានជោគជ័យ",
     "PREFLIGHT_PASSED.PROXY_ONLY": "ការត្រួតពិនិត្យមុនដំណើរការរបៀបតែប្រូកស៊ីបានជោគជ័យ",
     "PREFLIGHT_FAILED.VPN": "ការត្រួតពិនិត្យមុនដំណើរការរបៀប VPN បរាជ័យ៖ {checkCount}",
@@ -71,7 +71,7 @@
     "DESKTOP_VPN_CAPABILITY_READY": "សមត្ថភាព VPN លើកុំព្យូទ័រ៖ រួចរាល់",
     "DESKTOP_VPN_CAPABILITY_ERROR": "សមត្ថភាព VPN លើកុំព្យូទ័រ៖ {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "សមត្ថភាព VPN លើកុំព្យូទ័រ៖ មិនទាន់រួចរាល់",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "គ្មានទីតាំងសម្រាប់ benchmark ទេ",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "គ្មានទីតាំងសម្រាប់តេស្តល្បឿន ទេ",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "ការស្វែងរកទីតាំងល្អបំផុតអស់ពេល។ កំពុងរក្សាការតភ្ជាប់បច្ចុប្បន្ន",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "ការស្វែងរកទីតាំងបានបោះបង់",
@@ -107,8 +107,8 @@
     "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.FALSE": "បានលាក់ស្ថិតិចរាចរណ៍ផ្ទាល់",
     "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.TRUE": "បានបើកសរុបតាមកម្រងព័ត៌មាន",
     "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.FALSE": "បានលាក់សរុបតាមកម្រងព័ត៌មាន",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "បានបើកប្រវត្តិ latency",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "បានលាក់ប្រវត្តិ latency",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "បានបើកប្រវត្តិភាពយឺតយ៉ាវ",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "បានលាក់ប្រវត្តិភាពយឺតយ៉ាវ",
     "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.TRUE": "បានបើកកំណត់ត្រាការតភ្ជាប់",
     "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.FALSE": "បានលាក់កំណត់ត្រាការតភ្ជាប់",
     "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.TRUE": "បានបើកឧបករណ៍សាកល្បងការតភ្ជាប់",
@@ -203,9 +203,9 @@
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "បរាជ័យក្នុងការបញ្ឈប់ VPN មុនចេញ",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "បរាជ័យក្នុងការបញ្ឈប់ប្រូកស៊ីមុនចេញ",
     "CONNECTION_START_CANCELLED.VPN": "បានបោះបង់ការចាប់ផ្តើម VPN",
-    "CONNECTION_START_CANCELLED.PROXY_ONLY": "បានបោះបង់ការចាប់ផ្តើម Proxy",
+    "CONNECTION_START_CANCELLED.PROXY_ONLY": "បានបោះបង់ការចាប់ផ្តើម ប្រូកស៊ី",
     "CONNECTION_STOP_CANCELLED.VPN": "បានបោះបង់ការបញ្ឈប់ VPN",
-    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "បានបោះបង់ការបញ្ឈប់ Proxy",
+    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "បានបោះបង់ការបញ្ឈប់ ប្រូកស៊ី",
     "LOCATION_SEARCH_CANCELLED_STOP_FAILED": "បានបោះបង់ការស្វែងរកទីតាំង។ បរាជ័យក្នុងការបញ្ឈប់ {connectionLabel:0}: {1}",
     "NO_SUBSCRIPTIONS_SAVED": "មិនទាន់មានការជាវដែលបានរក្សាទុកទេ",
     "NO_REMOTE_SOURCE": "កំណត់ប្រភពពីចម្ងាយជាមុន",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "កំពុងពិនិត្យល្បឿន TCP សម្រាប់ {0}...",
     "CHECKING_LOCATIONS": "កំពុងពិនិត្យទីតាំងចំនួន {0}...",
     "CHECKING_LOCATION_SOURCE": "កំពុងពិនិត្យទីតាំង {searchSourceLabel:1} ចំនួន {0}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "កំពុងសាកល្បងទីតាំងជាក្រុមពីលឿនបំផុតទៅយឺតបំផុត រហូតដល់បើកគេហទំព័រសាកល្បងបាន…",
     "TESTING_LOCATIONS_RANGE": "កំពុងសាកល្បងទីតាំង {0}-{1} ក្នុងចំណោម {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "កំពុងស្វែងរកទីតាំងល្អបំផុតពីការជាវ... កំពុងសាកល្បងជម្រើសដែលលឿនបំផុតជាក្រុម...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "កំពុងស្វែងរកទីតាំងល្អបំផុតពីទីតាំងដែលបានរក្សាទុក... កំពុងសាកល្បងជម្រើសដែលលឿនបំផុតជាក្រុម...",
@@ -260,7 +260,7 @@
     "SUBSCRIPTION_RECEIVED": "បានទទួលការជាវ។ ពិនិត្យ ហើយរក្សាទុកវានៅផ្ទាំងកម្រងព័ត៌មាន។",
     "SUBSCRIPTION_LINK_RECEIVED": "បានទទួលតំណការជាវ។ ពិនិត្យ ហើយរក្សាទុកវានៅផ្ទាំងកម្រងព័ត៌មាន។",
     "LOCATION_CONFIG_RECEIVED": "បានទទួលការកំណត់រចនាសម្ព័ន្ធទីតាំង។ ពិនិត្យ ហើយរក្សាទុកវានៅផ្ទាំងទីតាំង។",
-    "SHARED_TEXT_UNSUPPORTED_IMPORT": "អត្ថបទដែលបានចែករំលែកមិនមែនជា payload នាំចូលដែលគាំទ្រទេ",
+    "SHARED_TEXT_UNSUPPORTED_IMPORT": "មិនអាចនាំចូលអត្ថបទដែលបានចែករំលែកនេះបានទេ",
     "PASTE_SUBSCRIPTION_REQUIRED": "បិទភ្ជាប់ URL ការជាវ ឬជ្រើសមួយពីបញ្ជី",
     "SUBSCRIPTION_SAVED": "ការជាវបានរក្សាទុក",
     "INVALID_REMOTE_SOURCE": "ប្រភពពីចម្ងាយមិនត្រឹមត្រូវ",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "កំពុងធ្វើបច្ចុប្បន្នភាព {0}...",
     "LOCATION_REFRESHED_COUNT": "បានធ្វើបច្ចុប្បន្នភាពទីតាំងចំនួន {0}",
     "LOCATIONS_REFRESHED_COUNT": "បានធ្វើបច្ចុប្បន្នភាពទីតាំងចំនួន {0}",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "កំពុងកំណត់ប្រទេសរបស់អ្នក…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "ការផ្ទៀងផ្ទាត់ {0} បរាជ័យ។ កំពុងសាកល្បងទីតាំងបន្ទាប់…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "ចំនួនទីតាំងដែលបានដកចេញព្រោះស្ថិតនៅក្នុងប្រទេសរបស់អ្នក៖ {0}",
+    "TRYING_BEST_CANDIDATE": "កំពុងសាកល្បងទីតាំងទី {0} ក្នុងចំណោម {1}៖ {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "កំពុងពិនិត្យថាតើអាចចូលប្រើធនធានដែលបានរារាំងតាមរយៈ {0} បានឬអត់…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "បានរក្សាទុកការកំណត់ DNS សុវត្ថិភាពស្វ័យប្រវត្តិ",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "បញ្ចូលអាសយដ្ឋានម៉ាស៊ីនមេ DoH ឬ DoT ផ្ទាល់ខ្លួនដែលត្រឹមត្រូវ",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "សោឯកជនការបញ្ជូនផ្លូវ SSH បាននាំចូល",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "មិនអាចនាំចូលសោឯកជនការបញ្ជូនផ្លូវ SSH បានទេ: {0}",
     "HOME_SSH_SETTINGS_INVALID": "ការកំណត់ការបញ្ជូនផ្លូវ SSH មិនត្រឹមត្រូវ: {0}",
@@ -342,7 +342,7 @@
     },
     {
       "source": "The URL must include a valid HTTPS host",
-      "target": "URL ត្រូវតែមាន host HTTPS ត្រឹមត្រូវ"
+      "target": "URL ត្រូវតែមាន ម៉ាស៊ីន HTTPS ត្រឹមត្រូវ"
     },
     {
       "source": "Paste a valid https:// subscription URL.",
@@ -378,7 +378,7 @@
     },
     {
       "source": "The import link could not be parsed",
-      "target": "មិនអាច parse តំណនាំចូលបានទេ"
+      "target": "មិនអាច វិភាគតំណនាំចូលបានទេ"
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
@@ -402,7 +402,7 @@
     },
     {
       "source": "The import payload could not be decoded",
-      "target": "មិនអាច decode payload នាំចូលបានទេ"
+      "target": "មិនអាច អានទិន្នន័យ នាំចូលបានទេ"
     },
     {
       "source": "vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
@@ -422,7 +422,7 @@
     },
     {
       "source": "Remote source must be a valid https:// URL with a host.",
-      "target": "ប្រភពពីចម្ងាយត្រូវតែជា URL https:// ត្រឹមត្រូវដែលមាន host។"
+      "target": "ប្រភពពីចម្ងាយត្រូវតែជា URL https:// ត្រឹមត្រូវដែលមាន ម៉ាស៊ីន។"
     },
     {
       "source": "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead.",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "សែលផ្ទៃតុ៖ ហូឡង់ ពី Whitelists"
+      "target": "សែលផ្ទៃតុ៖ ហូឡង់ពីបញ្ជីអនុញ្ញាត"
     },
     {
       "source": "Desktop app initialized",
@@ -538,11 +538,11 @@
     },
     {
       "source": "Latency history enabled",
-      "target": "បានបើកប្រវត្តិ latency"
+      "target": "បានបើកប្រវត្តិភាពយឺតយ៉ាវ"
     },
     {
       "source": "Latency history hidden",
-      "target": "បានលាក់ប្រវត្តិ latency"
+      "target": "បានលាក់ប្រវត្តិភាពយឺតយ៉ាវ"
     },
     {
       "source": "Live traffic stats enabled",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "គ្មានទីតាំងសម្រាប់ benchmark ទេ"
+      "target": "គ្មានទីតាំងសម្រាប់តេស្តល្បឿន ទេ"
     },
     {
       "source": "No subscriptions to refresh",
@@ -618,7 +618,7 @@
     },
     {
       "source": "Shared text is not a supported import payload",
-      "target": "អត្ថបទដែលបានចែករំលែកមិនមែនជា payload នាំចូលដែលគាំទ្រទេ"
+      "target": "មិនអាចនាំចូលអត្ថបទដែលបានចែករំលែកនេះបានទេ"
     },
     {
       "source": "Subscription deleted",
@@ -638,7 +638,7 @@
     },
     {
       "source": "Runtime mode: ",
-      "target": "របៀប runtime៖ "
+      "target": "របៀប ពេលដំណើរការ៖ "
     },
     {
       "source": "Local proxy: ",
@@ -646,7 +646,7 @@
     },
     {
       "source": "Runtime log: ",
-      "target": "កំណត់ត្រា runtime៖ "
+      "target": "កំណត់ត្រា ពេលដំណើរការ៖ "
     },
     {
       "source": "VPN mode preflight passed",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "បរាជ័យឧបករណ៍ route/DNS៖ "
+      "target": "បរាជ័យឧបករណ៍ បញ្ជូនផ្លូវ និង DNS៖ "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "ឧបករណ៍ route/DNS"
+      "target": "ឧបករណ៍ បញ្ជូនផ្លូវ និង DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "មិនអាចប្រើឧបករណ៍ផ្លូវ/DNS របស់ Windows បានទេ។ របៀប VPN ត្រូវការ netsh.exe និងពាក្យបញ្ជា PowerShell សម្រាប់ DNS client។"
+      "target": "មិនអាចប្រើឧបករណ៍ផ្លូវ/DNS របស់ Windows បានទេ។ របៀប VPN ត្រូវការ netsh.exe និងពាក្យបញ្ជា PowerShell សម្រាប់ កម្មវិធីភ្ញៀវ DNS។"
     },
     {
       "source": "VPN ready on this computer",
@@ -1000,7 +1000,7 @@
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "កំពុងចាប់ផ្តើម proxy ជាមួយទីតាំងល្អបំផុតថ្មី..."
+      "target": "កំពុងចាប់ផ្តើម ប្រូកស៊ី ជាមួយទីតាំងល្អបំផុតថ្មី..."
     },
     {
       "source": "Desktop VPN capability: ready",
@@ -1016,7 +1016,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "មិនអាចប្រើឧបករណ៍ផ្លូវ/DNS របស់ Windows បានទេ។ របៀប VPN ត្រូវការ netsh.exe និងពាក្យបញ្ជា PowerShell សម្រាប់ DNS client។"
+      "target": "មិនអាចប្រើឧបករណ៍ផ្លូវ/DNS របស់ Windows បានទេ។ របៀប VPN ត្រូវការ netsh.exe និងពាក្យបញ្ជា PowerShell សម្រាប់ កម្មវិធីភ្ញៀវ DNS។"
     },
     {
       "source": "Desktop VPN shell ready",
@@ -1024,7 +1024,7 @@
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "សែល proxy លើកុំព្យូទ័រ រួចរាល់"
+      "target": "សែល ប្រូកស៊ី លើកុំព្យូទ័រ រួចរាល់"
     }
   ],
   "legacyReplacements": [
@@ -1510,7 +1510,7 @@
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "សែល proxy លើកុំព្យូទ័រ រួចរាល់"
+      "target": "សែល ប្រូកស៊ី លើកុំព្យូទ័រ រួចរាល់"
     },
     {
       "source": "VPN started on ",
@@ -1602,7 +1602,7 @@
     },
     {
       "source": "Failed to benchmark ",
-      "target": "បរាជ័យក្នុងការ benchmark "
+      "target": "បរាជ័យក្នុងការធ្វើតេស្តល្បឿន "
     },
     {
       "source": "Activated ",

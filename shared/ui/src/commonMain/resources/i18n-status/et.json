@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Parim: ",
-    "test": "test ",
+    "test": "kontroll ",
     "primary": "esmane ",
     "secondary": "teisene ",
     "tcp": "tcp ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Tellimuse automaatvärskendus: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Testiseaded on salvestatud: {0} • rühma suurus {1} • korraga värskendusi {2} • korduskatseid {3} • asukohti kontrollirühmas {4}",
     "CUSTOM_DNS_SAVED": "Kohandatud DNS salvestatud",
     "CUSTOM_DNS_DISABLED": "Kohandatud DNS keelatud",
     "FIND_BEST_FROM_SUBSCRIPTION": "Tellimusest parima asukoha otsimine...",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Kontrollitakse {0} TCP-kiirust...",
     "CHECKING_LOCATIONS": "Kontrollitakse {0} asukohta...",
     "CHECKING_LOCATION_SOURCE": "Kontrollitakse {0} {searchSourceLabel:1} asukohta...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Asukohti testitakse rühmade kaupa kiireimast aeglaseimani, kuni testsait on kättesaadav…",
     "TESTING_LOCATIONS_RANGE": "Testitakse asukohti {0}-{1} / {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Otsitakse tellimusest parimat asukohta... Kiireimaid kandidaate testitakse partiidena...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Otsitakse salvestatud asukohtade seast parimat asukohta... Kiireimaid kandidaate testitakse partiidena...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Värskendatakse {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} asukoht värskendatud",
     "LOCATIONS_REFRESHED_COUNT": "{0} asukohta värskendatud",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Tuvastatakse sinu asukohariiki…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Asukoha {0} kontroll ebaõnnestus. Proovitakse järgmist asukohta…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Sinu asukohariigis välistatud asukohti: {0}",
+    "TRYING_BEST_CANDIDATE": "Proovitakse asukohta {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Kontrollitakse juurdepääsu blokeeritud ressursile asukoha {0} kaudu…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Automaatse turvalise DNS-i seaded on salvestatud",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Sisesta kehtiv kohandatud DoH või DoT lõpp-punkt",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH-marsruutimine: privaatvõti imporditud",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH-marsruutimine: privaatvõtme importimine ebaõnnestus: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH-marsruutimine: seaded on vigased: {0}",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Profiili allika režiim: praegused asukohad"
+      "target": "Profiili allikas: Salvestatud asukohad"
     }
   ],
   "legacyReplacements": [

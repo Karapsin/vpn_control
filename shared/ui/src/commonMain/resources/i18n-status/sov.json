@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Передовой узел связи: ",
-    "test": "test ",
+    "test": "испытание: ",
     "primary": "основная проверка: ",
     "secondary": "резервная проверка: ",
     "tcp": "TCP: ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Автообновление сводки: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Параметры проверки утверждены: {0} • группа {1} • обновлений: {2} • повторов: {3} • окно {4}",
     "CUSTOM_DNS_SAVED": "Персональный DNS сохранен",
     "CUSTOM_DNS_DISABLED": "Персональный DNS отключен",
     "FIND_BEST_FROM_SUBSCRIPTION": "Поиск передового узла связи из сводки...",
@@ -87,7 +87,7 @@
     "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Ретранслятор запущен, но передовой узел связи сохранить не удалось",
     "BACKGROUND_REFRESH_FINDING_BEST": "Обновление сводки завершено. Поиск передового узла связи...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Обновление сводки завершено, но для фонового переключения требуется разрешение спецканала. Предыдущий узел спецканала оставлен резервным.",
-    "NO_SUITABLE_LOCATION_FOUND": "Подходящая узел связи не найдена",
+    "NO_SUITABLE_LOCATION_FOUND": "Подходящий узел связи не найден",
     "BEST_LOCATION_NOT_MAPPED": "Передовой узел связи не удалось сопоставить со списком на компьютере",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Активированы все сводки",
     "ACTIVATED_SUBSCRIPTION": "Сводка {0} активирована",
@@ -116,7 +116,7 @@
     "SUBSCRIPTION_LOCATION_SAVE_READ_ONLY": "Узлы связи из сводки доступны только для чтения. Перейдите к сохранённым узлам, чтобы утвердить правки.",
     "INVALID_LOCATION_CONFIG": "Некорректная конфигурация узла связи",
     "LOCATION_ALREADY_SAVED": "Узел связи уже сохранён: {0}",
-    "LOCATION_EDIT_UNAVAILABLE": "Редактируемая узел связи больше недоступна",
+    "LOCATION_EDIT_UNAVAILABLE": "Редактируемый узел связи больше недоступен",
     "LOCATION_ADDED": "Узел связи добавлен: {0}",
     "LOCATION_UPDATED_AND_MERGED": "Узел связи обновлён и объединён: {0}",
     "LOCATION_UPDATED": "Узел связи обновлён: {0}",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Проверка скорости TCP для {0}...",
     "CHECKING_LOCATIONS": "Проверка узлов связи: {0}...",
     "CHECKING_LOCATION_SOURCE": "Проверка узлов связи {searchSourceLabel:1}: {0}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Проверяем узлы связи группами, начиная с самых быстрых, до выхода на контрольный сайт…",
     "TESTING_LOCATIONS_RANGE": "Испытание узлов связи {0}-{1} из {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Поиск передового узла связи из сводки... Испытание ударных кандидатов бригадами...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Поиск передового узла связи из учтённых узлов... Испытание ударных кандидатов бригадами...",
@@ -243,7 +243,7 @@
     "UPDATED_SELECTED_LOCATION_APPLYING": "Ввод обновлённого выбранного узла связи в строй...",
     "SELECTED_LOCATION_APPLY_FAILED": "Не удалось ввести выбранный узел связи в строй",
     "SELECTED_LOCATION_SELECT_FAILED": "Не удалось назначить узел связи",
-    "UPDATED_SELECTED_LOCATION_APPLY_FAILED": "Не удалось применить обновленную выбранную узел связи",
+    "UPDATED_SELECTED_LOCATION_APPLY_FAILED": "Не удалось ввести в строй обновлённый узел связи",
     "UPDATED_SELECTED_LOCATION_SAVE_FAILED": "Не удалось закрепить обновлённый выбранный узел связи",
     "UPDATED_SELECTED_LOCATION_APPLIED_SAVE_FAILED": "Обновлённый выбранный узел связи введён в строй, но закрепить его не удалось",
     "CONNECTION_STOPPED_KEEP_STATE_CONSISTENT": "{connectionLabel:0} остановлен для сохранения порядка в учёте.",
@@ -264,9 +264,9 @@
     "PASTE_SUBSCRIPTION_REQUIRED": "Вставьте URL сводки или выберите сводку из списка",
     "SUBSCRIPTION_SAVED": "Сводка закреплена",
     "INVALID_REMOTE_SOURCE": "Недействительный удалённый источник",
-    "INVALID_RULE_SET": "Недействительный набор правил",
-    "RULE_SET_ADDED": "Набор правил добавлен",
-    "RULE_SET_UPDATED": "Набор правил обновлён",
+    "INVALID_RULE_SET": "Недействительный набор постановлений",
+    "RULE_SET_ADDED": "Набор постановлений добавлен",
+    "RULE_SET_UPDATED": "Набор постановлений обновлён",
     "ALL_SUBSCRIPTIONS_SELECTED": "Выбраны все сводки",
     "SUBSCRIPTION_SELECTED": "Сводка выбрана",
     "SUBSCRIPTION_REFRESH_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} остановлен. Обновлённые сводки удалили выбранный узел связи.",
@@ -294,7 +294,7 @@
     "BACKGROUND_REFRESH_REPLACEMENT_STOPPED": "{connectionLabel:0} остановлен, потому что сменный узел связи не удалось ввести в строй.",
     "BACKGROUND_REFRESH_RESTORE_OR_STOP_FAILED": "Не удалось штатно восстановить или остановить {connectionLabel:0}: {1}.",
     "BACKGROUND_REFRESH_FAILED": "Фоновое обновление сорвано",
-    "REPLACEMENT_LOCATION_SEARCH_FAILED": "Не удалось найти заменяющую узел связи",
+    "REPLACEMENT_LOCATION_SEARCH_FAILED": "Не удалось найти сменный узел связи",
     "REPLACEMENT_LOCATION_SAVE_FAILED": "Не удалось закрепить сменный узел связи",
     "INVALID_SUBSCRIPTION_URL": "Некорректный URL сводки",
     "SUBSCRIPTION_DELETE_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} остановлен. Удалённая сводка содержала выбранный узел связи.",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Обновление сводки {0}...",
     "LOCATION_REFRESHED_COUNT": "Обновлён узел связи: {0}",
     "LOCATIONS_REFRESHED_COUNT": "Обновлено узлов связи: {0}",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Определяем страну вашего пребывания…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Узел «{0}» не прошёл проверку. На очереди следующий узел связи…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Исключено узлов связи в вашей стране: {0}",
+    "TRYING_BEST_CANDIDATE": "Испытываем узел {0} из {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Проверяем доступ к заблокированному ресурсу через узел «{0}»…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Режим автоматического защищённого DNS утверждён",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Укажите действительный адрес DoH или DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Секретный ключ маршрута связи через SSH принят",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Не удалось принять секретный ключ маршрута связи через SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Директивы маршрута связи через SSH некорректны: {0}",
@@ -382,7 +382,7 @@
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "Вставьте корректную ссылку приёма remote-profile sing-box или прямой URL сводки."
+      "target": "Вставьте действительную ссылку для приёма удалённого профиля sing-box или прямой URL сводки."
     },
     {
       "source": "VPN import link",
@@ -502,7 +502,7 @@
     },
     {
       "source": "Failed to apply updated selected location",
-      "target": "Не удалось применить обновленную выбранную узел связи"
+      "target": "Не удалось ввести в строй обновлённый узел связи"
     },
     {
       "source": "Failed to export diagnostics",
@@ -518,7 +518,7 @@
     },
     {
       "source": "Failed to find a replacement location",
-      "target": "Не удалось найти заменяющую узел связи"
+      "target": "Не удалось найти сменный узел связи"
     },
     {
       "source": "Failed to import file",
@@ -586,7 +586,7 @@
     },
     {
       "source": "No suitable location found",
-      "target": "Подходящая узел связи не найдена"
+      "target": "Подходящий узел связи не найден"
     },
     {
       "source": "Per-profile totals enabled",
@@ -754,7 +754,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Инструменты связи/DNS Windows недоступны. Спецканалу нужны netsh.exe и команды PowerShell для DNS Client."
+      "target": "Средства связи и DNS в Windows недоступны. Для работы спецканала нужны netsh.exe и команды PowerShell для службы DNS."
     }
   ],
   "legacyExact": [
@@ -820,7 +820,7 @@
     },
     {
       "source": "Add at least one saved location first",
-      "target": "Сначала добавьте хотя бы одну учтённую узел связи"
+      "target": "Сначала добавьте хотя бы один учтённый узел связи"
     },
     {
       "source": "Select a location first",
@@ -948,7 +948,7 @@
     },
     {
       "source": "Location to edit is no longer available",
-      "target": "Редактируемая узел связи больше недоступна"
+      "target": "Редактируемый узел связи больше недоступен"
     },
     {
       "source": "Diagnostics export opened",

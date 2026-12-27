@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Nejlepší: ",
-    "test": "test ",
+    "test": "ověření: ",
     "primary": "primární ",
     "secondary": "sekundární ",
     "tcp": "TCP ",
@@ -33,10 +33,10 @@
       "ok": "v pořádku",
       "partial": "částečné",
       "tcp_error": "chyba TCP",
-      "tcp_timeout": "timeout TCP",
-      "timeout": "vypršení časového limitu",
+      "tcp_timeout": "vypršel časový limit TCP",
+      "timeout": "vypršel časový limit",
       "unreachable": "nedostupné",
-      "validation_timeout": "vypršení limitu ověření"
+      "validation_timeout": "vypršel časový limit ověření"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Automatická aktualizace předplatného nastavena na {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Nastavení ověřování bylo uloženo: {0} • dávka: {1} • aktualizace: {2} • opakování: {3} • okno: {4}",
     "CUSTOM_DNS_SAVED": "Vlastní DNS uloženo",
     "CUSTOM_DNS_DISABLED": "Vlastní DNS vypnuto",
     "FIND_BEST_FROM_SUBSCRIPTION": "Hledání nejlepší lokality z předplatného...",
@@ -68,10 +68,10 @@
     "PREFLIGHT_PASSED.PROXY_ONLY": "Předběžná kontrola režimu pouze proxy prošla",
     "PREFLIGHT_FAILED.VPN": "Předběžná kontrola režimu VPN selhala: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Předběžná kontrola režimu pouze proxy selhala: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Schopnost desktopové VPN: připraveno",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Schopnost desktopové VPN: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Schopnost desktopové VPN: není připraveno",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Nejsou k dispozici žádné lokality pro benchmark",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN na počítači: připraveno",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN na počítači: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN na počítači: není připraveno",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Pro měření rychlosti nejsou dostupné žádné lokality",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Hledání nejlepší lokality vypršelo; aktuální připojení zůstává zachováno",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "Hledání lokality zrušeno",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Aktualizace předplatného dokončena. Hledá se nejlepší lokalita...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Aktualizace předplatného dokončena, ale pro přepnutí na pozadí je vyžadováno oprávnění VPN. Předchozí lokalita VPN byla ponechána jako záloha.",
     "NO_SUITABLE_LOCATION_FOUND": "Nenalezena žádná vhodná lokalita",
-    "BEST_LOCATION_NOT_MAPPED": "Nejlepší lokalitu se nepodařilo namapovat na desktopový seznam",
+    "BEST_LOCATION_NOT_MAPPED": "Nejlepší lokalitu se nepodařilo najít v seznamu na počítači",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Aktivována všechna předplatná",
     "ACTIVATED_SUBSCRIPTION": "Aktivováno {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Kontroluje se rychlost TCP pro {0}...",
     "CHECKING_LOCATIONS": "Kontroluje se {0} lokalit...",
     "CHECKING_LOCATION_SOURCE": "Kontroluje se {0} lokalit ({searchSourceLabel:1})...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Ověřujeme lokality po skupinách od nejrychlejších po nejpomalejší, dokud se nepodaří načíst zkušební web…",
     "TESTING_LOCATIONS_RANGE": "Testují se lokality {0}-{1} z {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Hledá se nejlepší lokalita z předplatného... Nejrychlejší kandidáti se testují po dávkách...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Hledá se nejlepší lokalita z uložených lokalit... Nejrychlejší kandidáti se testují po dávkách...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Aktualizuje se {0}...",
     "LOCATION_REFRESHED_COUNT": "Aktualizována {0} lokalita",
     "LOCATIONS_REFRESHED_COUNT": "Aktualizováno lokalit: {0}",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Zjišťujeme, ve které zemi se nacházíte…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Ověření lokality „{0}“ se nezdařilo. Zkoušíme další lokalitu…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Vynechané lokality ve vaší zemi: {0}",
+    "TRYING_BEST_CANDIDATE": "Zkoušíme lokalitu {0} z {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Ověřujeme přístup k blokovanému zdroji přes lokalitu „{0}“…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Nastavení automatického zabezpečeného DNS bylo uloženo",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Zadejte platnou adresu serveru DoH nebo DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Soukromý klíč pro směrování přes SSH importován",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Soukromý klíč pro směrování přes SSH se nepodařilo importovat: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Nastavení směrování přes SSH jsou neplatná: {0}",
@@ -478,11 +478,11 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Desktopové prostředí: Nizozemsko z Whitelists"
+      "target": "Aplikace pro počítač: Nizozemsko ze seznamů povolených adres"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktopová aplikace inicializována"
+      "target": "Aplikace pro počítač byla spuštěna"
     },
     {
       "source": "App initialized",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Nejsou k dispozici žádné lokality pro benchmark"
+      "target": "Pro měření rychlosti nejsou dostupné žádné lokality"
     },
     {
       "source": "No subscriptions to refresh",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Schopnost desktopové VPN: připraveno"
+      "target": "VPN na počítači: připraveno"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Schopnost desktopové VPN: "
+      "target": "VPN na počítači: "
     },
     {
       "source": "VPN mode available",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "selhání nástrojů route/DNS: "
+      "target": "chyba nástrojů pro směrování a DNS: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "nástroje route/DNS"
+      "target": "nástroje pro směrování a DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Nástroje route/DNS ve Windows nejsou dostupné. Režim VPN vyžaduje netsh.exe a rutiny PowerShell klienta DNS."
+      "target": "Nástroje pro směrování a DNS ve Windows nejsou dostupné. Režim VPN vyžaduje netsh.exe a příkazy PowerShellu pro klienta DNS."
     },
     {
       "source": "VPN ready on this computer",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Režim zdroje profilu: uložené polohy"
+      "target": "Zdroj profilu: Uložené lokality"
     },
     {
       "source": "Starting VPN with the new best location...",
@@ -1474,7 +1474,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Nejlepší lokalitu se nepodařilo namapovat na desktopový seznam"
+      "target": "Nejlepší lokalitu se nepodařilo najít v seznamu na počítači"
     },
     {
       "source": "VPN ready on this computer",
@@ -1486,11 +1486,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Desktopové prostředí VPN připraveno"
+      "target": "VPN je na počítači připravena"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Desktopové prostředí proxy připraveno"
+      "target": "Proxy je na počítači připravena"
     },
     {
       "source": "VPN started on ",
@@ -1582,7 +1582,7 @@
     },
     {
       "source": "Failed to benchmark ",
-      "target": "Nepodařilo se benchmarkovat "
+      "target": "Nepodařilo se změřit rychlost lokality "
     },
     {
       "source": "Activated ",

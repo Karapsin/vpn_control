@@ -297,7 +297,7 @@ jobs:
 
       - name: Check localization catalogs
         if: ${{ !cancelled() }}
-        run: ./scripts/check_localization.py
+        run: ./scripts/check_localization.py --strict
 
       - name: Check typed status catalogs
         if: ${{ !cancelled() }}

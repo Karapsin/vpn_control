@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Լավագույնը՝ ",
-    "test": "test ",
+    "test": "ստուգում ",
     "primary": "հիմնական ",
     "secondary": "երկրորդային ",
     "tcp": "tcp ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Բաժանորդագրության ավտոթարմացումը սահմանվեց՝ {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Ստուգման կարգավորումները պահպանվեցին՝ {0} • խմբի չափը՝ {1} • զուգահեռ թարմացումներ՝ {2} • կրկնափորձեր՝ {3} • տեղադրություններ մեկ փուլում՝ {4}",
     "CUSTOM_DNS_SAVED": "Հատուկ DNS-ը պահպանվեց",
     "CUSTOM_DNS_DISABLED": "Հատուկ DNS-ը անջատվեց",
     "FIND_BEST_FROM_SUBSCRIPTION": "Բաժանորդագրությունից լավագույն տեղադրության որոնում...",
@@ -65,9 +65,9 @@
     "LOCAL_PROXY": "Տեղական proxy՝ {0}",
     "RUNTIME_LOG": "Գործարկման մատյան՝ {0}",
     "PREFLIGHT_PASSED.VPN": "VPN ռեժիմի նախնական ստուգումն անցավ",
-    "PREFLIGHT_PASSED.PROXY_ONLY": "Proxy-only ռեժիմի նախնական ստուգումն անցավ",
+    "PREFLIGHT_PASSED.PROXY_ONLY": "«Միայն proxy» ռեժիմի նախնական ստուգումն անցավ",
     "PREFLIGHT_FAILED.VPN": "VPN ռեժիմի նախնական ստուգումը ձախողվեց՝ {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "Proxy-only ռեժիմի նախնական ստուգումը ձախողվեց՝ {checkCount}",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "«Միայն proxy» ռեժիմի նախնական ստուգումը ձախողվեց՝ {checkCount}",
     "DESKTOP_VPN_CAPABILITY_READY": "Սեղանի VPN հնարավորությունը պատրաստ է",
     "DESKTOP_VPN_CAPABILITY_ERROR": "Սեղանի VPN հնարավորություն՝ {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Սեղանի VPN հնարավորություն՝ պատրաստ չէ",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Բաժանորդագրության թարմացումն ավարտվեց։ Լավագույն տեղադրության որոնում...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Բաժանորդագրության թարմացումն ավարտվեց, բայց ֆոնային անցման համար պահանջվում է VPN թույլտվություն։ Նախորդ VPN տեղադրությունը պահվեց որպես պահուստային։",
     "NO_SUITABLE_LOCATION_FOUND": "Հարմար տեղադրություն չի գտնվել",
-    "BEST_LOCATION_NOT_MAPPED": "Լավագույն տեղադրությունը չհաջողվեց համապատասխանեցնել desktop ցանկին",
+    "BEST_LOCATION_NOT_MAPPED": "Լավագույն տեղադրությունը չհաջողվեց համապատասխանեցնել համակարգչում պահված ցանկին",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Բոլոր բաժանորդագրություններն ակտիվացվեցին",
     "ACTIVATED_SUBSCRIPTION": "Ակտիվացվեց՝ {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Ստուգվում է {0}-ի TCP արագությունը...",
     "CHECKING_LOCATIONS": "Ստուգվում են {0} տեղադրություններ...",
     "CHECKING_LOCATION_SOURCE": "Ստուգվում են {0} {searchSourceLabel:1} տեղադրություններ...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Տեղադրությունները ստուգվում են խմբերով՝ ամենաարագից մինչև ամենադանդաղը, մինչև ստուգման կայքը հասանելի դառնա…",
     "TESTING_LOCATIONS_RANGE": "Փորձարկվում են {0}-{1} տեղադրությունները {2}-ից...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Որոնվում է լավագույն տեղադրությունը բաժանորդագրությունից... Ամենաարագ թեկնածուները փորձարկվում են խմբերով...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Որոնվում է լավագույն տեղադրությունը պահված տեղադրություններից... Ամենաարագ թեկնածուները փորձարկվում են խմբերով...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0}-ը թարմացվում է...",
     "LOCATION_REFRESHED_COUNT": "Թարմացվեց {0} տեղադրություն",
     "LOCATIONS_REFRESHED_COUNT": "Թարմացվեց {0} տեղադրություն",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Որոշվում է ձեր գտնվելու երկիրը…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Չհաջողվեց ստուգել «{0}» տեղադրությունը։ Փորձարկվում է հաջորդը…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Ձեր երկրում գտնվող բացառված տեղադրությունների քանակը՝ {0}",
+    "TRYING_BEST_CANDIDATE": "Փորձարկվում է տեղադրությունը ({0}/{1})՝ {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Ստուգվում է արգելափակված ռեսուրսի հասանելիությունը «{0}» տեղադրության միջոցով…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Ավտոմատ անվտանգ DNS-ի կարգավորումները պահպանվեցին",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Մուտքագրեք վավեր DoH կամ DoT հասցե",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "«SSH երթուղավորում» գործառույթի գաղտնի բանալին ներմուծվեց",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Չհաջողվեց ներմուծել «SSH երթուղավորում» գործառույթի գաղտնի բանալին: {0}",
     "HOME_SSH_SETTINGS_INVALID": "«SSH երթուղավորում» գործառույթի կարգավորումներն անվավեր են: {0}",
@@ -482,7 +482,7 @@
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktop հավելվածը սկզբնավորվեց"
+      "target": "Համակարգչի հավելվածը գործարկվեց"
     },
     {
       "source": "App initialized",
@@ -654,7 +654,7 @@
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "Proxy-only ռեժիմի նախնական ստուգումն անցավ"
+      "target": "«Միայն proxy» ռեժիմի նախնական ստուգումն անցավ"
     },
     {
       "source": "VPN mode preflight failed: ",
@@ -662,7 +662,7 @@
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "Proxy-only ռեժիմի նախնական ստուգումը ձախողվեց՝ "
+      "target": "«Միայն proxy» ռեժիմի նախնական ստուգումը ձախողվեց՝ "
     },
     {
       "source": "VPN mode unavailable: ",
@@ -670,7 +670,7 @@
     },
     {
       "source": "Proxy-only mode unavailable: ",
-      "target": "Proxy-only ռեժիմը հասանելի չէ՝ "
+      "target": "«Միայն proxy» ռեժիմը հասանելի չէ՝ "
     },
     {
       "source": "Desktop VPN capability: ready",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "route/DNS գործիքների ձախողում՝ "
+      "target": "Երթուղավորման և DNS-ի գործիքների ձախողում՝ "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "route/DNS գործիքներ"
+      "target": "Երթուղավորման և DNS-ի գործիքներ"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows route/DNS գործիքները հասանելի չեն։ VPN ռեժիմին պետք են netsh.exe և DNS client PowerShell cmdlet-ներ։"
+      "target": "Windows-ի երթուղավորման և DNS-ի գործիքները հասանելի չեն։ VPN ռեժիմի համար անհրաժեշտ են netsh.exe-ն և DNS սպասառուի PowerShell հրամանները։"
     },
     {
       "source": "VPN ready on this computer",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Պրոֆիլի աղբյուրի ռեժիմ՝ ընթացիկ տեղադրություններ"
+      "target": "Պրոֆիլի աղբյուր: Պահպանված տեղադրություններ"
     }
   ],
   "legacyReplacements": [
@@ -1470,7 +1470,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Լավագույն տեղադրությունը չհաջողվեց համապատասխանեցնել desktop ցանկին"
+      "target": "Լավագույն տեղադրությունը չհաջողվեց համապատասխանեցնել համակարգչում պահված ցանկին"
     },
     {
       "source": "VPN ready on this computer",

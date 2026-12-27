@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "সেরা: ",
-    "test": "test ",
+    "test": "পরীক্ষা: ",
     "primary": "প্রধান ",
     "secondary": "দ্বিতীয় ",
     "tcp": "TCP ",
@@ -26,17 +26,17 @@
     "statuses": {
       "blocked": "অবরুদ্ধ",
       "cached": "ক্যাশ",
-      "challenge": "চ্যালেঞ্জ",
-      "custom_config_manual_only": "ম্যানুয়াল",
+      "challenge": "অতিরিক্ত যাচাই প্রয়োজন",
+      "custom_config_manual_only": "কাস্টম কনফিগারেশন শুধু ম্যানুয়ালি পরীক্ষা করা যায়",
       "error": "ত্রুটি",
       "manual": "ম্যানুয়াল",
       "ok": "ঠিক",
       "partial": "আংশিক",
       "tcp_error": "TCP ত্রুটি",
-      "tcp_timeout": "TCP সময়শেষ",
-      "timeout": "সময়শেষ",
+      "tcp_timeout": "TCP সংযোগের সময় শেষ",
+      "timeout": "সময় শেষ",
       "unreachable": "অপ্রাপ্য",
-      "validation_timeout": "যাচাইয়ের সময়শেষ"
+      "validation_timeout": "যাচাইয়ের সময় শেষ"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "সাবস্ক্রিপশন স্বয়ং-রিফ্রেশ সেট করা হয়েছে: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "যাচাইয়ের সেটিংস সংরক্ষিত হয়েছে: {0} • ব্যাচের আকার {1} • একসঙ্গে রিফ্রেশ {2} • পুনরায় চেষ্টা {3} • যাচাইয়ের গ্রুপের আকার {4}",
     "CUSTOM_DNS_SAVED": "কাস্টম DNS সংরক্ষিত হয়েছে",
     "CUSTOM_DNS_DISABLED": "কাস্টম DNS বন্ধ হয়েছে",
     "FIND_BEST_FROM_SUBSCRIPTION": "সাবস্ক্রিপশন থেকে সেরা অবস্থান খোঁজা হচ্ছে...",
@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "এই কম্পিউটারে প্রক্সি প্রস্তুত",
     "DESKTOP_APP_INITIALIZED": "অ্যাপ শুরু হয়েছে",
     "RUNTIME_MODE.VPN": "রানটাইম মোড: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "রানটাইম মোড: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "রানটাইম মোড: প্রক্সি",
     "LOCAL_PROXY": "স্থানীয় প্রক্সি: {0}",
     "RUNTIME_LOG": "রানটাইম লগ: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN মোড পূর্বপরীক্ষা সফল",
@@ -125,16 +125,16 @@
     "LOCATION_REMOVED": "লোকেশন সরানো হয়েছে: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "নির্বাচিত লোকেশন সরানো হয়েছে। VPN বন্ধ হয়েছে: {1}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "নির্বাচিত লোকেশন সরানো হয়েছে। প্রক্সি বন্ধ হয়েছে: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN বন্ধ করা যায়নি বলে লোকেশন পরিবর্তন ফিরিয়ে দেওয়া হয়েছে",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "প্রॉক্সি বন্ধ করা যায়নি বলে লোকেশন পরিবর্তন ফিরিয়ে দেওয়া হয়েছে",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN বন্ধ করা যায়নি বলে অবস্থানটি মুছে ফেলার পর আবার ফিরিয়ে আনা হয়েছে",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "প্রক্সি বন্ধ করা যায়নি বলে অবস্থানটি মুছে ফেলার পর আবার ফিরিয়ে আনা হয়েছে",
     "IMPORT_LOCATIONS_BLOCKED": "লোকেশন আমদানি করতে সংরক্ষিত লোকেশনে যান",
     "IMPORT_LOCATIONS_FAILED": "লোকেশন আমদানি করা যায়নি",
     "LOCATIONS_IMPORTED": "লোকেশন ইম্পোর্ট হয়েছে",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "নির্বাচিত লোকেশন আর উপলব্ধ নয়",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "লোকেশন আমদানি হয়েছে। নির্বাচিত লোকেশন আর নেই, VPN বন্ধ হয়েছে",
-    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "লোকেশন আমদানি হয়েছে। নির্বাচিত লোকেশন আর নেই, প্রॉক্সি বন্ধ হয়েছে",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN বন্ধ করা যায়নি বলে লোকেশন পরিবর্তন ফিরিয়ে দেওয়া হয়েছে",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "প্রॉক্সি বন্ধ করা যায়নি বলে লোকেশন পরিবর্তন ফিরিয়ে দেওয়া হয়েছে",
+    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "লোকেশন আমদানি হয়েছে। নির্বাচিত লোকেশন আর নেই, প্রক্সি বন্ধ হয়েছে",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN বন্ধ করা যায়নি বলে অবস্থানগুলো আমদানির আগের তালিকা ফিরিয়ে আনা হয়েছে",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "প্রক্সি বন্ধ করা যায়নি বলে অবস্থানগুলো আমদানির আগের তালিকা ফিরিয়ে আনা হয়েছে",
     "CLIPBOARD_EMPTY": "ক্লিপবোর্ড খালি",
     "CLIPBOARD_READ_FAILED": "ক্লিপবোর্ড পড়া ব্যর্থ",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "সাবস্ক্রিপশনের পাঠ্য প্রোফাইল ট্যাবে লোড হয়েছে",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "নির্বাচিত লোকেশন সেট করা হয়েছে: {0}",
     "LOCATION_CHECKED": "লোকেশন পরীক্ষা করা হয়েছে: {0}",
     "LOCATION_CHECK_FAILED": "লোকেশন পরীক্ষা ব্যর্থ হয়েছে",
-    "LOCATION_EDITED": "সম্পাদিত লোকেশন #{0}",
+    "LOCATION_EDITED": "অবস্থান #{0} সম্পাদনা করা হয়েছে",
     "SAMPLE_RULE_SET_ADDED": "নমুনা নিয়ম-সেট যোগ করা হয়েছে",
     "RULE_SET_DELETED": "নিয়ম-সেট {0} মুছে ফেলা হয়েছে",
     "ROUTING_RULES_SAVED": "রাউটিং নিয়ম সংরক্ষিত",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0}-এর TCP গতি পরীক্ষা করা হচ্ছে...",
     "CHECKING_LOCATIONS": "{0}টি লোকেশন পরীক্ষা করা হচ্ছে...",
     "CHECKING_LOCATION_SOURCE": "{0}টি {searchSourceLabel:1} লোকেশন পরীক্ষা করা হচ্ছে...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "পরীক্ষার ওয়েবসাইট খোলা না যাওয়া পর্যন্ত দ্রুততম থেকে ধীরতম ক্রমে গ্রুপ ধরে অবস্থানগুলো পরীক্ষা করা হচ্ছে…",
     "TESTING_LOCATIONS_RANGE": "লোকেশন {0}-{1} পরীক্ষা করা হচ্ছে, মোট {2}টির মধ্যে...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "সাবস্ক্রিপশন থেকে সেরা লোকেশন খোঁজা হচ্ছে... দ্রুততম প্রার্থীগুলো ব্যাচে পরীক্ষা করা হচ্ছে...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "সংরক্ষিত লোকেশন থেকে সেরা লোকেশন খোঁজা হচ্ছে... দ্রুততম প্রার্থীগুলো ব্যাচে পরীক্ষা করা হচ্ছে...",
@@ -264,9 +264,9 @@
     "PASTE_SUBSCRIPTION_REQUIRED": "একটি সাবস্ক্রিপশন URL পেস্ট করুন বা তালিকা থেকে একটি বেছে নিন",
     "SUBSCRIPTION_SAVED": "সাবস্ক্রিপশন সংরক্ষিত",
     "INVALID_REMOTE_SOURCE": "অবৈধ রিমোট সোর্স",
-    "INVALID_RULE_SET": "অবৈধ rule-set",
-    "RULE_SET_ADDED": "Rule-set যোগ করা হয়েছে",
-    "RULE_SET_UPDATED": "Rule-set আপডেট করা হয়েছে",
+    "INVALID_RULE_SET": "নিয়মের সেটটি বৈধ নয়",
+    "RULE_SET_ADDED": "নিয়মের সেট যোগ করা হয়েছে",
+    "RULE_SET_UPDATED": "নিয়মের সেট আপডেট করা হয়েছে",
     "ALL_SUBSCRIPTIONS_SELECTED": "সব সাবস্ক্রিপশন নির্বাচিত",
     "SUBSCRIPTION_SELECTED": "সাবস্ক্রিপশন নির্বাচিত",
     "SUBSCRIPTION_REFRESH_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} বন্ধ করা হয়েছে। রিফ্রেশ করা সাবস্ক্রিপশন নির্বাচিত লোকেশন সরিয়ে দিয়েছে।",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} রিফ্রেশ করা হচ্ছে...",
     "LOCATION_REFRESHED_COUNT": "{0}টি লোকেশন রিফ্রেশ হয়েছে",
     "LOCATIONS_REFRESHED_COUNT": "{0}টি লোকেশন রিফ্রেশ হয়েছে",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "আপনার দেশ শনাক্ত করা হচ্ছে…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "{0} যাচাই করা যায়নি। পরের অবস্থানটি চেষ্টা করা হচ্ছে…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "আপনার দেশের যেসব অবস্থান বাদ দেওয়া হয়েছে তার সংখ্যা: {0}",
+    "TRYING_BEST_CANDIDATE": "{1}টির মধ্যে {0} নম্বর অবস্থানটি পরীক্ষা করা হচ্ছে: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "{0} দিয়ে অবরুদ্ধ রিসোর্সে প্রবেশ করা যায় কি না যাচাই করা হচ্ছে…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "স্বয়ংক্রিয় নিরাপদ DNS সেটিং সংরক্ষিত হয়েছে",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "কাস্টম DoH বা DoT সার্ভারের একটি বৈধ ঠিকানা লিখুন",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH রাউটিং প্রাইভেট কী আমদানি হয়েছে",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH রাউটিং প্রাইভেট কী আমদানি করা যায়নি: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH রাউটিং সেটিংস অবৈধ: {0}",
@@ -876,7 +876,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "সংযোগ মোড শুধু প্রॉক্সি করা হয়েছে"
+      "target": "সংযোগ মোড শুধু প্রক্সি করা হয়েছে"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "প্রোফাইল উৎস মোড: বর্তমান অবস্থান"
+      "target": "প্রোফাইল উৎস: সংরক্ষিত অবস্থান"
     }
   ],
   "legacyReplacements": [
@@ -1034,7 +1034,7 @@
     },
     {
       "source": "Locations imported. Selected location is no longer available, proxy stopped",
-      "target": "লোকেশন আমদানি হয়েছে। নির্বাচিত লোকেশন আর নেই, প্রॉক্সি বন্ধ হয়েছে"
+      "target": "লোকেশন আমদানি হয়েছে। নির্বাচিত লোকেশন আর নেই, প্রক্সি বন্ধ হয়েছে"
     },
     {
       "source": "Locations imported. Selected location is no longer available, vpn stopped",
@@ -1050,19 +1050,19 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "প্রॉক্সি বন্ধ করা যায়নি বলে লোকেশন পরিবর্তন ফিরিয়ে দেওয়া হয়েছে"
+      "target": "প্রক্সি বন্ধ করা যায়নি বলে অবস্থানটি মুছে ফেলার পর আবার ফিরিয়ে আনা হয়েছে"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "VPN বন্ধ করা যায়নি বলে লোকেশন পরিবর্তন ফিরিয়ে দেওয়া হয়েছে"
+      "target": "VPN বন্ধ করা যায়নি বলে অবস্থানটি মুছে ফেলার পর আবার ফিরিয়ে আনা হয়েছে"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "প্রॉক্সি বন্ধ করা যায়নি বলে লোকেশন পরিবর্তন ফিরিয়ে দেওয়া হয়েছে"
+      "target": "প্রক্সি বন্ধ করা যায়নি বলে অবস্থানগুলো আমদানির আগের তালিকা ফিরিয়ে আনা হয়েছে"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "VPN বন্ধ করা যায়নি বলে লোকেশন পরিবর্তন ফিরিয়ে দেওয়া হয়েছে"
+      "target": "VPN বন্ধ করা যায়নি বলে অবস্থানগুলো আমদানির আগের তালিকা ফিরিয়ে আনা হয়েছে"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",
@@ -1110,7 +1110,7 @@
     },
     {
       "source": "Best location selected and proxy started: ",
-      "target": "সেরা লোকেশন নির্বাচিত হয়েছে এবং প্রॉক্সি শুরু হয়েছে: "
+      "target": "সেরা লোকেশন নির্বাচিত হয়েছে এবং প্রক্সি শুরু হয়েছে: "
     },
     {
       "source": "VPN started, but failed to save the selected location",
@@ -1306,7 +1306,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "সংযোগ মোড শুধু প্রॉক্সি করা হয়েছে"
+      "target": "সংযোগ মোড শুধু প্রক্সি করা হয়েছে"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -1478,7 +1478,7 @@
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "ডেস্কটপ প্রॉক্সি শেল প্রস্তুত"
+      "target": "ডেস্কটপ প্রক্সি শেল প্রস্তুত"
     },
     {
       "source": "VPN started on ",
@@ -1590,7 +1590,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "সম্পাদিত লোকেশন #"
+      "target": "সম্পাদিত অবস্থান #"
     },
     {
       "source": "App mode: ",

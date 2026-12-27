@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Paras: ",
-    "test": "test ",
+    "test": "testi ",
     "primary": "ensisijainen ",
     "secondary": "toissijainen ",
     "tcp": "tcp ",
@@ -32,8 +32,8 @@
       "manual": "manuaalinen",
       "ok": "ok",
       "partial": "osittainen",
-      "tcp_error": "tcp_error",
-      "tcp_timeout": "tcp_timeout",
+      "tcp_error": "TCP-virhe",
+      "tcp_timeout": "TCP-aikakatkaisu",
       "timeout": "aikakatkaisu",
       "unreachable": "ei tavoitettavissa",
       "validation_timeout": "validoinnin aikakatkaisu"
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Tilauksen automaattinen päivitys asetettu: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Testiasetukset tallennettu: {0} • eräkoko {1} • rinnakkaisia päivityksiä {2} • uusintayrityksiä {3} • sijainteja kierroksella {4}",
     "CUSTOM_DNS_SAVED": "Mukautettu DNS tallennettu",
     "CUSTOM_DNS_DISABLED": "Mukautettu DNS poistettu käytöstä",
     "FIND_BEST_FROM_SUBSCRIPTION": "Etsitään parasta sijaintia tilauksesta...",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Tarkistetaan kohteen {0} TCP-nopeutta...",
     "CHECKING_LOCATIONS": "Tarkistetaan sijainteja: {0}...",
     "CHECKING_LOCATION_SOURCE": "Tarkistetaan {0} sijaintia lähteestä {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Testataan sijainteja ryhmissä nopeimmasta hitaimpaan, kunnes testisivusto avautuu…",
     "TESTING_LOCATIONS_RANGE": "Testataan sijainteja {0}-{1}/{2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Etsitään tilauksen parasta sijaintia... Testataan nopeimpia ehdokkaita erissä...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Etsitään parasta sijaintia tallennetuista sijainneista... Testataan nopeimpia ehdokkaita erissä...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Päivitetään {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} sijainti päivitettiin",
     "LOCATIONS_REFRESHED_COUNT": "{0} sijaintia päivitettiin",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Selvitetään sijaintimaatasi…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Sijainnin {0} tarkistus epäonnistui. Kokeillaan seuraavaa sijaintia…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Omasta maastasi pois rajattuja sijainteja: {0}",
+    "TRYING_BEST_CANDIDATE": "Kokeillaan sijaintia {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Tarkistetaan pääsy estettyyn resurssiin sijainnin {0} kautta…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Automaattisen suojatun DNS:n asetukset tallennettu",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Anna kelvollinen mukautettu DoH- tai DoT-osoite",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH-reititys: yksityinen avain tuotu",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH-reititys: yksityisen avaimen tuonti epäonnistui: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH-reititys: asetukset ovat virheelliset: {0}",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "route/DNS-työkalut epäonnistuivat: "
+      "target": "reititys- ja DNS-työkalut epäonnistuivat: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "route/DNS-työkalut"
+      "target": "reititys- ja DNS-työkalut"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windowsin route/DNS-työkalut eivät ole käytettävissä. VPN-tila tarvitsee netsh.exe-ohjelman ja DNS-asiakkaan PowerShell-cmdletit."
+      "target": "Windowsin reititys- ja DNS-työkalut eivät ole käytettävissä. VPN-tila tarvitsee netsh.exe-ohjelman ja DNS-asiakkaan PowerShell-cmdletit."
     },
     {
       "source": "VPN ready on this computer",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Profiilin lähdetila: nykyiset sijainnit"
+      "target": "Profiilin lähde: Tallennetut sijainnit"
     }
   ],
   "legacyReplacements": [

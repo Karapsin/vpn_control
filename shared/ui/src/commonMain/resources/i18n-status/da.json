@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Bedste: ",
-    "test": "test ",
+    "test": "kontrol ",
     "primary": "primær ",
     "secondary": "sekundær ",
     "tcp": "TCP ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Automatisk abonnementsopdatering sat til {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Testindstillinger gemt: {0} • gruppestørrelse {1} • samtidige opdateringer {2} • genforsøg {3} • pr. kontrolrunde {4}",
     "CUSTOM_DNS_SAVED": "Brugerdefineret DNS gemt",
     "CUSTOM_DNS_DISABLED": "Brugerdefineret DNS deaktiveret",
     "FIND_BEST_FROM_SUBSCRIPTION": "Finder den bedste placering fra abonnementet...",
@@ -68,9 +68,9 @@
     "PREFLIGHT_PASSED.PROXY_ONLY": "Forhåndskontrol af kun proxy-tilstand bestået",
     "PREFLIGHT_FAILED.VPN": "Forhåndskontrol af VPN-tilstand mislykkedes: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Forhåndskontrol af kun proxy-tilstand mislykkedes: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Desktop-VPN-funktion: klar",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Desktop-VPN-funktion: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Desktop-VPN-funktion: ikke klar",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN på computeren: klar",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN på computeren: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN på computeren: ikke klar",
     "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Ingen placeringer tilgængelige til benchmarking",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Søgningen efter bedste placering overskred tidsgrænsen; beholder den aktuelle forbindelse",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Abonnementsopdatering færdig. Finder den bedste placering...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Abonnementsopdatering færdig, men VPN-tilladelse kræves for at skifte i baggrunden. Forrige VPN-placering beholdes som reserve.",
     "NO_SUITABLE_LOCATION_FOUND": "Ingen egnet placering fundet",
-    "BEST_LOCATION_NOT_MAPPED": "Bedste placering kunne ikke matches med desktoplisten",
+    "BEST_LOCATION_NOT_MAPPED": "Den bedste placering blev ikke fundet på listen på computeren",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Alle abonnementer aktiveret",
     "ACTIVATED_SUBSCRIPTION": "Aktiverede {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Kontrollerer TCP-hastighed for {0}...",
     "CHECKING_LOCATIONS": "Kontrollerer {0} placeringer...",
     "CHECKING_LOCATION_SOURCE": "Kontrollerer {0} {searchSourceLabel:1}-placeringer...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Tester placeringerne i grupper fra hurtigst til langsomst, indtil der er adgang til testwebstedet…",
     "TESTING_LOCATIONS_RANGE": "Tester placeringer {0}-{1} af {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Finder den bedste placering fra abonnementet... Tester de hurtigste kandidater i grupper...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Finder den bedste placering fra gemte placeringer... Tester de hurtigste kandidater i grupper...",
@@ -284,13 +284,13 @@
     "BACKGROUND_REFRESH_REPLACEMENT_FAILED_WITH_FAILURES_ROLLBACK": "Abonnementsopdatering fuldført. {1}. Kunne ikke opdatere: {2}. {3}",
     "BACKGROUND_REFRESH_REPLACEMENT_FAILED_SOURCE_FAILED_ROLLBACK": "Abonnementsopdatering fuldført. {1}. Den aktuelle {connectionLabel:0}-placering tilhører et abonnement, der ikke blev opdateret. {3}",
     "BACKGROUND_REFRESH_REPLACEMENT_FAILED_WITH_FAILURES_SOURCE_FAILED_ROLLBACK": "Abonnementsopdatering fuldført. {1}. Kunne ikke opdatere: {2}. Den aktuelle {connectionLabel:0}-placering tilhører et abonnement, der ikke blev opdateret. {3}",
-    "BACKGROUND_REFRESH_SELECTED_MISSING_KEPT": "Aktivt abonnement blev ændret, men den aktuelle {connectionLabel:0}-placering blev beholdt som fallback",
-    "BACKGROUND_REFRESH_SELECTED_MISSING_KEPT_WITH_FAILURES": "Aktivt abonnement blev ændret, men den aktuelle {connectionLabel:0}-placering blev beholdt som fallback. Kunne ikke opdatere: {1}",
+    "BACKGROUND_REFRESH_SELECTED_MISSING_KEPT": "Aktivt abonnement blev ændret, men den aktuelle {connectionLabel:0}-placering blev beholdt som reserve",
+    "BACKGROUND_REFRESH_SELECTED_MISSING_KEPT_WITH_FAILURES": "Aktivt abonnement blev ændret, men den aktuelle {connectionLabel:0}-placering blev beholdt som reserve. Kunne ikke opdatere: {1}",
     "BACKGROUND_REFRESH_KEPT_CURRENT": "Abonnementer opdateret. Aktuel {connectionLabel:0}-placering beholdt",
     "BACKGROUND_REFRESH_KEPT_CURRENT_PARTIAL": "Abonnementer opdateret med delvise fejl. Aktuel {connectionLabel:0}-placering beholdt. Kunne ikke opdatere: {1}",
     "BACKGROUND_REFRESH_KEPT_CURRENT_PREVIOUS_CACHE": "Abonnementer opdateret. Aktuel {connectionLabel:0}-placering beholdt fra den forrige cache",
     "BACKGROUND_REFRESH_KEPT_CURRENT_PARTIAL_PREVIOUS_CACHE": "Abonnementer opdateret med delvise fejl. Aktuel {connectionLabel:0}-placering beholdt fra den forrige cache. Kunne ikke opdatere: {1}",
-    "BACKGROUND_REFRESH_PREVIOUS_LOCATION_KEPT": "Forrige {connectionLabel:0}-placering beholdt som fallback uden for det aktuelle abonnement.",
+    "BACKGROUND_REFRESH_PREVIOUS_LOCATION_KEPT": "Forrige {connectionLabel:0}-placering beholdt som reserve uden for det aktuelle abonnement.",
     "BACKGROUND_REFRESH_REPLACEMENT_STOPPED": "{connectionLabel:0} blev stoppet, fordi en erstatningsplacering ikke kunne aktiveres.",
     "BACKGROUND_REFRESH_RESTORE_OR_STOP_FAILED": "Kunne ikke gendanne eller stoppe {connectionLabel:0} korrekt: {1}.",
     "BACKGROUND_REFRESH_FAILED": "Baggrundsopdatering mislykkedes",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Opdaterer {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} placering opdateret",
     "LOCATIONS_REFRESHED_COUNT": "{0} placeringer opdateret",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Finder dit land…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Kontrollen af {0} mislykkedes. Prøver næste placering…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Udeladte placeringer i dit land: {0}",
+    "TRYING_BEST_CANDIDATE": "Prøver placering {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Kontrollerer adgangen til den blokerede ressource via {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Indstillinger for automatisk sikker DNS gemt",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Angiv en gyldig adresse til din DoH- eller DoT-server",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Privat nøgle til SSH-routing importeret",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Kunne ikke importere privat nøgle til SSH-routing: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Indstillinger for SSH-routing er ugyldige: {0}",
@@ -478,11 +478,11 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Desktop-shell: Nederlandene fra Whitelists"
+      "target": "Computerapp: Nederlandene fra tilladelseslisterne"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Desktopapp initialiseret"
+      "target": "Computerappen er startet"
     },
     {
       "source": "App initialized",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Desktop-VPN-funktion: klar"
+      "target": "VPN på computeren: klar"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Desktop-VPN-funktion: "
+      "target": "VPN på computeren: "
     },
     {
       "source": "VPN mode available",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "fejl ved route/DNS-værktøjer: "
+      "target": "fejl ved værktøjer til routing og DNS: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "route/DNS-værktøjer"
+      "target": "værktøjer til routing og DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows route/DNS-værktøjer er ikke tilgængelige. VPN-tilstand kræver netsh.exe og DNS-klientens PowerShell-cmdlets."
+      "target": "Værktøjerne til routing og DNS i Windows er ikke tilgængelige. VPN-tilstand kræver netsh.exe og DNS-klientens PowerShell-cmdlets."
     },
     {
       "source": "VPN ready on this computer",
@@ -1474,7 +1474,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Bedste placering kunne ikke matches med desktoplisten"
+      "target": "Den bedste placering blev ikke fundet på listen på computeren"
     },
     {
       "source": "VPN ready on this computer",
@@ -1486,11 +1486,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Desktop-VPN-shell klar"
+      "target": "Computerens VPN-grænseflade er klar"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Desktop-proxy-shell klar"
+      "target": "Computerens proxygrænseflade er klar"
     },
     {
       "source": "VPN started on ",

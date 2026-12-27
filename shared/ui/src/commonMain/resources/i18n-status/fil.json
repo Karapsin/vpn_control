@@ -1,13 +1,13 @@
 {
   "dynamic": {
-    "findingSubscription": "Hinahanap ang pinakamainam na lokasyon mula sa subscription...",
+    "findingSubscription": "Hinahanap ang pinakamainam na lokasyon mula sa subskripsyon...",
     "findingSaved": "Hinahanap ang pinakamainam na lokasyon mula sa mga naka-save na lokasyon...",
-    "testingFastestCandidates": "Sinusubok ang pinakamabilis na kandidato nang pa-batch...",
+    "testingFastestCandidates": "Sinusubok nang pangkat-pangkat ang pinakamabibilis na lokasyon…",
     "checkingLocations": "Sinusuri ang {count} lokasyon...",
     "testingLocationsRange": "Sinusubok ang mga lokasyon {start}-{end} ng {total}...",
     "selectLocationFirst": "Pumili muna ng lokasyon",
     "checkingLocation": "Sinusuri ang {name}...",
-    "testingLocation": "Tinetest ang {name}...",
+    "testingLocation": "Sinusubok ang {name}...",
     "locationCheckCancelled": "Kinansela ang pagsusuri ng lokasyon",
     "noLocationsToExport": "Walang lokasyong ie-export",
     "refreshIntervalMinutes": "{count} minuto",
@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Pinakamainam: ",
-    "test": "test ",
+    "test": "pagsubok ",
     "primary": "pangunahing ",
     "secondary": "pangalawa ",
     "tcp": "TCP ",
@@ -27,157 +27,157 @@
       "blocked": "na-block",
       "cached": "naka-cache",
       "challenge": "hamon",
-      "custom_config_manual_only": "custom config, manu-mano lang",
+      "custom_config_manual_only": "sariling pagsasaayos, manu-mano lang",
       "error": "may error",
       "manual": "manu-mano",
       "ok": "ayos",
       "partial": "bahagya",
       "tcp_error": "error sa TCP",
-      "tcp_timeout": "timeout sa TCP",
-      "timeout": "nag-timeout",
+      "tcp_timeout": "naubos ang oras sa TCP",
+      "timeout": "naubos ang oras",
       "unreachable": "hindi maabot",
-      "validation_timeout": "timeout sa validation"
+      "validation_timeout": "naubos ang oras sa pagsusuri"
     }
   },
   "structured": {
     "IDLE": "Walang ginagawa",
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
-    "SUBSCRIPTION_AUTO_REFRESH_SET": "Nakatakda ang auto-refresh ng subscription sa {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
-    "CUSTOM_DNS_SAVED": "Na-save ang custom DNS",
-    "CUSTOM_DNS_DISABLED": "Na-disable ang custom DNS",
-    "FIND_BEST_FROM_SUBSCRIPTION": "Hinahanap ang pinakamainam na lokasyon mula sa subscription...",
+    "SUBSCRIPTION_AUTO_REFRESH_SET": "Awtomatikong pag-refresh ng subskripsyon: {refreshInterval}",
+    "VALIDATION_SETTINGS_SAVED": "Na-save ang mga setting ng pagsusuri: {0} • laki ng pangkat: {1} • sabay na pag-refresh: {2} • muling pagsubok: {3} • lokasyon bawat pagsusuri: {4}",
+    "CUSTOM_DNS_SAVED": "Na-save ang sariling DNS",
+    "CUSTOM_DNS_DISABLED": "Naka-off ang sariling DNS",
+    "FIND_BEST_FROM_SUBSCRIPTION": "Hinahanap ang pinakamainam na lokasyon mula sa subskripsyon...",
     "FIND_BEST_FROM_SAVED": "Hinahanap ang pinakamainam na lokasyon mula sa mga naka-save na lokasyon...",
     "STARTING_CONNECTION.VPN": "Sinisimulan ang VPN...",
     "STARTING_CONNECTION.PROXY_ONLY": "Sinisimulan ang lokal na proxy...",
     "STARTING_CONNECTION_WITH_BEST.VPN": "Sinisimulan ang VPN gamit ang pinakamainam na lokasyon...",
     "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "Sinisimulan ang lokal na proxy gamit ang pinakamainam na lokasyon...",
     "CONNECTION_STARTED.VPN": "Nagsimula ang VPN",
-    "CONNECTION_STARTED.PROXY_ONLY": "Nagsimula ang Proxy",
+    "CONNECTION_STARTED.PROXY_ONLY": "Nagsimula ang proxy",
     "CONNECTION_STOPPED.VPN": "Huminto ang VPN",
-    "CONNECTION_STOPPED.PROXY_ONLY": "Huminto ang Proxy",
+    "CONNECTION_STOPPED.PROXY_ONLY": "Huminto ang proxy",
     "CONNECTION_READY_ON_COMPUTER.VPN": "Handa ang VPN sa computer na ito",
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Handa ang Proxy sa computer na ito",
-    "DESKTOP_APP_INITIALIZED": "Na-initialize ang app",
-    "RUNTIME_MODE.VPN": "Mode ng runtime: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Mode ng runtime: Proxy",
+    "DESKTOP_APP_INITIALIZED": "Nagsimula ang app",
+    "RUNTIME_MODE.VPN": "Kasalukuyang mode: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "Kasalukuyang mode: Proxy",
     "LOCAL_PROXY": "Lokal na proxy: {0}",
-    "RUNTIME_LOG": "Log ng runtime: {0}",
-    "PREFLIGHT_PASSED.VPN": "Pumasa ang pagsusuri ng VPN mode",
-    "PREFLIGHT_PASSED.PROXY_ONLY": "Pumasa ang pagsusuri ng proxy-only mode",
-    "PREFLIGHT_FAILED.VPN": "Nabigo ang pagsusuri ng VPN mode: {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "Nabigo ang pagsusuri ng proxy-only mode: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Kakayahan ng VPN sa computer: handa",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Kakayahan ng VPN sa computer: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Kakayahan ng VPN sa computer: hindi handa",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Walang available na lokasyon para sa benchmarking",
-    "BEST_LOCATION_SEARCH_TIMED_OUT": "Nag-timeout ang paghahanap ng pinakamainam na lokasyon; pananatilihin ang kasalukuyang koneksyon",
+    "RUNTIME_LOG": "Talaan ng pagpapatakbo: {0}",
+    "PREFLIGHT_PASSED.VPN": "Pumasa ang pagsusuri ng mode na VPN",
+    "PREFLIGHT_PASSED.PROXY_ONLY": "Pumasa ang pagsusuri ng mode na Proxy Lamang",
+    "PREFLIGHT_FAILED.VPN": "Nabigo ang pagsusuri ng mode na VPN: {checkCount}",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "Nabigo ang pagsusuri ng mode na Proxy Lamang: {checkCount}",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN sa computer: handa",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN sa computer: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN sa computer: hindi handa",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Walang lokasyong masusubukan para sukatin ang bilis",
+    "BEST_LOCATION_SEARCH_TIMED_OUT": "Naubos ang oras sa paghahanap ng pinakamainam na lokasyon. Pananatilihin ang kasalukuyang koneksyon.",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "Kinansela ang paghahanap ng lokasyon",
     "LOCATION_SEARCH_FAILED": "Nabigo ang paghahanap ng lokasyon",
     "VPN_PERMISSION_REQUIRED": "Magbigay ng pahintulot sa VPN at subukang muli",
     "SELECTED_LOCATION_SAVE_FAILED": "Nabigong i-save ang napiling lokasyon",
     "SELECTED_LOCATION_STARTED_SAVE_FAILED.VPN": "Nagsimula ang VPN, pero nabigong i-save ang napiling lokasyon",
-    "SELECTED_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Nagsimula ang Proxy, pero nabigong i-save ang napiling lokasyon",
+    "SELECTED_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Nagsimula ang proxy, pero nabigong i-save ang napiling lokasyon",
     "BEST_LOCATION_START_FAILED.VPN": "Nabigong simulan ang VPN gamit ang pinakamainam na lokasyon",
     "BEST_LOCATION_START_FAILED.PROXY_ONLY": "Nabigong simulan ang proxy gamit ang pinakamainam na lokasyon",
     "BEST_LOCATION_SAVE_FAILED": "Nabigong i-save ang pinakamainam na lokasyon",
     "BEST_LOCATION_STARTED_SAVE_FAILED.VPN": "Nagsimula ang VPN, pero nabigong i-save ang pinakamainam na lokasyon",
-    "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Nagsimula ang Proxy, pero nabigong i-save ang pinakamainam na lokasyon",
-    "BACKGROUND_REFRESH_FINDING_BEST": "Tapos na ang subscription refresh. Hinahanap ang pinakamainam na lokasyon...",
-    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Tapos na ang subscription refresh, pero kailangan ang pahintulot sa VPN upang lumipat sa background. Pinanatili bilang fallback ang nakaraang lokasyon ng VPN.",
+    "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Nagsimula ang proxy, pero nabigong i-save ang pinakamainam na lokasyon",
+    "BACKGROUND_REFRESH_FINDING_BEST": "Tapos na ang pag-refresh ng mga subskripsyon. Hinahanap ang pinakamainam na lokasyon...",
+    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Tapos na ang pag-refresh ng mga subskripsyon, pero kailangan ang pahintulot sa VPN upang lumipat sa background. Pinanatili bilang reserba ang nakaraang lokasyon ng VPN.",
     "NO_SUITABLE_LOCATION_FOUND": "Walang nahanap na angkop na lokasyon",
-    "BEST_LOCATION_NOT_MAPPED": "Hindi ma-map ang pinakamainam na lokasyon sa desktop list",
-    "ACTIVATED_ALL_SUBSCRIPTIONS": "Na-activate ang lahat ng subscription",
+    "BEST_LOCATION_NOT_MAPPED": "Hindi makita sa listahan sa computer ang pinakamainam na lokasyon",
+    "ACTIVATED_ALL_SUBSCRIPTIONS": "Na-activate ang lahat ng subskripsyon",
     "ACTIVATED_SUBSCRIPTION": "Na-activate ang {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
     "PROFILE_SOURCE_MODE.CURRENT_LOCATIONS": "{ui:PROFILE_SOURCE}: {ui:SAVED_LOCATIONS}",
-    "SUBSCRIPTION_NAME_RESET": "Ni-reset ang pangalan ng subscription",
-    "SUBSCRIPTION_NAME_SAVED": "Na-save ang pangalan ng subscription",
-    "SUBSCRIPTION_DELETED": "Tinanggal ang subscription",
+    "SUBSCRIPTION_NAME_RESET": "Ni-reset ang pangalan ng subskripsyon",
+    "SUBSCRIPTION_NAME_SAVED": "Na-save ang pangalan ng subskripsyon",
+    "SUBSCRIPTION_DELETED": "Tinanggal ang subskripsyon",
     "SELECT_LOCATION_FIRST": "Pumili muna ng lokasyon",
     "CHECKING_LOCATION": "Sinusuri ang {0}...",
-    "TESTING_LOCATION": "Tinetest ang {0}...",
+    "TESTING_LOCATION": "Sinusubok ang {0}...",
     "LOCATION_CHECK_CANCELLED": "Kinansela ang pagsusuri ng lokasyon",
     "NO_LOCATIONS_TO_EXPORT": "Walang lokasyong ie-export",
-    "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.TRUE": "Naka-enable ang session stats",
-    "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.FALSE": "Nakatago ang session stats",
-    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.TRUE": "Naka-enable ang live traffic stats",
-    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.FALSE": "Nakatago ang live traffic stats",
-    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.TRUE": "Naka-enable ang totals per profile",
-    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.FALSE": "Nakatago ang totals per profile",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "Naka-enable ang latency history",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "Nakatago ang latency history",
-    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.TRUE": "Naka-enable ang connection log",
-    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.FALSE": "Nakatago ang connection log",
-    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.TRUE": "Naka-enable ang connection test tools",
-    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.FALSE": "Nakatago ang connection test tools",
-    "SUBSCRIPTION_LOCATION_SAVE_READ_ONLY": "Read-only ang mga lokasyon ng subscription. Lumipat sa Mga Naka-save na Lokasyon upang i-save ang mga pagbabago.",
-    "INVALID_LOCATION_CONFIG": "Invalid na config ng lokasyon",
+    "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.TRUE": "Naka-on ang mga istatistika ng sesyon",
+    "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.FALSE": "Nakatago ang mga istatistika ng sesyon",
+    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.TRUE": "Naka-on ang mga istatistika ng kasalukuyang trapiko",
+    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.FALSE": "Nakatago ang mga istatistika ng kasalukuyang trapiko",
+    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.TRUE": "Naka-on ang mga kabuuan para sa bawat profile",
+    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.FALSE": "Nakatago ang mga kabuuan para sa bawat profile",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "Naka-on ang talaan ng tagal ng pagtugon",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "Nakatago ang talaan ng tagal ng pagtugon",
+    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.TRUE": "Naka-on ang talaan ng koneksyon",
+    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.FALSE": "Nakatago ang talaan ng koneksyon",
+    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.TRUE": "Naka-on ang mga kasangkapan sa pagsubok ng koneksyon",
+    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.FALSE": "Nakatago ang mga kasangkapan sa pagsubok ng koneksyon",
+    "SUBSCRIPTION_LOCATION_SAVE_READ_ONLY": "Hindi mae-edit ang mga lokasyong mula sa subskripsyon. Lumipat sa Mga Naka-save na Lokasyon upang i-save ang mga pagbabago.",
+    "INVALID_LOCATION_CONFIG": "Hindi wasto ang mga setting ng lokasyon",
     "LOCATION_ALREADY_SAVED": "Naka-save na ang lokasyon: {0}",
-    "LOCATION_EDIT_UNAVAILABLE": "Hindi na available ang lokasyong ie-edit",
+    "LOCATION_EDIT_UNAVAILABLE": "Wala na ang lokasyong ie-edit",
     "LOCATION_ADDED": "Idinagdag ang lokasyon: {0}",
-    "LOCATION_UPDATED_AND_MERGED": "Na-update at na-merge ang lokasyon: {0}",
+    "LOCATION_UPDATED_AND_MERGED": "Na-update at pinagsama ang lokasyon: {0}",
     "LOCATION_UPDATED": "Na-update ang lokasyon: {0}",
-    "SUBSCRIPTION_LOCATION_DELETE_READ_ONLY": "Read-only ang mga lokasyon ng subscription. Lumipat sa Mga Naka-save na Lokasyon upang tanggalin ang mga ito.",
+    "SUBSCRIPTION_LOCATION_DELETE_READ_ONLY": "Hindi mae-edit ang mga lokasyong mula sa subskripsyon. Lumipat sa Mga Naka-save na Lokasyon upang tanggalin ang mga ito.",
     "SELECTED_LOCATION_REMOVED": "Inalis ang napiling lokasyon: {0}",
     "LOCATION_REMOVED": "Inalis ang lokasyon: {0}",
-    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "Inalis ang napiling lokasyon. Hininto ang VPN: {1}",
-    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Inalis ang napiling lokasyon. Hininto ang Proxy: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "Ibinalik ang pagtanggal ng lokasyon dahil hindi maihinto ang VPN",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Ibinalik ang pagtanggal ng lokasyon dahil hindi maihinto ang proxy",
+    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "Inalis ang napiling lokasyon. Inihinto ang VPN: {1}",
+    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Inalis ang napiling lokasyon. Inihinto ang proxy: {1}",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "Binawi ang pagtanggal sa lokasyon dahil hindi maihinto ang VPN",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Binawi ang pagtanggal sa lokasyon dahil hindi maihinto ang proxy",
     "IMPORT_LOCATIONS_BLOCKED": "Lumipat sa Mga Naka-save na Lokasyon upang mag-import ng mga lokasyon",
     "IMPORT_LOCATIONS_FAILED": "Nabigong i-import ang mga lokasyon",
     "LOCATIONS_IMPORTED": "Na-import ang mga lokasyon",
-    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "Na-import ang mga lokasyon. Hindi na available ang napiling lokasyon",
-    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "Na-import ang mga lokasyon. Hindi na available ang napiling lokasyon, hininto ang VPN",
-    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Na-import ang mga lokasyon. Hindi na available ang napiling lokasyon, hininto ang proxy",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "Ibinalik ang import ng mga lokasyon dahil hindi maihinto ang VPN",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Ibinalik ang import ng mga lokasyon dahil hindi maihinto ang proxy",
-    "CLIPBOARD_EMPTY": "Walang laman ang clipboard",
-    "CLIPBOARD_READ_FAILED": "Nabigong basahin ang clipboard",
-    "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "Na-load ang teksto ng subscription sa tab na Profile",
+    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "Na-import ang mga lokasyon. Wala na ang napiling lokasyon",
+    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "Na-import ang mga lokasyon. Wala na ang napiling lokasyon, inihinto ang VPN",
+    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Na-import ang mga lokasyon. Wala na ang napiling lokasyon, inihinto ang proxy",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "Binawi ang pag-import ng mga lokasyon dahil hindi maihinto ang VPN",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Binawi ang pag-import ng mga lokasyon dahil hindi maihinto ang proxy",
+    "CLIPBOARD_EMPTY": "Walang laman ang klipbord",
+    "CLIPBOARD_READ_FAILED": "Nabigong basahin ang klipbord",
+    "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "Na-load ang teksto ng subskripsyon sa tab na Profile ng VPN",
     "PROFILE_SOURCE_SET.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
     "PROFILE_SOURCE_SET.CURRENT_LOCATIONS": "{ui:PROFILE_SOURCE}: {ui:SAVED_LOCATIONS}",
-    "DISCONNECT_FIRST_CHANGE_CONNECTION_MODE": "Magdiskonekta muna upang baguhin ang connection mode",
+    "DISCONNECT_FIRST_CHANGE_CONNECTION_MODE": "Magdiskonekta muna upang baguhin ang mode ng koneksyon",
     "CONNECTION_MODE_SET.VPN": "{ui:SETTINGS_VPN_PROXY_MODE}: {modeLabel:0}",
     "CONNECTION_MODE_SET.PROXY_ONLY": "{ui:SETTINGS_VPN_PROXY_MODE}: {modeLabel:0}",
-    "RULE_SET_REMOVED": "Inalis ang rule-set",
+    "RULE_SET_REMOVED": "Inalis ang hanay ng mga panuntunan",
     "SWITCH_TO_SAVED_LOCATIONS_TO_ADD_LOCATIONS": "Lumipat sa Mga Naka-save na Lokasyon upang manu-manong magdagdag ng mga lokasyon",
-    "HISTORY_ENTRY_DELETED": "Tinanggal ang entry sa kasaysayan",
+    "HISTORY_ENTRY_DELETED": "Tinanggal ang tala sa kasaysayan",
     "SELECTED_LOCATION_UNCHANGED": "Hindi nagbago ang napiling lokasyon: {0}",
     "SELECTED_LOCATION_SET": "Itinakda ang napiling lokasyon: {0}",
     "LOCATION_CHECKED": "Nasuri ang lokasyon: {0}",
     "LOCATION_CHECK_FAILED": "Nabigo ang pagsuri sa lokasyon",
     "LOCATION_EDITED": "In-edit ang lokasyon #{0}",
-    "SAMPLE_RULE_SET_ADDED": "Idinagdag ang isang halimbawang rule-set",
-    "RULE_SET_DELETED": "Tinanggal ang rule-set {0}",
-    "ROUTING_RULES_SAVED": "Na-save ang routing rules",
-    "ROUTING_RULES_IMPORTED": "Na-import ang routing rules",
-    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "Na-import ang routing rules. I-restart ang VPN upang mailapat",
-    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Na-import ang routing rules. I-restart ang proxy upang mailapat",
-    "ROUTING_RULES_IMPORT_FAILED": "Nabigong i-import ang routing rules",
-    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Nakopya sa clipboard ang routing rules",
-    "ROUTING_RULES_EXPORT_CANCELED": "Kinansela ang export ng routing rules",
-    "ROUTING_RULES_EXPORTED_TO": "Na-export ang routing rules sa {0}",
-    "ROUTING_RULES_EXPORT_FAILED": "Nabigong i-export ang routing rules",
-    "ROUTING_RULES_FILE_OPEN_FAILED": "Nabigong buksan ang routing rules file",
-    "LOCATIONS_COPIED_TO_CLIPBOARD": "Nakopya sa clipboard ang mga lokasyon",
-    "LOCATIONS_EXPORT_CANCELED": "Kinansela ang export ng mga lokasyon",
+    "SAMPLE_RULE_SET_ADDED": "Idinagdag ang isang halimbawang hanay ng mga panuntunan",
+    "RULE_SET_DELETED": "Tinanggal ang hanay ng mga panuntunan {0}",
+    "ROUTING_RULES_SAVED": "Na-save ang mga panuntunan sa pagruruta",
+    "ROUTING_RULES_IMPORTED": "Na-import ang mga panuntunan sa pagruruta",
+    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "Na-import ang mga panuntunan sa pagruruta. I-restart ang VPN upang mailapat",
+    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Na-import ang mga panuntunan sa pagruruta. I-restart ang proxy upang mailapat",
+    "ROUTING_RULES_IMPORT_FAILED": "Nabigong i-import ang mga panuntunan sa pagruruta",
+    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Nakopya sa klipbord ang mga panuntunan sa pagruruta",
+    "ROUTING_RULES_EXPORT_CANCELED": "Kinansela ang pag-export ng mga panuntunan sa pagruruta",
+    "ROUTING_RULES_EXPORTED_TO": "Na-export ang mga panuntunan sa pagruruta sa {0}",
+    "ROUTING_RULES_EXPORT_FAILED": "Nabigong i-export ang mga panuntunan sa pagruruta",
+    "ROUTING_RULES_FILE_OPEN_FAILED": "Nabigong buksan ang talaksan ng mga panuntunan sa pagruruta",
+    "LOCATIONS_COPIED_TO_CLIPBOARD": "Nakopya sa klipbord ang mga lokasyon",
+    "LOCATIONS_EXPORT_CANCELED": "Kinansela ang pag-export ng mga lokasyon",
     "LOCATIONS_EXPORTED_TO": "Na-export ang mga lokasyon sa {0}",
     "LOCATIONS_EXPORT_FAILED": "Nabigong i-export ang mga lokasyon",
-    "LOCATIONS_FILE_OPEN_FAILED": "Nabigong buksan ang locations file",
-    "LOCATIONS_FILE_READ_FAILED": "Nabigong basahin ang locations file",
-    "DIAGNOSTICS_EXPORT_CANCELED": "Kinansela ang diagnostics export",
-    "DIAGNOSTICS_EXPORTED_TO": "Na-export ang diagnostics sa {0}",
-    "DIAGNOSTICS_EXPORT_FAILED": "Nabigong i-export ang diagnostics",
-    "DIAGNOSTICS_DESTINATION_OPEN_FAILED": "Nabigong buksan ang diagnostics destination",
-    "NO_SUBSCRIPTIONS_TO_REFRESH": "Walang subscription na ire-refresh",
+    "LOCATIONS_FILE_OPEN_FAILED": "Nabigong buksan ang talaksan ng mga lokasyon",
+    "LOCATIONS_FILE_READ_FAILED": "Nabigong basahin ang talaksan ng mga lokasyon",
+    "DIAGNOSTICS_EXPORT_CANCELED": "Kinansela ang pag-export ng datos para sa pagsusuri",
+    "DIAGNOSTICS_EXPORTED_TO": "Na-export ang datos para sa pagsusuri sa {0}",
+    "DIAGNOSTICS_EXPORT_FAILED": "Nabigong i-export ang datos para sa pagsusuri",
+    "DIAGNOSTICS_DESTINATION_OPEN_FAILED": "Nabigong buksan ang paglalagyan ng datos para sa pagsusuri",
+    "NO_SUBSCRIPTIONS_TO_REFRESH": "Walang subskripsyon na ire-refresh",
     "START_ON_LOGIN_ENABLED": "{ui:SETTINGS_START_ON_LOGIN}: {ui:SETTINGS_ENABLED}",
     "START_ON_LOGIN_DISABLED": "{ui:SETTINGS_START_ON_LOGIN}: {ui:SETTINGS_DISABLED}",
-    "STARTUP_SETTING_UPDATE_FAILED": "Nabigong i-update ang startup setting",
-    "STARTUP_SETTING_UPDATE_FAILED.DETAIL": "Nabigong i-update ang startup setting: {0}",
+    "STARTUP_SETTING_UPDATE_FAILED": "Nabigong i-update ang setting sa awtomatikong pagsisimula",
+    "STARTUP_SETTING_UPDATE_FAILED.DETAIL": "Nabigong i-update ang setting sa awtomatikong pagsisimula: {0}",
     "SUBSCRIPTION_HWID_CLEARED": "x-hwid: {ui:SETTINGS_DISABLED}",
     "SUBSCRIPTION_HWID_SAVED": "x-hwid: {ui:SETTINGS_ENABLED}",
     "REFRESH_SETTINGS_SAVE_FAILED": "Nabigong i-save ang mga setting ng refresh",
@@ -188,18 +188,18 @@
     "CONNECTION_STOPPED_FOR_APP_MODE.VPN.PROXY_ONLY": "{connectionLabel:0} {ui:STOPPED}. {ui:SETTINGS_VPN_PROXY_MODE}: {modeLabel:1}",
     "CONNECTION_STOPPED_FOR_APP_MODE.PROXY_ONLY.VPN": "{connectionLabel:0} {ui:STOPPED}. {ui:SETTINGS_VPN_PROXY_MODE}: {modeLabel:1}",
     "CONNECTION_STOPPED_FOR_APP_MODE.PROXY_ONLY.PROXY_ONLY": "{connectionLabel:0} {ui:STOPPED}. {ui:SETTINGS_VPN_PROXY_MODE}: {modeLabel:1}",
-    "PREVIOUS_CONNECTION_RESTORE_PENDING": "Ire-restore ang nakaraang VPN session",
-    "PREVIOUS_LOCATION_UNAVAILABLE": "Hindi na available ang nakaraang lokasyon ng VPN",
-    "RESTORING_PREVIOUS_CONNECTION": "Nire-restore ang VPN: {0}...",
+    "PREVIOUS_CONNECTION_RESTORE_PENDING": "Ibabalik ang nakaraang sesyon ng VPN",
+    "PREVIOUS_LOCATION_UNAVAILABLE": "Wala na ang dating lokasyon ng VPN",
+    "RESTORING_PREVIOUS_CONNECTION": "Ibinabalik ang VPN: {0}...",
     "CONNECTION_STARTED_ON_TARGET.VPN": "Nagsimula ang VPN sa {1}",
-    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "Nagsimula ang Proxy sa {1}",
+    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "Nagsimula ang proxy sa {1}",
     "CONNECTION_START_FAILED.VPN": "Nabigong simulan ang VPN",
     "CONNECTION_START_FAILED.PROXY_ONLY": "Nabigong simulan ang proxy",
     "CONNECTION_STOP_FAILED.VPN": "Nabigong ihinto ang VPN",
     "CONNECTION_STOP_FAILED.PROXY_ONLY": "Nabigong ihinto ang proxy",
     "APP_CLOSED_CONNECTION_WAS_OFF": "Isinara ang app. Naka-off ang VPN.",
-    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.VPN": "Hininto ang VPN. Kokonekta muli sa susunod na paglunsad.",
-    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Hininto ang Proxy. Kokonekta muli sa susunod na paglunsad.",
+    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.VPN": "Inihinto ang VPN. Kokonekta muli sa susunod na paglunsad.",
+    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Inihinto ang proxy. Kokonekta muli sa susunod na paglunsad.",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "Nabigong ihinto ang VPN bago lumabas",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "Nabigong ihinto ang Proxy bago lumabas",
     "CONNECTION_START_CANCELLED.VPN": "Nakansela ang pagsisimula ng VPN",
@@ -207,38 +207,38 @@
     "CONNECTION_STOP_CANCELLED.VPN": "Nakansela ang paghinto ng VPN",
     "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "Nakansela ang paghinto ng proxy",
     "LOCATION_SEARCH_CANCELLED_STOP_FAILED": "Nakansela ang paghahanap ng lokasyon. Nabigong ihinto ang {connectionLabel:0}: {1}",
-    "NO_SUBSCRIPTIONS_SAVED": "Wala pang naka-save na subscription",
-    "NO_REMOTE_SOURCE": "Magtakda muna ng remote source",
+    "NO_SUBSCRIPTIONS_SAVED": "Wala pang naka-save na subskripsyon",
+    "NO_REMOTE_SOURCE": "Magtakda muna ng panlabas na pinagmulan",
     "ADD_SAVED_LOCATION_FIRST": "Magdagdag muna ng kahit isang naka-save na lokasyon",
-    "REFRESHING_SUBSCRIPTION": "Nire-refresh ang subscription...",
-    "REFRESHING_SUBSCRIPTIONS": "Nire-refresh ang mga subscription...",
-    "AUTO_REFRESHING_SUBSCRIPTION": "Awtomatikong nire-refresh ang subscription...",
-    "AUTO_REFRESHING_SUBSCRIPTIONS": "Awtomatikong nire-refresh ang mga subscription...",
-    "ACTIVE_SUBSCRIPTION_REFRESHED": "Na-refresh ang aktibong subscription",
-    "ALL_SUBSCRIPTIONS_REFRESHED": "Na-refresh ang lahat ng subscription",
-    "SUBSCRIPTION_REFRESHED": "Na-refresh ang subscription",
-    "SUBSCRIPTIONS_REFRESHED": "Na-refresh ang mga subscription",
-    "SUBSCRIPTIONS_REFRESHED_COUNT": "Na-refresh ang mga subscription: {0}/{1}",
-    "SUBSCRIPTIONS_REFRESHED_PARTIAL": "Na-refresh ang mga subscription: {0}/{1}. Nabigo: {2}",
+    "REFRESHING_SUBSCRIPTION": "Nire-refresh ang subskripsyon...",
+    "REFRESHING_SUBSCRIPTIONS": "Nire-refresh ang mga subskripsyon...",
+    "AUTO_REFRESHING_SUBSCRIPTION": "Awtomatikong nire-refresh ang subskripsyon...",
+    "AUTO_REFRESHING_SUBSCRIPTIONS": "Awtomatikong nire-refresh ang mga subskripsyon...",
+    "ACTIVE_SUBSCRIPTION_REFRESHED": "Na-refresh ang aktibong subskripsyon",
+    "ALL_SUBSCRIPTIONS_REFRESHED": "Na-refresh ang lahat ng subskripsyon",
+    "SUBSCRIPTION_REFRESHED": "Na-refresh ang subskripsyon",
+    "SUBSCRIPTIONS_REFRESHED": "Na-refresh ang mga subskripsyon",
+    "SUBSCRIPTIONS_REFRESHED_COUNT": "Na-refresh ang mga subskripsyon: {0}/{1}",
+    "SUBSCRIPTIONS_REFRESHED_PARTIAL": "Na-refresh ang mga subskripsyon: {0}/{1}. Nabigo: {2}",
     "FAILED_TO_REFRESH": "Nabigong i-refresh: {0}",
     "SUBSCRIPTION_REFRESH_TLS_FAILED": "Nabigo ang ligtas na koneksyon habang nagsi-sync: {0}",
     "SUBSCRIPTION_REFRESH_CONNECTIVITY_FAILED": "Nabigo ang koneksyon habang nagsi-sync: {0}",
-    "SUBSCRIPTION_REFRESH_PARSE_FAILED": "Di-wastong datos ng subscription habang nagsi-sync: {0}",
+    "SUBSCRIPTION_REFRESH_PARSE_FAILED": "Di-wastong datos ng subskripsyon habang nagsi-sync: {0}",
     "SUBSCRIPTION_REFRESH_PREPARATION_FAILED": "Nabigo ang paghahanda habang nagsi-sync: {0}",
     "SUBSCRIPTION_REFRESH_PERSISTENCE_FAILED": "Nabigo ang pag-save ng mga resulta ng pag-sync: {0}",
     "SUBSCRIPTION_REFRESH_OTHER_FAILED": "Nabigo ang pag-sync: {0}",
-    "FAILED_TO_REFRESH_ACTIVE_SUBSCRIPTION": "Nabigong i-refresh ang aktibong subscription",
-    "FAILED_TO_REFRESH_SUBSCRIPTIONS": "Nabigong i-refresh ang mga subscription",
+    "FAILED_TO_REFRESH_ACTIVE_SUBSCRIPTION": "Nabigong i-refresh ang aktibong subskripsyon",
+    "FAILED_TO_REFRESH_SUBSCRIPTIONS": "Nabigong i-refresh ang mga subskripsyon",
     "LOADING_SAVED_LOCATIONS": "Nilo-load ang mga naka-save na lokasyon...",
-    "DOWNLOADING_REMOTE_SOURCE": "Dina-download ang remote source...",
+    "DOWNLOADING_REMOTE_SOURCE": "Dina-download ang panlabas na pinagmulan...",
     "CHECKING_TCP_SPEED": "Sinusuri ang bilis ng TCP para sa {0}...",
     "CHECKING_LOCATIONS": "Sinusuri ang {0} lokasyon...",
     "CHECKING_LOCATION_SOURCE": "Sinusuri ang {0} lokasyon mula sa {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Sinusubok nang pangkat-pangkat ang mga lokasyon, mula sa pinakamabilis hanggang sa pinakamabagal, hanggang sa mabuksan ang site para sa pagsubok…",
     "TESTING_LOCATIONS_RANGE": "Sinusubukan ang mga lokasyon {0}-{1} sa {2}...",
-    "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Hinahanap ang pinakamahusay na lokasyon mula sa subscription... Sinusubukan sa mga batch ang pinakamabibilis na kandidato...",
-    "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Hinahanap ang pinakamahusay na lokasyon mula sa mga naka-save na lokasyon... Sinusubukan sa mga batch ang pinakamabibilis na kandidato...",
-    "BEST_LOCATION_SUMMARY": "Pinakamahusay: {0} • {1}",
+    "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Hinahanap ang pinakamainam na lokasyon mula sa subskripsyon... Sinusubok nang pangkat-pangkat ang pinakamabibilis na lokasyon...",
+    "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Hinahanap ang pinakamainam na lokasyon mula sa mga naka-save na lokasyon... Sinusubok nang pangkat-pangkat ang pinakamabibilis na lokasyon...",
+    "BEST_LOCATION_SUMMARY": "Pinakamainam: {0} • {1}",
     "SELECTED_LOCATION_APPLYING": "Inilalapat ang napiling lokasyon...",
     "UPDATED_SELECTED_LOCATION_APPLYING": "Inilalapat ang na-update na napiling lokasyon...",
     "SELECTED_LOCATION_APPLY_FAILED": "Nabigong ilapat ang napiling lokasyon",
@@ -251,182 +251,182 @@
     "PREVIOUS_CONNECTION_RESTORED_WITH_REASON": "{1} Naibalik ang dating lokasyon ng {connectionLabel:0}.",
     "PREVIOUS_CONNECTION_RESTORE_FAILED_STOPPED": "Nabigong ibalik ang dating lokasyon ng {connectionLabel:0}: {1}. Itinigil ang {connectionLabel:0} upang panatilihing magkatugma ang estado.",
     "PREVIOUS_CONNECTION_RESTORE_OR_STOP_FAILED": "Nabigong ibalik ang dating lokasyon ng {connectionLabel:0}: {1}. Nabigong ihinto ang {connectionLabel:0}: {2}",
-    "ROUTING_RULES_SAVED_RESTART_REQUIRED": "Na-save ang mga routing rule. I-restart ang {connectionLabel:0} para mailapat",
-    "ROUTING_RULES_SAVE_FAILED": "Nabigong i-save ang routing rules",
-    "ROUTING_RULES_OUTCOME_UNKNOWN": "Hindi alam ang resulta ng pagbabago sa routing. Subukan muli gamit ang parehong input.",
-    "ROUTING_RULES_STALE_DRAFT": "Nagbago ang mga setting ng routing. Buksan muli ang editor bago mag-save.",
-    "DIAGNOSTICS_EXPORT_OPENED": "Binuksan ang diagnostics export",
-    "APPS_LOAD_FAILED": "Nabigong i-load ang apps",
-    "SUBSCRIPTION_RECEIVED": "Natanggap ang subscription. Suriin at i-save ito sa tab na Profil.",
-    "SUBSCRIPTION_LINK_RECEIVED": "Natanggap ang subscription link. Suriin at i-save ito sa tab na Profil.",
-    "LOCATION_CONFIG_RECEIVED": "Natanggap ang config ng lokasyon. Suriin at i-save ito sa tab na Mga Lokasyon.",
-    "SHARED_TEXT_UNSUPPORTED_IMPORT": "Ang shared text ay hindi sinusuportahang import payload",
-    "PASTE_SUBSCRIPTION_REQUIRED": "Mag-paste ng subscription URL o pumili ng isa mula sa listahan",
-    "SUBSCRIPTION_SAVED": "Na-save ang subscription",
-    "INVALID_REMOTE_SOURCE": "Hindi wastong remote source",
-    "INVALID_RULE_SET": "Hindi wastong rule-set",
-    "RULE_SET_ADDED": "Naidagdag ang rule-set",
-    "RULE_SET_UPDATED": "Na-update ang rule-set",
-    "ALL_SUBSCRIPTIONS_SELECTED": "Napili ang lahat ng subscription",
-    "SUBSCRIPTION_SELECTED": "Napili ang subscription",
-    "SUBSCRIPTION_REFRESH_REMOVED_SELECTED_STOPPED": "Itinigil ang {connectionLabel:0}. Inalis ng mga na-refresh na subscription ang napiling lokasyon.",
-    "BENCHMARKED_LOCATION": "Na-benchmark ang {0}: {1}",
-    "BENCHMARK_LOCATION_FAILED": "Nabigong i-benchmark ang {0}",
-    "BACKGROUND_REFRESH_SWITCHED": "Na-refresh ang mga subscription. Inilipat ang {connectionLabel:0} sa {1}",
-    "BACKGROUND_REFRESH_SWITCHED_SOURCE": "Na-refresh ang mga subscription. Inilipat ang {connectionLabel:0} sa {1} (pinakamahusay mula sa {2})",
-    "BACKGROUND_REFRESH_SWITCHED_PARTIAL": "Na-refresh ang mga subscription pero may ilang nabigo. Inilipat ang {connectionLabel:0} sa {1}. Nabigong i-refresh: {3}",
-    "BACKGROUND_REFRESH_SWITCHED_PARTIAL_SOURCE": "Na-refresh ang mga subscription pero may ilang nabigo. Inilipat ang {connectionLabel:0} sa {1} (pinakamahusay mula sa {2}). Nabigong i-refresh: {3}",
-    "BACKGROUND_REFRESH_REPLACEMENT_FAILED": "Natapos ang pag-refresh ng subscription. {1}",
-    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_WITH_FAILURES": "Natapos ang pag-refresh ng subscription. {1}. Nabigong i-refresh: {2}",
-    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_SOURCE_FAILED": "Natapos ang pag-refresh ng subscription. {1}. Ang kasalukuyang lokasyon ng {connectionLabel:0} ay kabilang sa isang subscription na hindi na-refresh",
-    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_ROLLBACK": "Natapos ang pag-refresh ng subscription. {1}. {3}",
-    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_WITH_FAILURES_SOURCE_FAILED": "Natapos ang pag-refresh ng subscription. {1}. Nabigong i-refresh: {2}. Ang kasalukuyang lokasyon ng {connectionLabel:0} ay kabilang sa isang subscription na hindi na-refresh",
-    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_WITH_FAILURES_ROLLBACK": "Natapos ang pag-refresh ng subscription. {1}. Nabigong i-refresh: {2}. {3}",
-    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_SOURCE_FAILED_ROLLBACK": "Natapos ang pag-refresh ng subscription. {1}. Ang kasalukuyang lokasyon ng {connectionLabel:0} ay kabilang sa isang subscription na hindi na-refresh. {3}",
-    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_WITH_FAILURES_SOURCE_FAILED_ROLLBACK": "Natapos ang pag-refresh ng subscription. {1}. Nabigong i-refresh: {2}. Ang kasalukuyang lokasyon ng {connectionLabel:0} ay kabilang sa isang subscription na hindi na-refresh. {3}",
-    "BACKGROUND_REFRESH_SELECTED_MISSING_KEPT": "Nagbago ang aktibong subscription, ngunit pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0} bilang fallback",
-    "BACKGROUND_REFRESH_SELECTED_MISSING_KEPT_WITH_FAILURES": "Nagbago ang aktibong subscription, ngunit pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0} bilang fallback. Nabigong i-refresh: {1}",
-    "BACKGROUND_REFRESH_KEPT_CURRENT": "Na-refresh ang mga subscription. Pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0}",
-    "BACKGROUND_REFRESH_KEPT_CURRENT_PARTIAL": "Na-refresh ang mga subscription pero may ilang nabigo. Pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0}. Nabigong i-refresh: {1}",
-    "BACKGROUND_REFRESH_KEPT_CURRENT_PREVIOUS_CACHE": "Na-refresh ang mga subscription. Pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0} mula sa nakaraang cache",
-    "BACKGROUND_REFRESH_KEPT_CURRENT_PARTIAL_PREVIOUS_CACHE": "Na-refresh ang mga subscription pero may ilang nabigo. Pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0} mula sa nakaraang cache. Nabigong i-refresh: {1}",
-    "BACKGROUND_REFRESH_PREVIOUS_LOCATION_KEPT": "Pinanatili ang dating lokasyon ng {connectionLabel:0} bilang fallback sa labas ng kasalukuyang subscription.",
+    "ROUTING_RULES_SAVED_RESTART_REQUIRED": "Na-save ang mga panuntunan sa pagruruta. I-restart ang {connectionLabel:0} para mailapat",
+    "ROUTING_RULES_SAVE_FAILED": "Nabigong i-save ang mga panuntunan sa pagruruta",
+    "ROUTING_RULES_OUTCOME_UNKNOWN": "Hindi alam ang resulta ng pagbabago sa pagruruta. Subukan muli gamit ang parehong input.",
+    "ROUTING_RULES_STALE_DRAFT": "Nagbago ang mga setting ng pagruruta. Buksan muli ang editor bago mag-save.",
+    "DIAGNOSTICS_EXPORT_OPENED": "Binuksan ang pag-export ng datos para sa pagsusuri",
+    "APPS_LOAD_FAILED": "Nabigong i-load ang mga app",
+    "SUBSCRIPTION_RECEIVED": "Natanggap ang subskripsyon. Suriin at i-save ito sa tab na Profile ng VPN.",
+    "SUBSCRIPTION_LINK_RECEIVED": "Natanggap ang link ng subskripsyon. Suriin at i-save ito sa tab na Profile ng VPN.",
+    "LOCATION_CONFIG_RECEIVED": "Natanggap ang mga setting ng lokasyon. Suriin at i-save ito sa tab na Mga Lokasyon.",
+    "SHARED_TEXT_UNSUPPORTED_IMPORT": "Hindi sinusuportahan ang pag-import ng ibinahaging teksto",
+    "PASTE_SUBSCRIPTION_REQUIRED": "Mag-paste ng URL ng subskripsyon o pumili ng isa mula sa listahan",
+    "SUBSCRIPTION_SAVED": "Na-save ang subskripsyon",
+    "INVALID_REMOTE_SOURCE": "Hindi wastong panlabas na pinagmulan",
+    "INVALID_RULE_SET": "Hindi wastong hanay ng mga panuntunan",
+    "RULE_SET_ADDED": "Naidagdag ang hanay ng mga panuntunan",
+    "RULE_SET_UPDATED": "Na-update ang hanay ng mga panuntunan",
+    "ALL_SUBSCRIPTIONS_SELECTED": "Napili ang lahat ng subskripsyon",
+    "SUBSCRIPTION_SELECTED": "Napili ang subskripsyon",
+    "SUBSCRIPTION_REFRESH_REMOVED_SELECTED_STOPPED": "Itinigil ang {connectionLabel:0}. Nawala ang napiling lokasyon matapos i-refresh ang mga subskripsyon.",
+    "BENCHMARKED_LOCATION": "Nasuri ang bilis ng {0}: {1}",
+    "BENCHMARK_LOCATION_FAILED": "Nabigong sukatin ang bilis ng {0}",
+    "BACKGROUND_REFRESH_SWITCHED": "Na-refresh ang mga subskripsyon. Inilipat ang {connectionLabel:0} sa {1}",
+    "BACKGROUND_REFRESH_SWITCHED_SOURCE": "Na-refresh ang mga subskripsyon. Inilipat ang {connectionLabel:0} sa {1} (pinakamahusay mula sa {2})",
+    "BACKGROUND_REFRESH_SWITCHED_PARTIAL": "Na-refresh ang mga subskripsyon pero may ilang nabigo. Inilipat ang {connectionLabel:0} sa {1}. Nabigong i-refresh: {3}",
+    "BACKGROUND_REFRESH_SWITCHED_PARTIAL_SOURCE": "Na-refresh ang mga subskripsyon pero may ilang nabigo. Inilipat ang {connectionLabel:0} sa {1} (pinakamahusay mula sa {2}). Nabigong i-refresh: {3}",
+    "BACKGROUND_REFRESH_REPLACEMENT_FAILED": "Natapos ang pag-refresh ng subskripsyon. {1}",
+    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_WITH_FAILURES": "Natapos ang pag-refresh ng subskripsyon. {1}. Nabigong i-refresh: {2}",
+    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_SOURCE_FAILED": "Natapos ang pag-refresh ng subskripsyon. {1}. Ang kasalukuyang lokasyon ng {connectionLabel:0} ay kabilang sa isang subskripsyong hindi na-refresh",
+    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_ROLLBACK": "Natapos ang pag-refresh ng subskripsyon. {1}. {3}",
+    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_WITH_FAILURES_SOURCE_FAILED": "Natapos ang pag-refresh ng subskripsyon. {1}. Nabigong i-refresh: {2}. Ang kasalukuyang lokasyon ng {connectionLabel:0} ay kabilang sa isang subskripsyong hindi na-refresh",
+    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_WITH_FAILURES_ROLLBACK": "Natapos ang pag-refresh ng subskripsyon. {1}. Nabigong i-refresh: {2}. {3}",
+    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_SOURCE_FAILED_ROLLBACK": "Natapos ang pag-refresh ng subskripsyon. {1}. Ang kasalukuyang lokasyon ng {connectionLabel:0} ay kabilang sa isang subskripsyong hindi na-refresh. {3}",
+    "BACKGROUND_REFRESH_REPLACEMENT_FAILED_WITH_FAILURES_SOURCE_FAILED_ROLLBACK": "Natapos ang pag-refresh ng subskripsyon. {1}. Nabigong i-refresh: {2}. Ang kasalukuyang lokasyon ng {connectionLabel:0} ay kabilang sa isang subskripsyong hindi na-refresh. {3}",
+    "BACKGROUND_REFRESH_SELECTED_MISSING_KEPT": "Nagbago ang aktibong subskripsyon, ngunit pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0} bilang reserba",
+    "BACKGROUND_REFRESH_SELECTED_MISSING_KEPT_WITH_FAILURES": "Nagbago ang aktibong subskripsyon, ngunit pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0} bilang reserba. Nabigong i-refresh: {1}",
+    "BACKGROUND_REFRESH_KEPT_CURRENT": "Na-refresh ang mga subskripsyon. Pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0}",
+    "BACKGROUND_REFRESH_KEPT_CURRENT_PARTIAL": "Na-refresh ang mga subskripsyon pero may ilang nabigo. Pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0}. Nabigong i-refresh: {1}",
+    "BACKGROUND_REFRESH_KEPT_CURRENT_PREVIOUS_CACHE": "Na-refresh ang mga subskripsyon. Pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0} mula sa nakaraang cache",
+    "BACKGROUND_REFRESH_KEPT_CURRENT_PARTIAL_PREVIOUS_CACHE": "Na-refresh ang mga subskripsyon pero may ilang nabigo. Pinanatili ang kasalukuyang lokasyon ng {connectionLabel:0} mula sa nakaraang cache. Nabigong i-refresh: {1}",
+    "BACKGROUND_REFRESH_PREVIOUS_LOCATION_KEPT": "Pinanatili ang dating lokasyon ng {connectionLabel:0} bilang reserba sa labas ng kasalukuyang subskripsyon.",
     "BACKGROUND_REFRESH_REPLACEMENT_STOPPED": "Itinigil ang {connectionLabel:0} dahil hindi ma-activate ang kapalit na lokasyon.",
     "BACKGROUND_REFRESH_RESTORE_OR_STOP_FAILED": "Nabigong ibalik o ihinto nang maayos ang {connectionLabel:0}: {1}.",
     "BACKGROUND_REFRESH_FAILED": "Nabigo ang pag-refresh sa background",
     "REPLACEMENT_LOCATION_SEARCH_FAILED": "Nabigong maghanap ng kapalit na lokasyon",
     "REPLACEMENT_LOCATION_SAVE_FAILED": "Nabigong i-save ang kapalit na lokasyon",
-    "INVALID_SUBSCRIPTION_URL": "Invalid na subscription URL",
-    "SUBSCRIPTION_DELETE_REMOVED_SELECTED_STOPPED": "Itinigil ang {connectionLabel:0}. Na-delete ang subscription kaya naalis ang napiling lokasyon.",
-    "RESOLVING_REMOTE_SOURCE": "Nire-resolve ang {0}...",
+    "INVALID_SUBSCRIPTION_URL": "Hindi wasto ang URL ng subskripsyon",
+    "SUBSCRIPTION_DELETE_REMOVED_SELECTED_STOPPED": "Itinigil ang {connectionLabel:0}. Tinanggal ang subskripsyon kaya naalis ang napiling lokasyon.",
+    "RESOLVING_REMOTE_SOURCE": "Tinutukoy ang address ng {0}...",
     "SUBSCRIPTION_SOURCE_LOAD_FAILED": "Nabigong i-load ang {0}",
-    "NO_LOCATIONS_FOUND_SELECTED_SUBSCRIPTION": "Walang nakitang lokasyon sa napiling subscription",
+    "NO_LOCATIONS_FOUND_SELECTED_SUBSCRIPTION": "Walang nakitang lokasyon sa napiling subskripsyon",
     "NO_LOCATIONS_FOUND_IN_SOURCE": "Walang nakitang lokasyon sa {0}",
-    "NO_SUBSCRIPTIONS_REFRESHED": "Walang na-refresh na subscription",
-    "NO_ACTIVE_SUBSCRIPTION_SELECTED": "Walang napiling aktibong subscription",
+    "NO_SUBSCRIPTIONS_REFRESHED": "Walang na-refresh na subskripsyon",
+    "NO_ACTIVE_SUBSCRIPTION_SELECTED": "Walang napiling aktibong subskripsyon",
     "REFRESHING_SUBSCRIPTION_NAMED": "Nire-refresh ang {0}...",
     "LOCATION_REFRESHED_COUNT": "Na-refresh ang {0} lokasyon",
     "LOCATIONS_REFRESHED_COUNT": "Na-refresh ang {0} lokasyon",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
-    "HOME_SSH_PRIVATE_KEY_IMPORTED": "Na-import ang private key ng Pagruruta sa SSH",
-    "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Hindi ma-import ang private key ng Pagruruta sa SSH: {0}",
-    "HOME_SSH_SETTINGS_INVALID": "Invalid ang mga setting ng Pagruruta sa SSH: {0}",
-    "HOME_SSH_ROUTE_SAVED": "Na-save ang SSH route",
-    "HOME_SSH_ROUTE_SAVED_RESTART_REQUIRED": "Na-save ang SSH route; kailangang i-restart",
-    "HOME_SSH_ROUTE_RESTARTING": "Nire-restart ang koneksyon gamit ang SSH route...",
+    "DETECTING_COUNTRY": "Tinutukoy ang bansang kinaroroonan mo…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Nabigo ang pagsusuri sa {0}. Sinusubukan ang susunod na lokasyon…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Mga lokasyong hindi isinama dahil nasa bansa mo ang mga ito: {0}",
+    "TRYING_BEST_CANDIDATE": "Sinusubukan ang lokasyon {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Sinusuri kung maa-access ang naka-block na nilalaman sa pamamagitan ng {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Na-save ang mga setting ng awtomatikong ligtas na DNS",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Maglagay ng wastong address ng sarili mong DoH o DoT",
+    "HOME_SSH_PRIVATE_KEY_IMPORTED": "Na-import ang pribadong susi ng Pagruruta sa SSH",
+    "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Hindi ma-import ang pribadong susi ng Pagruruta sa SSH: {0}",
+    "HOME_SSH_SETTINGS_INVALID": "Hindi wasto ang mga setting ng Pagruruta sa SSH: {0}",
+    "HOME_SSH_ROUTE_SAVED": "Na-save ang ruta ng SSH",
+    "HOME_SSH_ROUTE_SAVED_RESTART_REQUIRED": "Na-save ang ruta ng SSH; kailangang i-restart",
+    "HOME_SSH_ROUTE_RESTARTING": "Nire-restart ang koneksyon gamit ang ruta ng SSH...",
     "SAVED_SETTINGS_UNREADABLE_DEFAULTS_LOADED": "Hindi mabasa ang mga naka-save na setting kaya pinalitan ang mga ito ng mga default. Pinanatili ang hindi mabasang data sa folder ng mga setting bilang {0}",
     "SAVED_SETTINGS_UNREADABLE_OLDER_COPY_LOADED": "Hindi mabasa ang pinakabagong naka-save na mga setting kaya nag-load ng mas lumang naka-save na kopya. Pinanatili ang hindi mabasang data sa folder ng mga setting bilang {0}"
   },
   "freeformReplacements": [
     {
       "source": "Subscription URL",
-      "target": "URL ng subscription"
+      "target": "URL ng subskripsyon"
     },
     {
       "source": "Unreadable subscription URL",
-      "target": "Hindi mabasang subscription URL"
+      "target": "Hindi mabasang URL ng subskripsyon"
     },
     {
       "source": "Insecure HTTP subscriptions are not supported",
-      "target": "Hindi sinusuportahan ang hindi secure na HTTP subscriptions"
+      "target": "Hindi sinusuportahan ang mga subskripsyong gumagamit ng hindi ligtas na HTTP"
     },
     {
       "source": "Use an https:// subscription URL.",
-      "target": "Gumamit ng https:// subscription URL."
+      "target": "Gumamit ng URL ng subskripsyon na nagsisimula sa https://."
     },
     {
       "source": "The URL must include a valid HTTPS host",
-      "target": "Dapat may valid na HTTPS host ang URL"
+      "target": "Dapat may wastong host ng HTTPS ang URL"
     },
     {
       "source": "Paste a valid https:// subscription URL.",
-      "target": "Mag-paste ng valid na https:// subscription URL."
+      "target": "Mag-paste ng wastong URL ng subskripsyon na nagsisimula sa https://."
     },
     {
       "source": "Direct remote source",
-      "target": "Direktang remote source"
+      "target": "Direktang panlabas na pinagmulan"
     },
     {
       "source": "sing-box import link",
-      "target": "import link ng sing-box"
+      "target": "link para sa pag-import ng sing-box"
     },
     {
       "source": "Unreadable sing-box import link",
-      "target": "Hindi mabasang sing-box import link"
+      "target": "Hindi mabasa ang link para sa pag-import ng sing-box"
     },
     {
       "source": "Only valid HTTPS remote URLs are supported",
-      "target": "Mga valid na HTTPS remote URL lang ang sinusuportahan"
+      "target": "Mga wastong URL lang ng panlabas na pinagmulang gumagamit ng HTTPS ang sinusuportahan"
     },
     {
       "source": "Use a sing-box import link that resolves to a valid https:// URL.",
-      "target": "Gumamit ng sing-box import link na nagre-resolve sa valid na https:// URL."
+      "target": "Gumamit ng link para sa pag-import ng sing-box na tumuturo sa wastong URL na nagsisimula sa https://."
     },
     {
       "source": "Fetches remote content from the embedded URL",
-      "target": "Kinukuha ang remote content mula sa naka-embed na URL"
+      "target": "Kinukuha ang nilalaman mula sa nakapaloob na URL"
     },
     {
       "source": "Fetches remote content from ",
-      "target": "Kinukuha ang remote content mula sa "
+      "target": "Kinukuha ang nilalaman mula sa "
     },
     {
       "source": "The import link could not be parsed",
-      "target": "Hindi ma-parse ang import link"
+      "target": "Hindi masuri ang link sa pag-import"
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "Mag-paste ng valid na sing-box remote-profile import link o direktang subscription URL."
+      "target": "Mag-paste ng wastong link para mag-import ng malayuang profile ng sing-box o ng direktang URL ng subskripsyon."
     },
     {
       "source": "VPN import link",
-      "target": "Import link ng VPN"
+      "target": "Link para sa pag-import ng VPN"
     },
     {
       "source": "Unreadable VPN import link",
-      "target": "Hindi mabasang VPN import link"
+      "target": "Hindi mabasa ang link sa pag-import ng VPN"
     },
     {
       "source": "Unsupported provider import",
-      "target": "Hindi sinusuportahang provider import"
+      "target": "Hindi sinusuportahan ang pag-import mula sa tagapagbigay ng serbisyong ito"
     },
     {
       "source": "Amnezia and other vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
-      "target": "Hindi sinusuportahan ang Amnezia at iba pang vpn:// import. Gumamit ng normal na subscription URL o manu-manong magdagdag ng mga lokasyon."
+      "target": "Hindi sinusuportahan ang pag-import mula sa Amnezia at iba pang link na vpn://. Gumamit ng normal na URL ng subskripsyon o manu-manong magdagdag ng mga lokasyon."
     },
     {
       "source": "The import payload could not be decoded",
-      "target": "Hindi ma-decode ang import payload"
+      "target": "Hindi ma-decode ang datos na ii-import"
     },
     {
       "source": "vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
-      "target": "Hindi sinusuportahan ang vpn:// imports. Gumamit ng normal na subscription URL o manu-manong magdagdag ng mga lokasyon."
+      "target": "Hindi sinusuportahan ang pag-import mula sa mga link na vpn://. Gumamit ng normal na URL ng subskripsyon o manu-manong magdagdag ng mga lokasyon."
     },
     {
       "source": "HTTP subscription URLs are not supported. Use https:// instead.",
-      "target": "Hindi sinusuportahan ang HTTP subscription URLs. Gamitin ang https:// sa halip."
+      "target": "Hindi sinusuportahan ang mga URL ng subskripsyon na gumagamit ng HTTP. Gamitin ang https:// sa halip."
     },
     {
       "source": "Remote source must be an https:// URL or a supported import link",
-      "target": "Dapat ay https:// URL o sinusuportahang import link ang remote source"
+      "target": "Ang panlabas na pinagmulan ay dapat na URL na nagsisimula sa https:// o isang sinusuportahang link sa pag-import"
     },
     {
       "source": "Remote source is empty",
-      "target": "Walang laman ang remote source"
+      "target": "Walang laman ang panlabas na pinagmulan"
     },
     {
       "source": "Remote source must be a valid https:// URL with a host.",
-      "target": "Dapat ay valid na https:// URL na may host ang remote source."
+      "target": "Dapat may host ang URL ng panlabas na pinagmulan at nagsisimula ito sa https://."
     },
     {
       "source": "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead.",
-      "target": "Ang sing-box import na ito ay nagre-resolve sa invalid o hindi HTTPS na URL. Gumamit ng valid na https:// URL sa halip."
+      "target": "Hindi wasto o hindi HTTPS ang URL na tinutukoy ng link sa pag-import ng sing-box. Gumamit ng wastong URL na nagsisimula sa https://."
     },
     {
       "source": "Applying selected location...",
@@ -438,55 +438,55 @@
     },
     {
       "source": "Best location search timed out; keeping the current connection",
-      "target": "Nag-timeout ang paghahanap ng pinakamainam na lokasyon; pananatilihin ang kasalukuyang koneksyon"
+      "target": "Naubos ang oras sa paghahanap ng pinakamainam na lokasyon. Pananatilihin ang kasalukuyang koneksyon."
     },
     {
       "source": "Clipboard is empty",
-      "target": "Walang laman ang clipboard"
+      "target": "Walang laman ang klipbord"
     },
     {
       "source": "Connection log enabled",
-      "target": "Naka-enable ang connection log"
+      "target": "Naka-on ang talaan ng koneksyon"
     },
     {
       "source": "Connection log hidden",
-      "target": "Nakatago ang connection log"
+      "target": "Nakatago ang talaan ng koneksyon"
     },
     {
       "source": "Connection test tools enabled",
-      "target": "Naka-enable ang connection test tools"
+      "target": "Naka-on ang mga kasangkapan sa pagsubok ng koneksyon"
     },
     {
       "source": "Connection test tools hidden",
-      "target": "Nakatago ang connection test tools"
+      "target": "Nakatago ang mga kasangkapan sa pagsubok ng koneksyon"
     },
     {
       "source": "Could not open export destination",
-      "target": "Hindi mabuksan ang export destination"
+      "target": "Hindi mabuksan ang paglalagyan ng na-export na datos"
     },
     {
       "source": "Could not open selected file",
-      "target": "Hindi mabuksan ang napiling file"
+      "target": "Hindi mabuksan ang napiling talaksan"
     },
     {
       "source": "Could not open selected locations file",
-      "target": "Hindi mabuksan ang napiling locations file"
+      "target": "Hindi mabuksan ang napiling talaksan ng mga lokasyon"
     },
     {
       "source": "Could not open selected rules file",
-      "target": "Hindi mabuksan ang napiling rules file"
+      "target": "Hindi mabuksan ang napiling talaksan ng mga panuntunan"
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Desktop shell: Netherlands mula sa Whitelists"
+      "target": "App sa computer: Netherlands mula sa mga listahan ng pinapayagan"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Na-initialize ang desktop app"
+      "target": "Nagsimula ang app sa computer"
     },
     {
       "source": "App initialized",
-      "target": "Na-initialize ang app"
+      "target": "Nagsimula ang app"
     },
     {
       "source": "Export Locations",
@@ -498,7 +498,7 @@
     },
     {
       "source": "Failed to export diagnostics",
-      "target": "Nabigong i-export ang diagnostics"
+      "target": "Nabigong i-export ang datos para sa pagsusuri"
     },
     {
       "source": "Failed to export locations",
@@ -506,7 +506,7 @@
     },
     {
       "source": "Failed to export routing rules",
-      "target": "Nabigong i-export ang routing rules"
+      "target": "Nabigong i-export ang mga panuntunan sa pagruruta"
     },
     {
       "source": "Failed to find a replacement location",
@@ -514,11 +514,11 @@
     },
     {
       "source": "Failed to import file",
-      "target": "Nabigong mag-import ng file"
+      "target": "Nabigong mag-import ng talaksan"
     },
     {
       "source": "Failed to open diagnostics destination",
-      "target": "Nabigong buksan ang diagnostics destination"
+      "target": "Nabigong buksan ang paglalagyan ng datos para sa pagsusuri"
     },
     {
       "source": "Failed to save refresh settings",
@@ -526,31 +526,31 @@
     },
     {
       "source": "Failed to update startup setting",
-      "target": "Nabigong i-update ang startup setting"
+      "target": "Nabigong i-update ang setting sa awtomatikong pagsisimula"
     },
     {
       "source": "Import canceled",
-      "target": "Kinansela ang import"
+      "target": "Kinansela ang pag-import"
     },
     {
       "source": "Invalid subscription URL",
-      "target": "Invalid na subscription URL"
+      "target": "Hindi wasto ang URL ng subskripsyon"
     },
     {
       "source": "Latency history enabled",
-      "target": "Naka-enable ang latency history"
+      "target": "Naka-on ang talaan ng tagal ng pagtugon"
     },
     {
       "source": "Latency history hidden",
-      "target": "Nakatago ang latency history"
+      "target": "Nakatago ang talaan ng tagal ng pagtugon"
     },
     {
       "source": "Live traffic stats enabled",
-      "target": "Naka-enable ang live traffic stats"
+      "target": "Naka-on ang mga istatistika ng kasalukuyang trapiko"
     },
     {
       "source": "Live traffic stats hidden",
-      "target": "Nakatago ang live traffic stats"
+      "target": "Nakatago ang mga istatistika ng kasalukuyang trapiko"
     },
     {
       "source": "Location check cancelled",
@@ -566,15 +566,15 @@
     },
     {
       "source": "Locations import canceled",
-      "target": "Kinansela ang import ng mga lokasyon"
+      "target": "Kinansela ang pag-import ng mga lokasyon"
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Walang available na lokasyon para sa benchmarking"
+      "target": "Walang lokasyong masusubukan para sukatin ang bilis"
     },
     {
       "source": "No subscriptions to refresh",
-      "target": "Walang subscription na ire-refresh"
+      "target": "Walang subskripsyon na ire-refresh"
     },
     {
       "source": "No suitable location found",
@@ -582,63 +582,63 @@
     },
     {
       "source": "Per-profile totals enabled",
-      "target": "Naka-enable ang totals per profile"
+      "target": "Naka-on ang mga kabuuan para sa bawat profile"
     },
     {
       "source": "Per-profile totals hidden",
-      "target": "Nakatago ang totals per profile"
+      "target": "Nakatago ang mga kabuuan para sa bawat profile"
     },
     {
       "source": "Previous VPN session will be restored",
-      "target": "Ire-restore ang nakaraang VPN session"
+      "target": "Ibabalik ang nakaraang sesyon ng VPN"
     },
     {
       "source": "QR scan canceled",
-      "target": "Kinansela ang QR scan"
+      "target": "Kinansela ang pag-scan ng QR code"
     },
     {
       "source": "Routing rules exported",
-      "target": "Na-export ang routing rules"
+      "target": "Na-export ang mga panuntunan sa pagruruta"
     },
     {
       "source": "Routing rules import canceled",
-      "target": "Kinansela ang import ng routing rules"
+      "target": "Kinansela ang pag-import ng mga panuntunan sa pagruruta"
     },
     {
       "source": "Saved routing rules",
-      "target": "Na-save ang routing rules"
+      "target": "Na-save ang mga panuntunan sa pagruruta"
     },
     {
       "source": "Session stats enabled",
-      "target": "Naka-enable ang session stats"
+      "target": "Naka-on ang mga istatistika ng sesyon"
     },
     {
       "source": "Session stats hidden",
-      "target": "Nakatago ang session stats"
+      "target": "Nakatago ang mga istatistika ng sesyon"
     },
     {
       "source": "Shared text is not a supported import payload",
-      "target": "Ang shared text ay hindi sinusuportahang import payload"
+      "target": "Hindi sinusuportahan ang pag-import ng ibinahaging teksto"
     },
     {
       "source": "Subscription deleted",
-      "target": "Tinanggal ang subscription"
+      "target": "Tinanggal ang subskripsyon"
     },
     {
       "source": "Subscription refresh finished, but VPN permission is required to switch in background. Previous VPN location kept as a fallback.",
-      "target": "Tapos na ang subscription refresh, pero kailangan ang pahintulot sa VPN upang lumipat sa background. Pinanatili bilang fallback ang nakaraang lokasyon ng VPN."
+      "target": "Tapos na ang pag-refresh ng mga subskripsyon, pero kailangan ang pahintulot sa VPN upang lumipat sa background. Pinanatili bilang reserba ang nakaraang lokasyon ng VPN."
     },
     {
       "source": "Subscription refresh finished. Finding the best location...",
-      "target": "Tapos na ang subscription refresh. Hinahanap ang pinakamainam na lokasyon..."
+      "target": "Tapos na ang pag-refresh ng mga subskripsyon. Hinahanap ang pinakamainam na lokasyon..."
     },
     {
       "source": "Subscription refresh finished. ",
-      "target": "Tapos na ang subscription refresh. "
+      "target": "Tapos na ang pag-refresh ng mga subskripsyon. "
     },
     {
       "source": "Runtime mode: ",
-      "target": "Mode ng runtime: "
+      "target": "Kasalukuyang mode: "
     },
     {
       "source": "Local proxy: ",
@@ -646,47 +646,47 @@
     },
     {
       "source": "Runtime log: ",
-      "target": "Log ng runtime: "
+      "target": "Talaan ng pagpapatakbo: "
     },
     {
       "source": "VPN mode preflight passed",
-      "target": "Pumasa ang pagsusuri ng VPN mode"
+      "target": "Pumasa ang pagsusuri ng mode na VPN"
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "Pumasa ang pagsusuri ng proxy-only mode"
+      "target": "Pumasa ang pagsusuri ng mode na Proxy Lamang"
     },
     {
       "source": "VPN mode preflight failed: ",
-      "target": "Nabigo ang pagsusuri ng VPN mode: "
+      "target": "Nabigo ang pagsusuri ng mode na VPN: "
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "Nabigo ang pagsusuri ng proxy-only mode: "
+      "target": "Nabigo ang pagsusuri ng mode na Proxy Lamang: "
     },
     {
       "source": "VPN mode unavailable: ",
-      "target": "Hindi available ang VPN mode: "
+      "target": "Hindi magamit ang mode na VPN: "
     },
     {
       "source": "Proxy-only mode unavailable: ",
-      "target": "Hindi available ang proxy-only mode: "
+      "target": "Hindi magamit ang mode na Proxy Lamang: "
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Kakayahan ng VPN sa computer: handa"
+      "target": "VPN sa computer: handa"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Kakayahan ng VPN sa computer: "
+      "target": "VPN sa computer: "
     },
     {
       "source": "VPN mode available",
-      "target": "Available ang VPN mode"
+      "target": "Magagamit ang mode na VPN"
     },
     {
       "source": "Proxy mode available",
-      "target": "Available ang proxy mode"
+      "target": "Magagamit ang mode na proxy"
     },
     {
       "source": "not ready",
@@ -702,15 +702,15 @@
     },
     {
       "source": "fail TUN device: ",
-      "target": "nabigo ang TUN device: "
+      "target": "may problema sa device na TUN: "
     },
     {
       "source": "fail network privileges: ",
-      "target": "nabigo ang network privileges: "
+      "target": "kulang ang pahintulot sa network: "
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "nabigo ang route/DNS tooling: "
+      "target": "hindi gumana ang mga kasangkapan sa pagruruta at DNS: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "tooling sa route/DNS"
+      "target": "mga kasangkapan sa pagruruta at DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Hindi magamit ang mga kasangkapan sa ruta/DNS ng Windows. Para sa VPN mode, kailangan ang netsh.exe at mga utos sa PowerShell para sa DNS client."
+      "target": "Hindi magamit ang mga kasangkapan sa ruta/DNS ng Windows. Para sa mode na VPN, kailangan ang netsh.exe at mga utos sa PowerShell para sa kliyente ng DNS."
     },
     {
       "source": "VPN ready on this computer",
@@ -760,11 +760,11 @@
     },
     {
       "source": "Proxy started",
-      "target": "Nagsimula ang Proxy"
+      "target": "Nagsimula ang proxy"
     },
     {
       "source": "Proxy stopped",
-      "target": "Huminto ang Proxy"
+      "target": "Huminto ang proxy"
     },
     {
       "source": "Starting VPN...",
@@ -784,7 +784,7 @@
     },
     {
       "source": "Finding the best location from the subscription...",
-      "target": "Hinahanap ang pinakamainam na lokasyon mula sa subscription..."
+      "target": "Hinahanap ang pinakamainam na lokasyon mula sa subskripsyon..."
     },
     {
       "source": "Finding the best location from saved locations...",
@@ -804,7 +804,7 @@
     },
     {
       "source": "Set a remote source first",
-      "target": "Magtakda muna ng remote source"
+      "target": "Magtakda muna ng panlabas na pinagmulan"
     },
     {
       "source": "Add at least one saved location first",
@@ -816,103 +816,103 @@
     },
     {
       "source": "No subscriptions saved yet",
-      "target": "Wala pang naka-save na subscription"
+      "target": "Wala pang naka-save na subskripsyon"
     },
     {
       "source": "Refreshing all subscriptions...",
-      "target": "Nire-refresh ang lahat ng subscription..."
+      "target": "Nire-refresh ang lahat ng subskripsyon..."
     },
     {
       "source": "Refreshing active subscription...",
-      "target": "Nire-refresh ang aktibong subscription..."
+      "target": "Nire-refresh ang aktibong subskripsyon..."
     },
     {
       "source": "Refreshing subscription...",
-      "target": "Nire-refresh ang subscription..."
+      "target": "Nire-refresh ang subskripsyon..."
     },
     {
       "source": "Refreshing subscriptions...",
-      "target": "Nire-refresh ang mga subscription..."
+      "target": "Nire-refresh ang mga subskripsyon..."
     },
     {
       "source": "Auto-refreshing subscription...",
-      "target": "Awtomatikong nire-refresh ang subscription..."
+      "target": "Awtomatikong nire-refresh ang subskripsyon..."
     },
     {
       "source": "Auto-refreshing subscriptions...",
-      "target": "Awtomatikong nire-refresh ang mga subscription..."
+      "target": "Awtomatikong nire-refresh ang mga subskripsyon..."
     },
     {
       "source": "Subscription refreshed",
-      "target": "Na-refresh ang subscription"
+      "target": "Na-refresh ang subskripsyon"
     },
     {
       "source": "Subscriptions refreshed",
-      "target": "Na-refresh ang mga subscription"
+      "target": "Na-refresh ang mga subskripsyon"
     },
     {
       "source": "Active subscription refreshed",
-      "target": "Na-refresh ang aktibong subscription"
+      "target": "Na-refresh ang aktibong subskripsyon"
     },
     {
       "source": "All subscriptions refreshed",
-      "target": "Na-refresh ang lahat ng subscription"
+      "target": "Na-refresh ang lahat ng subskripsyon"
     },
     {
       "source": "Refresh failed",
-      "target": "Nabigo ang refresh"
+      "target": "Nabigo ang pag-refresh"
     },
     {
       "source": "Profile source set to subscription",
-      "target": "Nakatakda ang profile source sa subscription"
+      "target": "Itinakda ang pinagmulan ng profile sa subskripsyon"
     },
     {
       "source": "Profile source set to saved locations",
-      "target": "Nakatakda ang profile source sa mga naka-save na lokasyon"
+      "target": "Itinakda ang pinagmulan ng profile sa mga naka-save na lokasyon"
     },
     {
       "source": "Connection mode set to VPN",
-      "target": "Nakatakda ang connection mode sa VPN"
+      "target": "Nakatakda ang mode ng koneksyon sa VPN"
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "Nakatakda ang connection mode sa proxy only"
+      "target": "Nakatakda ang mode ng koneksyon sa Proxy Lamang"
     },
     {
       "source": "Disconnect first to change connection mode",
-      "target": "Magdiskonekta muna upang baguhin ang connection mode"
+      "target": "Magdiskonekta muna upang baguhin ang mode ng koneksyon"
     },
     {
       "source": "History entry deleted",
-      "target": "Tinanggal ang entry sa kasaysayan"
+      "target": "Tinanggal ang tala sa kasaysayan"
     },
     {
       "source": "Subscription name reset",
-      "target": "Ni-reset ang pangalan ng subscription"
+      "target": "Ni-reset ang pangalan ng subskripsyon"
     },
     {
       "source": "Subscription name saved",
-      "target": "Na-save ang pangalan ng subscription"
+      "target": "Na-save ang pangalan ng subskripsyon"
     },
     {
       "source": "Language set to system default",
-      "target": "Nakatakda ang wika sa system default"
+      "target": "Nakatakda ang wika sa karaniwang wika ng sistema"
     },
     {
       "source": "Custom DNS saved",
-      "target": "Na-save ang custom DNS"
+      "target": "Na-save ang sariling DNS"
     },
     {
       "source": "Custom DNS disabled",
-      "target": "Na-disable ang custom DNS"
+      "target": "Naka-off ang sariling DNS"
     },
     {
       "source": "Routing rules saved",
-      "target": "Na-save ang routing rules"
+      "target": "Na-save ang mga panuntunan sa pagruruta"
     },
     {
       "source": "Routing rules imported",
-      "target": "Na-import ang routing rules"
+      "target": "Na-import ang mga panuntunan sa pagruruta"
     },
     {
       "source": "Locations imported",
@@ -920,7 +920,7 @@
     },
     {
       "source": "Locations imported. Selected location is no longer available",
-      "target": "Na-import ang mga lokasyon. Hindi na available ang napiling lokasyon"
+      "target": "Na-import ang mga lokasyon. Wala na ang napiling lokasyon"
     },
     {
       "source": "Switch to Saved Locations to import locations",
@@ -932,27 +932,27 @@
     },
     {
       "source": "Invalid location config",
-      "target": "Invalid na config ng lokasyon"
+      "target": "Hindi wasto ang mga setting ng lokasyon"
     },
     {
       "source": "Location to edit is no longer available",
-      "target": "Hindi na available ang lokasyong ie-edit"
+      "target": "Wala na ang lokasyong ie-edit"
     },
     {
       "source": "Diagnostics export opened",
-      "target": "Binuksan ang diagnostics export"
+      "target": "Binuksan ang pag-export ng datos para sa pagsusuri"
     },
     {
       "source": "Diagnostics export failed",
-      "target": "Nabigo ang diagnostics export"
+      "target": "Nabigo ang pag-export ng datos para sa pagsusuri"
     },
     {
       "source": "Diagnostics export canceled",
-      "target": "Kinansela ang diagnostics export"
+      "target": "Kinansela ang pag-export ng datos para sa pagsusuri"
     },
     {
       "source": "Previous VPN location is no longer available",
-      "target": "Hindi na available ang nakaraang lokasyon ng VPN"
+      "target": "Wala na ang dating lokasyon ng VPN"
     },
     {
       "source": "App closed. VPN was off.",
@@ -960,71 +960,71 @@
     },
     {
       "source": "Activated all subscriptions",
-      "target": "Na-activate ang lahat ng subscription"
+      "target": "Na-activate ang lahat ng subskripsyon"
     },
     {
       "source": "All subscriptions selected",
-      "target": "Napili ang lahat ng subscription"
+      "target": "Napili ang lahat ng subskripsyon"
     },
     {
       "source": "Subscription selected",
-      "target": "Napili ang subscription"
+      "target": "Napili ang subskripsyon"
     },
     {
       "source": "Locations copied to clipboard",
-      "target": "Nakopya sa clipboard ang mga lokasyon"
+      "target": "Nakopya sa klipbord ang mga lokasyon"
     },
     {
       "source": "Locations export canceled",
-      "target": "Kinansela ang export ng mga lokasyon"
+      "target": "Kinansela ang pag-export ng mga lokasyon"
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "Nakopya sa clipboard ang routing rules"
+      "target": "Nakopya sa klipbord ang mga panuntunan sa pagruruta"
     },
     {
       "source": "Routing rules export canceled",
-      "target": "Kinansela ang export ng routing rules"
+      "target": "Kinansela ang pag-export ng mga panuntunan sa pagruruta"
     },
     {
       "source": "Profile source mode: SUBSCRIPTION",
-      "target": "Mode ng pinagmulan ng profile: listahan mula sa provider"
+      "target": "Pinagmulan ng profile: subskripsyon"
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Mode ng pinagmulan ng profile: mga naka-save na lokasyon"
+      "target": "Pinagmulan ng profile: mga naka-save na lokasyon"
     },
     {
       "source": "Starting VPN with the new best location...",
-      "target": "Sinisimulan ang VPN gamit ang bagong pinakamagandang lokasyon..."
+      "target": "Sinisimulan ang VPN gamit ang bagong pinakamainam na lokasyon..."
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "Sinisimulan ang proxy gamit ang bagong pinakamagandang lokasyon..."
+      "target": "Sinisimulan ang proxy gamit ang bagong pinakamainam na lokasyon..."
     },
     {
       "source": "VPN mode preflight passed",
-      "target": "Pumasa ang pagsusuri ng VPN mode"
+      "target": "Pumasa ang pagsusuri ng mode na VPN"
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "Pumasa ang pagsusuri ng proxy-only mode"
+      "target": "Pumasa ang pagsusuri ng mode na Proxy Lamang"
     },
     {
       "source": "VPN mode preflight failed: ",
-      "target": "Nabigo ang pagsusuri ng VPN mode: "
+      "target": "Nabigo ang pagsusuri ng mode na VPN: "
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "Nabigo ang pagsusuri ng proxy-only mode: "
+      "target": "Nabigo ang pagsusuri ng mode na Proxy Lamang: "
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Kakayahan ng VPN sa computer: handa"
+      "target": "VPN sa computer: handa"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Kakayahan ng VPN sa computer: "
+      "target": "VPN sa computer: "
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
@@ -1032,15 +1032,15 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Hindi magamit ang mga kasangkapan sa ruta/DNS ng Windows. Para sa VPN mode, kailangan ang netsh.exe at mga utos sa PowerShell para sa DNS client."
+      "target": "Hindi magamit ang mga kasangkapan sa ruta/DNS ng Windows. Para sa mode na VPN, kailangan ang netsh.exe at mga utos sa PowerShell para sa kliyente ng DNS."
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Handa ang shell ng VPN sa computer"
+      "target": "Handa ang interface ng VPN sa computer"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Handa ang shell ng proxy sa computer"
+      "target": "Handa ang interface ng proxy sa computer"
     },
     {
       "source": "Validation settings saved: ",
@@ -1050,23 +1050,23 @@
   "legacyReplacements": [
     {
       "source": "Subscription locations are read-only. Switch to Saved Locations to save edits.",
-      "target": "Read-only ang mga lokasyon ng subscription. Lumipat sa Mga Naka-save na Lokasyon upang i-save ang mga pagbabago."
+      "target": "Hindi mae-edit ang mga lokasyong mula sa subskripsyon. Lumipat sa Mga Naka-save na Lokasyon upang i-save ang mga pagbabago."
     },
     {
       "source": "Subscription locations are read-only. Switch to Saved Locations to delete them.",
-      "target": "Read-only ang mga lokasyon ng subscription. Lumipat sa Mga Naka-save na Lokasyon upang tanggalin ang mga ito."
+      "target": "Hindi mae-edit ang mga lokasyong mula sa subskripsyon. Lumipat sa Mga Naka-save na Lokasyon upang tanggalin ang mga ito."
     },
     {
       "source": "Subscription received. Review and save it on the Profile tab.",
-      "target": "Natanggap ang subscription. Suriin at i-save ito sa tab na Profil."
+      "target": "Natanggap ang subskripsyon. Suriin at i-save ito sa tab na Profile ng VPN."
     },
     {
       "source": "Subscription link received. Review and save it on the Profile tab.",
-      "target": "Natanggap ang subscription link. Suriin at i-save ito sa tab na Profil."
+      "target": "Natanggap ang link ng subskripsyon. Suriin at i-save ito sa tab na Profile ng VPN."
     },
     {
       "source": "Location config received. Review and save it on the Locations tab.",
-      "target": "Natanggap ang config ng lokasyon. Suriin at i-save ito sa tab na Mga Lokasyon."
+      "target": "Natanggap ang mga setting ng lokasyon. Suriin at i-save ito sa tab na Mga Lokasyon."
     },
     {
       "source": "Starting local proxy with the best location...",
@@ -1078,7 +1078,7 @@
     },
     {
       "source": "Finding the best location from the subscription...",
-      "target": "Hinahanap ang pinakamainam na lokasyon mula sa subscription..."
+      "target": "Hinahanap ang pinakamainam na lokasyon mula sa subskripsyon..."
     },
     {
       "source": "Finding the best location from saved locations...",
@@ -1086,15 +1086,15 @@
     },
     {
       "source": "Locations imported. Selected location is no longer available, proxy stopped",
-      "target": "Na-import ang mga lokasyon. Hindi na available ang napiling lokasyon, hininto ang proxy"
+      "target": "Na-import ang mga lokasyon. Wala na ang napiling lokasyon, inihinto ang proxy"
     },
     {
       "source": "Locations imported. Selected location is no longer available, vpn stopped",
-      "target": "Na-import ang mga lokasyon. Hindi na available ang napiling lokasyon, hininto ang VPN"
+      "target": "Na-import ang mga lokasyon. Wala na ang napiling lokasyon, inihinto ang VPN"
     },
     {
       "source": "Locations imported. Selected location is no longer available",
-      "target": "Na-import ang mga lokasyon. Hindi na available ang napiling lokasyon"
+      "target": "Na-import ang mga lokasyon. Wala na ang napiling lokasyon"
     },
     {
       "source": "Selected location applied, but failed to save it",
@@ -1102,59 +1102,59 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "Ibinalik ang pagtanggal ng lokasyon dahil hindi maihinto ang proxy"
+      "target": "Binawi ang pagtanggal sa lokasyon dahil hindi maihinto ang proxy"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "Ibinalik ang pagtanggal ng lokasyon dahil hindi maihinto ang VPN"
+      "target": "Binawi ang pagtanggal sa lokasyon dahil hindi maihinto ang VPN"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "Ibinalik ang import ng mga lokasyon dahil hindi maihinto ang proxy"
+      "target": "Binawi ang pag-import ng mga lokasyon dahil hindi maihinto ang proxy"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "Ibinalik ang import ng mga lokasyon dahil hindi maihinto ang VPN"
+      "target": "Binawi ang pag-import ng mga lokasyon dahil hindi maihinto ang VPN"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",
-      "target": "Hininto ang VPN. Inalis ng na-refresh na subscriptions ang napiling lokasyon."
+      "target": "Inihinto ang VPN. Nawala ang napiling lokasyon matapos i-refresh ang mga subskripsyon."
     },
     {
       "source": "Proxy stopped. Refreshed subscriptions removed the selected location.",
-      "target": "Hininto ang Proxy. Inalis ng na-refresh na subscriptions ang napiling lokasyon."
+      "target": "Inihinto ang proxy. Nawala ang napiling lokasyon matapos i-refresh ang mga subskripsyon."
     },
     {
       "source": "VPN stopped. Will reconnect on next launch.",
-      "target": "Hininto ang VPN. Kokonekta muli sa susunod na paglunsad."
+      "target": "Inihinto ang VPN. Kokonekta muli sa susunod na paglunsad."
     },
     {
       "source": "Proxy stopped. Will reconnect on next launch.",
-      "target": "Hininto ang Proxy. Kokonekta muli sa susunod na paglunsad."
+      "target": "Inihinto ang proxy. Kokonekta muli sa susunod na paglunsad."
     },
     {
       "source": "Routing rules saved. Restart VPN to apply",
-      "target": "Na-save ang routing rules. I-restart ang VPN upang mailapat"
+      "target": "Na-save ang mga panuntunan sa pagruruta. I-restart ang VPN upang mailapat"
     },
     {
       "source": "Routing rules saved. Restart proxy to apply",
-      "target": "Na-save ang routing rules. I-restart ang proxy upang mailapat"
+      "target": "Na-save ang mga panuntunan sa pagruruta. I-restart ang proxy upang mailapat"
     },
     {
       "source": "Routing rules imported. Restart VPN to apply",
-      "target": "Na-import ang routing rules. I-restart ang VPN upang mailapat"
+      "target": "Na-import ang mga panuntunan sa pagruruta. I-restart ang VPN upang mailapat"
     },
     {
       "source": "Routing rules imported. Restart proxy to apply",
-      "target": "Na-import ang routing rules. I-restart ang proxy upang mailapat"
+      "target": "Na-import ang mga panuntunan sa pagruruta. I-restart ang proxy upang mailapat"
     },
     {
       "source": "Selected location removed. VPN stopped: ",
-      "target": "Inalis ang napiling lokasyon. Hininto ang VPN: "
+      "target": "Inalis ang napiling lokasyon. Inihinto ang VPN: "
     },
     {
       "source": "Selected location removed. Proxy stopped: ",
-      "target": "Inalis ang napiling lokasyon. Hininto ang Proxy: "
+      "target": "Inalis ang napiling lokasyon. Inihinto ang proxy: "
     },
     {
       "source": "Best location selected and vpn started: ",
@@ -1170,7 +1170,7 @@
     },
     {
       "source": "Proxy started, but failed to save the selected location",
-      "target": "Nagsimula ang Proxy, pero nabigong i-save ang napiling lokasyon"
+      "target": "Nagsimula ang proxy, pero nabigong i-save ang napiling lokasyon"
     },
     {
       "source": "VPN started, but failed to save the best location",
@@ -1178,7 +1178,7 @@
     },
     {
       "source": "Proxy started, but failed to save the best location",
-      "target": "Nagsimula ang Proxy, pero nabigong i-save ang pinakamainam na lokasyon"
+      "target": "Nagsimula ang proxy, pero nabigong i-save ang pinakamainam na lokasyon"
     },
     {
       "source": "Failed to start VPN with the best location",
@@ -1274,47 +1274,47 @@
     },
     {
       "source": "Refreshing all subscriptions...",
-      "target": "Nire-refresh ang lahat ng subscription..."
+      "target": "Nire-refresh ang lahat ng subskripsyon..."
     },
     {
       "source": "Refreshing active subscription...",
-      "target": "Nire-refresh ang aktibong subscription..."
+      "target": "Nire-refresh ang aktibong subskripsyon..."
     },
     {
       "source": "Refreshing subscriptions...",
-      "target": "Nire-refresh ang mga subscription..."
+      "target": "Nire-refresh ang mga subskripsyon..."
     },
     {
       "source": "Refreshing subscription...",
-      "target": "Nire-refresh ang subscription..."
+      "target": "Nire-refresh ang subskripsyon..."
     },
     {
       "source": "Auto-refreshing subscriptions...",
-      "target": "Awtomatikong nire-refresh ang mga subscription..."
+      "target": "Awtomatikong nire-refresh ang mga subskripsyon..."
     },
     {
       "source": "Auto-refreshing subscription...",
-      "target": "Awtomatikong nire-refresh ang subscription..."
+      "target": "Awtomatikong nire-refresh ang subskripsyon..."
     },
     {
       "source": "All subscriptions refreshed",
-      "target": "Na-refresh ang lahat ng subscription"
+      "target": "Na-refresh ang lahat ng subskripsyon"
     },
     {
       "source": "Active subscription refreshed",
-      "target": "Na-refresh ang aktibong subscription"
+      "target": "Na-refresh ang aktibong subskripsyon"
     },
     {
       "source": "Subscriptions refreshed",
-      "target": "Na-refresh ang mga subscription"
+      "target": "Na-refresh ang mga subskripsyon"
     },
     {
       "source": "Subscription refreshed",
-      "target": "Na-refresh ang subscription"
+      "target": "Na-refresh ang subskripsyon"
     },
     {
       "source": "Refresh failed",
-      "target": "Nabigo ang refresh"
+      "target": "Nabigo ang pag-refresh"
     },
     {
       "source": "Location search cancelled",
@@ -1330,7 +1330,7 @@
     },
     {
       "source": "Set a remote source first",
-      "target": "Magtakda muna ng remote source"
+      "target": "Magtakda muna ng panlabas na pinagmulan"
     },
     {
       "source": "Add at least one saved location first",
@@ -1342,59 +1342,59 @@
     },
     {
       "source": "No subscriptions saved yet",
-      "target": "Wala pang naka-save na subscription"
+      "target": "Wala pang naka-save na subskripsyon"
     },
     {
       "source": "Profile source set to subscription",
-      "target": "Nakatakda ang profile source sa subscription"
+      "target": "Itinakda ang pinagmulan ng profile sa subskripsyon"
     },
     {
       "source": "Profile source set to saved locations",
-      "target": "Nakatakda ang profile source sa mga naka-save na lokasyon"
+      "target": "Itinakda ang pinagmulan ng profile sa mga naka-save na lokasyon"
     },
     {
       "source": "Connection mode set to VPN",
-      "target": "Nakatakda ang connection mode sa VPN"
+      "target": "Nakatakda ang mode ng koneksyon sa VPN"
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "Nakatakda ang connection mode sa proxy only"
+      "target": "Nakatakda ang mode ng koneksyon sa Proxy Lamang"
     },
     {
       "source": "Disconnect first to change connection mode",
-      "target": "Magdiskonekta muna upang baguhin ang connection mode"
+      "target": "Magdiskonekta muna upang baguhin ang mode ng koneksyon"
     },
     {
       "source": "History entry deleted",
-      "target": "Tinanggal ang entry sa kasaysayan"
+      "target": "Tinanggal ang tala sa kasaysayan"
     },
     {
       "source": "Subscription name reset",
-      "target": "Ni-reset ang pangalan ng subscription"
+      "target": "Ni-reset ang pangalan ng subskripsyon"
     },
     {
       "source": "Subscription name saved",
-      "target": "Na-save ang pangalan ng subscription"
+      "target": "Na-save ang pangalan ng subskripsyon"
     },
     {
       "source": "Language set to system default",
-      "target": "Nakatakda ang wika sa system default"
+      "target": "Nakatakda ang wika sa karaniwang wika ng sistema"
     },
     {
       "source": "Custom DNS saved",
-      "target": "Na-save ang custom DNS"
+      "target": "Na-save ang sariling DNS"
     },
     {
       "source": "Custom DNS disabled",
-      "target": "Na-disable ang custom DNS"
+      "target": "Naka-off ang sariling DNS"
     },
     {
       "source": "Routing rules saved",
-      "target": "Na-save ang routing rules"
+      "target": "Na-save ang mga panuntunan sa pagruruta"
     },
     {
       "source": "Routing rules imported",
-      "target": "Na-import ang routing rules"
+      "target": "Na-import ang mga panuntunan sa pagruruta"
     },
     {
       "source": "Locations imported",
@@ -1410,27 +1410,27 @@
     },
     {
       "source": "Invalid location config",
-      "target": "Invalid na config ng lokasyon"
+      "target": "Hindi wasto ang mga setting ng lokasyon"
     },
     {
       "source": "Location to edit is no longer available",
-      "target": "Hindi na available ang lokasyong ie-edit"
+      "target": "Wala na ang lokasyong ie-edit"
     },
     {
       "source": "Diagnostics export opened",
-      "target": "Binuksan ang diagnostics export"
+      "target": "Binuksan ang pag-export ng datos para sa pagsusuri"
     },
     {
       "source": "Diagnostics export failed",
-      "target": "Nabigo ang diagnostics export"
+      "target": "Nabigo ang pag-export ng datos para sa pagsusuri"
     },
     {
       "source": "Diagnostics export canceled",
-      "target": "Kinansela ang diagnostics export"
+      "target": "Kinansela ang pag-export ng datos para sa pagsusuri"
     },
     {
       "source": "Previous VPN location is no longer available",
-      "target": "Hindi na available ang nakaraang lokasyon ng VPN"
+      "target": "Wala na ang dating lokasyon ng VPN"
     },
     {
       "source": "App closed. VPN was off.",
@@ -1438,39 +1438,39 @@
     },
     {
       "source": "Activated all subscriptions",
-      "target": "Na-activate ang lahat ng subscription"
+      "target": "Na-activate ang lahat ng subskripsyon"
     },
     {
       "source": "All subscriptions selected",
-      "target": "Napili ang lahat ng subscription"
+      "target": "Napili ang lahat ng subskripsyon"
     },
     {
       "source": "Subscription selected",
-      "target": "Napili ang subscription"
+      "target": "Napili ang subskripsyon"
     },
     {
       "source": "Subscription saved",
-      "target": "Na-save ang subscription"
+      "target": "Na-save ang subskripsyon"
     },
     {
       "source": "Locations copied to clipboard",
-      "target": "Nakopya sa clipboard ang mga lokasyon"
+      "target": "Nakopya sa klipbord ang mga lokasyon"
     },
     {
       "source": "Locations export canceled",
-      "target": "Kinansela ang export ng mga lokasyon"
+      "target": "Kinansela ang pag-export ng mga lokasyon"
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "Nakopya sa clipboard ang routing rules"
+      "target": "Nakopya sa klipbord ang mga panuntunan sa pagruruta"
     },
     {
       "source": "Routing rules export canceled",
-      "target": "Kinansela ang export ng routing rules"
+      "target": "Kinansela ang pag-export ng mga panuntunan sa pagruruta"
     },
     {
       "source": "Clipboard read failed",
-      "target": "Nabigong basahin ang clipboard"
+      "target": "Nabigong basahin ang klipbord"
     },
     {
       "source": "No locations to export",
@@ -1478,23 +1478,23 @@
     },
     {
       "source": "Failed to load apps",
-      "target": "Nabigong i-load ang apps"
+      "target": "Nabigong i-load ang mga app"
     },
     {
       "source": "Failed to refresh subscriptions",
-      "target": "Nabigong i-refresh ang mga subscription"
+      "target": "Nabigong i-refresh ang mga subskripsyon"
     },
     {
       "source": "Failed to refresh the active subscription",
-      "target": "Nabigong i-refresh ang aktibong subscription"
+      "target": "Nabigong i-refresh ang aktibong subskripsyon"
     },
     {
       "source": "Failed to import routing rules",
-      "target": "Nabigong i-import ang routing rules"
+      "target": "Nabigong i-import ang mga panuntunan sa pagruruta"
     },
     {
       "source": "Failed to save routing rules",
-      "target": "Nabigong i-save ang routing rules"
+      "target": "Nabigong i-save ang mga panuntunan sa pagruruta"
     },
     {
       "source": "Failed to import locations",
@@ -1502,19 +1502,19 @@
     },
     {
       "source": "Failed to open locations file",
-      "target": "Nabigong buksan ang locations file"
+      "target": "Nabigong buksan ang talaksan ng mga lokasyon"
     },
     {
       "source": "Failed to read locations file",
-      "target": "Nabigong basahin ang locations file"
+      "target": "Nabigong basahin ang talaksan ng mga lokasyon"
     },
     {
       "source": "Failed to open routing rules file",
-      "target": "Nabigong buksan ang routing rules file"
+      "target": "Nabigong buksan ang talaksan ng mga panuntunan sa pagruruta"
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Hindi ma-map ang pinakamainam na lokasyon sa desktop list"
+      "target": "Hindi makita sa listahan sa computer ang pinakamainam na lokasyon"
     },
     {
       "source": "VPN ready on this computer",
@@ -1526,11 +1526,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Handa ang shell ng VPN sa computer"
+      "target": "Handa ang interface ng VPN sa computer"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Handa ang shell ng proxy sa computer"
+      "target": "Handa ang interface ng proxy sa computer"
     },
     {
       "source": "VPN started on ",
@@ -1538,15 +1538,15 @@
     },
     {
       "source": "Proxy started on ",
-      "target": "Nagsimula ang Proxy sa "
+      "target": "Nagsimula ang proxy sa "
     },
     {
       "source": "VPN stopped. App mode: ",
-      "target": "Huminto ang VPN. App mode: "
+      "target": "Huminto ang VPN. Mode ng app: "
     },
     {
       "source": "Proxy stopped. App mode: ",
-      "target": "Huminto ang Proxy. App mode: "
+      "target": "Huminto ang proxy. Mode ng app: "
     },
     {
       "source": "Language set to ",
@@ -1554,7 +1554,7 @@
     },
     {
       "source": "Subscription auto-refresh set to ",
-      "target": "Nakatakda ang auto-refresh ng subscription sa "
+      "target": "Awtomatikong pag-refresh ng subskripsyon: "
     },
     {
       "source": "Validation settings saved: ",
@@ -1574,7 +1574,7 @@
     },
     {
       "source": "Location updated and merged: ",
-      "target": "Na-update at na-merge ang lokasyon: "
+      "target": "Na-update at pinagsama ang lokasyon: "
     },
     {
       "source": "Location already saved: ",
@@ -1594,7 +1594,7 @@
     },
     {
       "source": "Subscriptions refreshed: ",
-      "target": "Na-refresh ang mga subscription: "
+      "target": "Na-refresh ang mga subskripsyon: "
     },
     {
       "source": "Failed: ",
@@ -1602,7 +1602,7 @@
     },
     {
       "source": "Restoring VPN: ",
-      "target": "Nire-restore ang VPN: "
+      "target": "Ibinabalik ang VPN: "
     },
     {
       "source": "Refreshing ",
@@ -1614,15 +1614,15 @@
     },
     {
       "source": "Routing rules exported to ",
-      "target": "Na-export ang routing rules sa "
+      "target": "Na-export ang mga panuntunan sa pagruruta sa "
     },
     {
       "source": "Diagnostics exported to ",
-      "target": "Na-export ang diagnostics sa "
+      "target": "Na-export ang datos para sa pagsusuri sa "
     },
     {
       "source": "Failed to benchmark ",
-      "target": "Nabigong i-benchmark ang "
+      "target": "Nabigong sukatin ang bilis ng "
     },
     {
       "source": "Activated ",
@@ -1658,15 +1658,15 @@
     },
     {
       "source": " • batch ",
-      "target": " • batch na "
+      "target": " • laki ng pangkat: "
     },
     {
       "source": " • retries ",
-      "target": " • retry "
+      "target": " • muling pagsubok: "
     },
     {
       "source": "custom interval",
-      "target": "custom na interval"
+      "target": "sariling pagitan ng pag-refresh"
     },
     {
       "source": "every hour",
@@ -1674,11 +1674,11 @@
     },
     {
       "source": "all subscriptions",
-      "target": "lahat ng subscription"
+      "target": "lahat ng subskripsyon"
     },
     {
       "source": "selected subscription",
-      "target": "napiling subscription"
+      "target": "napiling subskripsyon"
     },
     {
       "source": "proxy only",
@@ -1702,11 +1702,11 @@
     },
     {
       "source": "Proxy started",
-      "target": "Nagsimula ang Proxy"
+      "target": "Nagsimula ang proxy"
     },
     {
       "source": "Proxy stopped",
-      "target": "Huminto ang Proxy"
+      "target": "Huminto ang proxy"
     }
   ]
 }

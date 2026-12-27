@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Migliore: ",
-    "test": "test ",
+    "test": "verifica ",
     "primary": "primario ",
     "secondary": "secondario ",
     "tcp": "TCP ",
@@ -27,16 +27,16 @@
       "blocked": "bloccato",
       "cached": "cache",
       "challenge": "verifica",
-      "custom_config_manual_only": "manuale",
+      "custom_config_manual_only": "solo verifica manuale",
       "error": "errore",
       "manual": "manuale",
       "ok": "riuscito",
       "partial": "parziale",
-      "tcp_error": "errore_tcp",
-      "tcp_timeout": "timeout_tcp",
+      "tcp_error": "errore TCP",
+      "tcp_timeout": "tempo di attesa TCP scaduto",
       "timeout": "tempo scaduto",
       "unreachable": "irraggiungibile",
-      "validation_timeout": "timeout_validazione"
+      "validation_timeout": "tempo di verifica scaduto"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Aggiornamento automatico abbonamento impostato su {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Impostazioni di verifica salvate: {0} • dimensione del gruppo: {1} • aggiornamenti simultanei: {2} • nuovi tentativi: {3} • posizioni per ciclo: {4}",
     "CUSTOM_DNS_SAVED": "DNS personalizzato salvato",
     "CUSTOM_DNS_DISABLED": "DNS personalizzato disattivato",
     "FIND_BEST_FROM_SUBSCRIPTION": "Ricerca della posizione migliore dall’abbonamento...",
@@ -60,10 +60,10 @@
     "CONNECTION_READY_ON_COMPUTER.VPN": "VPN pronta su questo computer",
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Proxy pronto su questo computer",
     "DESKTOP_APP_INITIALIZED": "App inizializzata",
-    "RUNTIME_MODE.VPN": "Modalità runtime: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Modalità runtime: Proxy",
+    "RUNTIME_MODE.VPN": "Modalità di funzionamento: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "Modalità di funzionamento: Proxy",
     "LOCAL_PROXY": "Proxy locale: {0}",
-    "RUNTIME_LOG": "Registro runtime: {0}",
+    "RUNTIME_LOG": "Registro di esecuzione: {0}",
     "PREFLIGHT_PASSED.VPN": "Controlli modalità VPN superati",
     "PREFLIGHT_PASSED.PROXY_ONLY": "Controlli modalità solo proxy superati",
     "PREFLIGHT_FAILED.VPN": "Controlli modalità VPN non riusciti: {checkCount}",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Verifica della velocità TCP per {0}...",
     "CHECKING_LOCATIONS": "Verifica di {0} posizioni...",
     "CHECKING_LOCATION_SOURCE": "Verifica di {0} posizioni ({searchSourceLabel:1})...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Verifica delle posizioni in gruppi, dalla più veloce alla più lenta, finché il sito di prova non è raggiungibile…",
     "TESTING_LOCATIONS_RANGE": "Test delle posizioni {0}-{1} di {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Ricerca della posizione migliore nella sottoscrizione... Test dei candidati più veloci in gruppi...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Ricerca della posizione migliore tra quelle salvate... Test dei candidati più veloci in gruppi...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Aggiornamento di {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} posizione aggiornata",
     "LOCATIONS_REFRESHED_COUNT": "{0} posizioni aggiornate",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Rilevamento del tuo paese…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verifica non riuscita per {0}. Prova della posizione successiva…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Posizioni escluse perché si trovano nel tuo paese: {0}",
+    "TRYING_BEST_CANDIDATE": "Prova della posizione {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Verifica dell’accesso alla risorsa bloccata tramite {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Impostazioni del DNS sicuro automatico salvate",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Inserisci un indirizzo DoH o DoT personalizzato valido",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Chiave privata di Instradamento SSH importata",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Impossibile importare la chiave privata di Instradamento SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Le impostazioni di Instradamento SSH non sono valide: {0}",
@@ -638,7 +638,7 @@
     },
     {
       "source": "Runtime mode: ",
-      "target": "Modalità runtime: "
+      "target": "Modalità di funzionamento: "
     },
     {
       "source": "Local proxy: ",
@@ -646,7 +646,7 @@
     },
     {
       "source": "Runtime log: ",
-      "target": "Registro runtime: "
+      "target": "Registro di esecuzione: "
     },
     {
       "source": "VPN mode preflight passed",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "errore strumenti route/DNS: "
+      "target": "errore strumenti di instradamento e DNS: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "strumenti route/DNS"
+      "target": "strumenti di instradamento e DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Strumenti route/DNS Windows non disponibili. La modalità VPN richiede netsh.exe e cmdlet PowerShell DNS client."
+      "target": "Gli strumenti di Windows per l’instradamento e il DNS non sono disponibili. La modalità VPN richiede netsh.exe e i cmdlet di PowerShell del client DNS."
     },
     {
       "source": "VPN ready on this computer",

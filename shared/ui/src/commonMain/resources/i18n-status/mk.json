@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Најдобра: ",
-    "test": "test ",
+    "test": "проверка: ",
     "primary": "примарен ",
     "secondary": "секундарен ",
     "tcp": "TCP ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Автоматското освежување на претплати е поставено на {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Поставките за проверка се зачувани: {0} • големина на серија: {1} • освежувања: {2} • повторни обиди: {3} • прозорец: {4}",
     "CUSTOM_DNS_SAVED": "Сопствениот DNS е зачуван",
     "CUSTOM_DNS_DISABLED": "Сопствениот DNS е оневозможен",
     "FIND_BEST_FROM_SUBSCRIPTION": "Се бара најдобрата локација од претплатата...",
@@ -61,17 +61,17 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Проксито е подготвено на овој компјутер",
     "DESKTOP_APP_INITIALIZED": "Апликацијата е иницијализирана",
     "RUNTIME_MODE.VPN": "Режим на извршување: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Режим на извршување: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "Режим на извршување: прокси",
     "LOCAL_PROXY": "Локален прокси: {0}",
     "RUNTIME_LOG": "Дневник на извршување: {0}",
     "PREFLIGHT_PASSED.VPN": "Предпроверката на VPN режимот помина",
     "PREFLIGHT_PASSED.PROXY_ONLY": "Предпроверката на режимот само прокси помина",
     "PREFLIGHT_FAILED.VPN": "Предпроверката на VPN режимот не успеа: {checkCount}",
     "PREFLIGHT_FAILED.PROXY_ONLY": "Предпроверката на режимот само прокси не успеа: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "Можност за десктоп VPN: подготвено",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "Можност за десктоп VPN: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Можност за десктоп VPN: не е подготвено",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Нема достапни локации за benchmark",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN на компјутерот: подготвен",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN на компјутерот: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN на компјутерот: не е подготвен",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Нема достапни локации за проверка на брзината",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Пребарувањето за најдобра локација истече; се задржува тековната врска",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "Пребарувањето локација е откажано",
@@ -88,7 +88,7 @@
     "BACKGROUND_REFRESH_FINDING_BEST": "Освежувањето на претплатата заврши. Се бара најдобрата локација...",
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Освежувањето на претплатата заврши, но потребна е VPN дозвола за префрлање во заднина. Претходната VPN локација е задржана како резервна.",
     "NO_SUITABLE_LOCATION_FOUND": "Не е најдена соодветна локација",
-    "BEST_LOCATION_NOT_MAPPED": "Најдобрата локација не може да се мапира во десктоп листата",
+    "BEST_LOCATION_NOT_MAPPED": "Најдобрата локација не е пронајдена во списокот на компјутерот",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "Активирани се сите претплати",
     "ACTIVATED_SUBSCRIPTION": "Активирано {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
@@ -201,7 +201,7 @@
     "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.VPN": "VPN е запрен. Ќе се поврзе повторно при следното стартување.",
     "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Проксито е запрено. Ќе се поврзе повторно при следното стартување.",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "Не успеа запирањето на VPN пред излез",
-    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "Не успеа запирањето на Proxy пред излез",
+    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "Проксито не можеше да се запре пред излегување",
     "CONNECTION_START_CANCELLED.VPN": "Стартувањето на VPN е откажано",
     "CONNECTION_START_CANCELLED.PROXY_ONLY": "Стартувањето на проксито е откажано",
     "CONNECTION_STOP_CANCELLED.VPN": "Запирањето на VPN е откажано",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Се проверува TCP брзината за {0}...",
     "CHECKING_LOCATIONS": "Се проверуваат {0} локации...",
     "CHECKING_LOCATION_SOURCE": "Се проверуваат {0} локации од {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Ги проверуваме локациите во групи од најбрзите до најбавните додека не се отвори сајтот за проверка…",
     "TESTING_LOCATIONS_RANGE": "Се тестираат локациите {0}-{1} од {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Се бара најдобрата локација од претплатата... Се тестираат најбрзите кандидати во групи...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Се бара најдобрата локација од зачуваните локации... Се тестираат најбрзите кандидати во групи...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Се освежува {0}...",
     "LOCATION_REFRESHED_COUNT": "Освежена е {0} локација",
     "LOCATIONS_REFRESHED_COUNT": "Освежени се {0} локации",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Ја одредуваме државата во која се наоѓате…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Проверката на „{0}“ не успеа. Се обидуваме со следната локација…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Изоставени локации во вашата држава: {0}",
+    "TRYING_BEST_CANDIDATE": "Проверка на локацијата {0} од {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Го проверуваме пристапот до блокираниот ресурс преку „{0}“…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Поставката за автоматски безбеден DNS е зачувана",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Внесете важечка адреса за DoH или DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Приватниот клуч за рутирање преку SSH е увезен",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Не успеа увозот на приватниот клуч за рутирање преку SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Поставките за рутирање преку SSH се невалидни: {0}",
@@ -382,7 +382,7 @@
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "Залепете валидна sing-box remote-profile врска за увоз или директен URL на претплата."
+      "target": "Залепете важечка врска за увоз на оддалечен профил на sing-box или директна URL-адреса на претплата."
     },
     {
       "source": "VPN import link",
@@ -478,11 +478,11 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Десктоп обвивка: Холандија од Whitelists"
+      "target": "Апликација за компјутер: Холандија од списоците со дозволени адреси"
     },
     {
       "source": "Desktop app initialized",
-      "target": "Десктоп апликацијата е иницијализирана"
+      "target": "Апликацијата за компјутер е стартувана"
     },
     {
       "source": "App initialized",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Нема достапни локации за benchmark"
+      "target": "Нема достапни локации за проверка на брзината"
     },
     {
       "source": "No subscriptions to refresh",
@@ -674,11 +674,11 @@
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "Можност за десктоп VPN: подготвено"
+      "target": "VPN на компјутерот: подготвен"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "Можност за десктоп VPN: "
+      "target": "VPN на компјутерот: "
     },
     {
       "source": "VPN mode available",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows алатките за рути/DNS се недостапни. На VPN режимот му требаат netsh.exe и PowerShell cmdlets за DNS клиент."
+      "target": "Алатките за рутирање и DNS во Windows се недостапни. За VPN се потребни netsh.exe и команди на PowerShell за клиентот на DNS."
     },
     {
       "source": "VPN ready on this computer",
@@ -1000,7 +1000,7 @@
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "Се стартува proxy со новата најдобра локација..."
+      "target": "Се стартува прокси со новата најдобра локација..."
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
@@ -1174,7 +1174,7 @@
     },
     {
       "source": "Failed to stop Proxy before exit",
-      "target": "Не успеа запирањето на Proxy пред излез"
+      "target": "Проксито не можеше да се запре пред излегување"
     },
     {
       "source": "Failed to stop VPN",
@@ -1474,7 +1474,7 @@
     },
     {
       "source": "Best location could not be mapped to the desktop list",
-      "target": "Најдобрата локација не може да се мапира во десктоп листата"
+      "target": "Најдобрата локација не е пронајдена во списокот на компјутерот"
     },
     {
       "source": "VPN ready on this computer",
@@ -1486,11 +1486,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "Десктоп VPN обвивката е подготвена"
+      "target": "VPN на компјутерот е подготвен"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "Десктоп Proxy обвивката е подготвена"
+      "target": "Проксито на компјутерот е подготвено"
     },
     {
       "source": "VPN started on ",
@@ -1582,7 +1582,7 @@
     },
     {
       "source": "Failed to benchmark ",
-      "target": "Не успеа benchmark за "
+      "target": "Не успеа проверката на брзината за "
     },
     {
       "source": "Activated ",

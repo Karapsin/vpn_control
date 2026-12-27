@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "Beste: ",
-    "test": "test ",
+    "test": "sjekk ",
     "primary": "primær ",
     "secondary": "sekundær ",
     "tcp": "TCP ",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Automatisk abonnementsoppdatering satt til {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "Testinnstillinger lagret: {0} • puljestørrelse {1} • samtidige oppdateringer {2} • nye forsøk {3} • lokasjoner per runde {4}",
     "CUSTOM_DNS_SAVED": "Egendefinert DNS lagret",
     "CUSTOM_DNS_DISABLED": "Egendefinert DNS deaktivert",
     "FIND_BEST_FROM_SUBSCRIPTION": "Finner beste lokasjon fra abonnementet...",
@@ -71,7 +71,7 @@
     "DESKTOP_VPN_CAPABILITY_READY": "Skrivebords-VPN-funksjonalitet: klar",
     "DESKTOP_VPN_CAPABILITY_ERROR": "Skrivebords-VPN-funksjonalitet: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Skrivebords-VPN-funksjonalitet: ikke klar",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Ingen lokasjoner tilgjengelige for benchmarking",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Ingen lokasjoner er tilgjengelige for ytelsestesting",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "Søk etter beste lokasjon tidsavbrøt; beholder gjeldende tilkobling",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "Lokasjonssøk avbrutt",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Sjekker TCP-hastighet for {0}...",
     "CHECKING_LOCATIONS": "Sjekker {0} lokasjoner...",
     "CHECKING_LOCATION_SOURCE": "Sjekker {0} lokasjoner fra {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Tester lokasjoner i puljer fra raskest til tregest til testnettstedet kan nås…",
     "TESTING_LOCATIONS_RANGE": "Tester lokasjonene {0}-{1} av {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Finner den beste lokasjonen fra abonnementet... Tester de raskeste kandidatene i puljer...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Finner den beste lokasjonen blant lagrede lokasjoner... Tester de raskeste kandidatene i puljer...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "Oppdaterer {0}...",
     "LOCATION_REFRESHED_COUNT": "{0} lokasjon oppdatert",
     "LOCATIONS_REFRESHED_COUNT": "{0} lokasjoner oppdatert",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Finner ut hvilket land du er i…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Kontrollen av {0} mislyktes. Prøver neste lokasjon…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Utelatte lokasjoner i landet ditt: {0}",
+    "TRYING_BEST_CANDIDATE": "Prøver lokasjon {0}/{1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Kontrollerer tilgangen til den blokkerte ressursen via {0}…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Innstillingene for automatisk sikker DNS er lagret",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Skriv inn et gyldig egendefinert DoH- eller DoT-endepunkt",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Privat nøkkel for SSH-ruting importert",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Kunne ikke importere privat nøkkel for SSH-ruting: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Innstillingene for SSH-ruting er ugyldige: {0}",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Skrivebordsapp: Nederland fra Whitelists"
+      "target": "Skrivebordsapp: Nederland fra tillatelseslistene"
     },
     {
       "source": "Desktop app initialized",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Ingen lokasjoner tilgjengelige for benchmarking"
+      "target": "Ingen lokasjoner er tilgjengelige for ytelsestesting"
     },
     {
       "source": "No subscriptions to refresh",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Profilkildemodus: lagrede plasseringer"
+      "target": "Profilkilde: Lagrede lokasjoner"
     },
     {
       "source": "Starting VPN with the new best location...",

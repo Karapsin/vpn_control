@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "최적: ",
-    "test": "test ",
+    "test": "테스트 ",
     "primary": "기본 ",
     "secondary": "보조 ",
     "tcp": "TCP ",
@@ -27,16 +27,16 @@
       "blocked": "차단됨",
       "cached": "캐시됨",
       "challenge": "확인 필요",
-      "custom_config_manual_only": "수동",
+      "custom_config_manual_only": "사용자 지정 구성은 수동 테스트만 가능",
       "error": "오류",
       "manual": "수동",
       "ok": "정상",
       "partial": "부분",
-      "tcp_error": "tcp_오류",
-      "tcp_timeout": "tcp_시간초과",
-      "timeout": "시간초과",
+      "tcp_error": "TCP 오류",
+      "tcp_timeout": "TCP 시간 초과",
+      "timeout": "시간 초과",
       "unreachable": "연결 불가",
-      "validation_timeout": "검증_시간초과"
+      "validation_timeout": "검증 시간 초과"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "구독 자동 새로고침 설정: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "검증 설정을 저장했습니다: {0} • 묶음 크기 {1} • 동시 새로고침 {2} • 재시도 {3}회 • 동시 검증 {4}",
     "CUSTOM_DNS_SAVED": "사용자 지정 DNS가 저장되었습니다",
     "CUSTOM_DNS_DISABLED": "사용자 지정 DNS가 비활성화됨",
     "FIND_BEST_FROM_SUBSCRIPTION": "구독에서 최적 위치를 찾는 중...",
@@ -125,16 +125,16 @@
     "LOCATION_REMOVED": "위치가 제거됨: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "선택한 위치가 제거되었습니다. VPN 중지됨: {1}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "선택한 위치가 제거되었습니다. 프록시 중지됨: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN을 중지할 수 없어 위치 변경을 되돌렸습니다",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "프록시를 중지할 수 없어 위치 변경을 되돌렸습니다",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN을 중지할 수 없어 위치 삭제를 취소했습니다",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "프록시를 중지할 수 없어 위치 삭제를 취소했습니다",
     "IMPORT_LOCATIONS_BLOCKED": "위치를 가져오려면 저장된 위치로 전환하세요",
     "IMPORT_LOCATIONS_FAILED": "위치를 가져오지 못했습니다",
     "LOCATIONS_IMPORTED": "위치 가져옴",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "선택한 위치를 더 이상 사용할 수 없습니다",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "위치를 가져왔습니다. 선택한 위치를 더 이상 사용할 수 없어 VPN을 중지했습니다",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "위치를 가져왔습니다. 선택한 위치를 더 이상 사용할 수 없어 프록시를 중지했습니다",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN을 중지할 수 없어 위치 변경을 되돌렸습니다",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "프록시를 중지할 수 없어 위치 변경을 되돌렸습니다",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN을 중지할 수 없어 위치 가져오기를 취소했습니다",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "프록시를 중지할 수 없어 위치 가져오기를 취소했습니다",
     "CLIPBOARD_EMPTY": "클립보드가 비어 있습니다",
     "CLIPBOARD_READ_FAILED": "클립보드 읽기 실패",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "구독 텍스트를 프로필 탭에 불러왔습니다",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "선택한 위치 설정됨: {0}",
     "LOCATION_CHECKED": "위치가 확인됨: {0}",
     "LOCATION_CHECK_FAILED": "위치 확인 실패",
-    "LOCATION_EDITED": "수정됨 위치 #{0}",
+    "LOCATION_EDITED": "위치 #{0} 수정 완료",
     "SAMPLE_RULE_SET_ADDED": "샘플 규칙 세트가 추가되었습니다",
     "RULE_SET_DELETED": "규칙 세트 {0}이(가) 삭제되었습니다",
     "ROUTING_RULES_SAVED": "라우팅 규칙 저장됨",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0}의 TCP 속도를 확인하는 중...",
     "CHECKING_LOCATIONS": "{0}개 위치를 확인하는 중...",
     "CHECKING_LOCATION_SOURCE": "{0}개의 {searchSourceLabel:1} 위치를 확인하는 중...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "테스트 사이트에 연결될 때까지 가장 빠른 위치부터 묶음 단위로 테스트하는 중…",
     "TESTING_LOCATIONS_RANGE": "위치 {0}-{1}을(를) 테스트하는 중... 총 {2}개",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "구독에서 최적의 위치를 찾는 중... 가장 빠른 후보를 배치로 테스트하는 중...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "저장된 위치에서 최적의 위치를 찾는 중... 가장 빠른 후보를 배치로 테스트하는 중...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} 새로고침 중...",
     "LOCATION_REFRESHED_COUNT": "{0}개 위치를 새로고침했습니다",
     "LOCATIONS_REFRESHED_COUNT": "{0}개 위치를 새로고침했습니다",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "현재 국가 확인 중…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "{0} 검증에 실패했습니다. 다음 위치를 시도하는 중…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "현재 국가와 동일한 국가의 위치를 제외했습니다: {0}",
+    "TRYING_BEST_CANDIDATE": "후보 {0}/{1} 시도 중: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "{0}을(를) 통해 차단된 리소스에 연결할 수 있는지 확인 중…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "보안 DNS 자동 설정을 저장했습니다",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "올바른 DoH 또는 DoT 엔드포인트를 입력하세요",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH 라우팅 개인 키를 가져왔습니다",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH 라우팅 개인 키를 가져올 수 없습니다: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH 라우팅 설정이 올바르지 않습니다: {0}",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "프로필 소스 모드: 현재 위치"
+      "target": "프로필 소스: 저장된 위치"
     }
   ],
   "legacyReplacements": [
@@ -1050,19 +1050,19 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "프록시를 중지할 수 없어 위치 변경을 되돌렸습니다"
+      "target": "프록시를 중지할 수 없어 위치 삭제를 취소했습니다"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "VPN을 중지할 수 없어 위치 변경을 되돌렸습니다"
+      "target": "VPN을 중지할 수 없어 위치 삭제를 취소했습니다"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "프록시를 중지할 수 없어 위치 변경을 되돌렸습니다"
+      "target": "프록시를 중지할 수 없어 위치 가져오기를 취소했습니다"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "VPN을 중지할 수 없어 위치 변경을 되돌렸습니다"
+      "target": "VPN을 중지할 수 없어 위치 가져오기를 취소했습니다"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",
@@ -1590,7 +1590,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "수정됨 위치 #"
+      "target": "수정한 위치 #"
     },
     {
       "source": "App mode: ",

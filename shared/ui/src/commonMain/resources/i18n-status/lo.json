@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "ດີທີ່ສຸດ: ",
-    "test": "test ",
+    "test": "ທົດສອບ: ",
     "primary": "ຫຼັກ ",
     "secondary": "ສຳຮອງ ",
     "tcp": "TCP ",
@@ -26,7 +26,7 @@
     "statuses": {
       "blocked": "ຖືກບລັອກ",
       "cached": "ໃນແຄຊ",
-      "challenge": "ການທ້າທາຍ",
+      "challenge": "ຕ້ອງຢືນຢັນເພີ່ມເຕີມ",
       "custom_config_manual_only": "ການຕັ້ງຄ່າກຳນົດເອງໃຊ້ດ້ວຍຕົນເອງເທົ່ານັ້ນ",
       "error": "ຂໍ້ຜິດພາດ",
       "manual": "ດ້ວຍຕົນເອງ",
@@ -44,34 +44,34 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "ຕັ້ງການຣີເຟຣຊການສະໝັກອັດຕະໂນມັດເປັນ {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "ບັນທຶກການຕັ້ງຄ່າກວດສອບແລ້ວ: {0} • ຂະໜາດຊຸດ {1} • ຣີເຟຣຊພ້ອມກັນ {2} • ລອງໃໝ່ {3} • ຂະໜາດກຸ່ມກວດສອບ {4}",
     "CUSTOM_DNS_SAVED": "ບັນທຶກ DNS ກຳນົດເອງແລ້ວ",
     "CUSTOM_DNS_DISABLED": "ປິດ DNS ກຳນົດເອງແລ້ວ",
     "FIND_BEST_FROM_SUBSCRIPTION": "ກຳລັງຄົ້ນຫາຕຳແໜ່ງທີ່ດີທີ່ສຸດຈາກການສະໝັກ...",
     "FIND_BEST_FROM_SAVED": "ກຳລັງຄົ້ນຫາຕຳແໜ່ງທີ່ດີທີ່ສຸດຈາກຕຳແໜ່ງທີ່ບັນທຶກ...",
     "STARTING_CONNECTION.VPN": "ກຳລັງເລີ່ມ VPN...",
-    "STARTING_CONNECTION.PROXY_ONLY": "ກຳລັງເລີ່ມ Proxy ທ້ອງຖິ່ນ...",
+    "STARTING_CONNECTION.PROXY_ONLY": "ກຳລັງເລີ່ມ ພຣັອກຊີ ທ້ອງຖິ່ນ...",
     "STARTING_CONNECTION_WITH_BEST.VPN": "ກຳລັງເລີ່ມ VPN ດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດ...",
-    "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "ກຳລັງເລີ່ມ Proxy ທ້ອງຖິ່ນດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດ...",
+    "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "ກຳລັງເລີ່ມ ພຣັອກຊີ ທ້ອງຖິ່ນດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດ...",
     "CONNECTION_STARTED.VPN": "ເລີ່ມ VPN ແລ້ວ",
-    "CONNECTION_STARTED.PROXY_ONLY": "ເລີ່ມ Proxy ແລ້ວ",
+    "CONNECTION_STARTED.PROXY_ONLY": "ເລີ່ມ ພຣັອກຊີ ແລ້ວ",
     "CONNECTION_STOPPED.VPN": "ຢຸດ VPN ແລ້ວ",
-    "CONNECTION_STOPPED.PROXY_ONLY": "ຢຸດ Proxy ແລ້ວ",
+    "CONNECTION_STOPPED.PROXY_ONLY": "ຢຸດ ພຣັອກຊີ ແລ້ວ",
     "CONNECTION_READY_ON_COMPUTER.VPN": "VPN ພ້ອມໃຊ້ໃນຄອມພິວເຕີນີ້",
-    "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Proxy ພ້ອມໃຊ້ໃນຄອມພິວເຕີນີ້",
+    "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "ພຣັອກຊີ ພ້ອມໃຊ້ໃນຄອມພິວເຕີນີ້",
     "DESKTOP_APP_INITIALIZED": "ເລີ່ມຕົ້ນແອັບແລ້ວ",
-    "RUNTIME_MODE.VPN": "ໂໝດ runtime: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "ໂໝດ runtime: Proxy",
-    "LOCAL_PROXY": "Proxy ທ້ອງຖິ່ນ: {0}",
-    "RUNTIME_LOG": "ບັນທຶກ runtime: {0}",
+    "RUNTIME_MODE.VPN": "ໂໝດ ການເຮັດວຽກ: VPN",
+    "RUNTIME_MODE.PROXY_ONLY": "ໂໝດ ການເຮັດວຽກ: ພຣັອກຊີ",
+    "LOCAL_PROXY": "ພຣັອກຊີ ທ້ອງຖິ່ນ: {0}",
+    "RUNTIME_LOG": "ບັນທຶກ ການເຮັດວຽກ: {0}",
     "PREFLIGHT_PASSED.VPN": "ການກວດໂໝດ VPN ສຳເລັດ",
-    "PREFLIGHT_PASSED.PROXY_ONLY": "ການກວດໂໝດ proxy ເທົ່ານັ້ນສຳເລັດ",
+    "PREFLIGHT_PASSED.PROXY_ONLY": "ການກວດໂໝດ ພຣັອກຊີ ເທົ່ານັ້ນສຳເລັດ",
     "PREFLIGHT_FAILED.VPN": "ການກວດໂໝດ VPN ລົ້ມເຫຼວ: {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "ການກວດໂໝດ proxy ເທົ່ານັ້ນລົ້ມເຫຼວ: {checkCount}",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "ການກວດໂໝດ ພຣັອກຊີ ເທົ່ານັ້ນລົ້ມເຫຼວ: {checkCount}",
     "DESKTOP_VPN_CAPABILITY_READY": "ຄວາມສາມາດ VPN ເດັສກ໌ທັອບ: ພ້ອມ",
     "DESKTOP_VPN_CAPABILITY_ERROR": "ຄວາມສາມາດ VPN ເດັສກ໌ທັອບ: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "ຄວາມສາມາດ VPN ເດັສກ໌ທັອບ: ບໍ່ພ້ອມ",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "ບໍ່ມີຕຳແໜ່ງສຳລັບ benchmark",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "ບໍ່ມີຕຳແໜ່ງສຳລັບ ທົດສອບຄວາມໄວ",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "ການຄົ້ນຫາຕຳແໜ່ງທີ່ດີທີ່ສຸດໝົດເວລາ; ຮັກສາການເຊື່ອມຕໍ່ປັດຈຸບັນໄວ້",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "ຍົກເລີກການຄົ້ນຫາຕຳແໜ່ງແລ້ວ",
@@ -79,14 +79,14 @@
     "VPN_PERMISSION_REQUIRED": "ໃຫ້ສິດອະນຸຍາດ VPN ແລ້ວລອງອີກຄັ້ງ",
     "SELECTED_LOCATION_SAVE_FAILED": "ບັນທຶກຕຳແໜ່ງທີ່ເລືອກບໍ່ສຳເລັດ",
     "SELECTED_LOCATION_STARTED_SAVE_FAILED.VPN": "ເລີ່ມ VPN ແລ້ວ, ແຕ່ບັນທຶກຕຳແໜ່ງທີ່ເລືອກບໍ່ສຳເລັດ",
-    "SELECTED_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "ເລີ່ມ Proxy ແລ້ວ, ແຕ່ບັນທຶກຕຳແໜ່ງທີ່ເລືອກບໍ່ສຳເລັດ",
+    "SELECTED_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "ເລີ່ມ ພຣັອກຊີ ແລ້ວ, ແຕ່ບັນທຶກຕຳແໜ່ງທີ່ເລືອກບໍ່ສຳເລັດ",
     "BEST_LOCATION_START_FAILED.VPN": "ເລີ່ມ VPN ດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດບໍ່ສຳເລັດ",
-    "BEST_LOCATION_START_FAILED.PROXY_ONLY": "ເລີ່ມ proxy ດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດບໍ່ສຳເລັດ",
+    "BEST_LOCATION_START_FAILED.PROXY_ONLY": "ເລີ່ມ ພຣັອກຊີ ດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດບໍ່ສຳເລັດ",
     "BEST_LOCATION_SAVE_FAILED": "ບັນທຶກຕຳແໜ່ງທີ່ດີທີ່ສຸດບໍ່ສຳເລັດ",
     "BEST_LOCATION_STARTED_SAVE_FAILED.VPN": "ເລີ່ມ VPN ແລ້ວ, ແຕ່ບັນທຶກຕຳແໜ່ງທີ່ດີທີ່ສຸດບໍ່ສຳເລັດ",
-    "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "ເລີ່ມ Proxy ແລ້ວ, ແຕ່ບັນທຶກຕຳແໜ່ງທີ່ດີທີ່ສຸດບໍ່ສຳເລັດ",
+    "BEST_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "ເລີ່ມ ພຣັອກຊີ ແລ້ວ, ແຕ່ບັນທຶກຕຳແໜ່ງທີ່ດີທີ່ສຸດບໍ່ສຳເລັດ",
     "BACKGROUND_REFRESH_FINDING_BEST": "ຣີເຟຣຊການສະໝັກສຳເລັດແລ້ວ. ກຳລັງຄົ້ນຫາຕຳແໜ່ງທີ່ດີທີ່ສຸດ...",
-    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "ຣີເຟຣຊການສະໝັກສຳເລັດແລ້ວ, ແຕ່ຕ້ອງການສິດອະນຸຍາດ VPN ເພື່ອປ່ຽນໃນພື້ນຫຼັງ. ຮັກສາຕຳແໜ່ງ VPN ກ່ອນໜ້າເປັນ fallback.",
+    "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "ຣີເຟຣຊການສະໝັກສຳເລັດແລ້ວ, ແຕ່ຕ້ອງການສິດອະນຸຍາດ VPN ເພື່ອປ່ຽນໃນພື້ນຫຼັງ. ຮັກສາຕຳແໜ່ງ VPN ກ່ອນໜ້າເປັນ ຕົວເລືອກສຳຮອງ.",
     "NO_SUITABLE_LOCATION_FOUND": "ບໍ່ພົບຕຳແໜ່ງທີ່ເໝາະສົມ",
     "BEST_LOCATION_NOT_MAPPED": "ບໍ່ສາມາດຈັບຄູ່ຕຳແໜ່ງທີ່ດີທີ່ສຸດກັບລາຍຊື່ເດັສກ໌ທັອບ",
     "ACTIVATED_ALL_SUBSCRIPTIONS": "ເປີດໃຊ້ການສະໝັກທັງໝົດແລ້ວ",
@@ -107,8 +107,8 @@
     "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.FALSE": "ເຊື່ອງສະຖິຕິການຈະລາຈອນສົດແລ້ວ",
     "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.TRUE": "ເປີດໃຊ້ຍອດລວມຕາມໂປຣໄຟລ໌ແລ້ວ",
     "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.FALSE": "ເຊື່ອງຍອດລວມຕາມໂປຣໄຟລ໌ແລ້ວ",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "ເປີດໃຊ້ປະຫວັດ latency ແລ້ວ",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "ເຊື່ອງປະຫວັດ latency ແລ້ວ",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "ເປີດໃຊ້ປະຫວັດ ຄວາມໜ່ວງ ແລ້ວ",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "ເຊື່ອງປະຫວັດ ຄວາມໜ່ວງ ແລ້ວ",
     "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.TRUE": "ເປີດໃຊ້ບັນທຶກການເຊື່ອມຕໍ່ແລ້ວ",
     "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.FALSE": "ເຊື່ອງບັນທຶກການເຊື່ອມຕໍ່ແລ້ວ",
     "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.TRUE": "ເປີດໃຊ້ເຄື່ອງມືທົດສອບການເຊື່ອມຕໍ່ແລ້ວ",
@@ -124,17 +124,17 @@
     "SELECTED_LOCATION_REMOVED": "ລຶບຕຳແໜ່ງທີ່ເລືອກແລ້ວ: {0}",
     "LOCATION_REMOVED": "ລຶບຕຳແໜ່ງແລ້ວ: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "ລຶບຕຳແໜ່ງທີ່ເລືອກແລ້ວ. VPN ຢຸດແລ້ວ: {1}",
-    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "ລຶບຕຳແໜ່ງທີ່ເລືອກແລ້ວ. Proxy ຢຸດແລ້ວ: {1}",
+    "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "ລຶບຕຳແໜ່ງທີ່ເລືອກແລ້ວ. ພຣັອກຊີ ຢຸດແລ້ວ: {1}",
     "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "ຍ້ອນກັບການລຶບຕຳແໜ່ງເນື່ອງຈາກ VPN ບໍ່ສາມາດຢຸດໄດ້",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "ຍ້ອນກັບການລຶບຕຳແໜ່ງເນື່ອງຈາກ proxy ບໍ່ສາມາດຢຸດໄດ້",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "ຍ້ອນກັບການລຶບຕຳແໜ່ງເນື່ອງຈາກ ພຣັອກຊີ ບໍ່ສາມາດຢຸດໄດ້",
     "IMPORT_LOCATIONS_BLOCKED": "ປ່ຽນໄປຕຳແໜ່ງທີ່ບັນທຶກເພື່ອນຳເຂົ້າຕຳແໜ່ງ",
     "IMPORT_LOCATIONS_FAILED": "ນຳເຂົ້າຕຳແໜ່ງບໍ່ສຳເລັດ",
     "LOCATIONS_IMPORTED": "ນຳເຂົ້າຕຳແໜ່ງແລ້ວ",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "ນຳເຂົ້າຕຳແໜ່ງແລ້ວ. ຕຳແໜ່ງທີ່ເລືອກບໍ່ມີໃຫ້ໃຊ້ອີກແລ້ວ",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "ນຳເຂົ້າຕຳແໜ່ງແລ້ວ. ຕຳແໜ່ງທີ່ເລືອກບໍ່ມີໃຫ້ໃຊ້ອີກແລ້ວ, vpn ຢຸດແລ້ວ",
-    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "ນຳເຂົ້າຕຳແໜ່ງແລ້ວ. ຕຳແໜ່ງທີ່ເລືອກບໍ່ມີໃຫ້ໃຊ້ອີກແລ້ວ, proxy ຢຸດແລ້ວ",
+    "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "ນຳເຂົ້າຕຳແໜ່ງແລ້ວ. ຕຳແໜ່ງທີ່ເລືອກບໍ່ມີໃຫ້ໃຊ້ອີກແລ້ວ, ພຣັອກຊີ ຢຸດແລ້ວ",
     "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "ຍ້ອນກັບການນຳເຂົ້າຕຳແໜ່ງເນື່ອງຈາກ VPN ບໍ່ສາມາດຢຸດໄດ້",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "ຍ້ອນກັບການນຳເຂົ້າຕຳແໜ່ງເນື່ອງຈາກ proxy ບໍ່ສາມາດຢຸດໄດ້",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "ຍ້ອນກັບການນຳເຂົ້າຕຳແໜ່ງເນື່ອງຈາກ ພຣັອກຊີ ບໍ່ສາມາດຢຸດໄດ້",
     "CLIPBOARD_EMPTY": "ຄລິບບອດຫວ່າງເປົ່າ",
     "CLIPBOARD_READ_FAILED": "ອ່ານຄລິບບອດບໍ່ສຳເລັດ",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "ໂຫຼດຂໍ້ຄວາມການສະໝັກໃສ່ແຖບໂປຣໄຟລ໌ແລ້ວ",
@@ -156,7 +156,7 @@
     "ROUTING_RULES_SAVED": "ບັນທຶກກົດການກຳນົດເສັ້ນທາງແລ້ວ",
     "ROUTING_RULES_IMPORTED": "ນຳເຂົ້າກົດການກຳນົດເສັ້ນທາງແລ້ວ",
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "ນຳເຂົ້າກົດການກຳນົດເສັ້ນທາງແລ້ວ. ຣີສະຕາດ VPN ເພື່ອນຳໃຊ້",
-    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "ນຳເຂົ້າກົດການກຳນົດເສັ້ນທາງແລ້ວ. ຣີສະຕາດ proxy ເພື່ອນຳໃຊ້",
+    "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "ນຳເຂົ້າກົດການກຳນົດເສັ້ນທາງແລ້ວ. ຣີສະຕາດ ພຣັອກຊີ ເພື່ອນຳໃຊ້",
     "ROUTING_RULES_IMPORT_FAILED": "ນຳເຂົ້າກົດການກຳນົດເສັ້ນທາງບໍ່ສຳເລັດ",
     "ROUTING_RULES_COPIED_TO_CLIPBOARD": "ສຳເນົາກົດການກຳນົດເສັ້ນທາງໄປຄລິບບອດແລ້ວ",
     "ROUTING_RULES_EXPORT_CANCELED": "ຍົກເລີກການສົ່ງອອກກົດການກຳນົດເສັ້ນທາງແລ້ວ",
@@ -192,20 +192,20 @@
     "PREVIOUS_LOCATION_UNAVAILABLE": "ຕຳແໜ່ງ VPN ກ່ອນໜ້າບໍ່ມີໃຫ້ໃຊ້ອີກແລ້ວ",
     "RESTORING_PREVIOUS_CONNECTION": "ກຳລັງກູ້ຄືນ VPN: {0}...",
     "CONNECTION_STARTED_ON_TARGET.VPN": "ເລີ່ມ VPN ທີ່ {1}",
-    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "ເລີ່ມ Proxy ທີ່ {1}",
+    "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "ເລີ່ມ ພຣັອກຊີ ທີ່ {1}",
     "CONNECTION_START_FAILED.VPN": "ເລີ່ມ VPN ບໍ່ສຳເລັດ",
-    "CONNECTION_START_FAILED.PROXY_ONLY": "ເລີ່ມ proxy ບໍ່ສຳເລັດ",
+    "CONNECTION_START_FAILED.PROXY_ONLY": "ເລີ່ມ ພຣັອກຊີ ບໍ່ສຳເລັດ",
     "CONNECTION_STOP_FAILED.VPN": "ຢຸດ VPN ບໍ່ສຳເລັດ",
-    "CONNECTION_STOP_FAILED.PROXY_ONLY": "ຢຸດ proxy ບໍ່ສຳເລັດ",
+    "CONNECTION_STOP_FAILED.PROXY_ONLY": "ຢຸດ ພຣັອກຊີ ບໍ່ສຳເລັດ",
     "APP_CLOSED_CONNECTION_WAS_OFF": "ປິດແອັບແລ້ວ. VPN ປິດຢູ່.",
     "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.VPN": "VPN ຢຸດແລ້ວ. ຈະເຊື່ອມຕໍ່ໃໝ່ໃນການເປີດຄັ້ງຕໍ່ໄປ.",
-    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Proxy ຢຸດແລ້ວ. ຈະເຊື່ອມຕໍ່ໃໝ່ໃນການເປີດຄັ້ງຕໍ່ໄປ.",
+    "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "ພຣັອກຊີ ຢຸດແລ້ວ. ຈະເຊື່ອມຕໍ່ໃໝ່ໃນການເປີດຄັ້ງຕໍ່ໄປ.",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "ຢຸດ VPN ກ່ອນອອກບໍ່ສຳເລັດ",
-    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "ຢຸດ Proxy ກ່ອນອອກບໍ່ສຳເລັດ",
+    "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "ຢຸດ ພຣັອກຊີ ກ່ອນອອກບໍ່ສຳເລັດ",
     "CONNECTION_START_CANCELLED.VPN": "ຍົກເລີກການເລີ່ມ VPN ແລ້ວ",
-    "CONNECTION_START_CANCELLED.PROXY_ONLY": "ຍົກເລີກການເລີ່ມ Proxy ແລ້ວ",
+    "CONNECTION_START_CANCELLED.PROXY_ONLY": "ຍົກເລີກການເລີ່ມ ພຣັອກຊີ ແລ້ວ",
     "CONNECTION_STOP_CANCELLED.VPN": "ຍົກເລີກການຢຸດ VPN ແລ້ວ",
-    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "ຍົກເລີກການຢຸດ Proxy ແລ້ວ",
+    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "ຍົກເລີກການຢຸດ ພຣັອກຊີ ແລ້ວ",
     "LOCATION_SEARCH_CANCELLED_STOP_FAILED": "ຍົກເລີກການຄົ້ນຫາສະຖານທີ່ແລ້ວ. ບໍ່ສາມາດຢຸດ {connectionLabel:0} ໄດ້: {1}",
     "NO_SUBSCRIPTIONS_SAVED": "ຍັງບໍ່ມີການສະໝັກທີ່ບັນທຶກ",
     "NO_REMOTE_SOURCE": "ຕັ້ງແຫຼ່ງທາງໄກກ່ອນ",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "ກຳລັງກວດສອບຄວາມໄວ TCP ສຳລັບ {0}...",
     "CHECKING_LOCATIONS": "ກຳລັງກວດສອບສະຖານທີ່ {0} ແຫ່ງ...",
     "CHECKING_LOCATION_SOURCE": "ກຳລັງກວດສອບສະຖານທີ່ຈາກ {searchSourceLabel:1} ຈຳນວນ {0} ແຫ່ງ...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "ກຳລັງທົດສອບຕຳແໜ່ງເປັນກຸ່ມຈາກໄວສຸດຫາຊ້າສຸດ ຈົນກວ່າຈະເປີດເວັບໄຊທົດສອບໄດ້…",
     "TESTING_LOCATIONS_RANGE": "ກຳລັງທົດສອບສະຖານທີ່ {0}-{1} ຈາກ {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "ກຳລັງຊອກຫາສະຖານທີ່ທີ່ດີທີ່ສຸດຈາກການສະໝັກໃຊ້... ກຳລັງທົດສອບຕົວເລືອກທີ່ໄວທີ່ສຸດເປັນຊຸດ...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "ກຳລັງຊອກຫາສະຖານທີ່ທີ່ດີທີ່ສຸດຈາກສະຖານທີ່ທີ່ບັນທຶກໄວ້... ກຳລັງທົດສອບຕົວເລືອກທີ່ໄວທີ່ສຸດເປັນຊຸດ...",
@@ -260,7 +260,7 @@
     "SUBSCRIPTION_RECEIVED": "ໄດ້ຮັບການສະໝັກແລ້ວ. ກວດເບິ່ງ ແລະບັນທຶກມັນໃນແຖບໂປຣໄຟລ໌.",
     "SUBSCRIPTION_LINK_RECEIVED": "ໄດ້ຮັບລິ້ງການສະໝັກແລ້ວ. ກວດເບິ່ງ ແລະບັນທຶກມັນໃນແຖບໂປຣໄຟລ໌.",
     "LOCATION_CONFIG_RECEIVED": "ໄດ້ຮັບການຕັ້ງຄ່າຕຳແໜ່ງແລ້ວ. ກວດເບິ່ງ ແລະບັນທຶກມັນໃນແຖບຕຳແໜ່ງ.",
-    "SHARED_TEXT_UNSUPPORTED_IMPORT": "ຂໍ້ຄວາມທີ່ແບ່ງປັນບໍ່ແມ່ນ payload ນຳເຂົ້າທີ່ຮອງຮັບ",
+    "SHARED_TEXT_UNSUPPORTED_IMPORT": "ຂໍ້ຄວາມທີ່ແບ່ງປັນບໍ່ແມ່ນ ຂໍ້ມູນ ນຳເຂົ້າທີ່ຮອງຮັບ",
     "PASTE_SUBSCRIPTION_REQUIRED": "ວາງ URL ການສະໝັກໃຊ້ ຫຼືເລືອກອັນໜຶ່ງຈາກລາຍຊື່",
     "SUBSCRIPTION_SAVED": "ບັນທຶກການສະໝັກແລ້ວ",
     "INVALID_REMOTE_SOURCE": "ແຫຼ່ງຂໍ້ມູນລະຍະໄກບໍ່ຖືກຕ້ອງ",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "ກຳລັງອັບເດດ {0}...",
     "LOCATION_REFRESHED_COUNT": "ອັບເດດສະຖານທີ່ {0} ແຫ່ງແລ້ວ",
     "LOCATIONS_REFRESHED_COUNT": "ອັບເດດສະຖານທີ່ {0} ແຫ່ງແລ້ວ",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "ກຳລັງກວດຫາປະເທດຂອງທ່ານ…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "ກວດສອບ {0} ບໍ່ສຳເລັດ. ກຳລັງລອງຕຳແໜ່ງຖັດໄປ…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "ຈຳນວນຕຳແໜ່ງທີ່ຕັດອອກເພາະຢູ່ໃນປະເທດຂອງທ່ານ: {0}",
+    "TRYING_BEST_CANDIDATE": "ກຳລັງລອງຕຳແໜ່ງທີ {0} ຈາກ {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "ກຳລັງກວດວ່າເຂົ້າເຖິງຊັບພະຍາກອນທີ່ຖືກບລັອກຜ່ານ {0} ໄດ້ຫຼືບໍ່…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "ບັນທຶກ DNS ປອດໄພອັດຕະໂນມັດແລ້ວ",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "ປ້ອນທີ່ຢູ່ເຊີບເວີ DoH ຫຼື DoT ທີ່ກຳນົດເອງໃຫ້ຖືກຕ້ອງ",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "ນຳເຂົ້າກະແຈສ່ວນຕົວຂອງການກຳນົດເສັ້ນທາງ SSH ແລ້ວ",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "ນຳເຂົ້າກະແຈສ່ວນຕົວຂອງການກຳນົດເສັ້ນທາງ SSH ບໍ່ສຳເລັດ: {0}",
     "HOME_SSH_SETTINGS_INVALID": "ການຕັ້ງຄ່າການກຳນົດເສັ້ນທາງ SSH ບໍ່ຖືກຕ້ອງ: {0}",
@@ -342,7 +342,7 @@
     },
     {
       "source": "The URL must include a valid HTTPS host",
-      "target": "URL ຕ້ອງມີ host HTTPS ທີ່ຖືກຕ້ອງ"
+      "target": "URL ຕ້ອງມີ ໂຮສ HTTPS ທີ່ຖືກຕ້ອງ"
     },
     {
       "source": "Paste a valid https:// subscription URL.",
@@ -402,7 +402,7 @@
     },
     {
       "source": "The import payload could not be decoded",
-      "target": "ບໍ່ສາມາດຖອດລະຫັດ payload ນຳເຂົ້າ"
+      "target": "ບໍ່ສາມາດຖອດລະຫັດ ຂໍ້ມູນ ນຳເຂົ້າ"
     },
     {
       "source": "vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
@@ -422,7 +422,7 @@
     },
     {
       "source": "Remote source must be a valid https:// URL with a host.",
-      "target": "ແຫຼ່ງທາງໄກຕ້ອງເປັນ URL https:// ທີ່ຖືກຕ້ອງແລະມີ host."
+      "target": "ແຫຼ່ງທາງໄກຕ້ອງເປັນ URL https:// ທີ່ຖືກຕ້ອງແລະມີ ໂຮສ."
     },
     {
       "source": "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead.",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "ເຊວເດັສກ໌ທັອບ: ເນເທີແລນ ຈາກ Whitelists"
+      "target": "ເຊວເດັສກ໌ທັອບ: ເນເທີແລນ ຈາກ ລາຍຊື່ທີ່ອະນຸຍາດ"
     },
     {
       "source": "Desktop app initialized",
@@ -538,11 +538,11 @@
     },
     {
       "source": "Latency history enabled",
-      "target": "ເປີດໃຊ້ປະຫວັດ latency ແລ້ວ"
+      "target": "ເປີດໃຊ້ປະຫວັດ ຄວາມໜ່ວງ ແລ້ວ"
     },
     {
       "source": "Latency history hidden",
-      "target": "ເຊື່ອງປະຫວັດ latency ແລ້ວ"
+      "target": "ເຊື່ອງປະຫວັດ ຄວາມໜ່ວງ ແລ້ວ"
     },
     {
       "source": "Live traffic stats enabled",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "ບໍ່ມີຕຳແໜ່ງສຳລັບ benchmark"
+      "target": "ບໍ່ມີຕຳແໜ່ງສຳລັບ ທົດສອບຄວາມໄວ"
     },
     {
       "source": "No subscriptions to refresh",
@@ -618,7 +618,7 @@
     },
     {
       "source": "Shared text is not a supported import payload",
-      "target": "ຂໍ້ຄວາມທີ່ແບ່ງປັນບໍ່ແມ່ນ payload ນຳເຂົ້າທີ່ຮອງຮັບ"
+      "target": "ຂໍ້ຄວາມທີ່ແບ່ງປັນບໍ່ແມ່ນ ຂໍ້ມູນ ນຳເຂົ້າທີ່ຮອງຮັບ"
     },
     {
       "source": "Subscription deleted",
@@ -626,7 +626,7 @@
     },
     {
       "source": "Subscription refresh finished, but VPN permission is required to switch in background. Previous VPN location kept as a fallback.",
-      "target": "ຣີເຟຣຊການສະໝັກສຳເລັດແລ້ວ, ແຕ່ຕ້ອງການສິດອະນຸຍາດ VPN ເພື່ອປ່ຽນໃນພື້ນຫຼັງ. ຮັກສາຕຳແໜ່ງ VPN ກ່ອນໜ້າເປັນ fallback."
+      "target": "ຣີເຟຣຊການສະໝັກສຳເລັດແລ້ວ, ແຕ່ຕ້ອງການສິດອະນຸຍາດ VPN ເພື່ອປ່ຽນໃນພື້ນຫຼັງ. ຮັກສາຕຳແໜ່ງ VPN ກ່ອນໜ້າເປັນ ຕົວເລືອກສຳຮອງ."
     },
     {
       "source": "Subscription refresh finished. Finding the best location...",
@@ -638,15 +638,15 @@
     },
     {
       "source": "Runtime mode: ",
-      "target": "ໂໝດ runtime: "
+      "target": "ໂໝດ ການເຮັດວຽກ: "
     },
     {
       "source": "Local proxy: ",
-      "target": "Proxy ທ້ອງຖິ່ນ: "
+      "target": "ພຣັອກຊີ ທ້ອງຖິ່ນ: "
     },
     {
       "source": "Runtime log: ",
-      "target": "ບັນທຶກ runtime: "
+      "target": "ບັນທຶກ ການເຮັດວຽກ: "
     },
     {
       "source": "VPN mode preflight passed",
@@ -654,7 +654,7 @@
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "ການກວດໂໝດ proxy ເທົ່ານັ້ນສຳເລັດ"
+      "target": "ການກວດໂໝດ ພຣັອກຊີ ເທົ່ານັ້ນສຳເລັດ"
     },
     {
       "source": "VPN mode preflight failed: ",
@@ -662,7 +662,7 @@
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "ການກວດໂໝດ proxy ເທົ່ານັ້ນລົ້ມເຫຼວ: "
+      "target": "ການກວດໂໝດ ພຣັອກຊີ ເທົ່ານັ້ນລົ້ມເຫຼວ: "
     },
     {
       "source": "VPN mode unavailable: ",
@@ -670,7 +670,7 @@
     },
     {
       "source": "Proxy-only mode unavailable: ",
-      "target": "ໂໝດ Proxy ເທົ່ານັ້ນໃຊ້ບໍ່ໄດ້: "
+      "target": "ໂໝດ ພຣັອກຊີ ເທົ່ານັ້ນໃຊ້ບໍ່ໄດ້: "
     },
     {
       "source": "Desktop VPN capability: ready",
@@ -686,7 +686,7 @@
     },
     {
       "source": "Proxy mode available",
-      "target": "ໂໝດ Proxy ໃຊ້ໄດ້"
+      "target": "ໂໝດ ພຣັອກຊີ ໃຊ້ໄດ້"
     },
     {
       "source": "not ready",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "ເຄື່ອງມືເສັ້ນທາງ/DNS ຂອງ Windows ໃຊ້ບໍ່ໄດ້. ໂໝດ VPN ຕ້ອງການ netsh.exe ແລະຄຳສັ່ງ PowerShell ສຳລັບ DNS client."
+      "target": "ເຄື່ອງມືເສັ້ນທາງ/DNS ຂອງ Windows ໃຊ້ບໍ່ໄດ້. ໂໝດ VPN ຕ້ອງການ netsh.exe ແລະຄຳສັ່ງ PowerShell ສຳລັບ ຕົວຮັບບໍລິການ DNS."
     },
     {
       "source": "VPN ready on this computer",
@@ -742,7 +742,7 @@
     },
     {
       "source": "Proxy ready on this computer",
-      "target": "Proxy ພ້ອມໃຊ້ໃນຄອມພິວເຕີນີ້"
+      "target": "ພຣັອກຊີ ພ້ອມໃຊ້ໃນຄອມພິວເຕີນີ້"
     }
   ],
   "legacyExact": [
@@ -760,11 +760,11 @@
     },
     {
       "source": "Proxy started",
-      "target": "ເລີ່ມ Proxy ແລ້ວ"
+      "target": "ເລີ່ມ ພຣັອກຊີ ແລ້ວ"
     },
     {
       "source": "Proxy stopped",
-      "target": "ຢຸດ Proxy ແລ້ວ"
+      "target": "ຢຸດ ພຣັອກຊີ ແລ້ວ"
     },
     {
       "source": "Starting VPN...",
@@ -772,7 +772,7 @@
     },
     {
       "source": "Starting local proxy...",
-      "target": "ກຳລັງເລີ່ມ Proxy ທ້ອງຖິ່ນ..."
+      "target": "ກຳລັງເລີ່ມ ພຣັອກຊີ ທ້ອງຖິ່ນ..."
     },
     {
       "source": "Starting VPN with the best location...",
@@ -780,7 +780,7 @@
     },
     {
       "source": "Starting local proxy with the best location...",
-      "target": "ກຳລັງເລີ່ມ Proxy ທ້ອງຖິ່ນດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດ..."
+      "target": "ກຳລັງເລີ່ມ ພຣັອກຊີ ທ້ອງຖິ່ນດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດ..."
     },
     {
       "source": "Finding the best location from the subscription...",
@@ -876,7 +876,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "ຕັ້ງໂໝດການເຊື່ອມຕໍ່ເປັນ Proxy ເທົ່ານັ້ນແລ້ວ"
+      "target": "ຕັ້ງໂໝດການເຊື່ອມຕໍ່ເປັນ ພຣັອກຊີ ເທົ່ານັ້ນແລ້ວ"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -1000,7 +1000,7 @@
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "ກຳລັງເລີ່ມ proxy ດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດໃໝ່..."
+      "target": "ກຳລັງເລີ່ມ ພຣັອກຊີ ດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດໃໝ່..."
     },
     {
       "source": "VPN mode preflight passed",
@@ -1008,7 +1008,7 @@
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "ການກວດໂໝດ proxy ເທົ່ານັ້ນສຳເລັດ"
+      "target": "ການກວດໂໝດ ພຣັອກຊີ ເທົ່ານັ້ນສຳເລັດ"
     },
     {
       "source": "VPN mode preflight failed: ",
@@ -1016,7 +1016,7 @@
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "ການກວດໂໝດ proxy ເທົ່ານັ້ນລົ້ມເຫຼວ: "
+      "target": "ການກວດໂໝດ ພຣັອກຊີ ເທົ່ານັ້ນລົ້ມເຫຼວ: "
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
@@ -1024,7 +1024,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "ເຄື່ອງມືເສັ້ນທາງ/DNS ຂອງ Windows ໃຊ້ບໍ່ໄດ້. ໂໝດ VPN ຕ້ອງການ netsh.exe ແລະຄຳສັ່ງ PowerShell ສຳລັບ DNS client."
+      "target": "ເຄື່ອງມືເສັ້ນທາງ/DNS ຂອງ Windows ໃຊ້ບໍ່ໄດ້. ໂໝດ VPN ຕ້ອງການ netsh.exe ແລະຄຳສັ່ງ PowerShell ສຳລັບ ຕົວຮັບບໍລິການ DNS."
     }
   ],
   "legacyReplacements": [
@@ -1050,7 +1050,7 @@
     },
     {
       "source": "Starting local proxy with the best location...",
-      "target": "ກຳລັງເລີ່ມ Proxy ທ້ອງຖິ່ນດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດ..."
+      "target": "ກຳລັງເລີ່ມ ພຣັອກຊີ ທ້ອງຖິ່ນດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດ..."
     },
     {
       "source": "Starting VPN with the best location...",
@@ -1066,7 +1066,7 @@
     },
     {
       "source": "Locations imported. Selected location is no longer available, proxy stopped",
-      "target": "ນຳເຂົ້າຕຳແໜ່ງແລ້ວ. ຕຳແໜ່ງທີ່ເລືອກບໍ່ມີໃຫ້ໃຊ້ອີກແລ້ວ, proxy ຢຸດແລ້ວ"
+      "target": "ນຳເຂົ້າຕຳແໜ່ງແລ້ວ. ຕຳແໜ່ງທີ່ເລືອກບໍ່ມີໃຫ້ໃຊ້ອີກແລ້ວ, ພຣັອກຊີ ຢຸດແລ້ວ"
     },
     {
       "source": "Locations imported. Selected location is no longer available, vpn stopped",
@@ -1082,7 +1082,7 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "ຍ້ອນກັບການລຶບຕຳແໜ່ງເນື່ອງຈາກ proxy ບໍ່ສາມາດຢຸດໄດ້"
+      "target": "ຍ້ອນກັບການລຶບຕຳແໜ່ງເນື່ອງຈາກ ພຣັອກຊີ ບໍ່ສາມາດຢຸດໄດ້"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
@@ -1090,7 +1090,7 @@
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "ຍ້ອນກັບການນຳເຂົ້າຕຳແໜ່ງເນື່ອງຈາກ proxy ບໍ່ສາມາດຢຸດໄດ້"
+      "target": "ຍ້ອນກັບການນຳເຂົ້າຕຳແໜ່ງເນື່ອງຈາກ ພຣັອກຊີ ບໍ່ສາມາດຢຸດໄດ້"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
@@ -1102,7 +1102,7 @@
     },
     {
       "source": "Proxy stopped. Refreshed subscriptions removed the selected location.",
-      "target": "Proxy ຢຸດແລ້ວ. ການສະໝັກທີ່ຣີເຟຣຊໄດ້ລຶບຕຳແໜ່ງທີ່ເລືອກ."
+      "target": "ພຣັອກຊີ ຢຸດແລ້ວ. ການສະໝັກທີ່ຣີເຟຣຊໄດ້ລຶບຕຳແໜ່ງທີ່ເລືອກ."
     },
     {
       "source": "VPN stopped. Will reconnect on next launch.",
@@ -1110,7 +1110,7 @@
     },
     {
       "source": "Proxy stopped. Will reconnect on next launch.",
-      "target": "Proxy ຢຸດແລ້ວ. ຈະເຊື່ອມຕໍ່ໃໝ່ໃນການເປີດຄັ້ງຕໍ່ໄປ."
+      "target": "ພຣັອກຊີ ຢຸດແລ້ວ. ຈະເຊື່ອມຕໍ່ໃໝ່ໃນການເປີດຄັ້ງຕໍ່ໄປ."
     },
     {
       "source": "Routing rules saved. Restart VPN to apply",
@@ -1118,7 +1118,7 @@
     },
     {
       "source": "Routing rules saved. Restart proxy to apply",
-      "target": "ບັນທຶກກົດການກຳນົດເສັ້ນທາງແລ້ວ. ຣີສະຕາດ proxy ເພື່ອນຳໃຊ້"
+      "target": "ບັນທຶກກົດການກຳນົດເສັ້ນທາງແລ້ວ. ຣີສະຕາດ ພຣັອກຊີ ເພື່ອນຳໃຊ້"
     },
     {
       "source": "Routing rules imported. Restart VPN to apply",
@@ -1126,7 +1126,7 @@
     },
     {
       "source": "Routing rules imported. Restart proxy to apply",
-      "target": "ນຳເຂົ້າກົດການກຳນົດເສັ້ນທາງແລ້ວ. ຣີສະຕາດ proxy ເພື່ອນຳໃຊ້"
+      "target": "ນຳເຂົ້າກົດການກຳນົດເສັ້ນທາງແລ້ວ. ຣີສະຕາດ ພຣັອກຊີ ເພື່ອນຳໃຊ້"
     },
     {
       "source": "Selected location removed. VPN stopped: ",
@@ -1134,7 +1134,7 @@
     },
     {
       "source": "Selected location removed. Proxy stopped: ",
-      "target": "ລຶບຕຳແໜ່ງທີ່ເລືອກແລ້ວ. Proxy ຢຸດແລ້ວ: "
+      "target": "ລຶບຕຳແໜ່ງທີ່ເລືອກແລ້ວ. ພຣັອກຊີ ຢຸດແລ້ວ: "
     },
     {
       "source": "Best location selected and vpn started: ",
@@ -1142,7 +1142,7 @@
     },
     {
       "source": "Best location selected and proxy started: ",
-      "target": "ເລືອກຕຳແໜ່ງທີ່ດີທີ່ສຸດ ແລະເລີ່ມ proxy ແລ້ວ: "
+      "target": "ເລືອກຕຳແໜ່ງທີ່ດີທີ່ສຸດ ແລະເລີ່ມ ພຣັອກຊີ ແລ້ວ: "
     },
     {
       "source": "VPN started, but failed to save the selected location",
@@ -1150,7 +1150,7 @@
     },
     {
       "source": "Proxy started, but failed to save the selected location",
-      "target": "ເລີ່ມ Proxy ແລ້ວ, ແຕ່ບັນທຶກຕຳແໜ່ງທີ່ເລືອກບໍ່ສຳເລັດ"
+      "target": "ເລີ່ມ ພຣັອກຊີ ແລ້ວ, ແຕ່ບັນທຶກຕຳແໜ່ງທີ່ເລືອກບໍ່ສຳເລັດ"
     },
     {
       "source": "VPN started, but failed to save the best location",
@@ -1158,7 +1158,7 @@
     },
     {
       "source": "Proxy started, but failed to save the best location",
-      "target": "ເລີ່ມ Proxy ແລ້ວ, ແຕ່ບັນທຶກຕຳແໜ່ງທີ່ດີທີ່ສຸດບໍ່ສຳເລັດ"
+      "target": "ເລີ່ມ ພຣັອກຊີ ແລ້ວ, ແຕ່ບັນທຶກຕຳແໜ່ງທີ່ດີທີ່ສຸດບໍ່ສຳເລັດ"
     },
     {
       "source": "Failed to start VPN with the best location",
@@ -1166,7 +1166,7 @@
     },
     {
       "source": "Failed to start proxy with the best location",
-      "target": "ເລີ່ມ proxy ດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດບໍ່ສຳເລັດ"
+      "target": "ເລີ່ມ ພຣັອກຊີ ດ້ວຍຕຳແໜ່ງທີ່ດີທີ່ສຸດບໍ່ສຳເລັດ"
     },
     {
       "source": "Failed to save the selected location",
@@ -1194,7 +1194,7 @@
     },
     {
       "source": "Failed to stop Proxy before exit",
-      "target": "ຢຸດ Proxy ກ່ອນອອກບໍ່ສຳເລັດ"
+      "target": "ຢຸດ ພຣັອກຊີ ກ່ອນອອກບໍ່ສຳເລັດ"
     },
     {
       "source": "Failed to stop VPN",
@@ -1202,7 +1202,7 @@
     },
     {
       "source": "Failed to stop proxy",
-      "target": "ຢຸດ proxy ບໍ່ສຳເລັດ"
+      "target": "ຢຸດ ພຣັອກຊີ ບໍ່ສຳເລັດ"
     },
     {
       "source": "Failed to start VPN",
@@ -1210,7 +1210,7 @@
     },
     {
       "source": "Failed to start proxy",
-      "target": "ເລີ່ມ proxy ບໍ່ສຳເລັດ"
+      "target": "ເລີ່ມ ພຣັອກຊີ ບໍ່ສຳເລັດ"
     },
     {
       "source": "Could not prepare VPN",
@@ -1218,7 +1218,7 @@
     },
     {
       "source": "Could not prepare proxy",
-      "target": "ບໍ່ສາມາດກະກຽມ proxy"
+      "target": "ບໍ່ສາມາດກະກຽມ ພຣັອກຊີ"
     },
     {
       "source": "Preparing VPN",
@@ -1226,7 +1226,7 @@
     },
     {
       "source": "Preparing proxy",
-      "target": "ກຳລັງກະກຽມ proxy"
+      "target": "ກຳລັງກະກຽມ ພຣັອກຊີ"
     },
     {
       "source": "VPN start cancelled",
@@ -1234,7 +1234,7 @@
     },
     {
       "source": "Proxy start cancelled",
-      "target": "ຍົກເລີກການເລີ່ມ Proxy ແລ້ວ"
+      "target": "ຍົກເລີກການເລີ່ມ ພຣັອກຊີ ແລ້ວ"
     },
     {
       "source": "VPN stop cancelled",
@@ -1242,11 +1242,11 @@
     },
     {
       "source": "Proxy stop cancelled",
-      "target": "ຍົກເລີກການຢຸດ Proxy ແລ້ວ"
+      "target": "ຍົກເລີກການຢຸດ ພຣັອກຊີ ແລ້ວ"
     },
     {
       "source": "Starting local proxy...",
-      "target": "ກຳລັງເລີ່ມ Proxy ທ້ອງຖິ່ນ..."
+      "target": "ກຳລັງເລີ່ມ ພຣັອກຊີ ທ້ອງຖິ່ນ..."
     },
     {
       "source": "Starting VPN...",
@@ -1338,7 +1338,7 @@
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "ຕັ້ງໂໝດການເຊື່ອມຕໍ່ເປັນ Proxy ເທົ່ານັ້ນແລ້ວ"
+      "target": "ຕັ້ງໂໝດການເຊື່ອມຕໍ່ເປັນ ພຣັອກຊີ ເທົ່ານັ້ນແລ້ວ"
     },
     {
       "source": "Disconnect first to change connection mode",
@@ -1502,7 +1502,7 @@
     },
     {
       "source": "Proxy ready on this computer",
-      "target": "Proxy ພ້ອມໃຊ້ໃນຄອມພິວເຕີນີ້"
+      "target": "ພຣັອກຊີ ພ້ອມໃຊ້ໃນຄອມພິວເຕີນີ້"
     },
     {
       "source": "Desktop VPN shell ready",
@@ -1510,7 +1510,7 @@
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "ເຊວ Proxy ເດັສກ໌ທັອບພ້ອມແລ້ວ"
+      "target": "ເຊວ ພຣັອກຊີ ເດັສກ໌ທັອບພ້ອມແລ້ວ"
     },
     {
       "source": "VPN started on ",
@@ -1518,7 +1518,7 @@
     },
     {
       "source": "Proxy started on ",
-      "target": "ເລີ່ມ Proxy ທີ່ "
+      "target": "ເລີ່ມ ພຣັອກຊີ ທີ່ "
     },
     {
       "source": "VPN stopped. App mode: ",
@@ -1526,7 +1526,7 @@
     },
     {
       "source": "Proxy stopped. App mode: ",
-      "target": "Proxy ຢຸດແລ້ວ. ໂໝດແອັບ: "
+      "target": "ພຣັອກຊີ ຢຸດແລ້ວ. ໂໝດແອັບ: "
     },
     {
       "source": "Language set to ",
@@ -1602,7 +1602,7 @@
     },
     {
       "source": "Failed to benchmark ",
-      "target": "benchmark ບໍ່ສຳເລັດ "
+      "target": "ທົດສອບຄວາມໄວ ບໍ່ສຳເລັດ "
     },
     {
       "source": "Activated ",
@@ -1662,7 +1662,7 @@
     },
     {
       "source": "proxy only",
-      "target": "Proxy ເທົ່ານັ້ນ"
+      "target": "ພຣັອກຊີ ເທົ່ານັ້ນ"
     },
     {
       "source": "off",
@@ -1682,11 +1682,11 @@
     },
     {
       "source": "Proxy started",
-      "target": "ເລີ່ມ Proxy ແລ້ວ"
+      "target": "ເລີ່ມ ພຣັອກຊີ ແລ້ວ"
     },
     {
       "source": "Proxy stopped",
-      "target": "ຢຸດ Proxy ແລ້ວ"
+      "target": "ຢຸດ ພຣັອກຊີ ແລ້ວ"
     }
   ]
 }

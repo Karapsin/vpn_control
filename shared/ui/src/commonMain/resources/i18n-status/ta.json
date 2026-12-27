@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "சிறந்தது: ",
-    "test": "test ",
+    "test": "சோதனை: ",
     "primary": "முதன்மை ",
     "secondary": "இரண்டாம் நிலை ",
     "tcp": "TCP ",
@@ -26,7 +26,7 @@
     "statuses": {
       "blocked": "தடுக்கப்பட்டது",
       "cached": "கேச் செய்யப்பட்டது",
-      "challenge": "சவால்",
+      "challenge": "கூடுதல் சரிபார்ப்பு தேவை",
       "custom_config_manual_only": "தனிப்பயன் கட்டமைப்பு - கைமுறை மட்டும்",
       "error": "பிழை",
       "manual": "கைமுறை",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "சந்தா தானியங்கு புதுப்பிப்பு அமைக்கப்பட்டது: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "சரிபார்ப்பு அமைப்புகள் சேமிக்கப்பட்டன: {0} • தொகுதி அளவு {1} • ஒரே நேரத்தில் புதுப்பிப்புகள் {2} • மறுமுயற்சிகள் {3} • சரிபார்ப்புக் குழு அளவு {4}",
     "CUSTOM_DNS_SAVED": "தனிப்பயன் DNS சேமிக்கப்பட்டது",
     "CUSTOM_DNS_DISABLED": "தனிப்பயன் DNS முடக்கப்பட்டது",
     "FIND_BEST_FROM_SUBSCRIPTION": "சந்தாவிலிருந்து சிறந்த இருப்பிடத்தைக் கண்டறிகிறது...",
@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "இந்த கணினியில் ப்ராக்ஸி தயார்",
     "DESKTOP_APP_INITIALIZED": "செயலி தொடங்கப்பட்டது",
     "RUNTIME_MODE.VPN": "இயக்கநேர முறை: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "இயக்கநேர முறை: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "இயக்கநேர முறை: ப்ராக்ஸி",
     "LOCAL_PROXY": "உள்ளூர் ப்ராக்ஸி: {0}",
     "RUNTIME_LOG": "இயக்கநேர பதிவு: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN முறை முன்-சோதனை வெற்றிகரமாக முடிந்தது",
@@ -71,7 +71,7 @@
     "DESKTOP_VPN_CAPABILITY_READY": "டெஸ்க்டாப் VPN திறன்: தயார்",
     "DESKTOP_VPN_CAPABILITY_ERROR": "டெஸ்க்டாப் VPN திறன்: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "டெஸ்க்டாப் VPN திறன்: தயார் இல்லை",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "benchmark செய்ய இருப்பிடங்கள் இல்லை",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "செயல்திறனைச் சோதிக்க இருப்பிடங்கள் இல்லை",
     "BEST_LOCATION_SEARCH_TIMED_OUT": "சிறந்த இருப்பிடத் தேடலின் நேரம் முடிந்தது; தற்போதைய இணைப்பை வைத்திருக்கிறது",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "இருப்பிடத் தேடல் ரத்து செய்யப்பட்டது",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "தேர்ந்தெடுத்த இருப்பிடம் அமைக்கப்பட்டது: {0}",
     "LOCATION_CHECKED": "இருப்பிடம் சோதிக்கப்பட்டது: {0}",
     "LOCATION_CHECK_FAILED": "இருப்பிடச் சோதனை தோல்வியடைந்தது",
-    "LOCATION_EDITED": "திருத்தப்பட்ட இருப்பிடம் #{0}",
+    "LOCATION_EDITED": "இருப்பிடம் #{0} திருத்தப்பட்டது",
     "SAMPLE_RULE_SET_ADDED": "மாதிரி விதித் தொகுப்பு சேர்க்கப்பட்டது",
     "RULE_SET_DELETED": "விதித் தொகுப்பு {0} நீக்கப்பட்டது",
     "ROUTING_RULES_SAVED": "வழிச்செலுத்தல் விதிகள் சேமிக்கப்பட்டன",
@@ -203,9 +203,9 @@
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "வெளியேறும் முன் VPN-ஐ நிறுத்த முடியவில்லை",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "வெளியேறும் முன் ப்ராக்ஸியை நிறுத்த முடியவில்லை",
     "CONNECTION_START_CANCELLED.VPN": "VPN தொடக்கம் ரத்து செய்யப்பட்டது",
-    "CONNECTION_START_CANCELLED.PROXY_ONLY": "Proxy தொடக்கம் ரத்து செய்யப்பட்டது",
+    "CONNECTION_START_CANCELLED.PROXY_ONLY": "ப்ராக்ஸி தொடக்கம் ரத்து செய்யப்பட்டது",
     "CONNECTION_STOP_CANCELLED.VPN": "VPN நிறுத்தம் ரத்து செய்யப்பட்டது",
-    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "Proxy நிறுத்தம் ரத்து செய்யப்பட்டது",
+    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "ப்ராக்ஸி நிறுத்தம் ரத்து செய்யப்பட்டது",
     "LOCATION_SEARCH_CANCELLED_STOP_FAILED": "இருப்பிடத் தேடல் ரத்து செய்யப்பட்டது. {connectionLabel:0}-ஐ நிறுத்த முடியவில்லை: {1}",
     "NO_SUBSCRIPTIONS_SAVED": "இன்னும் சந்தாக்கள் சேமிக்கப்படவில்லை",
     "NO_REMOTE_SOURCE": "முதலில் தொலை மூலத்தை அமைக்கவும்",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0}-க்கான TCP வேகம் சரிபார்க்கப்படுகிறது...",
     "CHECKING_LOCATIONS": "{0} இருப்பிடங்கள் சரிபார்க்கப்படுகின்றன...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1} இருப்பிடங்கள் சரிபார்க்கப்படுகின்றன...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "சோதனை இணையதளம் திறக்கும் வரை, அதிக வேகத்திலிருந்து குறைந்த வேகம் வரை வரிசையாக இருப்பிடங்களைக் குழுக்களாகச் சோதிக்கிறது…",
     "TESTING_LOCATIONS_RANGE": "{0}-{1} இருப்பிடங்கள், மொத்தம் {2} இல், சோதிக்கப்படுகின்றன...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "சந்தாவிலிருந்து சிறந்த இருப்பிடம் தேடப்படுகிறது... வேகமான தேர்வுகள் தொகுதிகளாக சோதிக்கப்படுகின்றன...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "சேமித்த இருப்பிடங்களிலிருந்து சிறந்த இருப்பிடம் தேடப்படுகிறது... வேகமான தேர்வுகள் தொகுதிகளாக சோதிக்கப்படுகின்றன...",
@@ -260,7 +260,7 @@
     "SUBSCRIPTION_RECEIVED": "சந்தா பெறப்பட்டது. சுயவிவரம் தாவலில் அதை மதிப்பாய்வு செய்து சேமிக்கவும்.",
     "SUBSCRIPTION_LINK_RECEIVED": "சந்தா இணைப்பு பெறப்பட்டது. சுயவிவரம் தாவலில் அதை மதிப்பாய்வு செய்து சேமிக்கவும்.",
     "LOCATION_CONFIG_RECEIVED": "இருப்பிட கட்டமைப்பு பெறப்பட்டது. இருப்பிடங்கள் தாவலில் அதை மதிப்பாய்வு செய்து சேமிக்கவும்.",
-    "SHARED_TEXT_UNSUPPORTED_IMPORT": "பகிரப்பட்ட உரை ஆதரிக்கப்படும் இறக்குமதி payload அல்ல",
+    "SHARED_TEXT_UNSUPPORTED_IMPORT": "பகிரப்பட்ட உரையை இறக்குமதி செய்ய முடியாது",
     "PASTE_SUBSCRIPTION_REQUIRED": "சந்தா URL-ஐ ஒட்டவும் அல்லது பட்டியலிலிருந்து ஒன்றைத் தேர்ந்தெடுக்கவும்",
     "SUBSCRIPTION_SAVED": "சந்தா சேமிக்கப்பட்டது",
     "INVALID_REMOTE_SOURCE": "தவறான தொலைநிலை மூலாதாரம்",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} புதுப்பிக்கப்படுகிறது...",
     "LOCATION_REFRESHED_COUNT": "{0} இருப்பிடம் புதுப்பிக்கப்பட்டது",
     "LOCATIONS_REFRESHED_COUNT": "{0} இருப்பிடங்கள் புதுப்பிக்கப்பட்டன",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "உங்கள் நாட்டைக் கண்டறிகிறது…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "{0} சரிபார்ப்பு தோல்வியடைந்தது. அடுத்த இருப்பிடத்தை முயற்சிக்கிறது…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "உங்கள் நாட்டில் உள்ளதால் விலக்கப்பட்ட இருப்பிடங்களின் எண்ணிக்கை: {0}",
+    "TRYING_BEST_CANDIDATE": "{1} இருப்பிடங்களில் {0} ஆம் இருப்பிடத்தை முயற்சிக்கிறது: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "{0} வழியாகத் தடுக்கப்பட்ட வளத்தை அணுக முடியுமா எனச் சரிபார்க்கிறது…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "தானியங்கி பாதுகாப்பான DNS அமைப்பு சேமிக்கப்பட்டது",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "செல்லுபடியாகும் தனிப்பயன் DoH அல்லது DoT சேவையக முகவரியை உள்ளிடவும்",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH வழிச்செலுத்தல் தனிப்பட்ட விசை இறக்குமதி செய்யப்பட்டது",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH வழிச்செலுத்தல் தனிப்பட்ட விசையை இறக்குமதி செய்ய முடியவில்லை: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH வழிச்செலுத்தல் அமைப்புகள் தவறானவை: {0}",
@@ -342,7 +342,7 @@
     },
     {
       "source": "The URL must include a valid HTTPS host",
-      "target": "URL-ல் செல்லுபடியான HTTPS host இருக்க வேண்டும்"
+      "target": "URL-ல் செல்லுபடியான HTTPS ஹோஸ்ட் இருக்க வேண்டும்"
     },
     {
       "source": "Paste a valid https:// subscription URL.",
@@ -402,7 +402,7 @@
     },
     {
       "source": "The import payload could not be decoded",
-      "target": "இறக்குமதி payload-ஐ decode செய்ய முடியவில்லை"
+      "target": "இறக்குமதிக்கான தரவைப் படிக்க முடியவில்லை"
     },
     {
       "source": "vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
@@ -422,7 +422,7 @@
     },
     {
       "source": "Remote source must be a valid https:// URL with a host.",
-      "target": "தொலை மூலம் host உடைய செல்லுபடியான https:// URL ஆக இருக்க வேண்டும்."
+      "target": "தொலை மூலம் ஹோஸ்ட் உடைய செல்லுபடியான https:// URL ஆக இருக்க வேண்டும்."
     },
     {
       "source": "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead.",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "டெஸ்க்டாப் shell: Whitelists-இலிருந்து நெதர்லாந்து"
+      "target": "டெஸ்க்டாப் ஷெல்: அனுமதிப் பட்டியல்களிலிருந்து நெதர்லாந்து"
     },
     {
       "source": "Desktop app initialized",
@@ -570,7 +570,7 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "benchmark செய்ய இருப்பிடங்கள் இல்லை"
+      "target": "செயல்திறனைச் சோதிக்க இருப்பிடங்கள் இல்லை"
     },
     {
       "source": "No subscriptions to refresh",
@@ -618,7 +618,7 @@
     },
     {
       "source": "Shared text is not a supported import payload",
-      "target": "பகிரப்பட்ட உரை ஆதரிக்கப்படும் இறக்குமதி payload அல்ல"
+      "target": "பகிரப்பட்ட உரையை இறக்குமதி செய்ய முடியாது"
     },
     {
       "source": "Subscription deleted",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "route/DNS கருவிகள் தோல்வி: "
+      "target": "வழிச்செலுத்தல் மற்றும் DNS கருவிகள் தோல்வி: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "route/DNS கருவிகள்"
+      "target": "வழிச்செலுத்தல் மற்றும் DNS கருவிகள்"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows வழி/DNS கருவிகள் கிடைக்கவில்லை. VPN முறைக்கு netsh.exe மற்றும் DNS client-க்கான PowerShell கட்டளைகள் தேவை."
+      "target": "Windows வழி/DNS கருவிகள் கிடைக்கவில்லை. VPN முறைக்கு netsh.exe மற்றும் DNS கிளையன்டுக்கான PowerShell கட்டளைகள் தேவை."
     },
     {
       "source": "VPN ready on this computer",
@@ -1000,11 +1000,11 @@
     },
     {
       "source": "Starting proxy with the new best location...",
-      "target": "புதிய சிறந்த இருப்பிடத்துடன் proxy தொடங்குகிறது..."
+      "target": "புதிய சிறந்த இருப்பிடத்துடன் ப்ராக்ஸி தொடங்குகிறது..."
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows வழி/DNS கருவிகள் கிடைக்கவில்லை. VPN முறைக்கு netsh.exe மற்றும் DNS client-க்கான PowerShell கட்டளைகள் தேவை."
+      "target": "Windows வழி/DNS கருவிகள் கிடைக்கவில்லை. VPN முறைக்கு netsh.exe மற்றும் DNS கிளையன்டுக்கான PowerShell கட்டளைகள் தேவை."
     }
   ],
   "legacyReplacements": [
@@ -1486,11 +1486,11 @@
     },
     {
       "source": "Desktop VPN shell ready",
-      "target": "டெஸ்க்டாப் VPN shell தயார்"
+      "target": "டெஸ்க்டாப் VPN ஷெல் தயார்"
     },
     {
       "source": "Desktop Proxy shell ready",
-      "target": "டெஸ்க்டாப் ப்ராக்ஸி shell தயார்"
+      "target": "டெஸ்க்டாப் ப்ராக்ஸி ஷெல் தயார்"
     },
     {
       "source": "VPN started on ",
@@ -1582,7 +1582,7 @@
     },
     {
       "source": "Failed to benchmark ",
-      "target": "benchmark செய்ய முடியவில்லை: "
+      "target": "செயல்திறனைச் சோதிக்க முடியவில்லை: "
     },
     {
       "source": "Activated ",

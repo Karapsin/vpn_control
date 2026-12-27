@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "ดีที่สุด: ",
-    "test": "test ",
+    "test": "ผลทดสอบ: ",
     "primary": "หลัก ",
     "secondary": "สำรอง ",
     "tcp": "TCP ",
@@ -26,17 +26,17 @@
     "statuses": {
       "blocked": "ถูกบล็อก",
       "cached": "แคช",
-      "challenge": "ท้าทาย",
-      "custom_config_manual_only": "ด้วยตนเอง",
+      "challenge": "ต้องยืนยันตัวตนเพิ่มเติม",
+      "custom_config_manual_only": "การตั้งค่าแบบกำหนดเองต้องทดสอบด้วยตนเอง",
       "error": "ข้อผิดพลาด",
       "manual": "ด้วยตนเอง",
       "ok": "ปกติ",
       "partial": "บางส่วน",
-      "tcp_error": "ข้อผิดพลาด_tcp",
-      "tcp_timeout": "หมดเวลา_tcp",
+      "tcp_error": "ข้อผิดพลาด TCP",
+      "tcp_timeout": "การเชื่อมต่อ TCP หมดเวลา",
       "timeout": "หมดเวลา",
       "unreachable": "เข้าถึงไม่ได้",
-      "validation_timeout": "หมดเวลา_ตรวจสอบ"
+      "validation_timeout": "การตรวจสอบหมดเวลา"
     }
   },
   "structured": {
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "ตั้งค่ารีเฟรชอัตโนมัติของการสมัครสมาชิกเป็น {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "บันทึกการตั้งค่าการตรวจสอบแล้ว: {0} • ขนาดชุด {1} • รีเฟรชพร้อมกัน {2} • ลองใหม่ {3} ครั้ง • ขนาดกลุ่มตรวจสอบ {4}",
     "CUSTOM_DNS_SAVED": "บันทึก DNS แบบกำหนดเองแล้ว",
     "CUSTOM_DNS_DISABLED": "ปิด DNS กำหนดเองแล้ว",
     "FIND_BEST_FROM_SUBSCRIPTION": "กำลังค้นหาตำแหน่งที่ดีที่สุดจากการสมัคร...",
@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "พร็อกซีพร้อมบนคอมพิวเตอร์นี้",
     "DESKTOP_APP_INITIALIZED": "เริ่มแอปแล้ว",
     "RUNTIME_MODE.VPN": "โหมดรันไทม์: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "โหมดรันไทม์: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "โหมดรันไทม์: พร็อกซี",
     "LOCAL_PROXY": "พร็อกซีท้องถิ่น: {0}",
     "RUNTIME_LOG": "บันทึกรันไทม์: {0}",
     "PREFLIGHT_PASSED.VPN": "ตรวจโหมด VPN ผ่าน",
@@ -125,16 +125,16 @@
     "LOCATION_REMOVED": "ลบตำแหน่งแล้ว: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "ลบตำแหน่งที่เลือกแล้ว หยุด VPN: {1}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "ลบตำแหน่งที่เลือกแล้ว หยุดพร็อกซี: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "ย้อนกลับการเปลี่ยนตำแหน่งเพราะหยุด VPN ไม่ได้",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "ย้อนกลับการเปลี่ยนตำแหน่งเพราะหยุดพร็อกซีไม่ได้",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "คืนตำแหน่งที่ลบไปแล้วเนื่องจากหยุด VPN ไม่ได้",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "คืนตำแหน่งที่ลบไปแล้วเนื่องจากหยุดพร็อกซีไม่ได้",
     "IMPORT_LOCATIONS_BLOCKED": "สลับไปยังตำแหน่งที่บันทึกเพื่ออิมพอร์ตตำแหน่ง",
     "IMPORT_LOCATIONS_FAILED": "นำเข้าตำแหน่งไม่สำเร็จ",
     "LOCATIONS_IMPORTED": "ตำแหน่ง นำเข้าแล้ว",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "ตำแหน่งที่เลือกไม่พร้อมใช้งานแล้ว",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "อิมพอร์ตตำแหน่งแล้ว ตำแหน่งที่เลือกไม่พร้อมใช้งาน จึงหยุด VPN",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "อิมพอร์ตตำแหน่งแล้ว ตำแหน่งที่เลือกไม่พร้อมใช้งาน จึงหยุดพร็อกซี",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "ย้อนกลับการเปลี่ยนตำแหน่งเพราะหยุด VPN ไม่ได้",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "ย้อนกลับการเปลี่ยนตำแหน่งเพราะหยุดพร็อกซีไม่ได้",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "ย้อนกลับการนำเข้าตำแหน่งเนื่องจากหยุด VPN ไม่ได้",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "ย้อนกลับการนำเข้าตำแหน่งเนื่องจากหยุดพร็อกซีไม่ได้",
     "CLIPBOARD_EMPTY": "คลิปบอร์ดว่างเปล่า",
     "CLIPBOARD_READ_FAILED": "คลิปบอร์ด อ่าน ล้มเหลว",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "โหลดข้อความการสมัครสมาชิกลงในแท็บโปรไฟล์แล้ว",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "ตั้งค่าตำแหน่งที่เลือกแล้ว: {0}",
     "LOCATION_CHECKED": "ตรวจสอบตำแหน่งแล้ว: {0}",
     "LOCATION_CHECK_FAILED": "ตรวจสอบตำแหน่งไม่สำเร็จ",
-    "LOCATION_EDITED": "แก้ไขแล้ว ตำแหน่ง #{0}",
+    "LOCATION_EDITED": "แก้ไขตำแหน่ง #{0} แล้ว",
     "SAMPLE_RULE_SET_ADDED": "เพิ่มชุดกฎตัวอย่างแล้ว",
     "RULE_SET_DELETED": "ลบชุดกฎ {0} แล้ว",
     "ROUTING_RULES_SAVED": "บันทึกกฎการกำหนดเส้นทางแล้ว",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "กำลังตรวจสอบความเร็ว TCP สำหรับ {0}...",
     "CHECKING_LOCATIONS": "กำลังตรวจสอบตำแหน่ง {0} แห่ง...",
     "CHECKING_LOCATION_SOURCE": "กำลังตรวจสอบตำแหน่ง {0} แห่งจาก {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "กำลังทดสอบตำแหน่งทีละกลุ่มจากเร็วที่สุดไปช้าที่สุดจนกว่าจะเปิดเว็บไซต์ทดสอบได้…",
     "TESTING_LOCATIONS_RANGE": "กำลังทดสอบตำแหน่ง {0}-{1} จาก {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "กำลังค้นหาตำแหน่งที่ดีที่สุดจากรายการสมัครสมาชิก... กำลังทดสอบตัวเลือกที่เร็วที่สุดเป็นชุด...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "กำลังค้นหาตำแหน่งที่ดีที่สุดจากตำแหน่งที่บันทึกไว้... กำลังทดสอบตัวเลือกที่เร็วที่สุดเป็นชุด...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "กำลังรีเฟรช {0}...",
     "LOCATION_REFRESHED_COUNT": "รีเฟรชตำแหน่ง {0} แห่งแล้ว",
     "LOCATIONS_REFRESHED_COUNT": "รีเฟรชตำแหน่ง {0} แห่งแล้ว",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "กำลังตรวจหาประเทศของคุณ…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "ตรวจสอบ {0} ไม่สำเร็จ กำลังลองตำแหน่งถัดไป…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "จำนวนตำแหน่งที่ตัดออกเพราะอยู่ในประเทศของคุณ: {0}",
+    "TRYING_BEST_CANDIDATE": "กำลังลองตำแหน่งที่ {0} จาก {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "กำลังตรวจสอบว่าเข้าถึงแหล่งข้อมูลที่ถูกบล็อกผ่าน {0} ได้หรือไม่…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "บันทึกการตั้งค่า DNS ที่ปลอดภัยแบบอัตโนมัติแล้ว",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "ป้อนที่อยู่เซิร์ฟเวอร์ DoH หรือ DoT แบบกำหนดเองที่ถูกต้อง",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "นำเข้าคีย์ส่วนตัวของการกำหนดเส้นทาง SSH แล้ว",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "ไม่สามารถนำเข้าคีย์ส่วนตัวของการกำหนดเส้นทาง SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "การตั้งค่าการกำหนดเส้นทาง SSH ไม่ถูกต้อง: {0}",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "โหมดแหล่งโปรไฟล์: ตำแหน่งปัจจุบัน"
+      "target": "แหล่งโปรไฟล์: ตำแหน่งที่บันทึกไว้"
     }
   ],
   "legacyReplacements": [
@@ -1050,19 +1050,19 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "ย้อนกลับการเปลี่ยนตำแหน่งเพราะหยุดพร็อกซีไม่ได้"
+      "target": "คืนตำแหน่งที่ลบไปแล้วเนื่องจากหยุดพร็อกซีไม่ได้"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "ย้อนกลับการเปลี่ยนตำแหน่งเพราะหยุด VPN ไม่ได้"
+      "target": "คืนตำแหน่งที่ลบไปแล้วเนื่องจากหยุด VPN ไม่ได้"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "ย้อนกลับการเปลี่ยนตำแหน่งเพราะหยุดพร็อกซีไม่ได้"
+      "target": "ย้อนกลับการนำเข้าตำแหน่งเนื่องจากหยุดพร็อกซีไม่ได้"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "ย้อนกลับการเปลี่ยนตำแหน่งเพราะหยุด VPN ไม่ได้"
+      "target": "ย้อนกลับการนำเข้าตำแหน่งเนื่องจากหยุด VPN ไม่ได้"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",
@@ -1590,7 +1590,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "แก้ไขแล้ว ตำแหน่ง #"
+      "target": "แก้ไขตำแหน่ง #"
     },
     {
       "source": "App mode: ",

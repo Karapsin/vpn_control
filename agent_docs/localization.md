@@ -93,7 +93,7 @@ Run the status catalog checker and the model/UI status tests after any typed-sta
 
 `AppStringsCoverageTest` fails if a UI catalog misses a `UiText` key or a status catalog is missing required benchmark/status data. Kotlin compilation fails if a UI catalog contains an unknown key.
 
-`check_localization.py` validates manifest/catalog alignment, placeholder preservation, status catalog shape, and prints a rough completion percentage. Use `--strict` when unchanged English strings should fail the check instead of being reported as warnings.
+`check_localization.py` validates manifest and catalog alignment, placeholder preservation and status catalog shape. Fast Checks runs `./scripts/check_localization.py --strict` so unchanged English text outside the technical and shared terminology exceptions fails CI. Use the same command locally to check all languages.
 
 `status_catalog_tool.py check` validates `StatusMessageKey` coverage, unknown structured keys, all-language structured key parity, and structured placeholder parity.
 

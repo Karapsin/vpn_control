@@ -226,6 +226,10 @@ class FastAgentShardWorkflowTests(unittest.TestCase):
         visual = next(step for step in original[start + 1:] if step.get('name') == 'Check fixed UI theme and visual comparator')
         removed = [step for step in original[start + 1:] if step.get('name') in HYGIENE_DUPLICATES]
         tail = [step for step in original[start + 1:] if step not in moved and step is not visual and step not in removed]
+        # Keep the historical step and require its stricter catalog check.
+        localization, = [step for step in tail if step.get('name') == 'Check localization catalogs']
+        self.assertEqual('./scripts/check_localization.py', localization['run'])
+        localization['run'] += ' --strict'
         jobs = self.workflow()['jobs']
         current = jobs['fast-checks']['steps']
         def without_failure_discovery(step):

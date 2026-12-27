@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "بہترین: ",
-    "test": "test ",
+    "test": "جانچ: ",
     "primary": "بنیادی ",
     "secondary": "ثانوی ",
     "tcp": "TCP ",
@@ -26,7 +26,7 @@
     "statuses": {
       "blocked": "بلاک شدہ",
       "cached": "کیش شدہ",
-      "challenge": "چیلنج",
+      "challenge": "مزید تصدیق درکار ہے",
       "custom_config_manual_only": "حسب ضرورت کنفگ، صرف دستی",
       "error": "خرابی",
       "manual": "دستی",
@@ -44,7 +44,7 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "سبسکرپشن خودکار ریفریش سیٹ ہوا: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
+    "VALIDATION_SETTINGS_SAVED": "تصدیق کی ترتیبات محفوظ ہو گئیں: {0} • بیچ کا حجم {1} • بیک وقت ریفریش {2} • دوبارہ کوششیں {3} • تصدیقی گروپ کا حجم {4}",
     "CUSTOM_DNS_SAVED": "حسب ضرورت DNS محفوظ ہو گیا",
     "CUSTOM_DNS_DISABLED": "حسب ضرورت DNS غیر فعال ہو گیا",
     "FIND_BEST_FROM_SUBSCRIPTION": "سبسکرپشن سے بہترین مقام تلاش کیا جا رہا ہے...",
@@ -61,7 +61,7 @@
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "اس کمپیوٹر پر پراکسی تیار ہے",
     "DESKTOP_APP_INITIALIZED": "ایپ شروع ہو گئی",
     "RUNTIME_MODE.VPN": "رن ٹائم موڈ: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "رن ٹائم موڈ: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "رن ٹائم موڈ: پراکسی",
     "LOCAL_PROXY": "مقامی پراکسی: {0}",
     "RUNTIME_LOG": "رن ٹائم لاگ: {0}",
     "PREFLIGHT_PASSED.VPN": "VPN موڈ ابتدائی چیک کامیاب",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "منتخب مقام سیٹ ہو گیا: {0}",
     "LOCATION_CHECKED": "مقام چیک ہو گیا: {0}",
     "LOCATION_CHECK_FAILED": "مقام چیک ناکام",
-    "LOCATION_EDITED": "ترمیم شدہ مقام #{0}",
+    "LOCATION_EDITED": "مقام #{0} میں ترمیم ہو گئی",
     "SAMPLE_RULE_SET_ADDED": "ایک نمونہ رول سیٹ شامل کر دیا گیا",
     "RULE_SET_DELETED": "رول سیٹ {0} حذف کر دیا گیا",
     "ROUTING_RULES_SAVED": "روٹنگ قواعد محفوظ ہو گئے",
@@ -203,9 +203,9 @@
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "باہر نکلنے سے پہلے VPN بند کرنے میں ناکامی",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.PROXY_ONLY": "باہر نکلنے سے پہلے پراکسی بند کرنے میں ناکامی",
     "CONNECTION_START_CANCELLED.VPN": "VPN شروع کرنا منسوخ ہو گیا",
-    "CONNECTION_START_CANCELLED.PROXY_ONLY": "Proxy شروع کرنا منسوخ ہو گیا",
+    "CONNECTION_START_CANCELLED.PROXY_ONLY": "پراکسی شروع کرنے کی کارروائی منسوخ ہو گئی",
     "CONNECTION_STOP_CANCELLED.VPN": "VPN بند کرنا منسوخ ہو گیا",
-    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "Proxy بند کرنا منسوخ ہو گیا",
+    "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "پراکسی بند کرنے کی کارروائی منسوخ ہو گئی",
     "LOCATION_SEARCH_CANCELLED_STOP_FAILED": "لوکیشن کی تلاش منسوخ ہو گئی۔ {connectionLabel:0} کو بند کرنے میں ناکامی: {1}",
     "NO_SUBSCRIPTIONS_SAVED": "ابھی کوئی سبسکرپشن محفوظ نہیں",
     "NO_REMOTE_SOURCE": "پہلے ریموٹ ماخذ سیٹ کریں",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0} کے لیے TCP رفتار چیک کی جا رہی ہے...",
     "CHECKING_LOCATIONS": "{0} لوکیشنز چیک کی جا رہی ہیں...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1} لوکیشنز چیک کی جا رہی ہیں...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "جانچ کی ویب سائٹ کھلنے تک مقامات کو گروپوں میں تیز ترین سے سست ترین تک آزمایا جا رہا ہے…",
     "TESTING_LOCATIONS_RANGE": "لوکیشنز {0}-{1}، کل {2} میں سے، ٹیسٹ کی جا رہی ہیں...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "سبسکرپشن سے بہترین لوکیشن تلاش کی جا رہی ہے... تیز ترین امیدواروں کو بیچز میں ٹیسٹ کیا جا رہا ہے...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "محفوظ شدہ لوکیشنز سے بہترین لوکیشن تلاش کی جا رہی ہے... تیز ترین امیدواروں کو بیچز میں ٹیسٹ کیا جا رہا ہے...",
@@ -298,7 +298,7 @@
     "REPLACEMENT_LOCATION_SAVE_FAILED": "متبادل لوکیشن محفوظ کرنے میں ناکامی",
     "INVALID_SUBSCRIPTION_URL": "غلط سبسکرپشن URL",
     "SUBSCRIPTION_DELETE_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} بند کر دیا گیا۔ سبسکرپشن حذف ہونے سے منتخب لوکیشن ہٹ گئی۔",
-    "RESOLVING_REMOTE_SOURCE": "{0} کو resolve کیا جا رہا ہے...",
+    "RESOLVING_REMOTE_SOURCE": "{0} کا پتہ معلوم کیا جا رہا ہے…",
     "SUBSCRIPTION_SOURCE_LOAD_FAILED": "{0} لوڈ کرنے میں ناکامی",
     "NO_LOCATIONS_FOUND_SELECTED_SUBSCRIPTION": "منتخب سبسکرپشن میں کوئی لوکیشن نہیں ملی",
     "NO_LOCATIONS_FOUND_IN_SOURCE": "{0} میں کوئی لوکیشن نہیں ملی",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} کو ریفریش کیا جا رہا ہے...",
     "LOCATION_REFRESHED_COUNT": "{0} لوکیشن ریفریش ہو گئی",
     "LOCATIONS_REFRESHED_COUNT": "{0} لوکیشنز ریفریش ہو گئیں",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "آپ کے ملک کا تعین ہو رہا ہے…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "{0} کی تصدیق ناکام رہی۔ اگلا مقام آزمایا جا رہا ہے…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "آپ کے ملک میں تلاش سے خارج کیے گئے مقامات کی تعداد: {0}",
+    "TRYING_BEST_CANDIDATE": "{1} میں سے مقام نمبر {0} آزمایا جا رہا ہے: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "{0} کے ذریعے مسدود وسیلے تک رسائی کی تصدیق ہو رہی ہے…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "خودکار محفوظ DNS کی ترتیب محفوظ ہو گئی",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "حسب ضرورت DoH یا DoT سرور کا درست پتہ درج کریں",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH روٹنگ کی نجی کلید امپورٹ ہو گئی",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH روٹنگ کی نجی کلید امپورٹ نہیں ہو سکی: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH روٹنگ کی ترتیبات غلط ہیں: {0}",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "ڈیسک ٹاپ شیل: Whitelists سے نیدرلینڈز"
+      "target": "ڈیسک ٹاپ شیل: اجازت کی فہرستوں میں سے نیدرلینڈز"
     },
     {
       "source": "Desktop app initialized",
@@ -726,7 +726,7 @@
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
-      "target": "Linux TUN device /dev/net/tun پر موجود نہیں ہے۔ آزمائیں: sudo modprobe tun"
+      "target": "لینکس میں TUN آلہ /dev/net/tun پر موجود نہیں ہے۔ یہ کمانڈ آزمائیں: sudo modprobe tun"
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
@@ -988,7 +988,7 @@
     },
     {
       "source": "Profile source mode: SUBSCRIPTION",
-      "target": "پروفائل ماخذ موڈ: رکنیت"
+      "target": "پروفائل ماخذ: سبسکرپشن"
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",

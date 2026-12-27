@@ -18,7 +18,7 @@
   },
   "benchmark": {
     "best": "En iyi: ",
-    "test": "test ",
+    "test": "sınama ",
     "primary": "birincil ",
     "secondary": "ikincil ",
     "tcp": "TCP ",
@@ -27,16 +27,16 @@
       "blocked": "engelli",
       "cached": "önbellek",
       "challenge": "doğrulama",
-      "custom_config_manual_only": "elle",
+      "custom_config_manual_only": "yalnızca elle kontrol",
       "error": "hata",
       "manual": "elle",
       "ok": "tamam",
       "partial": "kısmi",
-      "tcp_error": "tcp_hatası",
-      "tcp_timeout": "tcp_zaman_aşımı",
+      "tcp_error": "TCP hatası",
+      "tcp_timeout": "TCP zaman aşımı",
       "timeout": "zaman aşımı",
       "unreachable": "erişilemez",
-      "validation_timeout": "doğrulama_zaman_aşımı"
+      "validation_timeout": "doğrulama zaman aşımı"
     }
   },
   "structured": {
@@ -44,8 +44,8 @@
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
     "SUBSCRIPTION_AUTO_REFRESH_SET": "Abonelik otomatik yenileme ayarı: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
-    "CUSTOM_DNS_SAVED": "Custom DNS kaydedildi",
+    "VALIDATION_SETTINGS_SAVED": "Test ayarları kaydedildi: {0} • grup boyutu: {1} • eş zamanlı yenileme: {2} • yeniden deneme: {3} • tur başına konum: {4}",
+    "CUSTOM_DNS_SAVED": "Özel DNS kaydedildi",
     "CUSTOM_DNS_DISABLED": "Özel DNS devre dışı bırakıldı",
     "FIND_BEST_FROM_SUBSCRIPTION": "Abonelikten en iyi konum aranıyor...",
     "FIND_BEST_FROM_SAVED": "Kayıtlı konumlardan en iyi konum aranıyor...",
@@ -67,7 +67,7 @@
     "PREFLIGHT_PASSED.VPN": "VPN modu ön kontrolleri geçti",
     "PREFLIGHT_PASSED.PROXY_ONLY": "Vekil modu ön kontrolleri geçti",
     "PREFLIGHT_FAILED.VPN": "VPN modu ön kontrolleri başarısız: {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "Yalnızca proxy modu ön denetim başarısız: {checkCount}",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "Yalnızca Vekil modunun ön denetimi başarısız oldu: {checkCount}",
     "DESKTOP_VPN_CAPABILITY_READY": "Masaüstü VPN hazır",
     "DESKTOP_VPN_CAPABILITY_ERROR": "Masaüstü VPN: {valueOrNotReady}",
     "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "Masaüstü VPN: hazır değil",
@@ -125,16 +125,16 @@
     "LOCATION_REMOVED": "Konum kaldırıldı: {0}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.VPN": "Seçili konum kaldırıldı. VPN durduruldu: {1}",
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Seçili konum kaldırıldı. Proxy durduruldu: {1}",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN durdurulamadığı için konum değişikliği geri alındı",
-    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Proxy durdurulamadığı için konum değişikliği geri alındı",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "VPN durdurulamadığı için konumu silme işlemi geri alındı",
+    "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Proxy durdurulamadığı için konumu silme işlemi geri alındı",
     "IMPORT_LOCATIONS_BLOCKED": "Konumları içe aktarmak için Kayıtlı Konumlara geçin",
     "IMPORT_LOCATIONS_FAILED": "Konumlar içe aktarılamadı",
     "LOCATIONS_IMPORTED": "Konumlar içe aktarıldı",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "Seçili konum artık kullanılamıyor",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "Konumlar içe aktarıldı. Seçili konum artık yok, VPN durduruldu",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Konumlar içe aktarıldı. Seçili konum artık yok, proxy durduruldu",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN durdurulamadığı için konum değişikliği geri alındı",
-    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Proxy durdurulamadığı için konum değişikliği geri alındı",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "VPN durdurulamadığı için konumları içe aktarma işlemi geri alındı",
+    "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Proxy durdurulamadığı için konumları içe aktarma işlemi geri alındı",
     "CLIPBOARD_EMPTY": "Pano boş",
     "CLIPBOARD_READ_FAILED": "Pano oku başarısız",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "Abonelik metni Profil sekmesine yüklendi",
@@ -150,7 +150,7 @@
     "SELECTED_LOCATION_SET": "Seçili konum set: {0}",
     "LOCATION_CHECKED": "Konum kontrol edildi: {0}",
     "LOCATION_CHECK_FAILED": "Konum denetimi başarısız oldu",
-    "LOCATION_EDITED": "Düzenlendi konum #{0}",
+    "LOCATION_EDITED": "Konum #{0} düzenlendi",
     "SAMPLE_RULE_SET_ADDED": "Örnek bir kural seti eklendi",
     "RULE_SET_DELETED": "Kural seti {0} silindi",
     "ROUTING_RULES_SAVED": "Yönlendirme kuralları kaydedildi",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "{0} için TCP hızı kontrol ediliyor...",
     "CHECKING_LOCATIONS": "{0} konum kontrol ediliyor...",
     "CHECKING_LOCATION_SOURCE": "{0} {searchSourceLabel:1} konumu kontrol ediliyor...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Test sitesine erişilene kadar konumlar en hızlıdan en yavaşa doğru gruplar hâlinde sınanıyor…",
     "TESTING_LOCATIONS_RANGE": "{0}-{1} / {2} aralığındaki konumlar test ediliyor...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Abonelikten en iyi konum bulunuyor... En hızlı adaylar gruplar halinde test ediliyor...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Kayıtlı konumlardan en iyi konum bulunuyor... En hızlı adaylar gruplar halinde test ediliyor...",
@@ -307,13 +307,13 @@
     "REFRESHING_SUBSCRIPTION_NAMED": "{0} yenileniyor...",
     "LOCATION_REFRESHED_COUNT": "{0} konum yenilendi",
     "LOCATIONS_REFRESHED_COUNT": "{0} konum yenilendi",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "DETECTING_COUNTRY": "Bulunduğunuz ülke belirleniyor…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "{0} doğrulanamadı. Sıradaki konum deneniyor…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Bulunduğunuz ülkede olduğu için hariç tutulan konum sayısı: {0}",
+    "TRYING_BEST_CANDIDATE": "Konum deneniyor ({0}/{1}): {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Engellenen kaynağa {0} üzerinden erişim doğrulanıyor…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Otomatik güvenli DNS ayarları kaydedildi",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Geçerli bir özel DoH veya DoT uç noktası girin",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "SSH yönlendirme özel anahtarı içe aktarıldı",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "SSH yönlendirme özel anahtarı içe aktarılamadı: {0}",
     "HOME_SSH_SETTINGS_INVALID": "SSH yönlendirme ayarları geçersiz: {0}",
@@ -606,7 +606,7 @@
     },
     {
       "source": "Saved routing rules",
-      "target": "Saved routing kurallar"
+      "target": "Kaydedilmiş yönlendirme kuralları"
     },
     {
       "source": "Session stats enabled",
@@ -662,7 +662,7 @@
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "Yalnızca proxy modu ön denetim başarısız: "
+      "target": "Yalnızca Vekil modunun ön denetimi başarısız oldu: "
     },
     {
       "source": "VPN mode unavailable: ",
@@ -710,7 +710,7 @@
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "route/DNS araç hatası: "
+      "target": "Yönlendirme ve DNS araçlarında hata: "
     },
     {
       "source": "TUN device",
@@ -722,7 +722,7 @@
     },
     {
       "source": "route/DNS tooling",
-      "target": "route/DNS araçları"
+      "target": "yönlendirme ve DNS araçları"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
@@ -734,7 +734,7 @@
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Windows route/DNS araçları kullanılamıyor. VPN modu netsh.exe ve DNS istemcisi PowerShell cmdlet'leri gerektirir."
+      "target": "Windows yönlendirme ve DNS araçları kullanılamıyor. VPN modu netsh.exe ve DNS istemcisi PowerShell cmdlet'leri gerektirir."
     },
     {
       "source": "VPN ready on this computer",
@@ -900,7 +900,7 @@
     },
     {
       "source": "Custom DNS saved",
-      "target": "Custom DNS kaydedildi"
+      "target": "Özel DNS kaydedildi"
     },
     {
       "source": "Custom DNS disabled",
@@ -992,7 +992,7 @@
     },
     {
       "source": "Profile source mode: CURRENT_LOCATIONS",
-      "target": "Profil kaynağı modu: geçerli konumlar"
+      "target": "Profil kaynağı: Kayıtlı konumlar"
     }
   ],
   "legacyReplacements": [
@@ -1050,19 +1050,19 @@
     },
     {
       "source": "Location removal rolled back because the proxy could not be stopped",
-      "target": "Proxy durdurulamadığı için konum değişikliği geri alındı"
+      "target": "Proxy durdurulamadığı için konumu silme işlemi geri alındı"
     },
     {
       "source": "Location removal rolled back because the VPN could not be stopped",
-      "target": "VPN durdurulamadığı için konum değişikliği geri alındı"
+      "target": "VPN durdurulamadığı için konumu silme işlemi geri alındı"
     },
     {
       "source": "Locations import rolled back because the proxy could not be stopped",
-      "target": "Proxy durdurulamadığı için konum değişikliği geri alındı"
+      "target": "Proxy durdurulamadığı için konumları içe aktarma işlemi geri alındı"
     },
     {
       "source": "Locations import rolled back because the VPN could not be stopped",
-      "target": "VPN durdurulamadığı için konum değişikliği geri alındı"
+      "target": "VPN durdurulamadığı için konumları içe aktarma işlemi geri alındı"
     },
     {
       "source": "VPN stopped. Refreshed subscriptions removed the selected location.",
@@ -1194,7 +1194,7 @@
     },
     {
       "source": "Preparing proxy",
-      "target": "Hazırlanıyor proxy"
+      "target": "Vekil sunucu hazırlanıyor"
     },
     {
       "source": "VPN start cancelled",
@@ -1202,7 +1202,7 @@
     },
     {
       "source": "Proxy start cancelled",
-      "target": "Proxy başlat iptal edildi"
+      "target": "Vekil sunucuyu başlatma işlemi iptal edildi"
     },
     {
       "source": "VPN stop cancelled",
@@ -1210,7 +1210,7 @@
     },
     {
       "source": "Proxy stop cancelled",
-      "target": "Proxy durdur iptal edildi"
+      "target": "Vekil sunucuyu durdurma işlemi iptal edildi"
     },
     {
       "source": "Starting local proxy...",
@@ -1330,7 +1330,7 @@
     },
     {
       "source": "Custom DNS saved",
-      "target": "Custom DNS kaydedildi"
+      "target": "Özel DNS kaydedildi"
     },
     {
       "source": "Custom DNS disabled",
@@ -1590,7 +1590,7 @@
     },
     {
       "source": "Edited location #",
-      "target": "Düzenlendi konum #"
+      "target": "Düzenlenen konum #"
     },
     {
       "source": "App mode: ",

@@ -18,10 +18,10 @@
   },
   "benchmark": {
     "best": "Найлепшая: ",
-    "test": "test ",
-    "primary": "асноўная ",
-    "secondary": "другасная ",
-    "tcp": "tcp ",
+    "test": "праверка: ",
+    "primary": "асноўная праверка: ",
+    "secondary": "рэзервовая праверка: ",
+    "tcp": "TCP: ",
     "millisUnit": "мс",
     "statuses": {
       "ok": "добра",
@@ -34,8 +34,8 @@
       "cached": "з кэша",
       "unreachable": "недасяжна",
       "validation_timeout": "тайм-аўт праверкі",
-      "tcp_timeout": "тайм-аўт tcp",
-      "tcp_error": "памылка tcp",
+      "tcp_timeout": "тайм-аўт TCP",
+      "tcp_error": "памылка TCP",
       "custom_config_manual_only": "толькі ручная праверка"
     }
   },
@@ -43,10 +43,10 @@
     "IDLE": "Чаканне",
     "LANGUAGE_SET": "{ui:SETTINGS_LANGUAGE}: {0}",
     "LANGUAGE_SET.SYSTEM": "{ui:SETTINGS_LANGUAGE}: {ui:SETTINGS_LANGUAGE_SYSTEM}",
-    "SUBSCRIPTION_AUTO_REFRESH_SET": "Автоабнаўление падпіскі: {refreshInterval}",
-    "VALIDATION_SETTINGS_SAVED": "Validation settings saved: {0} • batch {1} • refresh {2} • retries {3} • window {4}",
-    "CUSTOM_DNS_SAVED": "Уласны DNS захаванен",
-    "CUSTOM_DNS_DISABLED": "Уласны DNS отключен",
+    "SUBSCRIPTION_AUTO_REFRESH_SET": "Аўтаабнаўленне падпіскі: {refreshInterval}",
+    "VALIDATION_SETTINGS_SAVED": "Налады праверкі захаваны: {0} • памер пакета: {1} • абнаўленняў: {2} • паўтораў: {3} • акно: {4}",
+    "CUSTOM_DNS_SAVED": "Уласны DNS захаваны",
+    "CUSTOM_DNS_DISABLED": "Уласны DNS адключаны",
     "FIND_BEST_FROM_SUBSCRIPTION": "Пошук найлепшай лакацыі з падпіскі...",
     "FIND_BEST_FROM_SAVED": "Пошук найлепшай лакацыі з захаваных лакацый...",
     "STARTING_CONNECTION.VPN": "Запуск VPN...",
@@ -55,28 +55,28 @@
     "STARTING_CONNECTION_WITH_BEST.PROXY_ONLY": "Запуск лакальнага проксі з найлепшай лакацыяй...",
     "CONNECTION_STARTED.VPN": "VPN запушчаны",
     "CONNECTION_STARTED.PROXY_ONLY": "Проксі запушчаны",
-    "CONNECTION_STOPPED.VPN": "VPN спынлен",
-    "CONNECTION_STOPPED.PROXY_ONLY": "Проксі спынлен",
+    "CONNECTION_STOPPED.VPN": "VPN спынены",
+    "CONNECTION_STOPPED.PROXY_ONLY": "Проксі спынены",
     "CONNECTION_READY_ON_COMPUTER.VPN": "VPN гатовы на гэтым камп’ютары",
     "CONNECTION_READY_ON_COMPUTER.PROXY_ONLY": "Проксі гатовы на гэтым камп’ютары",
     "DESKTOP_APP_INITIALIZED": "Праграма запушчана",
     "RUNTIME_MODE.VPN": "Бягучы рэжым: VPN",
-    "RUNTIME_MODE.PROXY_ONLY": "Бягучы рэжым: Proxy",
+    "RUNTIME_MODE.PROXY_ONLY": "Бягучы рэжым: проксі",
     "LOCAL_PROXY": "Лакальны проксі: {0}",
     "RUNTIME_LOG": "Журнал работы: {0}",
-    "PREFLIGHT_PASSED.VPN": "Праверка рэжыма VPN пройдена",
-    "PREFLIGHT_PASSED.PROXY_ONLY": "Праверка рэжыма только проксі пройдена",
-    "PREFLIGHT_FAILED.VPN": "Праверка рэжыма VPN не пройдена: {checkCount}",
-    "PREFLIGHT_FAILED.PROXY_ONLY": "Праверка рэжыма только проксі не пройдена: {checkCount}",
-    "DESKTOP_VPN_CAPABILITY_READY": "VPN на камп’ютаре: гатовыо",
-    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN на камп’ютаре: {valueOrNotReady}",
-    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN на камп’ютаре: не гатовыо",
-    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Няма лакацый для праверки",
-    "BEST_LOCATION_SEARCH_TIMED_OUT": "Пошук найлепшай лакацыі перавысіў час чакання; бягучае падключэнне захавана",
+    "PREFLIGHT_PASSED.VPN": "Праверка рэжыму VPN пройдзена",
+    "PREFLIGHT_PASSED.PROXY_ONLY": "Праверка рэжыму «Толькі проксі» пройдзена",
+    "PREFLIGHT_FAILED.VPN": "Праверка рэжыму VPN не пройдзена: {checkCount}",
+    "PREFLIGHT_FAILED.PROXY_ONLY": "Праверка рэжыму «Толькі проксі» не пройдзена: {checkCount}",
+    "DESKTOP_VPN_CAPABILITY_READY": "VPN на камп’ютары: гатовы",
+    "DESKTOP_VPN_CAPABILITY_ERROR": "VPN на камп’ютары: {valueOrNotReady}",
+    "DESKTOP_VPN_CAPABILITY_ERROR.EMPTY": "VPN на камп’ютары: не гатовы",
+    "NO_LOCATIONS_AVAILABLE_FOR_BENCHMARKING": "Няма лакацый для праверкі",
+    "BEST_LOCATION_SEARCH_TIMED_OUT": "Час пошуку найлепшай лакацыі скончыўся. Бягучае падключэнне захавана",
     "RETRYING_BEST_LOCATION_SEARCH": "{ui:FIND_BEST} ({0}/{1})...",
     "LOCATION_SEARCH_CANCELLED": "Пошук лакацыі скасаваны",
     "LOCATION_SEARCH_FAILED": "Пошук лакацыі не ўдаўся",
-    "VPN_PERMISSION_REQUIRED": "Разрешите VPN и попробуйте снова",
+    "VPN_PERMISSION_REQUIRED": "Дазвольце падключэнне да VPN і паўтарыце спробу",
     "SELECTED_LOCATION_SAVE_FAILED": "Не ўдалося захаваць выбраную лакацыю",
     "SELECTED_LOCATION_STARTED_SAVE_FAILED.VPN": "VPN запушчаны, але выбраную лакацыю не ўдалося захаваць",
     "SELECTED_LOCATION_STARTED_SAVE_FAILED.PROXY_ONLY": "Проксі запушчаны, але выбраную лакацыю не ўдалося захаваць",
@@ -89,32 +89,32 @@
     "BACKGROUND_VPN_PERMISSION_REQUIRED_KEEPING_PREVIOUS": "Абнаўленне падпіскі завершана, але для фонавага пераключэння патрэбны дазвол VPN. Папярэдняя VPN-лакацыя захавана як рэзервовая.",
     "NO_SUITABLE_LOCATION_FOUND": "Прыдатная лакацыя не знойдзена",
     "BEST_LOCATION_NOT_MAPPED": "Найлепшую лакацыю не ўдалося супаставіць са спісам на камп’ютары",
-    "ACTIVATED_ALL_SUBSCRIPTIONS": "Активированы все падпіскі",
+    "ACTIVATED_ALL_SUBSCRIPTIONS": "Усе падпіскі актываваны",
     "ACTIVATED_SUBSCRIPTION": "Актывавана {0}",
     "PROFILE_SOURCE_MODE.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
     "PROFILE_SOURCE_MODE.CURRENT_LOCATIONS": "{ui:PROFILE_SOURCE}: {ui:SAVED_LOCATIONS}",
-    "SUBSCRIPTION_NAME_RESET": "Название падпіскі сброшено",
-    "SUBSCRIPTION_NAME_SAVED": "Название падпіскі захаванено",
+    "SUBSCRIPTION_NAME_RESET": "Назва падпіскі скінута",
+    "SUBSCRIPTION_NAME_SAVED": "Назва падпіскі захавана",
     "SUBSCRIPTION_DELETED": "Падпіска выдалена",
     "SELECT_LOCATION_FIRST": "Спачатку выберыце лакацыю",
     "CHECKING_LOCATION": "Праверка {0}...",
     "TESTING_LOCATION": "Тэставанне {0}...",
     "LOCATION_CHECK_CANCELLED": "Праверка лакацыі скасавана",
     "NO_LOCATIONS_TO_EXPORT": "Няма лакацый для экспарту",
-    "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.TRUE": "Статистика сессии включена",
-    "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.FALSE": "Статистика сессии скрыта",
-    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.TRUE": "Статистика трафика в реальном времени включена",
-    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.FALSE": "Статистика трафика в реальном времени скрыта",
-    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.TRUE": "Итоги по профилям включены",
-    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.FALSE": "Итоги по профилям скрыты",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "История задержек включена",
-    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "История задержек скрыта",
-    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.TRUE": "Журнал падключений включен",
-    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.FALSE": "Журнал падключений скрыт",
-    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.TRUE": "Инструменты праверки падключения включены",
-    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.FALSE": "Инструменты праверки падключения скрыты",
+    "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.TRUE": "Паказ статыстыкі сеанса ўключаны",
+    "UI_SETTING_VISIBILITY_CHANGED.SESSION_STATS.FALSE": "Статыстыка сеанса схавана",
+    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.TRUE": "Паказ статыстыкі трафіку ў рэальным часе ўключаны",
+    "UI_SETTING_VISIBILITY_CHANGED.LIVE_TRAFFIC_STATS.FALSE": "Статыстыка трафіку ў рэальным часе схавана",
+    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.TRUE": "Паказ вынікаў па профілях уключаны",
+    "UI_SETTING_VISIBILITY_CHANGED.PROFILE_TOTALS.FALSE": "Вынікі па профілях схаваны",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.TRUE": "Паказ гісторыі затрымак уключаны",
+    "UI_SETTING_VISIBILITY_CHANGED.LATENCY_HISTORY.FALSE": "Гісторыя затрымак схавана",
+    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.TRUE": "Паказ журнала падключэнняў уключаны",
+    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_LOG.FALSE": "Журнал падключэнняў схаваны",
+    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.TRUE": "Інструменты праверкі падключэння ўключаны",
+    "UI_SETTING_VISIBILITY_CHANGED.CONNECTION_TEST_TOOLS.FALSE": "Інструменты праверкі падключэння схаваны",
     "SUBSCRIPTION_LOCATION_SAVE_READ_ONLY": "Лакацыі падпіскі даступныя толькі для чытання. Пераключыцеся на захаваныя лакацыі, каб захаваць праўкі.",
-    "INVALID_LOCATION_CONFIG": "Некорректная конфигурация лакацыі",
+    "INVALID_LOCATION_CONFIG": "Няправільная канфігурацыя лакацыі",
     "LOCATION_ALREADY_SAVED": "Лакацыя ўжо захаваная: {0}",
     "LOCATION_EDIT_UNAVAILABLE": "Лакацыя для рэдагавання больш недаступная",
     "LOCATION_ADDED": "Лакацыя дададзеная: {0}",
@@ -127,57 +127,57 @@
     "SELECTED_LOCATION_REMOVED_CONNECTION_STOPPED.PROXY_ONLY": "Выбраная лакацыя выдаленая. Проксі спынены: {1}",
     "LOCATION_REMOVAL_ROLLBACK_FAILED.VPN": "Выдаленне лакацыі адменена, бо не ўдалося спыніць VPN",
     "LOCATION_REMOVAL_ROLLBACK_FAILED.PROXY_ONLY": "Выдаленне лакацыі адменена, бо не ўдалося спыніць проксі",
-    "IMPORT_LOCATIONS_BLOCKED": "Переключитесь на захаваненные лакацыі, чтобы імпартировать лакацыі",
+    "IMPORT_LOCATIONS_BLOCKED": "Каб імпартаваць лакацыі, пераключыцеся на захаваныя лакацыі",
     "IMPORT_LOCATIONS_FAILED": "Не ўдалося імпартаваць лакацыі",
-    "LOCATIONS_IMPORTED": "Лакацыі імпартированы",
+    "LOCATIONS_IMPORTED": "Лакацыі імпартаваны",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE": "Лакацыі імпартаваныя. Выбраная лакацыя больш недаступная",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.VPN": "Лакацыі імпартаваныя. Выбраная лакацыя больш недаступная, VPN спынены",
     "LOCATIONS_IMPORTED_SELECTED_UNAVAILABLE_CONNECTION_STOPPED.PROXY_ONLY": "Лакацыі імпартаваныя. Выбраная лакацыя больш недаступная, проксі спынены",
     "LOCATIONS_IMPORT_ROLLBACK_FAILED.VPN": "Імпарт лакацый адменены, бо не ўдалося спыніць VPN",
     "LOCATIONS_IMPORT_ROLLBACK_FAILED.PROXY_ONLY": "Імпарт лакацый адменены, бо не ўдалося спыніць проксі",
-    "CLIPBOARD_EMPTY": "Буфер абмену пуст",
+    "CLIPBOARD_EMPTY": "Буфер абмену пусты",
     "CLIPBOARD_READ_FAILED": "Не ўдалося прачытаць буфер абмену",
     "SUBSCRIPTION_TEXT_LOADED_INTO_PROFILE": "Тэкст падпіскі загружаны ва ўкладку «Профіль»",
     "PROFILE_SOURCE_SET.SUBSCRIPTION": "{ui:PROFILE_SOURCE}: {ui:SUBSCRIPTION}",
     "PROFILE_SOURCE_SET.CURRENT_LOCATIONS": "{ui:PROFILE_SOURCE}: {ui:SAVED_LOCATIONS}",
-    "DISCONNECT_FIRST_CHANGE_CONNECTION_MODE": "Сначала отключитесь, чтобы изменить рэжым падключения",
+    "DISCONNECT_FIRST_CHANGE_CONNECTION_MODE": "Каб змяніць рэжым падключэння, спачатку адключыцеся",
     "CONNECTION_MODE_SET.VPN": "{ui:SETTINGS_VPN_PROXY_MODE}: {modeLabel:0}",
     "CONNECTION_MODE_SET.PROXY_ONLY": "{ui:SETTINGS_VPN_PROXY_MODE}: {modeLabel:0}",
     "RULE_SET_REMOVED": "Набор правілаў выдалены",
-    "SWITCH_TO_SAVED_LOCATIONS_TO_ADD_LOCATIONS": "Переключитесь на захаваненные лакацыі, чтобы добавить лакацыі уручную",
-    "HISTORY_ENTRY_DELETED": "Запись истории выдалена",
+    "SWITCH_TO_SAVED_LOCATIONS_TO_ADD_LOCATIONS": "Каб дадаваць лакацыі ўручную, пераключыцеся на захаваныя лакацыі",
+    "HISTORY_ENTRY_DELETED": "Запіс гісторыі выдалены",
     "SELECTED_LOCATION_UNCHANGED": "Выбраная лакацыя не зменена: {0}",
     "SELECTED_LOCATION_SET": "Выбраная лакацыя зададзена: {0}",
     "LOCATION_CHECKED": "Лакацыя праверана: {0}",
-    "LOCATION_CHECK_FAILED": "Праверка лакацыі не удалась",
+    "LOCATION_CHECK_FAILED": "Не ўдалося праверыць лакацыю",
     "LOCATION_EDITED": "Адрэдагавана лакацыя №{0}",
     "SAMPLE_RULE_SET_ADDED": "Дададзены прыклад набору правілаў",
     "RULE_SET_DELETED": "Выдалены набор правілаў {0}",
-    "ROUTING_RULES_SAVED": "Правілы маршрутызацыі захаванены",
-    "ROUTING_RULES_IMPORTED": "Правілы маршрутызацыі імпартированы",
+    "ROUTING_RULES_SAVED": "Правілы маршрутызацыі захаваны",
+    "ROUTING_RULES_IMPORTED": "Правілы маршрутызацыі імпартаваны",
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.VPN": "Правілы маршрутызацыі імпартаваныя. Перазапусціце VPN, каб ужыць іх",
     "ROUTING_RULES_IMPORTED_RESTART_REQUIRED.PROXY_ONLY": "Правілы маршрутызацыі імпартаваныя. Перазапусціце проксі, каб ужыць іх",
     "ROUTING_RULES_IMPORT_FAILED": "Не ўдалося імпартаваць правілы маршрутызацыі",
-    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Правілы маршрутызацыі скопированы в буфер абмену",
+    "ROUTING_RULES_COPIED_TO_CLIPBOARD": "Правілы маршрутызацыі скапіяваны ў буфер абмену",
     "ROUTING_RULES_EXPORT_CANCELED": "Экспарт правілаў маршрутызацыі скасаваны",
     "ROUTING_RULES_EXPORTED_TO": "Правілы маршрутызацыі экспартаваныя ў {0}",
-    "ROUTING_RULES_EXPORT_FAILED": "Не ўдалося экспартировать правілы маршрутызацыі",
+    "ROUTING_RULES_EXPORT_FAILED": "Не ўдалося экспартаваць правілы маршрутызацыі",
     "ROUTING_RULES_FILE_OPEN_FAILED": "Не ўдалося адкрыць файл правілаў маршрутызацыі",
-    "LOCATIONS_COPIED_TO_CLIPBOARD": "Лакацыі скопированы в буфер абмену",
+    "LOCATIONS_COPIED_TO_CLIPBOARD": "Лакацыі скапіяваны ў буфер абмену",
     "LOCATIONS_EXPORT_CANCELED": "Экспарт лакацый скасаваны",
     "LOCATIONS_EXPORTED_TO": "Лакацыі экспартаваныя ў {0}",
-    "LOCATIONS_EXPORT_FAILED": "Не ўдалося экспартировать лакацыі",
+    "LOCATIONS_EXPORT_FAILED": "Не ўдалося экспартаваць лакацыі",
     "LOCATIONS_FILE_OPEN_FAILED": "Не ўдалося адкрыць файл лакацый",
     "LOCATIONS_FILE_READ_FAILED": "Не ўдалося прачытаць файл лакацый",
     "DIAGNOSTICS_EXPORT_CANCELED": "Экспарт дыягностыкі скасаваны",
     "DIAGNOSTICS_EXPORTED_TO": "Дыягностыка экспартаваная ў {0}",
     "DIAGNOSTICS_EXPORT_FAILED": "Не ўдалося экспартаваць дыягностыку",
     "DIAGNOSTICS_DESTINATION_OPEN_FAILED": "Не ўдалося адкрыць месца захавання дыягностыкі",
-    "NO_SUBSCRIPTIONS_TO_REFRESH": "Няма падпісак для абнаўления",
+    "NO_SUBSCRIPTIONS_TO_REFRESH": "Няма падпісак для абнаўлення",
     "START_ON_LOGIN_ENABLED": "{ui:SETTINGS_START_ON_LOGIN}: {ui:SETTINGS_ENABLED}",
     "START_ON_LOGIN_DISABLED": "{ui:SETTINGS_START_ON_LOGIN}: {ui:SETTINGS_DISABLED}",
-    "STARTUP_SETTING_UPDATE_FAILED": "Не ўдалося абнаўить наладку автозапуска",
-    "STARTUP_SETTING_UPDATE_FAILED.DETAIL": "Не ўдалося абнаўить наладку автозапуска: {0}",
+    "STARTUP_SETTING_UPDATE_FAILED": "Не ўдалося абнавіць налады аўтазапуску",
+    "STARTUP_SETTING_UPDATE_FAILED.DETAIL": "Не ўдалося абнавіць налады аўтазапуску: {0}",
     "SUBSCRIPTION_HWID_CLEARED": "x-hwid: {ui:SETTINGS_DISABLED}",
     "SUBSCRIPTION_HWID_SAVED": "x-hwid: {ui:SETTINGS_ENABLED}",
     "REFRESH_SETTINGS_SAVE_FAILED": "Не ўдалося захаваць налады абнаўлення",
@@ -190,14 +190,14 @@
     "CONNECTION_STOPPED_FOR_APP_MODE.PROXY_ONLY.PROXY_ONLY": "{connectionLabel:0} {ui:STOPPED}. {ui:SETTINGS_VPN_PROXY_MODE}: {modeLabel:1}",
     "PREVIOUS_CONNECTION_RESTORE_PENDING": "Папярэдні сеанс VPN будзе адноўлены",
     "PREVIOUS_LOCATION_UNAVAILABLE": "Папярэдняя VPN-лакацыя больш недаступная",
-    "RESTORING_PREVIOUS_CONNECTION": "Восстановление VPN: {0}...",
+    "RESTORING_PREVIOUS_CONNECTION": "Аднаўленне VPN: {0}...",
     "CONNECTION_STARTED_ON_TARGET.VPN": "VPN запушчаны на {1}",
     "CONNECTION_STARTED_ON_TARGET.PROXY_ONLY": "Проксі запушчаны на {1}",
     "CONNECTION_START_FAILED.VPN": "Не ўдалося запусціць VPN",
     "CONNECTION_START_FAILED.PROXY_ONLY": "Не ўдалося запусціць проксі",
     "CONNECTION_STOP_FAILED.VPN": "Не ўдалося спыніць VPN",
     "CONNECTION_STOP_FAILED.PROXY_ONLY": "Не ўдалося спыніць проксі",
-    "APP_CLOSED_CONNECTION_WAS_OFF": "Праграмие закрыто. VPN был выключен.",
+    "APP_CLOSED_CONNECTION_WAS_OFF": "Праграма закрыта. VPN быў выключаны.",
     "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.VPN": "VPN спынены. Падключэнне будзе адноўлена пры наступным запуску.",
     "CONNECTION_STOPPED_RECONNECT_ON_NEXT_LAUNCH.PROXY_ONLY": "Проксі спынены. Падключэнне будзе адноўлена пры наступным запуску.",
     "CONNECTION_STOP_BEFORE_EXIT_FAILED.VPN": "Не ўдалося спыніць VPN перад выхадам",
@@ -207,17 +207,17 @@
     "CONNECTION_STOP_CANCELLED.VPN": "Спыненне VPN скасавана",
     "CONNECTION_STOP_CANCELLED.PROXY_ONLY": "Спыненне проксі скасавана",
     "LOCATION_SEARCH_CANCELLED_STOP_FAILED": "Пошук лакацыі скасаваны. Не ўдалося спыніць {connectionLabel:0}: {1}",
-    "NO_SUBSCRIPTIONS_SAVED": "Захаваненных падпісак пока няма",
-    "NO_REMOTE_SOURCE": "Сначала укажите выдаленный крыніца",
-    "ADD_SAVED_LOCATION_FIRST": "Сначала добавьте хотя бы одну захаваненную лакацыю",
-    "REFRESHING_SUBSCRIPTION": "Абнаўление падпіскі...",
-    "REFRESHING_SUBSCRIPTIONS": "Абнаўление падпісак...",
-    "AUTO_REFRESHING_SUBSCRIPTION": "Автоабнаўление падпіскі...",
-    "AUTO_REFRESHING_SUBSCRIPTIONS": "Автоабнаўление падпісак...",
-    "ACTIVE_SUBSCRIPTION_REFRESHED": "Активная падпіска абнаўлена",
-    "ALL_SUBSCRIPTIONS_REFRESHED": "Все падпіскі абнаўлены",
-    "SUBSCRIPTION_REFRESHED": "Падпіска абнаўлена",
-    "SUBSCRIPTIONS_REFRESHED": "Падпіскі абнаўлены",
+    "NO_SUBSCRIPTIONS_SAVED": "Захаваных падпісак пакуль няма",
+    "NO_REMOTE_SOURCE": "Спачатку ўкажыце аддаленую крыніцу",
+    "ADD_SAVED_LOCATION_FIRST": "Спачатку дадайце хаця б адну захаваную лакацыю",
+    "REFRESHING_SUBSCRIPTION": "Абнаўленне падпіскі...",
+    "REFRESHING_SUBSCRIPTIONS": "Абнаўленне падпісак...",
+    "AUTO_REFRESHING_SUBSCRIPTION": "Аўтаабнаўленне падпіскі...",
+    "AUTO_REFRESHING_SUBSCRIPTIONS": "Аўтаабнаўленне падпісак...",
+    "ACTIVE_SUBSCRIPTION_REFRESHED": "Актыўная падпіска абноўлена",
+    "ALL_SUBSCRIPTIONS_REFRESHED": "Усе падпіскі абноўлены",
+    "SUBSCRIPTION_REFRESHED": "Падпіска абноўлена",
+    "SUBSCRIPTIONS_REFRESHED": "Падпіскі абноўлены",
     "SUBSCRIPTIONS_REFRESHED_COUNT": "Падпіскі абноўлены: {0}/{1}",
     "SUBSCRIPTIONS_REFRESHED_PARTIAL": "Падпіскі абноўлены: {0}/{1}. Збоі: {2}",
     "FAILED_TO_REFRESH": "Не ўдалося абнавіць: {0}",
@@ -234,7 +234,7 @@
     "CHECKING_TCP_SPEED": "Праверка хуткасці TCP для {0}...",
     "CHECKING_LOCATIONS": "Праверка {0} лакацый...",
     "CHECKING_LOCATION_SOURCE": "Праверка {0} лакацый з {searchSourceLabel:1}...",
-    "TESTING_FASTEST_CANDIDATES": "Testing locations in windows from fastest to slowest until the test site works...",
+    "TESTING_FASTEST_CANDIDATES": "Правяраем лакацыі групамі ад найхутчэйшых да найпавольнейшых, пакуль не адкрыецца сайт для праверкі…",
     "TESTING_LOCATIONS_RANGE": "Тэсціраванне лакацый {0}-{1} з {2}...",
     "FIND_BEST_TESTING_FASTEST.SUBSCRIPTION": "Пошук найлепшай лакацыі з падпіскі... Тэсціраванне самых хуткіх кандыдатаў групамі...",
     "FIND_BEST_TESTING_FASTEST.CURRENT_LOCATIONS": "Пошук найлепшай лакацыі з захаваных лакацый... Тэсціраванне самых хуткіх кандыдатаў групамі...",
@@ -260,14 +260,14 @@
     "SUBSCRIPTION_RECEIVED": "Падпіска атрымана. Праверце і захавайце яе на ўкладцы «Профіль».",
     "SUBSCRIPTION_LINK_RECEIVED": "Спасылка на падпіску атрымана. Праверце і захавайце яе на ўкладцы «Профіль».",
     "LOCATION_CONFIG_RECEIVED": "Канфігурацыя лакацыі атрымана. Праверце і захавайце яе на ўкладцы «Лакацыі».",
-    "SHARED_TEXT_UNSUPPORTED_IMPORT": "Отправленный текст не является поддерживаемым імпартом",
+    "SHARED_TEXT_UNSUPPORTED_IMPORT": "Фармат дасланага тэксту не падтрымліваецца для імпарту",
     "PASTE_SUBSCRIPTION_REQUIRED": "Устаўце URL падпіскі або выберыце яе са спіса",
     "SUBSCRIPTION_SAVED": "Падпіска захавана",
     "INVALID_REMOTE_SOURCE": "Няправільная аддаленая крыніца",
     "INVALID_RULE_SET": "Няправільны набор правілаў",
     "RULE_SET_ADDED": "Набор правілаў дададзены",
     "RULE_SET_UPDATED": "Набор правілаў абноўлены",
-    "ALL_SUBSCRIPTIONS_SELECTED": "Выбраны все падпіскі",
+    "ALL_SUBSCRIPTIONS_SELECTED": "Выбраны ўсе падпіскі",
     "SUBSCRIPTION_SELECTED": "Падпіска выбраная",
     "SUBSCRIPTION_REFRESH_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} спынена. Пасля абнаўлення падпісак выбраная лакацыя была выдалена.",
     "BENCHMARKED_LOCATION": "Праверана хуткасць {0}: {1}",
@@ -296,7 +296,7 @@
     "BACKGROUND_REFRESH_FAILED": "Не ўдалося выканаць фонавае абнаўленне",
     "REPLACEMENT_LOCATION_SEARCH_FAILED": "Не ўдалося знайсці замену лакацыі",
     "REPLACEMENT_LOCATION_SAVE_FAILED": "Не ўдалося захаваць заменную лакацыю",
-    "INVALID_SUBSCRIPTION_URL": "Некорректный URL падпіскі",
+    "INVALID_SUBSCRIPTION_URL": "Няправільны URL падпіскі",
     "SUBSCRIPTION_DELETE_REMOVED_SELECTED_STOPPED": "{connectionLabel:0} спынена. Пасля выдалення падпіскі выбраная лакацыя была выдалена.",
     "RESOLVING_REMOTE_SOURCE": "Вызначэнне {0}...",
     "SUBSCRIPTION_SOURCE_LOAD_FAILED": "Не ўдалося загрузіць {0}",
@@ -306,21 +306,21 @@
     "NO_ACTIVE_SUBSCRIPTION_SELECTED": "Актыўная падпіска не выбрана",
     "REFRESHING_SUBSCRIPTION_NAMED": "Абнаўленне {0}...",
     "LOCATION_REFRESHED_COUNT": "Абноўлена {0} лакацыя",
-    "LOCATIONS_REFRESHED_COUNT": "Абноўлена {0} лакацый",
-    "DETECTING_COUNTRY": "Detecting your country...",
-    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Verification failed for {0}; trying the next location...",
-    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Excluded same-country locations: {0}",
-    "TRYING_BEST_CANDIDATE": "Trying candidate {0}/{1}: {2}",
-    "VERIFYING_BLOCKED_RESOURCE": "Verifying blocked resource through {0}...",
-    "SECURE_DNS_AUTOMATIC_SAVED": "Automatic secure DNS saved",
-    "CUSTOM_DNS_ENDPOINT_INVALID": "Enter a valid custom DoH or DoT endpoint",
+    "LOCATIONS_REFRESHED_COUNT": "Абноўлена лакацый: {0}",
+    "DETECTING_COUNTRY": "Вызначаем вашу краіну…",
+    "SWITCHING_AFTER_VERIFICATION_FAILURE": "Не ўдалося праверыць лакацыю «{0}». Спрабуем наступную…",
+    "EXCLUDING_SAME_COUNTRY_LOCATIONS": "Выключана лакацый у вашай краіне: {0}",
+    "TRYING_BEST_CANDIDATE": "Правяраем лакацыю {0} з {1}: {2}",
+    "VERIFYING_BLOCKED_RESOURCE": "Правяраем доступ да заблакаванага рэсурсу праз «{0}»…",
+    "SECURE_DNS_AUTOMATIC_SAVED": "Налады аўтаматычнага абароненага DNS захаваны",
+    "CUSTOM_DNS_ENDPOINT_INVALID": "Увядзіце сапраўдны адрас DoH або DoT",
     "HOME_SSH_PRIVATE_KEY_IMPORTED": "Прыватны ключ для маршрутызацыі праз SSH імпартаваны",
     "HOME_SSH_PRIVATE_KEY_IMPORT_FAILED": "Не ўдалося імпартаваць прыватны ключ для маршрутызацыі праз SSH: {0}",
     "HOME_SSH_SETTINGS_INVALID": "Некарэктныя налады маршрутызацыі праз SSH: {0}",
     "HOME_SSH_ROUTE_SAVED": "Маршрут SSH захаваны",
     "HOME_SSH_ROUTE_SAVED_RESTART_REQUIRED": "Маршрут SSH захаваны; патрэбны перазапуск",
     "HOME_SSH_ROUTE_RESTARTING": "Перазапуск злучэння з маршрутам SSH...",
-    "SAVED_SETTINGS_UNREADABLE_DEFAULTS_LOADED": "Не ўдалося прачытаць захаваныя налады, таму іх заменена наладамі па змаўчанні. Нечытэльныя даныя пакінуты ў папцы налад пад назвай {0}",
+    "SAVED_SETTINGS_UNREADABLE_DEFAULTS_LOADED": "Не ўдалося прачытаць захаваныя налады, таму загружаны прадвызначаныя налады. Нечытэльныя даныя захаваны ў папцы налад пад назвай {0}",
     "SAVED_SETTINGS_UNREADABLE_OLDER_COPY_LOADED": "Не ўдалося прачытаць апошнія захаваныя налады, таму загружана больш старая захаваная копія. Нечытэльныя даныя пакінуты ў папцы налад пад назвай {0}"
   },
   "freeformReplacements": [
@@ -370,11 +370,11 @@
     },
     {
       "source": "Fetches remote content from the embedded URL",
-      "target": "Спампоўвае аддалены змесціў з убудаванага URL"
+      "target": "Спампоўвае аддаленае змесціва па ўбудаваным URL"
     },
     {
       "source": "Fetches remote content from ",
-      "target": "Спампоўвае аддалены змесціў з "
+      "target": "Спампоўвае аддаленае змесціва з "
     },
     {
       "source": "The import link could not be parsed",
@@ -382,7 +382,7 @@
     },
     {
       "source": "Paste a valid sing-box remote-profile import link or a direct subscription URL.",
-      "target": "Устаўце сапраўдную спасылку імпарту remote-profile sing-box або прамы URL падпіскі."
+      "target": "Устаўце сапраўдную спасылку для імпарту аддаленага профілю sing-box або прамы URL падпіскі."
     },
     {
       "source": "VPN import link",
@@ -398,35 +398,35 @@
     },
     {
       "source": "Amnezia and other vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
-      "target": "Amnezia и другие імпарты vpn:// не поддерживаются. Используйте обычный URL падпіскі или добавьте лакацыі уручную."
+      "target": "Імпарт з Amnezia і іншых спасылак vpn:// не падтрымліваецца. Выкарыстоўвайце звычайны URL падпіскі або дадайце лакацыі ўручную."
     },
     {
       "source": "The import payload could not be decoded",
-      "target": "Данные імпарта не ўдалося декодировать"
+      "target": "Не ўдалося дэкадаваць даныя для імпарту"
     },
     {
       "source": "vpn:// imports are not supported. Use a normal subscription URL or add locations manually.",
-      "target": "Імпарты vpn:// не поддерживаются. Используйте обычный URL падпіскі или добавьте лакацыі уручную."
+      "target": "Імпарт са спасылак vpn:// не падтрымліваецца. Выкарыстоўвайце звычайны URL падпіскі або дадайце лакацыі ўручную."
     },
     {
       "source": "HTTP subscription URLs are not supported. Use https:// instead.",
-      "target": "HTTP URL падпісак не поддерживаются. Используйте https://."
+      "target": "HTTP-адрасы падпісак не падтрымліваюцца. Выкарыстоўвайце https://."
     },
     {
       "source": "Remote source must be an https:// URL or a supported import link",
-      "target": "Выдаленный крыніца должен быть URL https:// или поддерживаемой ссылкой імпарта"
+      "target": "Для аддаленай крыніцы ўкажыце URL https:// або спасылку для імпарту ў фармаце, які падтрымліваецца"
     },
     {
       "source": "Remote source is empty",
-      "target": "Выдаленный крыніца пуст"
+      "target": "Аддаленая крыніца не зададзена"
     },
     {
       "source": "Remote source must be a valid https:// URL with a host.",
-      "target": "Выдаленный крыніца должен быть корректным URL https:// с хостом."
+      "target": "Для аддаленай крыніцы ўкажыце сапраўдны URL https:// з імем хоста."
     },
     {
       "source": "This sing-box import resolves to an invalid or non-HTTPS URL. Use a valid https:// URL instead.",
-      "target": "Этот імпарт sing-box ведет к некорректному или не-HTTPS URL. Используйте корректный URL https://."
+      "target": "Спасылка для імпарту sing-box вядзе на няправільны адрас або не выкарыстоўвае HTTPS. Укажыце сапраўдны URL https://."
     },
     {
       "source": "Applying selected location...",
@@ -438,27 +438,27 @@
     },
     {
       "source": "Best location search timed out; keeping the current connection",
-      "target": "Пошук найлепшай лакацыі перавысіў час чакання; бягучае падключэнне захавана"
+      "target": "Час пошуку найлепшай лакацыі скончыўся. Бягучае падключэнне захавана"
     },
     {
       "source": "Clipboard is empty",
-      "target": "Буфер абмену пуст"
+      "target": "Буфер абмену пусты"
     },
     {
       "source": "Connection log enabled",
-      "target": "Журнал падключений включен"
+      "target": "Паказ журнала падключэнняў уключаны"
     },
     {
       "source": "Connection log hidden",
-      "target": "Журнал падключений скрыт"
+      "target": "Журнал падключэнняў схаваны"
     },
     {
       "source": "Connection test tools enabled",
-      "target": "Инструменты праверки падключения включены"
+      "target": "Інструменты праверкі падключэння ўключаны"
     },
     {
       "source": "Connection test tools hidden",
-      "target": "Инструменты праверки падключения скрыты"
+      "target": "Інструменты праверкі падключэння схаваны"
     },
     {
       "source": "Could not open export destination",
@@ -478,7 +478,7 @@
     },
     {
       "source": "Desktop shell: Netherlands from Whitelists",
-      "target": "Дэсктопная абалонка: Нідэрланды з дазволеных спісаў"
+      "target": "Праграма для камп’ютара: Нідэрланды са спісаў дазволеных адрасоў"
     },
     {
       "source": "Desktop app initialized",
@@ -510,11 +510,11 @@
     },
     {
       "source": "Failed to export locations",
-      "target": "Не ўдалося экспартировать лакацыі"
+      "target": "Не ўдалося экспартаваць лакацыі"
     },
     {
       "source": "Failed to export routing rules",
-      "target": "Не ўдалося экспартировать правілы маршрутызацыі"
+      "target": "Не ўдалося экспартаваць правілы маршрутызацыі"
     },
     {
       "source": "Failed to find a replacement location",
@@ -522,7 +522,7 @@
     },
     {
       "source": "Failed to import file",
-      "target": "Не ўдалося імпартировать файл"
+      "target": "Не ўдалося імпартаваць файл"
     },
     {
       "source": "Failed to open diagnostics destination",
@@ -534,7 +534,7 @@
     },
     {
       "source": "Failed to update startup setting",
-      "target": "Не ўдалося абнаўить наладку автозапуска"
+      "target": "Не ўдалося абнавіць налады аўтазапуску"
     },
     {
       "source": "Import canceled",
@@ -542,35 +542,35 @@
     },
     {
       "source": "Invalid subscription URL",
-      "target": "Некорректный URL падпіскі"
+      "target": "Няправільны URL падпіскі"
     },
     {
       "source": "Latency history enabled",
-      "target": "История задержек включена"
+      "target": "Паказ гісторыі затрымак уключаны"
     },
     {
       "source": "Latency history hidden",
-      "target": "История задержек скрыта"
+      "target": "Гісторыя затрымак схавана"
     },
     {
       "source": "Live traffic stats enabled",
-      "target": "Статистика трафика в реальном времени включена"
+      "target": "Паказ статыстыкі трафіку ў рэальным часе ўключаны"
     },
     {
       "source": "Live traffic stats hidden",
-      "target": "Статистика трафика в реальном времени скрыта"
+      "target": "Статыстыка трафіку ў рэальным часе схавана"
     },
     {
       "source": "Location check cancelled",
-      "target": "Праверка лакацыі скасаваныа"
+      "target": "Праверка лакацыі скасавана"
     },
     {
       "source": "Location check failed",
-      "target": "Праверка лакацыі не удалась"
+      "target": "Не ўдалося праверыць лакацыю"
     },
     {
       "source": "Locations exported",
-      "target": "Лакацыі экспартированы"
+      "target": "Лакацыі экспартаваны"
     },
     {
       "source": "Locations import canceled",
@@ -578,11 +578,11 @@
     },
     {
       "source": "No locations available for benchmarking",
-      "target": "Няма лакацый для праверки"
+      "target": "Няма лакацый для праверкі"
     },
     {
       "source": "No subscriptions to refresh",
-      "target": "Няма падпісак для абнаўления"
+      "target": "Няма падпісак для абнаўлення"
     },
     {
       "source": "No suitable location found",
@@ -590,11 +590,11 @@
     },
     {
       "source": "Per-profile totals enabled",
-      "target": "Итоги по профилям включены"
+      "target": "Паказ вынікаў па профілях уключаны"
     },
     {
       "source": "Per-profile totals hidden",
-      "target": "Итоги по профилям скрыты"
+      "target": "Вынікі па профілях схаваны"
     },
     {
       "source": "Previous VPN session will be restored",
@@ -602,11 +602,11 @@
     },
     {
       "source": "QR scan canceled",
-      "target": "Сканирование QR скасаваныо"
+      "target": "Сканаванне QR-кода скасавана"
     },
     {
       "source": "Routing rules exported",
-      "target": "Правілы маршрутызацыі экспартированы"
+      "target": "Правілы маршрутызацыі экспартаваны"
     },
     {
       "source": "Routing rules import canceled",
@@ -614,19 +614,19 @@
     },
     {
       "source": "Saved routing rules",
-      "target": "Правілы маршрутызацыі захаванены"
+      "target": "Правілы маршрутызацыі захаваны"
     },
     {
       "source": "Session stats enabled",
-      "target": "Статистика сессии включена"
+      "target": "Паказ статыстыкі сеанса ўключаны"
     },
     {
       "source": "Session stats hidden",
-      "target": "Статистика сессии скрыта"
+      "target": "Статыстыка сеанса схавана"
     },
     {
       "source": "Shared text is not a supported import payload",
-      "target": "Отправленный текст не является поддерживаемым імпартом"
+      "target": "Фармат дасланага тэксту не падтрымліваецца для імпарту"
     },
     {
       "source": "Subscription deleted",
@@ -658,47 +658,47 @@
     },
     {
       "source": "VPN mode preflight passed",
-      "target": "Праверка рэжыма VPN пройдена"
+      "target": "Праверка рэжыму VPN пройдзена"
     },
     {
       "source": "Proxy-only mode preflight passed",
-      "target": "Праверка рэжыма только проксі пройдена"
+      "target": "Праверка рэжыму «Толькі проксі» пройдзена"
     },
     {
       "source": "VPN mode preflight failed: ",
-      "target": "Праверка рэжыма VPN не пройдена: "
+      "target": "Праверка рэжыму VPN не пройдзена: "
     },
     {
       "source": "Proxy-only mode preflight failed: ",
-      "target": "Праверка рэжыма только проксі не пройдена: "
+      "target": "Праверка рэжыму «Толькі проксі» не пройдзена: "
     },
     {
       "source": "VPN mode unavailable: ",
-      "target": "Рэжым VPN недаступен: "
+      "target": "Рэжым VPN недаступны: "
     },
     {
       "source": "Proxy-only mode unavailable: ",
-      "target": "Рэжым только проксі недаступен: "
+      "target": "Рэжым «Толькі проксі» недаступны: "
     },
     {
       "source": "Desktop VPN capability: ready",
-      "target": "VPN на камп’ютаре: гатовыо"
+      "target": "VPN на камп’ютары: гатовы"
     },
     {
       "source": "Desktop VPN capability: ",
-      "target": "VPN на камп’ютаре: "
+      "target": "VPN на камп’ютары: "
     },
     {
       "source": "VPN mode available",
-      "target": "Рэжым VPN доступен"
+      "target": "Рэжым VPN даступны"
     },
     {
       "source": "Proxy mode available",
-      "target": "Рэжым проксі доступен"
+      "target": "Рэжым проксі даступны"
     },
     {
       "source": "not ready",
-      "target": "не гатовыо"
+      "target": "не гатовы"
     },
     {
       "source": " check",
@@ -706,43 +706,43 @@
     },
     {
       "source": " checks",
-      "target": " праверок"
+      "target": " праверак"
     },
     {
       "source": "fail TUN device: ",
-      "target": "Памылка TUN-устройства: "
+      "target": "Памылка прылады TUN: "
     },
     {
       "source": "fail network privileges: ",
-      "target": "Памылка сетевых привилегий: "
+      "target": "Памылка правоў доступу да сеткі: "
     },
     {
       "source": "fail route/DNS tooling: ",
-      "target": "Памылка инструментов маршрутызацыі/DNS: "
+      "target": "Памылка інструментаў маршрутызацыі і DNS: "
     },
     {
       "source": "TUN device",
-      "target": "TUN-устройство"
+      "target": "прылада TUN"
     },
     {
       "source": "network privileges",
-      "target": "сетевые привилегии"
+      "target": "правы доступу да сеткі"
     },
     {
       "source": "route/DNS tooling",
-      "target": "инструменты маршрутызацыі/DNS"
+      "target": "інструменты маршрутызацыі і DNS"
     },
     {
       "source": "Linux TUN device is missing at /dev/net/tun. Try: sudo modprobe tun",
-      "target": "Linux TUN-устройство отсутствует в /dev/net/tun. Попробуйте: sudo modprobe tun"
+      "target": "У Linux няма прылады TUN па адрасе /dev/net/tun. Паспрабуйце выканаць sudo modprobe tun"
     },
     {
       "source": "Desktop VPN mode needs CAP_NET_ADMIN. Run as root or grant sing-box capabilities: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)",
-      "target": "Рэжыму VPN на камп’ютаре нужен CAP_NET_ADMIN. Запустите от root или выдайте sing-box нужные права: sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
+      "target": "Для VPN на камп’ютары патрабуецца CAP_NET_ADMIN. Запусціце праграму ад імя root або надайце sing-box патрэбныя правы камандай sudo setcap cap_net_admin,cap_net_raw+ep $(command -v sing-box)"
     },
     {
       "source": "Windows route/DNS tooling is unavailable. VPN mode needs netsh.exe and DNS client PowerShell cmdlets.",
-      "target": "Инструменты маршрутызацыі/DNS Windows недаступны. Рэжыму VPN нужны netsh.exe и команды PowerShell для DNS Client."
+      "target": "Інструменты маршрутызацыі і DNS у Windows недаступныя. Для VPN патрэбны netsh.exe і каманды PowerShell для DNS-кліента."
     }
   ],
   "legacyExact": [
@@ -756,7 +756,7 @@
     },
     {
       "source": "VPN stopped",
-      "target": "VPN спынлен"
+      "target": "VPN спынены"
     },
     {
       "source": "Proxy started",
@@ -764,7 +764,7 @@
     },
     {
       "source": "Proxy stopped",
-      "target": "Проксі спынлен"
+      "target": "Проксі спынены"
     },
     {
       "source": "Starting VPN...",
@@ -800,67 +800,67 @@
     },
     {
       "source": "Grant VPN permission and try again",
-      "target": "Разрешите VPN и попробуйте снова"
+      "target": "Дазвольце падключэнне да VPN і паўтарыце спробу"
     },
     {
       "source": "Set a remote source first",
-      "target": "Сначала укажите выдаленный крыніца"
+      "target": "Спачатку ўкажыце аддаленую крыніцу"
     },
     {
       "source": "Add at least one saved location first",
-      "target": "Сначала добавьте хотя бы одну захаваненную лакацыю"
+      "target": "Спачатку дадайце хаця б адну захаваную лакацыю"
     },
     {
       "source": "Select a location first",
-      "target": "Сначала выберите лакацыю"
+      "target": "Спачатку выберыце лакацыю"
     },
     {
       "source": "No subscriptions saved yet",
-      "target": "Захаваненных падпісак пока няма"
+      "target": "Захаваных падпісак пакуль няма"
     },
     {
       "source": "Refreshing all subscriptions...",
-      "target": "Абнаўление всех падпісак..."
+      "target": "Абнаўленне ўсіх падпісак..."
     },
     {
       "source": "Refreshing active subscription...",
-      "target": "Абнаўление активной падпіскі..."
+      "target": "Абнаўленне актыўнай падпіскі..."
     },
     {
       "source": "Refreshing subscription...",
-      "target": "Абнаўление падпіскі..."
+      "target": "Абнаўленне падпіскі..."
     },
     {
       "source": "Refreshing subscriptions...",
-      "target": "Абнаўление падпісак..."
+      "target": "Абнаўленне падпісак..."
     },
     {
       "source": "Auto-refreshing subscription...",
-      "target": "Автоабнаўление падпіскі..."
+      "target": "Аўтаабнаўленне падпіскі..."
     },
     {
       "source": "Auto-refreshing subscriptions...",
-      "target": "Автоабнаўление падпісак..."
+      "target": "Аўтаабнаўленне падпісак..."
     },
     {
       "source": "Subscription refreshed",
-      "target": "Падпіска абнаўлена"
+      "target": "Падпіска абноўлена"
     },
     {
       "source": "Subscriptions refreshed",
-      "target": "Падпіскі абнаўлены"
+      "target": "Падпіскі абноўлены"
     },
     {
       "source": "Active subscription refreshed",
-      "target": "Активная падпіска абнаўлена"
+      "target": "Актыўная падпіска абноўлена"
     },
     {
       "source": "All subscriptions refreshed",
-      "target": "Все падпіскі абнаўлены"
+      "target": "Усе падпіскі абноўлены"
     },
     {
       "source": "Refresh failed",
-      "target": "Абнаўление не ўдалося"
+      "target": "Абнаўленне не ўдалося"
     },
     {
       "source": "Profile source set to subscription",
@@ -872,27 +872,27 @@
     },
     {
       "source": "Connection mode set to VPN",
-      "target": "Рэжым падключения: VPN"
+      "target": "Рэжым падключэння: VPN"
     },
     {
       "source": "Connection mode set to proxy only",
-      "target": "Рэжым падключения: только проксі"
+      "target": "Рэжым падключэння: толькі проксі"
     },
     {
       "source": "Disconnect first to change connection mode",
-      "target": "Сначала отключитесь, чтобы изменить рэжым падключения"
+      "target": "Каб змяніць рэжым падключэння, спачатку адключыцеся"
     },
     {
       "source": "History entry deleted",
-      "target": "Запись истории выдалена"
+      "target": "Запіс гісторыі выдалены"
     },
     {
       "source": "Subscription name reset",
-      "target": "Название падпіскі сброшено"
+      "target": "Назва падпіскі скінута"
     },
     {
       "source": "Subscription name saved",
-      "target": "Название падпіскі захаванено"
+      "target": "Назва падпіскі захавана"
     },
     {
       "source": "Language set to system default",
@@ -900,23 +900,23 @@
     },
     {
       "source": "Custom DNS saved",
-      "target": "Уласны DNS захаванен"
+      "target": "Уласны DNS захаваны"
     },
     {
       "source": "Custom DNS disabled",
-      "target": "Уласны DNS отключен"
+      "target": "Уласны DNS адключаны"
     },
     {
       "source": "Routing rules saved",
-      "target": "Правілы маршрутызацыі захаванены"
+      "target": "Правілы маршрутызацыі захаваны"
     },
     {
       "source": "Routing rules imported",
-      "target": "Правілы маршрутызацыі імпартированы"
+      "target": "Правілы маршрутызацыі імпартаваны"
     },
     {
       "source": "Locations imported",
-      "target": "Лакацыі імпартированы"
+      "target": "Лакацыі імпартаваны"
     },
     {
       "source": "Locations imported. Selected location is no longer available",
@@ -924,15 +924,15 @@
     },
     {
       "source": "Switch to Saved Locations to import locations",
-      "target": "Переключитесь на захаваненные лакацыі, чтобы імпартировать лакацыі"
+      "target": "Каб імпартаваць лакацыі, пераключыцеся на захаваныя лакацыі"
     },
     {
       "source": "Switch to Saved Locations to add locations manually",
-      "target": "Переключитесь на захаваненные лакацыі, чтобы добавить лакацыі уручную"
+      "target": "Каб дадаваць лакацыі ўручную, пераключыцеся на захаваныя лакацыі"
     },
     {
       "source": "Invalid location config",
-      "target": "Некорректная конфигурация лакацыі"
+      "target": "Няправільная канфігурацыя лакацыі"
     },
     {
       "source": "Location to edit is no longer available",
@@ -956,15 +956,15 @@
     },
     {
       "source": "App closed. VPN was off.",
-      "target": "Праграмие закрыто. VPN был выключен."
+      "target": "Праграма закрыта. VPN быў выключаны."
     },
     {
       "source": "Activated all subscriptions",
-      "target": "Активированы все падпіскі"
+      "target": "Усе падпіскі актываваны"
     },
     {
       "source": "All subscriptions selected",
-      "target": "Выбраны все падпіскі"
+      "target": "Выбраны ўсе падпіскі"
     },
     {
       "source": "Subscription selected",
@@ -972,7 +972,7 @@
     },
     {
       "source": "Locations copied to clipboard",
-      "target": "Лакацыі скопированы в буфер абмену"
+      "target": "Лакацыі скапіяваны ў буфер абмену"
     },
     {
       "source": "Locations export canceled",
@@ -980,7 +980,7 @@
     },
     {
       "source": "Routing rules copied to clipboard",
-      "target": "Правілы маршрутызацыі скопированы в буфер абмену"
+      "target": "Правілы маршрутызацыі скапіяваны ў буфер абмену"
     },
     {
       "source": "Routing rules export canceled",
@@ -998,27 +998,27 @@
   "legacyReplacements": [
     {
       "source": " locations refreshed",
-      "target": " лакацый абнаўлено"
+      "target": " лакацый абноўлена"
     },
     {
       "source": " location refreshed",
-      "target": " лакацыя абнаўлена"
+      "target": " лакацыя абноўлена"
     },
     {
       "source": "Subscription auto-refresh set to ",
-      "target": "Автоабнаўление падпіскі: "
+      "target": "Аўтаабнаўленне падпіскі: "
     },
     {
       "source": "Validation settings saved: ",
-      "target": "Наладки праверки захаванены: "
+      "target": "Налады праверкі захаваны: "
     },
     {
       "source": " • batch ",
-      "target": " • группа "
+      "target": " • памер пакета: "
     },
     {
       "source": " • retries ",
-      "target": " • повторные попытки "
+      "target": " • паўтораў: "
     },
     {
       "source": "off",
@@ -1026,11 +1026,11 @@
     },
     {
       "source": "custom interval",
-      "target": "свой интервал"
+      "target": "свой інтэрвал"
     },
     {
       "source": "all subscriptions",
-      "target": "все падпіскі"
+      "target": "усе падпіскі"
     },
     {
       "source": "selected subscription",
@@ -1038,11 +1038,11 @@
     },
     {
       "source": "VPN stopped. App mode: ",
-      "target": "VPN спынлен. Рэжым праграмия: "
+      "target": "VPN спынены. Рэжым праграмы: "
     },
     {
       "source": "Proxy stopped. App mode: ",
-      "target": "Проксі спынлен. Рэжым праграмия: "
+      "target": "Проксі спынены. Рэжым праграмы: "
     },
     {
       "source": "VPN started on ",
@@ -1054,7 +1054,7 @@
     },
     {
       "source": "Restoring VPN: ",
-      "target": "Восстановление VPN: "
+      "target": "Аднаўленне VPN: "
     },
     {
       "source": "VPN stopped. Will reconnect on next launch.",
@@ -1066,7 +1066,7 @@
     },
     {
       "source": "Refreshing ",
-      "target": "Абнаўление "
+      "target": "Абнаўленне "
     },
     {
       "source": "Starting VPN with the new best location...",
