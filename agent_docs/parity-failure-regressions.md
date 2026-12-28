@@ -7,6 +7,28 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Linux terminal shutdown and installer preflight (2026-12-28)
+
+Fast Checks at `a75dfafd` found a signal shutdown timeout. Thread dumps
+on JDK 17 showed the terminal reader retaining its monitor during repeated
+polls while the shutdown hook waited to restore the terminal. The signal
+test and `concurrentCloseRestoresTheTerminalAndEndsThePollingLoop` failed
+on the preserved source. A separate reader lock and a session check after
+the poll let the hook restore the terminal. All ten PTY tests then passed
+repeatedly, including hangup, interrupt, termination and job control.
+
+Two disposable updater guests stopped before installation. Ubuntu's
+privileged shell reset the private mask to 022. Fedora resolved programs
+through its merged system directories in a different order. Check the
+mask inside the privileged program and select the canonical executable
+directory before lookup. The mask and path tests reproduce both failures
+and the original rejection conditions. Fresh boots passed the affected
+steps. The capacity tests exercise transient memory pressure, paging and
+a process disappearing mid-observation. A new complete read is allowed
+only before the corresponding action. An interrupted action keeps its
+original claim. See `.runtime/tui-240/` under `ci6-term9`, `direct-mask9`,
+`direct-path9` and `direct-capacity9` for the private evidence.
+
 ## Linux subscription actions and controller messages (2026-12-28)
 
 The automated Linux comparison at `5a50fd24` matched every pixel.

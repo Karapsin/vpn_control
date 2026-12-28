@@ -77,6 +77,7 @@ run_check python3 scripts/test_linux_public_install_negative.py -k test_arch_
 run_check python3 scripts/test_linux_tui.py
 run_check python3 scripts/test_linux_tui_package.py
 run_check python3 scripts/test_linux_tui_rpm_update.py
+run_check python3 -m unittest discover -s scripts -p 'test_linux_tui_*.py'
 run_check python3 scripts/test_linux_acceptance_common.py
 run_check python3 scripts/test_linux_acceptance_arch.py
 run_check python3 scripts/test_linux_acceptance_desktop.py

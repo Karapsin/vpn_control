@@ -12,6 +12,7 @@ import sun.misc.SignalHandler
 
 /** One foreground Linux terminal. Never open /dev/tty behind redirected stdin or stdout. */
 internal class LinuxTerminal : AutoCloseable {
+    private val readLock = Any()
     private val decoder = TuiInputDecoder()
     private val input = ByteArray(8192)
     private val suspendRequested = AtomicBoolean()
@@ -60,18 +61,24 @@ internal class LinuxTerminal : AutoCloseable {
         TuiSize(80, 24)
     }
 
-    @Synchronized
-    fun read(timeoutMillis: Int): List<TuiEvent> {
-        check(original != null)
-        if (Thread.currentThread().isInterrupted) return listOf(TuiEvent.End)
-        if (suspendRequested.getAndSet(false)) return listOf(TuiEvent.Key(TuiKey.SUSPEND))
-        // Keep JVM shutdown, suspension and resize responsive even during an otherwise long wait.
-        val timeout = decoder.pollTimeout(timeoutMillis.coerceIn(0, 250), now())
-        when (poll(STDIN, POLLIN, timeout)) {
-            -1 -> return listOf(TuiEvent.End)
-            0 -> return decoder.idle(now())
+    fun read(timeoutMillis: Int): List<TuiEvent> = synchronized(readLock) {
+        val session: Memory
+        val timeout = synchronized(this) {
+            session = original ?: return listOf(TuiEvent.End)
+            if (Thread.currentThread().isInterrupted) return listOf(TuiEvent.End)
+            if (suspendRequested.getAndSet(false)) return listOf(TuiEvent.Key(TuiKey.SUSPEND))
+            decoder.pollTimeout(timeoutMillis.coerceIn(0, 250), now())
         }
-        return readInput()
+        // Serialize readers, but let the shutdown hook restore the terminal during an idle poll.
+        val ready = poll(STDIN, POLLIN, timeout)
+        synchronized(this) {
+            // The terminal may have been closed or handed to an authorization prompt meanwhile.
+            when {
+                original !== session || ready < 0 -> listOf(TuiEvent.End)
+                ready == 0 -> decoder.idle(now())
+                else -> readInput()
+            }
+        }
     }
 
     private fun readInput(): List<TuiEvent> {

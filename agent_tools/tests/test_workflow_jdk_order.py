@@ -69,6 +69,19 @@ GRADLE_TEXT_ONLY = frozenset((
     # Its tests create inert scripts and never invoke the installation command.
     "scripts/integration/linux_tui_package.py",
     "scripts/test_linux_tui_package.py",
+    # These readers hash the wrapper, inspect --skip-build stages or verify prebuilt
+    # packages. The update server only serves the pair in the disposable guest.
+    "scripts/integration/linux_tui_assets.py",
+    "scripts/integration/linux_tui_fedora_stage.py",
+    "scripts/integration/linux_tui_guest_check.py",
+    "scripts/integration/linux_tui_package_recipe.py",
+    "scripts/integration/linux_tui_package_stage.py",
+    "scripts/integration/linux_tui_receipts.py",
+    "scripts/integration/linux_tui_update_commands.py",
+    "scripts/test_linux_tui_package_recipe.py",
+    "scripts/test_linux_tui_package_stage.py",
+    "scripts/test_linux_tui_receipts.py",
+    "scripts/test_linux_tui_update_stage.py",
     # Imports check_launcher to inspect the packaged CLI configuration.
     "scripts/test_android_parity.py",
     "scripts/test_ci_failure_discovery.py",

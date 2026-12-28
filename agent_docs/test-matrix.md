@@ -39,6 +39,17 @@ Linux terminal changes require `TuiParityTest`, `DesktopCliParityTest`,
 `DesktopGuiParityTest` and the rest of `:desktopApp:test`. Run
 `python3 scripts/test_linux_tui.py`, `python3 scripts/test_linux_tui_package.py`
 and `python3 scripts/test_linux_tui_rpm_update.py`.
+Run `python3 -m unittest discover -s scripts -p 'test_linux_tui_*.py'`
+to check the installed client procedures, input records and failure cases.
+The fifteen procedures in `scripts/integration/linux_tui_profiles.py`
+cover 420 named outcomes on each route. T01–T03 exercise fresh packages.
+T01 also covers native desktop actions, autostart, subscriptions, simultaneous
+clients, traffic and interrupted SSH sessions. T04–T06 upgrade the actual
+published v2.3.19 packages. T07–T15 use separate test-only pairs built
+from one revision for keyboard, mixed and mouse installations. Every
+installer run requires all six cancellation and dismissal results before
+the protected action. Preserve each guest's original decisions, receipts
+and reviewed shutdown separately from the synthetic tests.
 Use `scripts/integration/linux_tui_package.py` for fresh and upgrade installs
 in disposable guests. Run the installed launcher against
 `scripts/linux_tui_acceptance.py --tier full --method all` with both

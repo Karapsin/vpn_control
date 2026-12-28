@@ -168,8 +168,16 @@ All 12 affected runs then passed on PTY and xterm. The updated client
 passed 1,722 desktop tests with 136 skips, and 1,115 Android and shared
 tests. Strict catalog checks covered all 66 languages.
 
-Next, complete the remaining direct cases, repeat the frozen cases through
-MCP, and record the reviewed desktop baselines. Windows secure desktop
+At `a75dfafd` all four packages passed CI. The Linux review accepted 139
+unchanged scenes and two localized action changes. The signal shutdown
+failure reproduced in a PTY and passed after the reader lock change.
+Direct discovery exercised keyboard, mixed and mouse installations on
+all three package families across development builds. Each installation
+had its own disposable boot and six cancellation and dismissal cases.
+The current acceptance inventory names 140 outcomes per input method.
+
+Next, run the frozen cases directly and through MCP on identical inputs,
+and record the reviewed Windows baselines. Windows secure desktop
 capture still needs disposable storage. Exhaustive integration, exact visual
 review and stable publication remain outstanding. Only the v2.4.0 macOS
 visual review is excepted from this release.

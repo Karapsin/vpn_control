@@ -7,6 +7,8 @@ import com.sun.jna.Platform
 import com.sun.jna.Pointer
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -125,6 +127,14 @@ class LinuxTerminalTest {
         send("\u0003")
         assertRestored(awaitOutput(EXIT_SCREEN))
         assertEquals(0, exitCode())
+    }
+
+    @Test
+    fun concurrentCloseRestoresTheTerminalAndEndsThePollingLoop() = withPty {
+        assertEntered(awaitOutput("#ready#"))
+        send("c")
+        assertRestored(awaitOutput(EXIT_SCREEN))
+        assertEquals(0, exitCode(), "Polling must return End on close")
     }
 
     @Test
@@ -305,6 +315,18 @@ internal object LinuxTerminalProbe {
                         terminal.write("#resumed#")
                     }
                     is TuiEvent.Click -> terminal.write("#click#")
+                    TuiEvent.Text("c") -> {
+                        // Model the shutdown hook racing a frontend that immediately polls again.
+                        val started = CountDownLatch(1)
+                        val reader = FutureTask {
+                            while (TuiEvent.End !in terminal.read(100)) started.countDown()
+                        }
+                        Thread(reader, "polling-client").start()
+                        started.await()
+                        terminal.close()
+                        reader.get()
+                        return
+                    }
                     TuiEvent.Text("f") -> error("Simulated failure")
                     else -> Unit
                 }
