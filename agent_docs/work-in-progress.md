@@ -235,6 +235,16 @@ with 84 shell restorations. Repeat all 15 direct and 15 MCP procedures on
 freshly verified inputs before integration, visual review and publication.
 
 
+All five workflows passed at `c6494353` and dev reached that commit.
+The first 12 direct guests passed 399 workflows with 603 terminal
+restorations. The next guest completed the mouse-only update and
+powered off. The host failed to certify the final observation.
+Independent verification closed its reservation. The unknown result
+blocks the rest of that campaign. See the [failure index](parity-failure-regressions.md)
+for the diagnostic and bounded observation tests. Start all 15 direct
+and 15 MCP guests on fresh verified inputs, then complete integration,
+release visual review and publication. Keep the macOS package gate.
+
 # Android GUI/CLI parity ledger
 
 ## Android admission on 2026-12-24

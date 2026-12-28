@@ -16,6 +16,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Add installed Linux terminal checks for upgrades, shared sessions and updates on Ubuntu, Fedora and Arch.
 - Add reviewed Windows screenshots and improve error reports for installed Linux terminal checks.
 - Make Linux terminal tests wait for refreshed subscription counts and distinguish keyboard navigation from screen updates.
+- Harden Linux terminal package checks against short-lived host processes and report the exact check that failed.
 
 ### Visual verification
 

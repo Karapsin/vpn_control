@@ -14,6 +14,38 @@ def need(ok, reason):
         raise ValueError(reason)
 
 
+class DiagnosticTest(unittest.TestCase):
+    def test_refusal_reports_the_call_site_of_the_real_shared_guard(self):
+        def probe():
+            need(False, "private fixture detail")
+
+        def with_source(function, filename):
+            # Use the same bytecode with a controlled filename on the offline observer.
+            return type(function)(function.__code__.replace(co_filename="/private/" + filename), function.__globals__)
+
+        def observe(probe):
+            probe()
+
+        observer = with_source(observe, "tui_capacity.py")
+        guard = with_source(probe, "tui_manifest.py")
+        try:
+            observer(guard)
+        except ValueError as error:
+            expected = "tui_capacity.py@" + str(observe.__code__.co_firstlineno + 1)
+            self.assertEqual(policy.refusal_site(error, guard), expected)
+            self.assertTrue(policy.refusal_site(error).startswith("tui_manifest.py@"))
+            self.assertNotIn("private", policy.refusal_site(error, guard))
+        else:
+            self.fail("Shared guard should refuse the observation")
+
+    def test_no_message_or_unknown_path_in_site(self):
+        try:
+            need(False, "private diagnostic value")
+        except ValueError as error:
+            self.assertEqual(policy.refusal_site(error, need), "unavailable")
+        self.assertEqual(policy.refusal_site(ValueError("unraised")), "unavailable")
+
+
 class Fixture:
     """Only the observer's exception and sample protocol, with no system resources."""
     need = staticmethod(need)
@@ -318,6 +350,276 @@ class Visibility(unittest.TestCase):
         except ValueError as exc:
             self.assertFalse(policy.vanished_process(f, exc, check=f.check, clock=f))
         self.assertEqual((f.lstats, f.now), (0, 10))
+
+
+class Scheduler(unittest.TestCase):
+    """The protected observer's tuple format. Nothing here inspects a live service."""
+
+    @staticmethod
+    def service(state, *, name="systemd", ticks=b"300", mode=0o40555, peak=b"8192 kB", inode=111):
+        identity = (state, b"1", b"300", b"300", b"0", b"2", ticks, b"4194304")
+        owner = 1000 if name == "systemd" else 0
+        metadata = ((1, inode, mode, 1000, 1000), (1, 112, 0o120777, owner, 0),
+                    (1, 113, 0o100444, owner, 0))
+        return name, identity, (metadata, peak)
+
+    class Observer(Fixture):
+        def __init__(self, *rows):
+            super().__init__(*rows)
+            self.manifest = {"hostBootId": "747cb59f-b702-40e3-bae4-e457f8b20e16"}
+            self.host = self.end = self.manifest["hostBootId"]
+            self.before = {400: Scheduler.service(b"R"), 401: Scheduler.service(b"S", name="sing-box")}
+            self.after = self.before.copy()
+            self.after[400] = Scheduler.service(b"S")
+            self.first_vms, self.last_vms = [], []
+            self.repeat = self.missing = False
+
+        @staticmethod
+        def same(a, b):
+            return a == b
+
+        def measurement(self, pair, vms, *, launch):
+            super().measurement(*pair)
+            need(not launch or (not vms and min(r["availableMemoryBytes"] for r in pair) >= 70), "budget")
+
+        def census(self, m, phase, *, birth):
+            host = self.host
+            initial_services = self.before.copy()
+            initial = self.first_vms.copy()
+            self.actors(birth)
+            a = self.sample()
+            self.sleep(1.5)
+            b = self.sample()
+            self.actors(birth)
+            current = self.last_vms.copy()
+            current_services = (self.after if self.repeat or self.scans == 2 else self.before).copy()
+            if not self.missing:
+                final_host = self.end
+            need(self.same(initial, current) and initial_services == current_services and final_host == host,
+                 "census_changed")
+            self.measurement([a, b], current, launch=phase in ("bootstrap", "start"))
+            self.completed += 1
+            self.original = dict(phase=phase, samples=[a, b], vms=current)
+            return self.original
+
+        def inspect(self, phase="exited", birth=None):
+            return policy.census(self, self.manifest, phase, birth=birth, **self.args)
+
+    def test_vanished_unrelated_pid_in_either_exited_scan(self):
+        for when in (1, 2):
+            f = Fixture()
+            f.fail_scan = when
+            self.assertIs(f.inspect("exited"), f.original)
+            self.assertEqual((f.scans, f.reads, f.lstats, f.completed), (when + 2, 2 * when, 1, 1))
+            self.assertEqual(f.events["reading-exited-00"]["reason"], "process_visibility_unknown")
+
+    def test_scheduler_change_requires_two_new_identical_scans(self):
+        for phase in policy.PHASES:
+            with self.subTest(phase=phase):
+                f = self.Observer()
+                birth = None
+                if phase == "running":
+                    birth = dict(qemuPid=500, startTicks=121)
+                    f.first_vms = [dict(pid=500, startTicks=121, configuredMemoryBytes=6 << 30)]
+                    f.last_vms = [f.first_vms[0].copy()]
+                if phase == "exited":
+                    f.before, f.after = f.after, f.before
+                    f.after[401] = self.service(b"R", name="sing-box")
+                result = f.inspect(phase, birth)
+                self.assertIs(result, f.original)
+                self.assertEqual((f.scans, f.reads, f.completed), (4, 4, 1))
+                event = f.events[f"reading-{phase}-00"]
+                self.assertEqual(event["reason"], "census_changed")
+                self.assertLess(event["readings"][-1]["at"], result["samples"][0]["observedAtUnixMs"])
+                self.assertNotIn("systemd", repr(event))
+                self.assertNotIn("sing-box", repr(event))
+
+    def test_other_changes_and_incomplete_service_identity_hold(self):
+        old = self.service(b"R")
+        for changed in (self.service(b"D"), self.service(b"S", name="sing-box"), self.service(b"S", ticks=b"301"),
+                        self.service(b"S", mode=0o40500), self.service(b"S", peak=b"8193 kB"),
+                        self.service(b"S", inode=110), (old[0], (b"S",), old[2]), (old[0], old[1], ())):
+            f = self.Observer()
+            f.after[400] = changed
+            self.assert_held(f)
+        for kwargs in (dict(name="unknown"), dict(mode=0o40777), dict(ticks=b"0"), dict(peak=b"0 kB")):
+            f = self.Observer()
+            f.before[400], f.after[400] = self.service(b"R", **kwargs), self.service(b"S", **kwargs)
+            self.assert_held(f)
+        for pid in (1, -1, True, "400"):
+            f = self.Observer()
+            f.before[pid], f.after[pid] = f.before.pop(400), f.after.pop(400)
+            self.assert_held(f)
+        f = self.Observer()
+        f.after.pop(401)
+        self.assert_held(f)
+
+    def assert_held(self, f, phase="exited", birth=None):
+        with self.assertRaises(ValueError):
+            f.inspect(phase, birth)
+        self.assertEqual((f.scans, f.completed), (2, 0))
+
+    def test_boot_vm_and_observer_provenance_cannot_be_inferred(self):
+        for field, value in (("missing", True), ("host", "other"), ("end", "other"),
+                             ("first_vms", [dict(pid=123)]), ("last_vms", [dict(pid=123)])):
+            f = self.Observer()
+            setattr(f, field, value)
+            self.assert_held(f)
+        f = self.Observer()
+        f.host = f.end = "other"
+        self.assert_held(f)
+        f = self.Observer()
+        f.first_vms = f.last_vms = [dict(pid=400, startTicks=121, configuredMemoryBytes=6 << 30)]
+        self.assert_held(f, "running", dict(qemuPid=400, startTicks=121))
+
+        class Indirect(self.Observer):
+            def census(self, *args, **kwargs):
+                return super().census(*args, **kwargs)
+        self.assert_held(Indirect())
+
+    def test_scheduler_change_does_not_mask_resource_or_observer_failure(self):
+        for row in (dict(oom=1), dict(out=19), dict(out=21), dict(free=0), dict(free=9), dict(physical=99)):
+            self.assert_held(self.Observer({}, row))
+        self.assert_held(self.Observer(dict(available=60), {}), "start")
+        f = self.Observer({}, {}, dict(oom=1), dict(oom=1))
+        with self.assertRaises(ValueError):
+            f.inspect()
+        self.assertEqual(f.scans, 4)
+        f = self.Observer()
+        f.repeat = True
+        with self.assertRaisesRegex(ValueError, "expired"):
+            f.inspect()
+        self.assertEqual((f.completed, f.now - 10), (0, 270))
+
+
+class Standalone(unittest.TestCase):
+    """The owner also needs a fresh actor scan outside a sampled census."""
+    TREE = PurePosixPath("/fixture")
+
+    class Observer(Fixture):
+        failures, delay, reuse = 1, 0, False
+        state, uid, ticks, flags = b"S", 1000, 1200, 0
+        first = None
+
+        def actors(self, tree, wanted=None):
+            self.scans += 1
+            self.now += self.delay
+            self.seen = tree, wanted
+            if self.scans > self.failures:
+                self.completed += 1
+                self.inventory = [] if wanted is None else [dict(pid=wanted["qemuPid"])]
+                return self.inventory
+            if self.scans > 1 and not self.reuse:
+                self.pid += 1
+            proc, pid = self.PROC, self.pid
+            path, denied, uid = proc / str(pid), self.denied, self.uid
+            state, ticks, flags = self.state, self.ticks, self.flags
+            name, exe, comm = self.name, self.exe, self.name.encode() + b"\n"
+            first = self.first or f"{pid} ({name}) ".encode() + state + b" 1 1 1"
+            try:
+                self.readlink(path / "exe")
+            except (FileNotFoundError, ProcessLookupError):
+                need(False, "process_visibility_unknown")
+
+    def scan(self, f, wanted=None, retired=None):
+        return policy.actors(f, self.TREE, wanted, retired_pid=retired, **f.args)
+
+    def test_unrelated_exit_replaces_the_whole_standalone_scan(self):
+        for wanted, retired in ((None, None), (dict(qemuPid=32, startTicks=500), None), (None, 32)):
+            f = self.Observer()
+            # Before the policy the owner called this observer directly.
+            result = self.scan(f, wanted, retired) if hasattr(policy, "actors") else f.actors(self.TREE, wanted)
+            self.assertIs(result, f.inventory)
+            self.assertIs(f.seen[0], self.TREE)
+            self.assertIs(f.seen[1], wanted)
+            self.assertEqual((f.scans, f.lstats, f.completed, f.reads), (2, 1, 1, 0))
+            self.assertEqual(f.events, {"actors-00": dict(reason="process_visibility_unknown", elapsed=0.1)})
+
+    def test_direct_success_and_each_failed_scan_have_distinct_custody(self):
+        for failures in (0, 3):
+            f = self.Observer()
+            f.failures = failures
+            self.assertIs(self.scan(f), f.inventory)
+            self.assertEqual((f.scans, f.lstats, f.completed), (1 + failures, failures, 1))
+            self.assertEqual(list(f.events), [f"actors-{i:02d}" for i in range(failures)])
+            self.assertEqual(f.checks, 2 + 3 * failures)
+
+    def test_never_retry_guest_protected_or_malformed_observations(self):
+        for key, value in (("name", "qemu-system"), ("name", "emulator"), ("name", "sing-box"),
+                           ("first", b"905503 (systemd) S 1 1 1"), ("uid", 1001), ("pid", 1),
+                           ("denied", True), ("state", b"Z"), ("ticks", True), ("flags", 0x00200000),
+                           ("wrong_file", True), ("exe", "already-observed"), ("link_error", errno.ESRCH),
+                           ("link_error", errno.EACCES), ("hidden", True)):
+            f = self.Observer()
+            setattr(f, key, value)
+            with self.subTest(key=key, value=value), self.assertRaises((ValueError, PermissionError)):
+                self.scan(f)
+            self.assertEqual((f.scans, f.lstats, len(f.events)), (1, 0, 1))
+            self.assertEqual(f.events["actors-00"], dict(reason="refused", elapsed=round(f.now - 10, 3)))
+        for live in (False, True):
+            f = self.Observer()
+            with self.assertRaisesRegex(ValueError, "process_visibility_unknown"):
+                self.scan(f, dict(qemuPid=f.pid, startTicks=33) if live else None, None if live else f.pid)
+            self.assertEqual((f.scans, f.lstats), (1, 0))
+
+    def test_reused_nested_and_unconfirmed_disappearance(self):
+        def nested(path):
+            def deeper():
+                raise FileNotFoundError(errno.ENOENT, "fixture", str(path))
+            deeper()
+
+        for key, value in (("readlink", nested), ("lstat", nested), ("after_error", None),
+                           ("after_error", errno.EACCES), ("after_error", errno.ESRCH)):
+            f = self.Observer()
+            setattr(f, key, value)
+            with self.subTest(key=key), self.assertRaises((ValueError, OSError)):
+                self.scan(f)
+            self.assertEqual((f.scans, f.completed, len(f.events)), (1, 0, 1))
+        f = self.Observer()
+        f.reuse, f.failures = True, 2
+        with self.assertRaisesRegex(ValueError, "process_visibility_unknown"):
+            self.scan(f)
+        self.assertEqual((f.scans, f.lstats, len(f.events)), (2, 1, 2))
+
+    def test_invalid_exclusions_refused_before_any_scan(self):
+        for wanted, retired in ((None, 1), (None, True), (None, "9"), ({}, None),
+                                (dict(qemuPid=2, startTicks=True), None),
+                                (dict(qemuPid=2, startTicks=8), 3)):
+            f = self.Observer()
+            with self.assertRaises(ValueError):
+                self.scan(f, wanted, retired)
+            self.assertEqual((f.scans, f.checks), (0, 0))
+
+    def test_attempt_and_time_bounds_even_when_last_scan_succeeds(self):
+        for failures, delay, attempts in ((5, 0, 4), (1, 1.1, 2), (1, 2.0, 1)):
+            f = self.Observer()
+            f.failures, f.delay = failures, delay
+            with self.assertRaisesRegex(ValueError, "expired"):
+                self.scan(f)
+            self.assertEqual((f.scans, len(f.events)), (attempts, failures if failures == 1 else 4))
+
+    def test_guards_and_audits_never_replay(self):
+        f = self.Observer()
+
+        def guarded():
+            if f.lstats:
+                raise InterruptedError
+
+        f.args["check"] = guarded
+        with self.assertRaises(InterruptedError):
+            self.scan(f)
+        self.assertEqual((f.scans, f.lstats, len(f.events)), (1, 1, 1))
+        calls = []
+
+        def refused(*args):
+            calls.append(True)
+            raise ValueError("process_visibility_unknown")
+
+        f = self.Observer()
+        f.args["audit"] = refused
+        with self.assertRaises(ValueError):
+            self.scan(f)
+        self.assertEqual((f.scans, calls), (1, [True]))
 
 
 if __name__ == "__main__":

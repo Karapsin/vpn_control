@@ -9,6 +9,28 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Linux terminal controls and package checks (2026-12-28)
 
+Ubuntu T13 at `c6494353` recorded six update cancellations and the
+mouse-only install. The original idle decision, authenticated shutdown
+and QEMU exit succeeded. The host refused terminal proof before the
+post-exit observation. It reported the common assertion helper, losing
+the failing condition. Independent closure of the reservation left
+the worker result unknown. Keep this campaign closed. The original
+records and observer sources are under `.runtime/tui-240/unknown19/`.
+
+The diagnostic test reported the helper on the frozen code and now
+reports the calling check without exception text. Separate controlled
+probes reproduced two possible causes with the archived observer. An
+unrelated process lost its executable link just before its directory
+disappeared. A protected service moved between running and sleeping
+across two otherwise identical scans. Neither cause can be attributed
+to T13 from its log. The original scans failed both probes. The fixed
+policy discards the failed reading and requires a complete fresh scan
+after proving disappearance or verifying both boot readings, service
+identities, VM generations and measurements. Permission changes, PID
+reuse, resource faults and expired observations still refuse admission.
+`test_linux_tui_capacity_window.py` runs in release hygiene. Repeat the
+entire direct and MCP matrix on independent packages and deployments.
+
 Ubuntu T01 at `dde03d0c` recorded 17 Tabs and one Return after closing
 Mirror. From that row, Tab 16 selects Refresh Active and Tab 17 selects
 Refresh All. The mixed PTY saw two requests where it expected one.

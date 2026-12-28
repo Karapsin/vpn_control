@@ -5,17 +5,35 @@ successful census. The caller retains the original guards and records each failu
 """
 import errno
 import math
+import stat
 from pathlib import PurePosixPath
 import time
 
 QUIET = {"bootstrap": 3, "admit": 3, "promotion": 8, "terminal-proof": 3}
 PHASES = ("bootstrap", "start", "running", "exited")
-TRANSIENT = ("host_pressure", "unstable_sample", "invalid_sample", "process_visibility_unknown")
+TRANSIENT = ("host_pressure", "unstable_sample", "invalid_sample", "process_visibility_unknown", "census_changed")
 
 
 def _need(condition):
     if not condition:
         raise ValueError("unqualified capacity observation")
+
+
+def refusal_site(error, *guards):
+    """Report the check that refused an observation without exception text or caller data."""
+    allowed = {"direct.py", "tui_capacity.py", "tui_identity.py", "tui_manifest.py",
+               "linux_tui_capacity_window.py", "linux_acceptance_boot.py", "linux_acceptance_guest.py",
+               "linux_tui_package.py", "vm_workflow.py", "native_environment.py", "native_fixture_storage.py"}
+    location = "unavailable"
+    trace = error.__traceback__
+    while trace:
+        frame = trace.tb_frame
+        name = PurePosixPath(frame.f_code.co_filename).name
+        if name in allowed and not any(frame.f_code is fn.__code__ and frame.f_globals is fn.__globals__
+                                       for fn in (_need, *guards)):
+            location = f"{name}@{trace.tb_lineno}"
+        trace = trace.tb_next
+    return location
 
 
 def _origin(error, *functions):
@@ -139,6 +157,58 @@ def _elapsed(clock, start):
     return elapsed
 
 
+def _standalone_pid(cap, tree, error):
+    if type(error) is not ValueError or error.args != ("process_visibility_unknown",):
+        return None
+    frames = _origin(error, actors, cap.actors, cap.need)
+    if not frames:
+        return None
+    # The comm read must still describe the non-VM process in the first stat.
+    row = frames[1].f_locals
+    pid, name, state, first = (row.get(k) for k in ("pid", "name", "state", "first"))
+    if not (row.get("tree") is tree and row.get("services") is None
+            and type(pid) is int and pid > 1 and type(name) is str and name.isprintable()
+            and type(state) is bytes and type(first) is bytes
+            and first.startswith(f"{pid} ({name}) ".encode() + state + b" ")
+            and type(row.get("comm")) is bytes and type(row.get("exe")) is str
+            and all(type(row.get(k)) is int and 0 <= row[k] < 2**63 for k in ("uid", "ticks", "flags"))):
+        return None
+    return pid
+
+
+def actors(cap, tree, wanted=None, *, check, audit, clock=time, retired_pid=None):
+    """Repeat only a standalone read-only actor scan. The owner prefixes audit names per scan."""
+    _need(wanted is None or (_birth(wanted) and wanted["qemuPid"] > 1))
+    _need(retired_pid is None or (wanted is None and type(retired_pid) is int and retired_pid > 1))
+    start, vanished = clock.monotonic(), set()
+    for attempt in range(4):
+        check()
+        if _elapsed(clock, start) >= 2:
+            break
+        try:
+            result = cap.actors(tree, wanted)
+        except Exception as error:
+            reason = "refused"
+            try:
+                pid = _standalone_pid(cap, tree, error)
+                if pid is None or pid == retired_pid or pid in vanished:
+                    raise
+                if attempt == 3 or _elapsed(clock, start) + 0.1 >= 2:
+                    break
+                if not vanished_process(cap, error, birth=wanted, check=check, clock=clock):
+                    raise
+                vanished.add(pid)
+                reason = "process_visibility_unknown"
+            finally:
+                audit(f"actors-{attempt:02d}", dict(reason=reason, elapsed=round(_elapsed(clock, start), 3)))
+        else:
+            check()
+            if _elapsed(clock, start) < 2:
+                return result
+            break
+    raise ValueError("actor observation expired")
+
+
 def wait_stable(cap, phase, *, check, audit, clock=time):
     """Require consecutive quiet intervals before the normal admission guards."""
     _need(phase in QUIET)
@@ -181,10 +251,67 @@ def wait_stable(cap, phase, *, check, audit, clock=time):
     raise ValueError("no stable resource window")
 
 
-def _classify(cap, error, birth, check, clock, note):
+def _protected_signature(cap, service):
+    """The observer validates each protected identity twice. Exclude only the R/S byte."""
+    _need(type(service) is tuple and len(service) == 3)
+    name, fields, snapshot = service
+    _need(type(name) is str and name in cap.PROTECTED and not name.startswith(cap.NAMES)
+          and type(fields) is tuple and len(fields) == 8
+          and type(fields[0]) is bytes and fields[0] in (b"R", b"S")
+          and all(type(n) is bytes and 0 < len(n) <= 20 and n.isdigit() for n in fields[1:])
+          and not int(fields[4]) & 0x00200000 and int(fields[5]) > 0 and int(fields[6]) > 0
+          and type(snapshot) is tuple and len(snapshot) == 2)
+    metadata, peak = snapshot
+    _need(type(metadata) is tuple and len(metadata) == 3 and all(
+        type(row) is tuple and len(row) == 5 and all(type(n) is int and n >= 0 for n in row)
+        and row[1] > 0 for row in metadata))
+    directory, link, cmd = metadata
+    owner = directory[3] if name == "systemd" else 0
+    limit = (4 * 1024 if name == "sing-box" else 512) * 1024
+    _need(directory[0] == link[0] == cmd[0] and directory[3] > 0 and cmd[3] == link[3] == owner
+          and stat.S_ISDIR(directory[2]) and not directory[2] & 0o022 and stat.S_ISLNK(link[2])
+          and stat.S_ISREG(cmd[2]) and not cmd[2] & 0o222
+          and type(peak) is bytes and 4 <= len(peak) <= 10 and peak.endswith(b" kB")
+          and peak[:-3].isdigit() and not peak.startswith(b"0") and int(fields[7]) % 1024 == 0
+          and 0 < int(fields[7]) // 1024 <= int(peak[:-3]) < limit)
+    return name, fields[1:], snapshot
+
+
+def _scheduler_only(cap, values, manifest, phase, birth, readings):
+    """Discard a pair only when every other protected and VM observation is identical."""
+    host = values.get("host")
+    initial, current = values.get("initial"), values.get("current")
+    before, after = values.get("initial_services"), values.get("current_services")
+    if not (values.get("m") is manifest and values.get("phase") == phase and values.get("birth") is birth
+            and type(host) is str and host and host == values.get("final_host") == manifest.get("hostBootId")
+            and type(initial) is type(current) is list and cap.same(initial, current)
+            and len(current) == int(birth is not None)
+            and type(before) is type(after) is dict and before and before.keys() == after.keys()
+            and all(type(pid) is int and pid > 1 for services in (before, after) for pid in services)
+            and before != after and "a" in values and "b" in values):
+        return False
+    if birth is not None and not (birth["qemuPid"] not in before and type(current[0]) is dict
+                                  and current[0].get("pid") == birth["qemuPid"]
+                                  and current[0].get("startTicks") == birth["startTicks"]):
+        return False
+    for pid in before:
+        if _protected_signature(cap, before[pid]) != _protected_signature(cap, after[pid]):
+            return False
+    # census_changed precedes measurement. Apply its exact pure guard before permitting a new pair.
+    pair = [values["a"], values["b"]]
+    readings.extend(map(_sample, pair))
+    cap.measurement(pair, current, launch=phase in ("bootstrap", "start"))
+    return _steady(*readings)
+
+
+def _classify(cap, error, birth, check, clock, note, manifest, phase):
     reason = note["reason"]
     if reason not in TRANSIENT:
         return False
+    if reason == "census_changed":
+        frames = _origin(error, cap.census, cap.need)
+        return bool(frames) and error.__context__ is None and _scheduler_only(
+            cap, frames[0].f_locals, manifest, phase, birth, note["readings"])
     source = {"host_pressure": cap.sample, "process_visibility_unknown": cap.actors}.get(reason, cap.measurement)
     frames = _origin(error, cap.census, source, cap.need)
     if not frames:
@@ -227,7 +354,7 @@ def census(cap, manifest, phase, *, birth=None, check, audit, clock=time):
             known = type(error) is ValueError and len(error.args) == 1 and type(error.args[0]) is str
             note = dict(reason=error.args[0] if known and error.args[0] in TRANSIENT else "refused", readings=[])
             try:
-                if not _classify(cap, error, birth, check, clock, note):
+                if not _classify(cap, error, birth, check, clock, note, manifest, phase):
                     raise
                 for reading in note["readings"]:
                     if not _comparable(last, reading):
