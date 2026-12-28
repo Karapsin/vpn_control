@@ -13,6 +13,7 @@ import com.kardinal.vpncontrol.control.ControlOperationRegistry
 import com.kardinal.vpncontrol.control.ControlRuntimeConfiguration
 import com.kardinal.vpncontrol.control.ControlSettingsLogic
 import com.kardinal.vpncontrol.control.ControlSettingsPlan
+import com.kardinal.vpncontrol.model.ControlOperationId
 import com.kardinal.vpncontrol.model.ControlValue
 import com.kardinal.vpncontrol.model.ControlPlatform
 import com.kardinal.vpncontrol.model.AppMode
@@ -449,7 +450,7 @@ class DesktopAppService internal constructor(
     internal fun activeDesktopMode(): AppMode? =
         connectionLifecycle.currentRuntimeMode().takeIf { state.isVpnRunning }
 
-    internal fun hasPendingRuntimeChanges(): Boolean = state.isVpnRunning &&
+    internal fun hasPendingRuntimeChanges(running: Boolean = state.isVpnRunning): Boolean = running &&
         connectionLifecycle.activeConfiguration?.hasPendingChanges(state) == true
 
     fun activateSelection(targetId: String): Result<Unit> = subscriptionManagementService.activateSelection(targetId)
@@ -1087,9 +1088,15 @@ class DesktopAppService internal constructor(
         captureDesktopPresentation(this, controllerId)
 
     @Synchronized internal fun controlReadSnapshot(command: com.kardinal.vpncontrol.model.ControlCommand): DesktopControlReadSnapshot =
-        if (command.operation == com.kardinal.vpncontrol.model.ControlOperationId.LOGS)
-            DesktopControlReadSnapshot(controlMetadata(), logCursorJournal.read(command.arguments))
-        else DesktopControlInspection.read(this, command, controlMetadata())
+        when (command.operation) {
+            ControlOperationId.LOGS -> DesktopControlReadSnapshot(controlMetadata(), logCursorJournal.read(command.arguments))
+            ControlOperationId.STATS -> {
+                val running = connectionLifecycle.isRuntimeRunning()
+                val metadata = DesktopControlMetadata(configurationRevision, hasPendingRuntimeChanges(running))
+                DesktopControlReadSnapshot(metadata, state.liveStatistics(command, running))
+            }
+            else -> DesktopControlInspection.read(this, command, controlMetadata())
+        }
 
     @Synchronized internal fun controlSnapshot(controllerId: String): com.kardinal.vpncontrol.model.ControlSnapshot {
         val captured = connectionLifecycle.activeConnection

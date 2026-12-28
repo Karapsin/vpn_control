@@ -280,6 +280,58 @@ class DesktopGuiParityTest {
         } finally { directory.toFile().deleteRecursively() }
     }
 
+    @Test fun combinedUpdateCloseLeavesCheckedAndPreparedUpdatesAvailableToOtherClients() {
+        for (scene in listOf("update-ready", "update-failed", "update-up-to-date")) {
+            assertEquals(emptyList(), combinedUpdateActions(scene, "update-close"), scene)
+        }
+    }
+
+    @Test fun combinedUpdateEscapeClosesTheReadyDialogWithoutCancelling() {
+        assertEquals(emptyList(), combinedUpdateActions("update-ready", "update-close", escape = true))
+    }
+
+    @Test fun combinedUpdateCancelStillRequestsTransferCancellation() {
+        for (scene in listOf("update-checking", "update-downloading", "update-verifying")) {
+            assertEquals(listOf(UPDATES_CANCEL), combinedUpdateActions(scene, "update-cancel"), scene)
+        }
+    }
+
+    private fun combinedUpdateActions(scene: String, action: String, escape: Boolean = false): List<ControlOperationId> {
+        val directory = Files.createTempDirectory("vpn-combined-update")
+        try {
+            val fixture = Fixture(directory, GuiProbe(UPDATES_STATUS, "", scene))
+            val shown = mutableStateOf(false)
+            runDesktopComposeUiTest(width = 1280, height = 900) {
+                setContent {
+                    val scope = rememberCoroutineScope()
+                    fun close(cancelTransfer: Boolean) {
+                        shown.value = false
+                        if (cancelTransfer) scope.launch { fixture.frontend.read(UPDATES_CANCEL) }
+                    }
+                    VpnControlTheme {
+                        DesktopVpnControlApp(
+                            windowProvider = { error("Unexpected native dialog") },
+                            frontend = fixture.frontend,
+                            onCheckAndDownloadUpdate = { shown.value = true },
+                            onDismissOrCancelUpdate = ::close,
+                            onInstallUpdate = { error("Unexpected installation") },
+                            showUpdateDialog = shown.value,
+                        )
+                    }
+                }
+                onNodeWithTag("main-settings").performClick()
+                onNodeWithTag("settings-update").performClick()
+                val button = onNodeWithTag(action).assertIsEnabled()
+                if (escape) button.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Escape) }
+                else button.performClick()
+                waitForIdle()
+                assertFalse(shown.value)
+                onNodeWithTag(action).assertDoesNotExist()
+            }
+            return fixture.requests.map { it.command.operation }
+        } finally { directory.toFile().deleteRecursively() }
+    }
+
     @Test fun independentUpdateRetryUsesTheCheckedDownloadWithoutAnotherCheck() {
         val writes = inspectUpdate("update-failed", compatibleAsset = true) {
             onNodeWithTag("update-check").assertIsEnabled()
@@ -347,7 +399,6 @@ class DesktopGuiParityTest {
                 for (probe in probes) {
                     val fixture = Fixture(directory, probe)
                     runOnIdle { subject.value = fixture }
-                    waitForIdle()
                     try {
                         exercise(fixture)
                     } catch (failure: Throwable) {
@@ -386,8 +437,10 @@ class DesktopGuiParityTest {
             onNodeWithTag("disconnect").assertExists()
             onNodeWithTag("stop-proxy").assertDoesNotExist()
         }
-        for (tag in probe.clicks.split(' ').filter(String::isNotEmpty)) {
-            await("Missing $tag") { has(tag) }
+        val clicks = probe.clicks.split(' ').filter(String::isNotEmpty)
+        for ((index, tag) in clicks.withIndex()) {
+            // The first button is on the settled screen. Later actions may wait for a dialog or a document.
+            if (index != 0) await("Missing $tag") { has(tag) }
             if (tag == "profile-delete-confirm") {
                 assertTrue(fixture.requests.none { it.command.operation == SUBSCRIPTIONS_DELETE })
                 onNodeWithTag("profile-delete-target").assertTextEquals("Work")
@@ -410,7 +463,14 @@ class DesktopGuiParityTest {
                 }
             }
             button.assertIsEnabled().performClick()
-            waitForIdle()
+            // Start the transition and sample the settled tab or menu. The following
+            // lookup still waits for the UI, including any remaining animation frames.
+            if (tag.startsWith("tab-") || tag == "main-settings") {
+                mainClock.advanceTimeByFrame()
+                mainClock.advanceTimeBy(256L)
+            }
+            // The next semantics lookup synchronizes with Compose. Settle the last click before reading the owner.
+            if (index == clicks.lastIndex) waitForIdle()
         }
         if (probe.rendered != null) {
             await("No rendered ${probe.rendered}") { has(probe.rendered) }

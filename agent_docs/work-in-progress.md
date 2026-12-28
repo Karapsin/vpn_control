@@ -128,6 +128,36 @@ A test counted 32,895 probes on the old setup and passed with bounded
 preparation. All 19 cleanup tests passed with the full admission checks.
 Timing probes now identify the active portable test on interruption.
 
+A Linux VM preflight counted three unavailable block volumes against
+tmpfs. The original refused a 20 GiB bootstrap on the actual 27 GiB
+destination. The fix identified that mount and kept every existing
+reservation. The same read-only comparison still refused Windows. All
+25 storage tests passed. See the [failure record](parity-failure-regressions.md).
+
+At `64568b21` all 141 Linux scenes were inspected. The 46 unchanged
+scenes matched exactly. The next comparison needs the 70 new terminal
+baselines and 25 reviewed desktop changes. All 69 hosted Windows scenes
+were inspected, including the seven native regions and their frames.
+The secure desktop is still required before recording any Windows image.
+
+The extended input suite passed all 54 cases in an isolated Linux session,
+with 1,614 actions, 84 shell restorations and no navigation keys in either
+mouse pass. The new cases save the same diagnostics bytes by operation
+ID in the terminal and CLI, import a document on the second directory
+page and remove the 101st rule. An independent native window test toggled
+Force TCP fallback in Compose and restored it from xterm. The CLI
+confirmed both revisions and the window displayed both values. Repeat
+the expanded suite on packaged guests.
+
+All four package workflows passed at `64568b21`. Fast Checks still
+requires the Windows baselines. Regression tests reproduced two additional
+client differences. In the combined Update dialog, Close and Esc cancelled
+the shared transfer even at Ready. Both now close the dialog locally.
+The explicit Cancel action still cancels a transfer. During restart, CLI
+statistics reported a retired proxy as running until its replacement
+started. A paused restart now checks actual liveness, elapsed time and
+pending changes through both the CLI and the presentation snapshot.
+
 Next, complete the remaining direct cases, repeat the frozen cases through
 MCP, and record the reviewed desktop baselines. Windows secure desktop
 capture still needs disposable storage. Exhaustive integration, exact visual

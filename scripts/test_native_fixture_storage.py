@@ -169,6 +169,94 @@ class StoragePlansTest(unittest.TestCase):
     def test_detached_pool_survives_reboot_without_charging_local_disk(self):
         self.detached_pool(storage)
 
+    def _detached_block_claim(self):
+        pool = self.root / "volume"
+        guest = pool / "retained"
+        guest.mkdir(parents=True)
+        binding = {"uuid": "76543210-1234-1234-1234-123456789012", "mount": str(pool)}
+        disk = guest / "disk.qcow2"
+        with mock.patch.object(storage, "_filesystem", return_value=binding), mock.patch.object(
+                shutil, "disk_usage", return_value=shutil._ntuple_diskusage(1024**4, 0, 100 * storage.GIB)):
+            self.ledger.reserve("retained", "windows", "start", guest, [
+                {"path": str(disk), "capacityBytes": 70 * storage.GIB}])
+        return disk
+
+    @staticmethod
+    def _mount(tmpdir, *, kind=b"tmpfs", mount=b"901", device=None, duplicate=False,
+               fdinfo=b"pos:\t0\nmnt_id:\t901\n", truncated=False):
+        device = tmpdir.stat().st_dev if device is None else device
+        pair = f"{os.major(device)}:{os.minor(device)}".encode()
+        record = mount + b" 23 " + pair + b" / /tmp rw,relatime - " + kind + b" tmpfs rw\n"
+        original = Path.read_bytes
+
+        def observe(path):
+            if path.parent == Path("/proc/self/fdinfo"):
+                return fdinfo
+            if path == Path("/proc/self/mountinfo"):
+                return record[:-10] if truncated else record * (2 if duplicate else 1)
+            return original(path)
+
+        return mock.patch.object(Path, "read_bytes", observe)
+
+    def test_linux_tmpfs_is_distinct_from_a_detached_block_volume(self):
+        disk = self._detached_block_claim()
+        before = self.ledger._read()
+        with mock.patch.object(storage, "_device_uuid", return_value=None), self._mount(self.root), mock.patch.object(
+                shutil, "disk_usage", return_value=shutil._ntuple_diskusage(1024**4, 0, 27 * storage.GIB)):
+            for stage, required in (("bootstrap", 20), ("start", 6)):
+                observed = self.ledger.check("linux", stage, self.root / "next")
+                self.assertEqual(observed["otherOwnedGrowthBytes"], 0)
+                self.assertEqual(observed["requiredBytes"], required * storage.GIB)
+            with self.assertRaisesRegex(storage.FixtureStorageError, "fixture_storage_filesystem_changed"):
+                self.ledger.check("linux", "start", disk.parent)
+            with self.assertRaisesRegex(storage.FixtureStorageError, "fixture_storage_filesystem_changed"):
+                self.ledger.settle("retained", retire=True)
+        self.assertEqual(self.ledger._read(), before)
+
+    def test_unidentified_and_mismatched_mounts_still_owe_the_full_claim(self):
+        disk = self._detached_block_claim()
+        with mock.patch.object(storage, "_device_uuid", return_value=None), mock.patch.object(
+                shutil, "disk_usage", return_value=shutil._ntuple_diskusage(1024**4, 0, 27 * storage.GIB)):
+            for changes in (dict(kind=b"ext4"), dict(kind=b"overlay"), dict(mount=b"902"),
+                            dict(device=self.root.stat().st_dev + 1), dict(duplicate=True), dict(truncated=True),
+                            dict(fdinfo=b""), dict(fdinfo=b"mnt_id: 901 extra"), dict(fdinfo=b"mnt_id: unknown"),
+                            dict(fdinfo=b"mnt_id: 901\nmnt_id: 901\n")):
+                with self.subTest(changes=changes), self._mount(self.root, **changes), self.assertRaisesRegex(
+                        storage.FixtureStorageError, "fixture_disk_capacity_insufficient"):
+                    self.ledger.check("linux", "bootstrap", self.root)
+            with self._mount(self.root):
+                with self.assertRaisesRegex(storage.FixtureStorageError, "fixture_disk_capacity_insufficient"):
+                    self.ledger.check("windows", "start", self.root)
+                disk.symlink_to(self.root / "missing")
+                with self.assertRaisesRegex(storage.FixtureStorageError, "fixture_storage_path_redirected"):
+                    self.ledger.check("linux", "bootstrap", self.root)
+                disk.unlink()
+                disk.touch()
+                with self.assertRaisesRegex(storage.FixtureStorageError, "fixture_disk_capacity_insufficient"):
+                    self.ledger.check("linux", "bootstrap", self.root)
+                disk.unlink()
+                original = Path.lstat
+
+                def inaccessible(path):
+                    if path == disk:
+                        raise PermissionError
+                    return original(path)
+
+                with mock.patch.object(Path, "lstat", inaccessible), self.assertRaisesRegex(
+                        storage.FixtureStorageError, "fixture_disk_capacity_insufficient"):
+                    self.ledger.check("linux", "bootstrap", self.root)
+
+    def test_tmpfs_local_claims_and_working_headroom_still_apply(self):
+        self._detached_block_claim()
+        with mock.patch.object(storage, "_device_uuid", return_value=None), self._mount(self.root), mock.patch.object(
+                shutil, "disk_usage", return_value=shutil._ntuple_diskusage(1024**4, 0, 27 * storage.GIB)):
+            self.claim("local", 8 * storage.GIB)
+            observed = self.ledger.check("linux", "start", self.root)
+            self.assertEqual(observed["otherOwnedGrowthBytes"], 8 * storage.GIB)
+            self.assertEqual(observed["headroomBytes"], 2 * storage.GIB)
+            with self.assertRaisesRegex(storage.FixtureStorageError, "fixture_disk_capacity_insufficient"):
+                self.ledger.check("linux", "bootstrap", self.root)
+
     def test_no_implicit_migration_or_unvalidated_binding(self):
         with mock.patch.object(storage, "_device_uuid", return_value=None), mock.patch.object(
                 shutil, "disk_usage", return_value=shutil._ntuple_diskusage(1024**4, 0, 32 * storage.GIB)):

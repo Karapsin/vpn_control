@@ -1367,6 +1367,27 @@ beforeimage and writer state, including unsubmitted attempts. No accounting
 change closes a guest operation or authorizes a restart. Private evidence
 is under `resume-20261216-0952/mount-accounting/`.
 
+### Linux tmpfs and detached volumes (2026-12-27)
+
+A Linux bootstrap on tmpfs with 27 GiB free required 18 GiB plus 2 GiB of
+headroom. The preflight charged three detached Windows block volumes to
+tmpfs because tmpfs has no block UUID. The original source at `64568b21`
+reproduced the capacity refusal on the same path and unchanged ledger.
+The fixed preflight admitted the Linux request and still refused Windows.
+The held attempt ended before any VM or reservation. Keep its identity
+closed and use a new deployment for the complete guest exercise.
+
+For Linux only, an open directory's mount ID, device number and kernel
+filesystem type can prove that tmpfs differs from a UUID-bound block
+volume. Every disk on the detached volume must be absent. Unknown or
+ambiguous mounts and disk access errors keep the full charge. Same-volume
+claims, headroom and the refusal to start inside a detached mount remain.
+This does not settle any claim. The three storage regressions in
+`scripts/test_native_fixture_storage.py` run in release hygiene. Two failed
+on the preserved source and all three passed on the fix, including negative
+cases. The original denial, read-only recheck and test logs are under
+`.runtime/tui-240/storage6/` and `.runtime/tui-240/boot04c/`.
+
 ### Private Windows fixture preparation and storage
 
 Run the three routine Fast Checks modules with

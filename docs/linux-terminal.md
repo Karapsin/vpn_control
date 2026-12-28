@@ -35,6 +35,12 @@ same state directory to share the connection.
    Open **Operations** to follow progress, view a result, or cancel a
    running job that supports cancellation.
 
+To save another copy of a diagnostics report that the controller still
+holds, open **Operations**, select the completed `diagnostics.export` job
+and choose **Export Diagnostics**. Pick a new filename. This saves the
+original report. To capture current activity, choose **Export Diagnostics**
+from a primary tab.
+
 **Exit**, `q` and `Ctrl+C` leave the controller running. Closing SSH also leaves
 an active connection running. Choose **Disconnect** to stop the connection.
 To stop the controller as well, choose **Actions → Stop the controller and
@@ -59,7 +65,9 @@ Type or paste free text into the focused field. Printable shortcuts become
 ordinary text there. Use `Ctrl+U` to clear the field and `Tab` to move out.
 The file browser accepts a path or lets you click through directories. Use
 **Parent directory** to go up, `~` for your home directory and `./` for the
-launch directory. Choose an unused name for exports. Keep exported
+launch directory. For long file and direct domain lists, use the **◀**
+and **▶** buttons beside the item range to change pages. You can also
+search across pages. Choose an unused name for exports. Keep exported
 configurations and QR images private. Reveal masked fields only when your
 screen is private.
 

@@ -9,6 +9,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Keep the right location selected after subscription refreshes, edit locations and subscriptions from QR images, and reopen Linux workspaces with Unicode names after updates.
 - Keep terminal input out of the shell after exit, preserve custom refresh intervals, and verify the selected update before installation.
 - Clarify subscription editing in the desktop app and terminal, and show the direct domain count once.
+- Keep downloaded updates when closing the desktop dialog, show accurate connection times during restarts, and save earlier diagnostics from the terminal.
 
 ### Visual verification
 

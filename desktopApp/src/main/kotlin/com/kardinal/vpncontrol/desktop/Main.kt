@@ -300,8 +300,10 @@ private fun DesktopApplication(
         }
     }
 
-    fun dismissOrCancelUpdate() {
+    fun dismissOrCancelUpdate(cancelTransfer: Boolean) {
         updateDialogRequested = false
+        // Closing this window must leave a checked or prepared update with the shared owner.
+        if (!cancelTransfer) return
         updateJob?.cancel()
         updateJob = null
         coroutineScope.launch {
@@ -536,7 +538,7 @@ internal fun DesktopVpnControlApp(
     windowProvider: () -> ComposeWindow,
     frontend: DesktopFrontendClient,
     onCheckAndDownloadUpdate: () -> Unit,
-    onDismissOrCancelUpdate: () -> Unit,
+    onDismissOrCancelUpdate: (cancelTransfer: Boolean) -> Unit,
     onInstallUpdate: (DesktopPresentationSnapshot) -> Unit,
     actionScope: kotlinx.coroutines.CoroutineScope? = null,
     executeCommand: suspend (DesktopCliCommand) -> DesktopCliResponse = frontend::execute,
@@ -965,7 +967,8 @@ internal fun DesktopVpnControlApp(
     }
     AppUpdateDialog(
         state = state.appUpdate,
-        onDismiss = onDismissOrCancelUpdate,
+        onDismiss = { onDismissOrCancelUpdate(false) },
+        onCancelTransfer = { onDismissOrCancelUpdate(true) },
         onRetry = onCheckAndDownloadUpdate,
         onInstall = { onInstallUpdate(ownerFrame) },
         onOpenReleaseNotes = {

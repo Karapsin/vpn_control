@@ -1,6 +1,7 @@
 package com.kardinal.vpncontrol.desktop
 
 import com.kardinal.vpncontrol.HomeSshRouteLogic
+import com.kardinal.vpncontrol.MainUiState
 import com.kardinal.vpncontrol.control.*
 import com.kardinal.vpncontrol.data.DiagnosticsSanitizer
 import com.kardinal.vpncontrol.model.*
@@ -35,14 +36,17 @@ internal fun Map<String, ControlValue>.withDisabledSshPortDefaults(): Map<String
     }
 }
 
+/** Replacement can retire the old child before committing the new session. Keep the
+ * committed history, using the caller's single liveness observation for elapsed time. */
+internal fun MainUiState.liveStatistics(command: ControlCommand, running: Boolean): Result<Map<String, ControlValue>> {
+    val observed = if (isVpnRunning == running) this else copy(isVpnRunning = running)
+    return ControlReadLogic.read(observed, command, System.currentTimeMillis())
+}
+
 /** Called only under the service commit monitor. No frontend draft or native UI is consulted. */
 internal fun captureDesktopPresentation(service: DesktopAppService, owner: String): DesktopPresentationSnapshot {
     val state = service.state
     val runtime = service.controlSnapshot(owner)
-    // Runtime replacement retires the old process before committing the next session.
-    // Use the same liveness observation for the status card and its elapsed time.
-    val statisticsState = if (state.isVpnRunning == runtime.runtimeRunning) state
-        else state.copy(isVpnRunning = runtime.runtimeRunning)
     fun text(value: String): ControlValue = ControlValue.Text(DiagnosticsSanitizer.redactText(value))
     fun number(value: Int): ControlValue = ControlValue.IntegerValue(value.toLong())
     fun flag(value: Boolean): ControlValue = ControlValue.BooleanValue(value)
@@ -106,8 +110,8 @@ internal fun captureDesktopPresentation(service: DesktopAppService, owner: Strin
             "selectedServer" to text(state.selectedProfileServer.takeIf { state.selectedProfileName.isNotBlank() }.orEmpty()),
             "runtimeDetails" to service.runtimePresentation().values(),
         )),
-        "statistics" to ControlValue.ObjectValue(ControlReadLogic.read(
-            statisticsState, ControlCommand(ControlOperationId.STATS), System.currentTimeMillis()).getOrThrow()),
+        "statistics" to ControlValue.ObjectValue(state.liveStatistics(
+            ControlCommand(ControlOperationId.STATS), runtime.runtimeRunning).getOrThrow()),
         "update" to ControlValue.ObjectValue(mapOf(
             "phase" to ControlValue.Text(update.phase.name.lowercase()),
             "currentVersion" to text(update.currentVersion), "availableVersion" to text(update.availableVersion),

@@ -40,6 +40,7 @@ fun AppUpdateDialog(
     onInstall: () -> Unit,
     onOpenReleaseNotes: () -> Unit,
     inspection: UpdateInspectionActions? = null,
+    onCancelTransfer: () -> Unit = onDismiss,
 ) {
     if (!state.showDialog) return
     val strings = LocalAppStrings.current
@@ -165,7 +166,7 @@ fun AppUpdateDialog(
         dismissButton = {
             val cancel = busy && inspection == null
             OutlinedButton(
-                onClick = onDismiss,
+                onClick = if (cancel) onCancelTransfer else onDismiss,
                 enabled = inspection != null || state.phase != AppUpdatePhase.INSTALLING || state.installSession != null,
                 modifier = Modifier
                     .padding(end = 4.dp)

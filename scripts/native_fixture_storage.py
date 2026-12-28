@@ -73,6 +73,43 @@ def _filesystem(directory):
     return {"uuid": uuid, "mount": str(path)}
 
 
+def _linux_tmpfs(directory, device):
+    """Prove the exact open destination is backed by tmpfs, which cannot be the UUID-bound block device."""
+    try:
+        fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            target = os.fstat(fd)
+            if target.st_dev != device:
+                return False
+            details = Path(f"/proc/self/fdinfo/{fd}").read_bytes()
+            entry, = (line for line in details.splitlines() if line.startswith(b"mnt_id:"))
+            key, mount = entry.split()
+            if key != b"mnt_id:" or not mount.isdigit():
+                return False
+            rows = Path("/proc/self/mountinfo").read_bytes().splitlines()
+            row, = (line for line in rows if line.startswith(mount + b" "))
+            before, after = row.split(b" - ", 1)
+            fields, filesystem = before.split(), after.split()
+            number = f"{os.major(device)}:{os.minor(device)}".encode("ascii")
+            return (len(fields) >= 6 and fields[1].isdigit() and fields[2] == number
+                    and len(filesystem) == 3 and filesystem[0] == b"tmpfs"
+                    and os.path.samestat(target, directory.stat()))
+        finally:
+            os.close(fd)
+    except (OSError, ValueError, IndexError, AttributeError):
+        return False
+
+
+def _absent(path):
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return True
+    except OSError:
+        pass
+    return False
+
+
 def _require_attached(plan):
     if "filesystem" in plan:
         binding = plan["filesystem"]
@@ -269,7 +306,7 @@ class StoragePlans:
         raise FixtureStorageError("fixture_storage_writer_not_absent")
 
     @staticmethod
-    def _growth(plan, device, seen):
+    def _growth(plan, device, seen, *, linux_directory=None):
         if plan["state"] == "retired":
             return 0
         destination = _existing_directory(plan["directory"])
@@ -280,8 +317,9 @@ class StoragePlans:
             # Charge the full claim if the original is mounted elsewhere or
             # the candidate device cannot be positively distinguished.
             target = _device_uuid(device)
-            if target and target != binding["uuid"] and not any(
-                    Path(d["path"]).exists() for d in plan["disks"]):
+            distinct = (target != binding["uuid"] if target else
+                        linux_directory is not None and _linux_tmpfs(linux_directory, device))
+            if distinct and all(_absent(Path(d["path"])) for d in plan["disks"]):
                 return 0
             return max(plan["workingBytes"], sum(d["capacityBytes"] for d in plan["disks"]))
         if destination.stat().st_dev != device:
@@ -346,7 +384,8 @@ class StoragePlans:
                 if any(path.is_relative_to(binding["mount"]) for path in paths):
                     _need(_filesystem(binding["mount"]) == binding, "fixture_storage_filesystem_changed")
         candidate = max(working, self._growth(current, device, seen)) if current else working
-        retained = sum(self._growth(plan, device, seen) for key, plan in state["plans"].items() if key != current_id)
+        retained = sum(self._growth(plan, device, seen, linux_directory=destination if platform == "linux" else None)
+                       for key, plan in state["plans"].items() if key != current_id)
         free = shutil.disk_usage(destination).free
         _need(type(free) is int and free >= 0, "fixture_disk_observation_unavailable")
         required = candidate + retained + HEADROOM_BYTES

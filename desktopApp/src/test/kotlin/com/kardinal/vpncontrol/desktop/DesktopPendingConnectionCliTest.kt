@@ -44,10 +44,33 @@ class DesktopPendingConnectionCliTest {
         )
         val owner = DesktopControllerOwner(service)
         val client = DesktopRemoteControlSession.connect(this, { owner.session.execute(it) }, 60_000).getOrThrow()
+        fun assertCliStats(frame: DesktopFrontendPresentation) {
+            val lines = mutableListOf<String>()
+            assertEquals(0, DesktopCli.handleArgs(arrayOf("--json", "--controller-id", owner.controllerId, "stats"),
+                printLine = lines::add, requestCommand = { runBlocking { owner.execute(it) } },
+                startHeadlessController = { error("Existing owner required") }))
+            val result = ControlProtocolCodec.decodeResult(lines.single())
+            assertEquals(ControlCode.OK, result.code)
+            assertEquals(frame.runtime.controllerId, result.controllerId)
+            assertEquals(frame.runtime.configurationRevision, result.configurationRevision)
+            val stats = frame.statistics
+            assertEquals(ControlValue.BooleanValue(stats.running), result.data["running"])
+            val elapsed = result.data["elapsedMillis"]
+            if (stats.elapsedMillis == null) assertEquals(ControlValue.Null, elapsed)
+            else assertTrue(elapsed is ControlValue.IntegerValue && elapsed.value >= 0)
+            assertEquals(ControlValue.IntegerValue(assertNotNull(stats.startedAtEpochMillis)), result.data["startedAtEpochMillis"])
+            assertEquals(ControlValue.Null, result.data["stoppedAtEpochMillis"])
+            assertEquals(ControlValue.IntegerValue(stats.successfulStarts), result.data["successfulStarts"])
+            assertEquals(ControlValue.IntegerValue(stats.successfulStops), result.data["successfulStops"])
+            assertEquals(frame.runtime.restartRequired, result.restartRequired)
+        }
         try {
             service.startSelectedLocationProxy().getOrThrow()
+            service.setControlRouting("direct-domains", "pending.example").getOrThrow()
             val before = client.presentation().getOrThrow().frontend
             assertTrue(before.statistics.running)
+            assertTrue(before.runtime.restartRequired)
+            assertCliStats(before)
             assertEquals(1.0, before.settings.refreshCustomHours)
             assertNotNull(before.runtime.activeLocationId)
             val restart = async { service.restartConnection().getOrThrow() }
@@ -55,7 +78,10 @@ class DesktopPendingConnectionCliTest {
                 withTimeout(5_000) { retired.await() }
                 assertTrue(service.state.isVpnRunning)
                 assertFalse(client.refresh().getOrThrow().runtimeRunning)
-                client.presentation().getOrThrow().frontend
+                client.presentation().getOrThrow().frontend.also {
+                    assertFalse(it.runtime.restartRequired)
+                    assertCliStats(it)
+                }
             } finally {
                 publish.complete(Unit)
                 restart.await()
@@ -67,6 +93,8 @@ class DesktopPendingConnectionCliTest {
             assertTrue(during.locations.none { it.active })
             val after = client.presentation().getOrThrow().frontend
             assertTrue(after.statistics.running)
+            assertFalse(after.runtime.restartRequired)
+            assertCliStats(after)
             assertEquals(before.statistics.successfulStarts + 1, after.statistics.successfulStarts)
             assertEquals(before.runtime.activeLocationId, after.runtime.activeLocationId)
         } finally {

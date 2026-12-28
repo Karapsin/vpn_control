@@ -79,14 +79,18 @@ class TuiParityTest {
         }
 
         /** Mutations stop at their real dispatch boundary. Owner readbacks are exercised below. */
-        private fun request(id: ControlOperationId, vararg arguments: Pair<String, String>) {
+        private fun request(
+            id: ControlOperationId,
+            vararg arguments: Pair<String, String>,
+            export: Boolean = id in setOf(LOCATIONS_EXPORT, ROUTING_EXPORT, DIAGNOSTICS_EXPORT),
+        ) {
             val work = assertNotNull(app.pending, "$method $id on ${app.pane.name}")
             val request = work.request
             assertEquals(id, request.command.operation)
             assertEquals(controller, request.controllerId)
             assertFalse(request.interactive)
             assertEquals(app.guard.revision.takeIf { id in DesktopControlSupport.revisionGuardOperations }, request.ifRevision)
-            assertEquals(id in setOf(LOCATIONS_EXPORT, ROUTING_EXPORT, DIAGNOSTICS_EXPORT), work.output != null)
+            assertEquals(export, work.output != null)
             for ((name, expected) in arguments) {
                 assertEquals(ControlValue.Text(expected), request.command.arguments[name], "$id $name")
             }
@@ -280,6 +284,17 @@ class TuiParityTest {
                 if (operation == OPERATIONS_CANCEL) act("confirm")
                 request(operation, "id" to jobId)
             }
+
+            // Saving an earlier report must fetch its original ID, not start a new export.
+            open()
+            val retained = ControlOperation("retained", "test", DIAGNOSTICS_EXPORT, ControlOperationPhase.SUCCEEDED,
+                false, 1, 1, ControlResult(controller, "test", ControlCode.OK, 0, operationId = "retained"))
+            app.observe(app.presentation, listOf(retained), null)
+            act("operations", "job.retained", "export")
+            assertTrue("diagnostics.txt" in text)
+            act("save")
+            request(OPERATIONS_WAIT, "id" to retained.id, export = true)
+            assertFalse(assertNotNull(app.pending?.output).qr)
         }
 
         private fun updates() {

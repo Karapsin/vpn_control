@@ -5,9 +5,11 @@ from __future__ import annotations
 import base64
 from datetime import datetime
 import json
+from pathlib import Path
 import re
 import socket
 import subprocess
+import tempfile
 
 from linux_tui_input import prefix, visible
 from linux_tui_terminal import Pty, need
@@ -307,6 +309,31 @@ def routing(ws):
 
         verify()
         file_transfers(ws, p, "routing", remove, verify)
+        # Select a document past the first 150 directory entries and edit
+        # its 101st rule. Exercise both page controls and the last removal.
+        with tempfile.TemporaryDirectory(prefix="Pages-", dir=ws.files) as temp:
+            folder = Path(temp)
+            for i in range(150):
+                (folder / f"empty-{i:03d}").touch()
+            entries = [f"site-{i:03d}.test" for i in range(101)]
+            rules = json.loads((ws.files / "routing.json").read_bytes())
+            rules["rules"]["direct_domain_suffixes"] = entries
+            (folder / "zz-routing.json").write_text(json.dumps(rules))
+            p.act("Import · File", visible("▸ " + folder.name + "/"))
+            p.act("▸ " + folder.name + "/", "1–150 / 151")
+            p.act("▶", visible("zz-routing.json"))
+            p.act("◀", "1–150 / 151")
+            p.act("▶", visible("zz-routing.json"))
+            p.act("zz-routing.json", visible("Confirm"))
+            p.act("Confirm", committed)
+            need(domains() == entries, "Incomplete import from the second directory page")
+            p.act(prefix("Direct Domains ·"), "1–100 / 101")
+            p.act("▶", visible("− site-100.test"))
+            p.act("◀", "1–100 / 101")
+            p.act("▶", visible("− site-100.test"))
+            p.act("− site-100.test", visible("− site-000.test"))
+            p.act("Save", committed)
+            need(domains() == entries[:-1], "Wrong rule removed from the second page")
         p.detached()
         p.verify()
 
@@ -503,6 +530,24 @@ def credentials(ws):
         for document in (private_file(ws.files / "diagnostics.txt"), (ws.state / "workspace.json").read_bytes(),
                          json.dumps([opening, imported, saved]).encode()):
             need(not any(marker in document for marker in markers), "Private key escaped credential store")
+        back_home(p)
+        original = private_file(ws.files / "diagnostics.txt")
+        prior, = [job for job in ws.data("operations", "list")["operations"]
+                  if job["operation"] == "diagnostics.export" and job["final"]]
+        job = prior["id"]
+        p.act("Operations", job)
+        p.act(re.compile(re.escape(job) + "$"), visible("Export Diagnostics"))
+        p.act("Export Diagnostics", visible("Save"))
+        p.text("File name", ".retained")
+        p.act("Save", committed)
+        second = private_file(ws.files / "diagnostics.txt.retained")
+        output = ws.files / "CLI diagnostics.txt"
+        evidence = ws.cli("operations", "wait", job, "--output", str(output))
+        need(evidence["operationId"] == job and original == second == private_file(output)
+             and original == private_file(ws.files / "diagnostics.txt"),
+             "Retained diagnostics differed between controller, CLI and terminal")
+        p.close(visible(prefix("diagnostics.export")))
+        p.close(visible("Connect"))
         p.detached()
         p.verify()
 
