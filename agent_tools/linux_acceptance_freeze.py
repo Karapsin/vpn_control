@@ -122,7 +122,8 @@ def _definitions(repo, tools, qualified):
             and inventory.PROCEDURES.keys() == set(expected), "Incomplete Linux procedure inventory")
     requirements = matrix.load_requirements(repo / _REQUIREMENTS)
     applicable = {key: set(row["requiredScenarios"]) for key, row in requirements.items()
-                  if (row["platform"] == "linux" and key != "linux-visual") or key == inventory.DOCUMENT}
+                  if (row["platform"] == "linux" and key not in {"linux-visual", "linux-installed-tui"})
+                  or key == inventory.DOCUMENT}
     require(applicable.keys() == set(inventory.REQUIREMENTS)
             and inventory.DOCUMENT_EXCLUSIONS == ("android-48m-heap",)
             and "android-48m-heap" in applicable[inventory.DOCUMENT], "Unexpected Linux requirements")

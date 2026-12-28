@@ -28,13 +28,14 @@ def request(key):
 
 class LinuxDispatch(unittest.TestCase):
     def test_all_cases_have_the_same_finite_schema_before_admission(self):
-        for key in sweep.cases.ALL:
+        for key in (*sweep.cases.ALL, *sweep.tui.CASES):
             good = request(key)
             with self.subTest(key=key):
                 self.assertFalse(server._vm_invalid_before_recovery(PREFIX + "start", good))
                 self.assertEqual(sweep.validate_request("start", good), good)
                 for change in (dict(route="mcp"), dict(serverPid=34), dict(command="run"),
-                               dict(caseId="S03"), dict(schemaVersion=True), dict(role="../role"),
+                               dict(caseId="S03"), dict(caseId="T00"), dict(caseId="T16"),
+                               dict(schemaVersion=True), dict(role="../role"),
                                dict(buildId=good["correlationId"]), dict(correlationId="0" * 36),
                                dict(deploymentId=str(uuid4()) if key == "S01" else good["buildId"])):
                     bad = dict(good, **change)

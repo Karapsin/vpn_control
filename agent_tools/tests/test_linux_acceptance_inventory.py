@@ -45,12 +45,15 @@ class LinuxBehavioralInventory(unittest.TestCase):
         self.assertEqual(Counter(seen), Counter(expected))
         self.assertEqual(Counter(map(inventory.family, expected)), dict(deb=50, rpm=9, arch=5))
 
-    def test_native_registry_is_exhausted_except_android_heap(self):
+    def test_legacy_linux_requirements_exclude_visual_and_installed_tui(self):
         registry = json.loads((ROOT / "agent_tools/native_acceptance_requirements.json").read_bytes())
+        tui, = (item for item in registry["requirements"] if item["requirementId"] == "linux-installed-tui")
+        self.assertEqual(tui["platform"], "linux")
+        self.assertEqual(tui["requiredScenarios"], [f"T{n:02d}" for n in range(1, 16)])
         applicable = {
             item["requirementId"]: set(item["requiredScenarios"])
             for item in registry["requirements"]
-            if (item["platform"] == "linux" and item["requirementId"] != "linux-visual")
+            if (item["platform"] == "linux" and item["requirementId"] not in {"linux-visual", "linux-installed-tui"})
             or item["requirementId"] == "document-persistence-transfer"
         }
         self.assertEqual(set(inventory.REQUIREMENTS), applicable.keys())

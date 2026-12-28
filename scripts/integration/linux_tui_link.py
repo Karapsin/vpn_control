@@ -120,8 +120,49 @@ def checked_boot(journal: Records, root: Path, scope: Scope, boot: Boot):
     return m, member["deployment"], expected, bound["cloud"]
 
 
+def _arch_initialized(raw: bytes) -> bool:
+    """The Arch image installs dependencies and restarts sshd during the final cloud-init stage."""
+    lines = re.sub(rb"\x1b\[[0-9;]{0,16}m", b"", raw).splitlines()
+    prefix = rb"cloud-init\[([1-9]\d*)\]: Cloud-init v\. ([\d.]+) "
+    starts = [(i, m.groups()) for i, line in enumerate(lines)
+              if (m := re.search(prefix + rb"running 'modules:final' at ", line))]
+    ends = [(i, m.groups()) for i, line in enumerate(lines)
+            if (m := re.search(prefix + rb"finished at .*\. Datasource DataSourceNoCloud \[seed=/dev/sr0\]\.", line))]
+    if len(starts) != 1 or len(ends) != 1:
+        return False
+    (start, first), (end, last) = starts[0], ends[0]
+    services = [i for i in range(start + 1, len(lines)) if b"OpenSSH Daemon" in lines[i]]
+    return (first == last and bool(services) and services[-1] < end
+            and lines[services[-1]] == b"[  OK  ] Started OpenSSH Daemon."
+            and list(filter(None, lines[end + 1:])) == [
+                b"[  OK  ] Finished Cloud-init: Final Stage.", b"[  OK  ] Reached target Cloud-init target."])
+
+
+def _before_binding(journal, plan, member, inventory):
+    """Readiness is a prerequisite for the first probe. It grants no guest identity or approval."""
+    need(not {"ask-bind.json", "intent-probe.json", "registration.json", "intent-ready.json"} & inventory,
+         "Guest binding was already requested. Inspect the original observation.")
+    if member["distribution"] != "arch":
+        return
+    root = journal.path.parents[2]
+    deployment = identity(journal.path.name)
+    manifest = _checked(journal, "plan", plan)["manifest"]
+    role = member["role"]
+    need(type(role) is str and re.fullmatch("[a-z][a-z0-9]{0,31}", role))
+    directory = ".runtime/linux-kvm-" + deployment[:8] + "/" + role
+    need(journal.path == root / ".rag_index/linux-tui-boots" / deployment and manifest["repo"] == str(root)
+         and all(manifest[key] == member[key] == value for key, value in (
+             ("deploymentId", deployment), ("distribution", "arch"), ("directory", directory), ("role", role))))
+    folder = root / directory
+    pins = guest.private_dir(folder)
+    log = guest._inspect(folder / "serial.log", {}, "serial.log")
+    need(guest.private_dir(folder) == pins and _arch_initialized(log),
+         "Arch guest initialization is incomplete. Wait for cloud-init and the final sshd restart.")
+
+
 def _owned(journal, plan, member):
-    need(not journal.inventory().intersection({
+    inventory = journal.inventory()
+    need(not inventory.intersection({
         "hold.json", "closure.json", "released.json", "ask-idle.json", "idle.json", "review.json",
     }), "The original session is closing or held")
     try:
@@ -136,6 +177,8 @@ def _owned(journal, plan, member):
     fields = (guest.PROC / str(pid) / "stat").read_bytes().rsplit(b") ", 1)[1].split()
     need(fields[0] not in (b"X", b"x", b"Z") and int(fields[1]) == owner["pid"]
          and int(fields[19]) == member["startTicks"], "The supervised guest changed")
+    if "binding.json" not in inventory:
+        _before_binding(journal, plan, member, inventory)
 
 
 def _prefix(tree, port):

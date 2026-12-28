@@ -731,6 +731,52 @@ also requires `expectedClosingOwner` and `expectedClosingRevision`. These
 closure routes release only the exact lease after their respective fresh
 prelaunch or terminal proofs. No route accepts an arbitrary guest command.
 
+#### Installed Linux terminal acceptance
+
+The `linux-installed-tui` profile has its own build and 15 procedures.
+Use the [terminal inventory](../test-matrix.md) for the expected outcomes.
+Retain the previous public release, the ordinary candidate and the
+same-source updater pair as distinct inputs.
+
+1. Complete direct discovery on non-evidence packages under TEST-007.
+   Stage the qualified packages, updater pair and independent supervisors
+   in `.runtime/linux-tui-<buildId>/{packages,updates,supervisor}` on a
+   clean checkout at the exact published SHA. Use a fresh canonical UUID4
+   for the build. Call `agent_tools.linux_tui_campaign.freeze(repo, source, build_id)` using the absolute checkout path, full commit SHA and build
+   ID. Retain the manifest and the registered artifact originals.
+2. Run `python3 -IB agent_tools/linux_acceptance_sweep.py sweep-eligibility FILE` with only `buildId`. Require 15 cases.
+   For each T01–T15, have the independent supervisor admit a fresh guest,
+   bind its boot and publish its one-use handoff. On Arch, observe the
+   completed NoCloud final stage and last OpenSSH startup in the private
+   serial log before the first binding request. A login prompt can appear
+   while the guest is still replacing the SSH service. If a probe has
+   already started, reconcile the original result without repeating it.
+   Preserve the active reservation. The sweep worker owns the exercise.
+   The operator owns the boot, each phase decision, final review and retirement.
+3. Use the same entry point with `start FILE` and exactly `schemaVersion`
+   (integer 1), `buildId`, `caseId`, `role`, `deploymentId` and
+   `correlationId`. Use a qualified guest role and distinct fresh UUID4s
+   for the deployment and correlation. Inspect each proposed phase and
+   its preceding receipts before approving the exact request. Keep
+   every original transfer. Reconcile all operations before accepting
+   independent review, idle, shutdown and reservation release. Retain
+   the original foreground exit in the boot journal.
+4. Use `status FILE` and `collect FILE` with only the original
+   `correlationId`. Inspect the terminal receipt and release digest.
+   An interrupted request retains its identity and resources. Never
+   repeat an uncertain effect. Follow TEST-001 and TEST-006 for failures.
+5. After all 15 direct passes, use a live MCP session for
+   `vm_workflow` with `linux-acceptance-sweep-eligibility`, then
+   `linux-acceptance-start`, `linux-acceptance-status` and
+   `linux-acceptance-collect` for the same cases using the same build,
+   fresh deployments and new correlations. Save the original SDK
+   requests and replies. The first start reconstructs the direct set.
+   Each further start rechecks the direct receipts and its matching case.
+6. Verify 420 outcomes on each route with `linux_acceptance_sweep.collect_all`.
+   Use `linux_tui_campaign.observation` and independent matrix review.
+   Keep the package, tooling, supervisor, boot, claim and exercise records
+   available for complete replay. Linux visual review remains separate.
+
 #### Linux frozen acceptance
 
 Start with the [64 procedures](../linux-acceptance.md), S01 and S02. Use a

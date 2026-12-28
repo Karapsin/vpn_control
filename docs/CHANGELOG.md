@@ -13,6 +13,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Name the subscription being refreshed in the desktop app and clarify source selection and controller errors in the terminal.
 - Restore the Linux terminal promptly when the session hangs up or receives an interrupt or termination signal.
 - Inspect long fields by mouse in the Linux terminal and prevent hidden actions or a change of source during export.
+- Add installed Linux terminal checks for upgrades, shared sessions and updates on Ubuntu, Fedora and Arch.
 
 ### Visual verification
 

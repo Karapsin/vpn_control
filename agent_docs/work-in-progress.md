@@ -185,6 +185,29 @@ workflows passed. Windows and macOS release hygiene exposed Unix account,
 private archive and temporary path assumptions in the test fixtures.
 The [failure index](parity-failure-regressions.md) records the fixes.
 
+At `6694eaf0` the extended keyboard, mixed and mouse sessions passed on
+PTY and xterm. Review matched 1,614 actions, 84 shell restorations, 72
+closed owners and 582 CLI replies. Each backend exercised 286 clicks
+without navigation keys in its mouse pass. A separate six-case run
+confirmed the long URL can be inspected without editing it. The desktop
+suite passed 1,732 tests with 136 skips. Strict localization passed for
+all 66 catalogs. All four package workflows passed. The Linux preview
+matched all 141 reviewed scenes. Fast Checks still requires the 12 new
+Windows baselines and completion of the full secure desktop review.
+
+Direct rehearsals of the installed driver on the earlier discovery build
+returned 87 Ubuntu outcomes and seven Arch updater outcomes. The first
+Arch probe reset during cloud-init. Its original evidence is retained.
+The [before/after tests](parity-failure-regressions.md) cover readiness
+and held-session reporting. A fresh Arch guest completed all 13 actions
+and restored the terminal after installation and relaunch.
+
+The [installed terminal sweep](tools/parity-worker-recipes.md#installed-linux-terminal-acceptance)
+binds the installed packages and the same-source update pair to 15 cases.
+Each route needs 420 outcomes. Dispatch closure tests require every
+terminal driver. Partial claims, altered originals and duplicate starts
+block acceptance. Discovery packages remain separate.
+
 Next, run the frozen cases directly and through MCP on identical inputs,
 and record the reviewed Windows baselines. Windows secure desktop
 capture still needs disposable storage. Exhaustive integration, exact visual

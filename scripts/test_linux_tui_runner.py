@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 if sys.platform != "linux" or os.geteuid() == 0:
@@ -13,6 +14,7 @@ if sys.platform != "linux" or os.geteuid() == 0:
 from scripts.integration import linux_tui_link as link
 from scripts.integration import linux_tui_profiles as profiles
 from scripts.integration import linux_tui_runner as runner
+from scripts.integration.linux_tui_recipe import document, sha
 from scripts.integration.linux_tui_records import Records, encode
 from scripts.integration.linux_tui_session import Scope
 
@@ -97,6 +99,18 @@ class RunnerTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 observe([row],f"active-{index}")
 
+    def test_original_probe_hold_is_reported_before_loading_an_absent_handoff(self):
+        deployment = self.intent["deploymentId"]
+        path = self.root.path / ".rag_index" / "linux-tui-boots" / deployment
+        path.mkdir(mode=0o700, parents=True)
+        journal = Records(path)
+        journal.put("hold.json", encode(dict(phase="probe", plan="a" * 64, where="private", when=1)))
+        before = journal.read("hold.json")
+        with self.assertRaisesRegex(ValueError, "Guest readiness probe is held"):
+            runner.identity(self.root.path, self.frozen, self.intent)
+        self.assertEqual(journal.inventory(), {"hold.json"})
+        self.assertEqual(before, journal.read("hold.json"))
+
     def test_fixed_journal_root_has_no_path_parameter(self):
         parent = self.root.path / ".rag_index/linux-tui-boots"
         parent.mkdir(mode=0o700,parents=True)
@@ -110,3 +124,70 @@ class RunnerTest(unittest.TestCase):
         path.symlink_to(self.root.path)
         with self.assertRaises(ValueError):
             runner.journal(self.root.path,self.guest)
+
+
+class ObservationTest(unittest.TestCase):
+    def test_original_review_without_current_build_authority_or_transport(self):
+        from scripts import test_linux_tui_journal as history
+
+        class Boot(history.Completed):
+            def bind(self, distro, warning):
+                plan = document(self.records["plan.json"])
+                self.records["plan.json"] = encode(dict(plan, wrapper=sha(b"fixture")))
+                super().bind(distro, warning)
+                self.boot = replace(self.boot, wrapper=sha(b"fixture"))
+                self.intent = dict(caseId=self.case.case_id, role=self.boot.role, buildId=unique(),
+                                   deploymentId=self.scope.deployment, correlationId=self.scope.correlation,
+                                   sourceSha=self.scope.source, route=self.route)
+                supervisor = dict(wrapper=self.boot.wrapper, check=self.boot.check)
+                target = dict(sha256=self.boot.target, bytes=self.boot.size)
+                self.frozen = dict(schemaVersion=1, profile="linux-installed-tui", cases=profiles.definition(),
+                                   build=dict(correlationId=self.intent["buildId"], sourceSha=self.scope.source),
+                                   packages=dict(assets=dict(deb=target)), supervisors=dict(live=supervisor))
+                self.scope = replace(self.scope, build=self.intent["buildId"], inputs=sha(encode(self.frozen)))
+
+        fixture = history.JournalTest()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        item = fixture.history("T01", "mcp", fixture=Boot)
+        root = item.base
+        runtime = root.path / ".runtime"
+        runtime.chmod(0o700)
+        home = Records(runtime).folder("linux-tui-" + item.scope.build, create=True)
+        suite = home.folder("supervisor", create=True).folder("live", create=True)
+        suite.put("wrapper", b"fixture")
+        checker = suite.path / "guest_check.py"
+        checker.write_bytes(item.boot.observer)
+        checker.chmod(0o600)
+        boots = root.path / ".rag_index" / "linux-tui-boots"
+        boots.mkdir(mode=0o700, parents=True)
+        for path in [item.journal.path, *root.path.glob("op-*.json")]:
+            path.rename(boots / path.name)
+        records = runner.journal(root.path, item.scope.deployment)
+        records.put("handoff.json", encode(runner._mapping(item.frozen, item.intent, item.scope.boot,
+                                                          item.plan, item.binding)))
+        start = dict(observer=732, admitted=history.NOW - 1, scope=item.scope.anchor(),
+                     tokens={key: unique() for key in item.case.tokens})
+        records.put("start.json", encode(start))
+        args = root.path, item.frozen, item.intent
+        session = runner._session(*args)
+        summary, _ = runner._review(session, start, item.transcript, item.data)
+        records.put("exercised.json", encode(summary))
+        exit_file = records.path / "run.exit"
+        exit_file.write_bytes(b"0\n")
+        exit_file.chmod(0o600)
+        args += (session.deployment(),)
+        with patch.object(runner, "_check", side_effect=AssertionError), \
+                patch.object(runner, "_run", side_effect=AssertionError), \
+                patch.object(runner, "authority", side_effect=AssertionError):
+            report = runner.observe(*args)
+            self.assertEqual(report["closure"]["releasedSha256"], item.release)
+            self.assertEqual(len(report["cases"]), 87)
+            for path in (exit_file, records.path / "review.json", records.path / "proof-ssh-pair.json",
+                         records.path / "exercise/000-step-0/out", records.path / "exercise/transcript.json"):
+                with self.subTest(path=path):
+                    old = path.read_bytes()
+                    path.write_bytes(b"1\n")
+                    with self.assertRaises(ValueError):
+                        runner.observe(*args)
+                    path.write_bytes(old)

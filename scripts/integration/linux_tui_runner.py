@@ -78,6 +78,10 @@ class Session:
 
 def _session(repo, frozen, intent) -> Session:
     records = journal(repo, intent["deploymentId"])
+    if records.contains("hold.json"):
+        if records.get("hold").get("phase") == "probe":
+            raise ValueError("Guest readiness probe is held. Inspect the original boot and reservation without retrying.")
+        raise ValueError("The original guest is held. Inspect its journal without retrying.")
     handoff = records.get("handoff")
     plan = _digest(records, "plan")
     request = _mapping(frozen, intent, records.get("binding")["boot"], plan, _digest(records, "binding"))
@@ -158,26 +162,50 @@ def _review(session, start, transcript, data):
     return fields, review
 
 
-def replay(repo, frozen, intent, deployment, *, closed=False):
-    """Rebuild the transfer, command chain, results and independent review from original bytes."""
-    from scripts.integration import linux_tui_journal
-    session = _session(repo, frozen, intent)
-    _check(repo, frozen, intent, session, deployment)
-    records, scope = session.records, session.scope
-    start = _start(session, live=False)
-    transcript, data = _run(repo, frozen, session, start)
+def _verified(session, start, transcript, data):
+    records = session.records
     summary, review = _review(session, start, transcript, data)
     need(same(summary, records.get("exercised")))
     first = records.folder("exercise").folder(transcript["approvals"][0]["path"]).get("request")
     need(start["admitted"] <= first["proposed"])
-    if not closed:
-        return review, data
+    return summary, review
+
+
+def _closed(session, summary, transcript, data):
+    from scripts.integration import linux_tui_journal
+    records, scope = session.records, session.scope
     proof = linux_tui_journal.closed(records, scope, session.boot, transcript, data,
                                      run_exit=records.read("run.exit", 2))
-    _released(authority(repo), scope.deployment, session.member["reservationId"])
-    _check(repo, frozen, intent, session, deployment)
     return dict(summary=summary, closure=proof, boot=scope.boot, cases=list(session.case.expected),
                 decisions=len(transcript["approvals"]), operations=len(transcript["jobs"]))
+
+
+def observe(repo, frozen, intent, deployment):
+    """Reconcile the original submission locally. Certification still requires full closed replay."""
+    session = _session(repo, frozen, intent)
+    need(same(session.deployment(), deployment))
+    start = _start(session, live=False)
+    records = session.records.folder("exercise")
+    transcript, data = records.get("transcript"), records.get("result")
+    summary, _ = _verified(session, start, transcript, data)
+    result = _closed(session, summary, transcript, data)
+    need(same(_session(repo, frozen, intent).deployment(), deployment))
+    return result
+
+
+def replay(repo, frozen, intent, deployment, *, closed=False):
+    """Rebuild the transfer, command chain, results and independent review from original bytes."""
+    session = _session(repo, frozen, intent)
+    _check(repo, frozen, intent, session, deployment)
+    start = _start(session, live=False)
+    transcript, data = _run(repo, frozen, session, start)
+    summary, review = _verified(session, start, transcript, data)
+    if not closed:
+        return review, data
+    result = _closed(session, summary, transcript, data)
+    _released(authority(repo), session.scope.deployment, session.member["reservationId"])
+    _check(repo, frozen, intent, session, deployment)
+    return result
 
 
 def execute(repo, frozen, intent, deployment):

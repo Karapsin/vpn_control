@@ -4401,7 +4401,7 @@ def _linux_acceptance_invalid(action, inputs):
         if (set(inputs) != fields or type(inputs["schemaVersion"]) is not int or inputs["schemaVersion"] != 1
                 or type(inputs["caseId"]) is not str or type(inputs["role"]) is not str
                 or not re.fullmatch(r"[a-z][a-z0-9]{0,31}", inputs["role"])
-                or not re.fullmatch(r"C(?:0[1-9]|1[0-9]|20)|O(?:0[1-9]|1[0-7])|I(?:0[1-9]|1[0-5])|D(?:0[1-9]|1[0-2])|S0[12]", inputs["caseId"])
+                or not re.fullmatch(r"C(?:0[1-9]|1[0-9]|20)|O(?:0[1-9]|1[0-7])|[IT](?:0[1-9]|1[0-5])|D(?:0[1-9]|1[0-2])|S0[12]", inputs["caseId"])
                 or (inputs["role"] == "host") != (inputs["caseId"] == "S01")
                 or (inputs["buildId"] == inputs["deploymentId"]) != (inputs["caseId"] == "S01")
                 or inputs["correlationId"] in (inputs["buildId"], inputs["deploymentId"])):

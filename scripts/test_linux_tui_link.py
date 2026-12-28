@@ -1,5 +1,7 @@
 """The fixed terminal worker cannot synthesize an approval or replay an uncertainty."""
 from pathlib import Path
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -17,6 +19,87 @@ from scripts.integration.linux_tui_session import Scope, Transcript
 
 def fresh():
     return str(uuid.uuid4())
+
+
+class ArchBootTests(unittest.TestCase):
+    """The host can already own the VM while cloud-init is still replacing sshd."""
+
+    START = (b"[   43.339247] cloud-init[412]: Cloud-init v. 26.2.1 running 'modules:final' at "
+             b"Mon, 28 Dec 2026 05:28:05 +0000. Up 43.34 seconds\r\n")
+    SSH = b"[\x1b[0;32m  OK  \x1b[0m] Started \x1b[0;1;39mOpenSSH Daemon\x1b[0m.\r\r\n"
+    END = (b"[   86.008968] cloud-init[412]: Cloud-init v. 26.2.1 finished at Mon, 28 Dec 2026 05:28:48 "
+           b"+0000. Datasource DataSourceNoCloud [seed=/dev/sr0].  Up 85.97 seconds\r\n"
+           b"[  OK  ] Finished Cloud-init: Final Stage.\r\r\n"
+           b"[  OK  ] Reached target \x1b[0;1;39mCloud-init target\x1b[0m.\r\r\n")
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Records(Path(temp.name).resolve())
+        deployment, role = fresh(), "tuit09direct"
+        boots = root.path / ".rag_index" / "linux-tui-boots"
+        boots.mkdir(mode=0o700, parents=True)
+        self.records = Records(boots).folder(deployment, create=True)
+        directory = ".runtime/linux-kvm-" + deployment[:8] + "/" + role
+        path = root.path / directory
+        for folder in (path.parent.parent, path.parent, path):
+            folder.mkdir(mode=0o700)
+        self.serial = path / "serial.log"
+        self.serial.touch(mode=0o600)
+        fields = dict(deploymentId=deployment, role=role, directory=directory, distribution="arch")
+        plan = dict(manifest=dict(fields, repo=str(root.path)))
+        self.plan = sha(encode(plan))
+        self.records.put("plan.json", encode(plan))
+        self.records.put("foreground.json", encode(dict(pid=os.getpid(), plan=self.plan)))
+        child = subprocess.Popen([sys.executable, "-IBS", "-c", "import sys; sys.stdin.buffer.read()"],
+                                 stdin=subprocess.PIPE)
+        self.addCleanup(child.wait, timeout=10)
+        self.addCleanup(child.stdin.close)
+        proc = Path("/proc", str(child.pid), "stat").read_bytes()
+        ticks = int(proc.rsplit(b") ", 1)[1].split()[19])
+        self.member = dict(fields, phase="running", qemuPid=child.pid, startTicks=ticks)
+
+    def verify(self, log):
+        self.serial.write_bytes(log)
+        with self.records.lock("foreground.json"):
+            link._owned(self.records, self.plan, self.member)
+        self.assertEqual(self.records.inventory(), {"plan.json", "foreground.json"})
+
+    def test_member_and_login_prompt_do_not_mean_the_guest_is_ready(self):
+        early = b"vpn-install-x86 login: " + self.START
+        with self.assertRaisesRegex(ValueError, "Arch guest initialization"):
+            self.verify(early)
+        self.verify(early + self.SSH + self.END)
+
+    def test_restarted_daemon_and_completed_nocloud_boot_must_agree(self):
+        full = self.START + self.SSH + self.END
+        for corrupted in (self.START + self.END, full[:-8], full + full,
+                          full.replace(b"DataSourceNoCloud", b"DataSourceOther"),
+                          full.replace(b"412", b"413", 1), full + b"Stopped OpenSSH Daemon.\n"):
+            with self.subTest(log=corrupted), self.assertRaises(ValueError):
+                self.verify(corrupted)
+        self.verify(full)
+        with self.assertRaises(ValueError):
+            self.verify(b"")
+
+    def test_serial_read_allows_access_time_changes_but_refuses_a_link(self):
+        full = self.START + self.SSH + self.END
+        self.serial.write_bytes(full)
+        os.utime(self.serial, ns=(1, self.serial.stat().st_mtime_ns))
+        with self.records.lock("foreground.json"):
+            link._owned(self.records, self.plan, self.member)
+            link._owned(self.records, self.plan, self.member)
+            other = self.serial.with_name("copy.log")
+            self.serial.rename(other)
+            self.serial.symlink_to(other)
+            with self.assertRaisesRegex(ValueError, "Unsafe deployment input"):
+                link._owned(self.records, self.plan, self.member)
+        self.assertEqual(self.records.inventory(), {"plan.json", "foreground.json"})
+
+    def test_pending_decision_cannot_bind_twice(self):
+        self.records.put("ask-bind.json", encode({"issued": 10}))
+        with self.records.lock("foreground.json"), self.assertRaisesRegex(ValueError, "already requested"):
+            link._owned(self.records, self.plan, self.member)
 
 
 class ChannelTests(unittest.TestCase):

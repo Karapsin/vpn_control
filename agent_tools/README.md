@@ -435,6 +435,12 @@ entire set through `vm_workflow`. The local `linux_acceptance_sweep.py`
 entry point handles freeze, eligibility and direct work. The four
 `linux-acceptance-*` actions in `vm_workflow` require a live MCP session.
 
+The [installed terminal sweep](../agent_docs/tools/parity-worker-recipes.md#installed-linux-terminal-acceptance)
+uses the same actions with a separate build ID. Freeze the exact published
+source with `linux_tui_campaign.freeze`. Complete T01–T15 directly, then
+use fresh guests for the MCP pass. Preserve the original approval, release
+and SDK evidence for independent replay.
+
 The [Android procedure inventory and execution guide](../agent_docs/android-acceptance.md)
 covers API 35 and API 29. The local `android_acceptance_sweep` module admits
 frozen builds, runs the 110 direct cases and verifies the direct results.

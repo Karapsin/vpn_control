@@ -41,6 +41,11 @@ Linux terminal changes require `TuiParityTest`, `DesktopCliParityTest`,
 and `python3 scripts/test_linux_tui_rpm_update.py`.
 Run `python3 -m unittest discover -s scripts -p 'test_linux_tui_*.py'`
 to check the installed client procedures, input records and failure cases.
+Check both the [installed terminal sweep](tools/parity-worker-recipes.md#installed-linux-terminal-acceptance)
+and its original SDK boundary with
+`.agent_venv/bin/python -B -m unittest agent_tools.tests.test_linux_tui_campaign agent_tools.tests.test_linux_tui_sweep agent_tools.tests.test_linux_acceptance_mcp`.
+Run `python3 agent_tools/dispatch_source_closure.py` after driver changes.
+
 The fifteen procedures in `scripts/integration/linux_tui_profiles.py`
 cover 420 named outcomes on each route. T01–T03 exercise fresh packages.
 T01 also covers native desktop actions, autostart, subscriptions, simultaneous

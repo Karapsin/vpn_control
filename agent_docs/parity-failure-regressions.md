@@ -9,6 +9,27 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Linux terminal controls and package checks (2026-12-28)
 
+The first Arch updater rehearsal reached a login prompt while cloud-init
+was still installing dependencies. The first SSH connection reset 55
+seconds before initialization finished. The original boot was held
+before any install or exercise. The independent shutdown review found
+no guest work, confirmed the original exit and released its reservation.
+Both disks, the failed probe, boot logs, source and closure remain in
+the private rehearsal records under `.runtime/tui-240/arch-probe15/` and
+the original deployment. The probe was never repeated.
+
+`ArchBootTests` in `scripts/test_linux_tui_link.py` reproduced early
+admission with the supervisor lock and a live child. Arch admission
+now requires a complete matching NoCloud final stage and the last
+successful SSH startup in the owned log. Replay rejected both early
+logs and accepted both finished logs. The reader permits access time
+changes on a read and rejects links. The original private reconciliation
+helper had incorrectly treated an access time change as a write. Its
+before/after checks are retained as `atime-red` and `atime-green`.
+The runner test also reproduced a held probe reported as a missing
+handoff. It now identifies the original held phase before looking for
+the handoff. See `activation15/bind-red.log` and `bind-green.log`.
+
 The second review at `e0391e1e` reproduced source replacement while a
 destination was open, a disabled Save triggered from the filename field,
 and accidental activation of a control scrolled out of view. Five tests

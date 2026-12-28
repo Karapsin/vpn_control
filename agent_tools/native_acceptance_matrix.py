@@ -23,6 +23,8 @@ from typing import Any, Iterator, Mapping
 REQUIREMENTS_PATH = Path(__file__).with_name("native_acceptance_requirements.json")
 RECEIPTS_RELATIVE = Path(".rag_index") / "native-acceptance"
 EQUIVALENCES_DIRECTORY = "equivalences"
+LINUX_TUI_SCHEMA = "linux-installed-tui-matrix-v1"
+LINUX_TUI_LIMIT = 1 << 20
 _SHA = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?$")
 _HASH = re.compile(r"^[0-9a-f]{64}$")
 _TOKEN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
@@ -262,9 +264,12 @@ def _observation(root: Path | str, value: Mapping[str, Any], requirements: Mappi
     linux_shared = (normalized["requirementId"] == "document-persistence-transfer"
                     and normalized["evidenceScope"] == "limited" and "linux" in platforms)
     if normalized["result"] == "passed" and (linux_shared or normalized["requirementId"] in {
-            "linux-native-cli", "linux-owner-lifecycle", "linux-installer-lifecycle"}):
+            "linux-native-cli", "linux-owner-lifecycle", "linux-installer-lifecycle", "linux-installed-tui"}):
         try:
-            from agent_tools import linux_acceptance_matrix as linux
+            if normalized["requirementId"] == "linux-installed-tui":
+                from agent_tools import linux_tui_campaign as linux
+            else:
+                from agent_tools import linux_acceptance_matrix as linux
             linux.validate_observation(Path(root).resolve(strict=True), normalized)
         except (ImportError, OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError) as error:
             raise NativeAcceptanceMatrixError("Linux acceptance needs verified direct and MCP evidence") from error
@@ -277,15 +282,16 @@ def _observation(root: Path | str, value: Mapping[str, Any], requirements: Mappi
             android.validate_observation(Path(root).resolve(strict=True), normalized)
         except (ImportError, OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError, AssertionError) as error:
             raise NativeAcceptanceMatrixError("Android acceptance requires verified procedure or visual evidence") from error
-    _windows_route_rule(root, normalized)
+    _route_document_rule(root, normalized)
     return normalized
 
 
-def _windows_route_rule(root: Path | str, observation: Mapping[str, Any]) -> None:
-    """TEST-002's MCP route rule for a passed Windows matrix record: a requirement whose rows the Windows driver maps must
-    be recorded from that driver's own evidence document, and the document's route is re-derived from its rows
-    (native_scenario_windows.verify_route_document): direct passes of every row, MCP twins of the representative
-    route shapes, and an admitted MCP dry run of every other row."""
+def _route_document_rule(root: Path | str, observation: Mapping[str, Any]) -> None:
+    """Keep installed terminal evidence separate and enforce TEST-002 for Windows.
+
+    Windows records that the driver maps require the driver's own document.
+    Its validator re-derives direct passes, MCP twins and admission dry runs.
+    """
     if observation["result"] != "passed":
         return
     try:
@@ -295,10 +301,22 @@ def _windows_route_rule(root: Path | str, observation: Mapping[str, Any]) -> Non
     mapped = any(windows.MATRIX_SCENARIOS.get(observation["requirementId"], {}).values())
     try:
         path = Path(root).resolve(strict=True).joinpath(*PurePosixPath(observation["evidencePath"]).parts)
-        document = json.loads(path.read_bytes()) if path.suffix == ".json" else None
+        document = None
+        if path.suffix == ".json":
+            document = json.loads(path.read_bytes())
+        elif observation["platform"] in {"linux", "cross-platform"}:
+            # A renamed copy of a terminal projection still belongs to the terminal profile.
+            with path.open("rb") as stream:
+                raw = stream.read(LINUX_TUI_LIMIT + 1)
+            if len(raw) <= LINUX_TUI_LIMIT and LINUX_TUI_SCHEMA.encode("ascii") in raw:
+                document = json.loads(raw)
     except (OSError, ValueError):
         document = None
-    windows_document = isinstance(document, dict) and document.get("schema") == windows.MATRIX_EVIDENCE_SCHEMA
+    if (isinstance(document, dict) and document.get("schema") == LINUX_TUI_SCHEMA
+            and observation["requirementId"] != "linux-installed-tui"):
+        raise NativeAcceptanceMatrixError("Installed Linux terminal evidence belongs only to its own requirement")
+    windows_document = (isinstance(document, dict) and path.suffix == ".json"
+                        and document.get("schema") == windows.MATRIX_EVIDENCE_SCHEMA)
     if mapped and observation["platform"] == "windows" and not windows_document:
         raise NativeAcceptanceMatrixError("native acceptance windows record needs the windows matrix evidence document")
     if windows_document:
