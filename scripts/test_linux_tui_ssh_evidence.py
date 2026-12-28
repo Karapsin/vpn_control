@@ -374,6 +374,91 @@ class Evidence(unittest.TestCase):
         self.change_lines(b, b.base + "traffic.jsonl", lambda ev: ev.append(dict(ev[-1], t=ev[-1]["t"] + 1)))
 
 
+class GuestStatus(unittest.TestCase):
+    def setUp(self):
+        self.sample = Bundle("ssh")
+        self.final = self.sample.packet()["status"]
+        self.worker = self.sample.sub["worker"]
+        self.work = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (self.work / "worker.json").write_bytes(self.sample.files["worker.json"])
+        self.result = self.work / "result.json"
+        self.output = io.StringIO()
+        self.enterContext(patch.object(task.sys, "stdout", self.output))
+        self.enterContext(patch.object(task, "private", lambda path: path))
+        self.bound = self.enterContext(patch.object(task, "bound"))
+        self.alive = self.enterContext(patch.object(task, "alive"))
+
+    def poll(self):
+        code = task.status(self.sample.plan, self.work, self.sample.pin)
+        self.bound.assert_called_once_with(self.work, self.sample.pin)
+        return code, self.output.getvalue().encode()
+
+    def test_existing_result_needs_no_live_worker(self):
+        self.result.write_bytes(self.final)
+        self.assertEqual(self.poll(), (0, self.final))
+        self.alive.assert_not_called()
+
+    def test_worker_publishes_and_exits_during_status(self):
+        def finish(worker):
+            if not self.result.exists():
+                task.save(self.result, self.sample.result)
+            return False
+
+        self.alive.side_effect = finish
+        code, raw = self.poll()
+        self.assertEqual(code, 0)
+        self.assertEqual(raw, self.final)
+        self.alive.assert_called_once_with(self.worker)
+
+    def test_running_response_and_exit_use_one_observation(self):
+        self.alive.side_effect = [True, False]
+        code, raw = self.poll()
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(raw), dict(state="running", token=self.sample.plan["token"],
+                                               worker=self.worker, ready=False, row=None, completed=[]))
+        self.alive.assert_called_once_with(self.worker)
+
+    def test_running_worker_keeps_row_and_proofs(self):
+        self.alive.return_value = True
+        first, current = [item["case"] for item in self.sample.result["completed"][:2]]
+        proof = first + ".proof.json"
+        for name in ("ready.json", proof):
+            (self.work / name).write_bytes(self.sample.files[name])
+        task.save(self.work / "current.json", dict(row=current))
+        code, raw = self.poll()
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(raw), dict(state="running", token=self.sample.plan["token"],
+                                               worker=self.worker, ready=True, row=current, completed=[proof]))
+
+    def test_worker_exited_without_result(self):
+        self.alive.return_value = False
+        code, raw = self.poll()
+        self.assertEqual((code, json.loads(raw)["state"]), (2, "unknown"))
+
+    def reject_publication(self, raw, error):
+        def publish(worker):
+            self.result.write_bytes(raw)
+            return True
+
+        self.alive.side_effect = publish
+        with self.assertRaises(error):
+            self.poll()
+        self.assertEqual(self.output.getvalue(), "")
+
+    def test_malformed_publication_cannot_be_reported_as_running(self):
+        self.reject_publication(b"{", json.JSONDecodeError)
+
+    def test_late_publication_still_checks_the_pin(self):
+        self.reject_publication(data(dict(self.sample.result, pin="0" * 64)), RuntimeError)
+
+    def test_denied_result_check_is_not_absence(self):
+        self.alive.return_value = True
+        with patch.object(task.os, "lstat", side_effect=[FileNotFoundError, PermissionError]):
+            with self.assertRaises(PermissionError):
+                self.poll()
+        self.assertEqual(self.output.getvalue(), "")
+
+
 class GuestGuards(unittest.TestCase):
     def test_immutable_row_and_no_arbitrary_session(self):
         plan = Bundle("ssh-drop").plan

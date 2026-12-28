@@ -245,6 +245,15 @@ for the diagnostic and bounded observation tests. Start all 15 direct
 and 15 MCP guests on fresh verified inputs, then complete integration,
 release visual review and publication. Keep the macOS package gate.
 
+All five workflows passed at `027c8933` and dev reached that commit.
+Ubuntu T01 completed 54 fresh DEB cases and six autostart cases.
+The host declined the next operation after a protected process changed
+during observation. The terminal result remains unknown. The traffic
+fixture, guest and lease closed independently. The [failure index](parity-failure-regressions.md)
+covers this refusal and a separate SSH result publication race. Run
+the full direct and MCP campaign again on fresh verified inputs before
+integration, visual review and publication.
+
 # Android GUI/CLI parity ledger
 
 ## Android admission on 2026-12-24

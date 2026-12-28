@@ -9,6 +9,31 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Linux terminal controls and package checks (2026-12-28)
 
+Ubuntu T01 at `027c8933` returned unknown after 19 successful commands.
+The host rejected a protected process reading inside a single scan.
+The subscription step had an empty directory, no operation claim and no
+guest request. Independent checks confirmed the two earlier archives,
+the fixture exit, the idle guest, shutdown, QEMU exit and lease release.
+No step was replayed. Keep the original result unknown. The preserved
+sources and records are in `.runtime/tui-240/unknown21/`.
+
+The worker reported line 77 of `linux_tui_processes.py` during a denied
+executable read. It did not identify which field changed. The authority
+tests reproduced that exact site on the archived code by switching a
+service between runnable and sleeping. They now pass through the same
+operation guard. Only a scheduling change allows another observation.
+Each attempt has to match the original generation, permissions, service
+identity, thread count and address space. A complete stable reading is
+required before granting the command. Persistent instability, visibility
+changes and ambiguous identities still fail.
+
+Separate SSH status tests forced the worker to publish its result during
+a poll. On the old source the poll could miss the receipt or print a
+running state and exit with an error. It now rechecks publication after
+the worker observation, validates any result and returns a consistent
+status and exit code. This was an offline finding. Both regressions run
+in the Linux terminal suite in `scripts/check_release_hygiene.sh`.
+
 Ubuntu T13 at `c6494353` recorded six update cancellations and the
 mouse-only install. The original idle decision, authenticated shutdown
 and QEMU exit succeeded. The host refused terminal proof before the

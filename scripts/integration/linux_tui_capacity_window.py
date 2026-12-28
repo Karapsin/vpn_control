@@ -22,15 +22,17 @@ def _need(condition):
 def refusal_site(error, *guards):
     """Report the check that refused an observation without exception text or caller data."""
     allowed = {"direct.py", "tui_capacity.py", "tui_identity.py", "tui_manifest.py",
-               "linux_tui_capacity_window.py", "linux_acceptance_boot.py", "linux_acceptance_guest.py",
-               "linux_tui_package.py", "vm_workflow.py", "native_environment.py", "native_fixture_storage.py"}
+               "linux_tui_capacity_window.py", "linux_tui_processes.py", "linux_acceptance_boot.py",
+               "linux_acceptance_guest.py", "linux_tui_package.py", "vm_workflow.py", "native_environment.py",
+               "native_fixture_storage.py"}
     location = "unavailable"
     trace = error.__traceback__
     while trace:
         frame = trace.tb_frame
         name = PurePosixPath(frame.f_code.co_filename).name
-        if name in allowed and not any(frame.f_code is fn.__code__ and frame.f_globals is fn.__globals__
-                                       for fn in (_need, *guards)):
+        shared = name == "linux_tui_processes.py" and frame.f_code.co_name == "need"
+        if name in allowed and not shared and not any(frame.f_code is fn.__code__ and frame.f_globals is fn.__globals__
+                                                      for fn in (_need, *guards)):
             location = f"{name}@{trace.tb_lineno}"
         trace = trace.tb_next
     return location
@@ -251,11 +253,11 @@ def wait_stable(cap, phase, *, check, audit, clock=time):
     raise ValueError("no stable resource window")
 
 
-def _protected_signature(cap, service):
-    """The observer validates each protected identity twice. Exclude only the R/S byte."""
+def protected_signature(service, *, allowed, excluded):
+    """Keep the same generation across repeated observations, excluding only the R/S byte."""
     _need(type(service) is tuple and len(service) == 3)
     name, fields, snapshot = service
-    _need(type(name) is str and name in cap.PROTECTED and not name.startswith(cap.NAMES)
+    _need(type(name) is str and name in allowed and not name.startswith(excluded)
           and type(fields) is tuple and len(fields) == 8
           and type(fields[0]) is bytes and fields[0] in (b"R", b"S")
           and all(type(n) is bytes and 0 < len(n) <= 20 and n.isdigit() for n in fields[1:])
@@ -295,7 +297,8 @@ def _scheduler_only(cap, values, manifest, phase, birth, readings):
                                   and current[0].get("startTicks") == birth["startTicks"]):
         return False
     for pid in before:
-        if _protected_signature(cap, before[pid]) != _protected_signature(cap, after[pid]):
+        if (protected_signature(before[pid], allowed=cap.PROTECTED, excluded=cap.NAMES)
+                != protected_signature(after[pid], allowed=cap.PROTECTED, excluded=cap.NAMES)):
             return False
     # census_changed precedes measurement. Apply its exact pure guard before permitting a new pair.
     pair = [values["a"], values["b"]]

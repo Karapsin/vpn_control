@@ -5,7 +5,9 @@ import os
 from pathlib import Path
 import re
 import stat
+import time
 
+from scripts.integration.linux_tui_capacity_window import protected_signature
 from scripts.integration.linux_tui_recipe import sha
 
 GIB, MIB = 1 << 30, 1 << 20
@@ -51,8 +53,12 @@ def actor(proc, text=None):
     return int(fields[19]), fields[0], int(fields[6]), int(fields[3])
 
 
-def _protected(path, uid, name, first, wanted):
-    """Only for repeated exe denial. Keep names and kernel records inside this observer."""
+def protected(path, uid, name, first, wanted, *, check=None):
+    """After an owned exe denial, require one complete, stable observation of this generation.
+
+    A runnable task can sleep between stat and status. Finish every other check before
+    discarding such a reading. Never use parts of different attempts to establish stability.
+    """
     pid = int(path.name)
     need(uid == os.getuid() != 0 and pid > 1 and name in PROTECTED and not name.startswith(NAMES)
          and (wanted is None or pid != wanted["qemuPid"]), "unreadable_owned_executable")
@@ -67,6 +73,23 @@ def _protected(path, uid, name, first, wanted):
         return tuple(fields[i] for i in (0, 1, 2, 3, 6, 17, 19, 20))
 
     original = identity(first)
+
+    def restat():
+        current = identity((path/"stat").read_bytes())
+        need(current[1:4] == original[1:4], "protected_parent_or_session")
+        need(current[4] == original[4], "protected_flags")
+        need(current[5] == original[5], "protected_threads")
+        need(current[6] == original[6], "protected_generation")
+        need(current[7] == original[7], "protected_address_space")
+        return current
+
+    def denied():
+        try:
+            os.readlink(path/"exe")
+        except PermissionError:
+            return
+        raise ValueError("protected_visibility_changed")
+
     def snapshot():
         directory, link, cmd = path.lstat(), (path/"exe").lstat(), (path/"cmdline").lstat()
         need(stat.S_ISDIR(directory.st_mode) and directory.st_uid == uid and not directory.st_mode & 0o022 and
@@ -74,32 +97,55 @@ def _protected(path, uid, name, first, wanted):
              path.parent.stat().st_dev == directory.st_dev == link.st_dev == cmd.st_dev and
              link.st_uid == cmd.st_uid == owner and link.st_nlink == cmd.st_nlink == 1 and
              link.st_size == cmd.st_size == 0, "protected_metadata")
-        need((path/"comm").read_bytes() == name.encode()+b"\n" and
-             identity((path/"stat").read_bytes()) == original, "protected_generation")
+        need((path/"comm").read_bytes() == name.encode()+b"\n", "protected_comm")
+        state = restat()[0]
         lines = (path/"status").read_bytes().splitlines()
         def field(key):
             value, = [line.partition(b":")[2].strip() for line in lines if line.startswith(key+b":")]
             return value
+        status = field(b"State").split()[:1]
+        need(status in ([b"R"], [b"S"]), "protected_state")
+        need(field(b"Threads") == original[5] and int(original[5]) > 0, "protected_threads")
         need(b"Name:\t"+name.encode() in lines and field(b"Name") == name.encode() and field(b"Kthread") == b"0"
-             and field(b"State").split()[:1] == [original[0]] and field(b"Threads") == original[5]
-             and int(original[5]) > 0 and field(b"Uid").split() == [str(uid).encode()]*4 and
+             and field(b"Uid").split() == [str(uid).encode()]*4 and
              field(b"Pid") == field(b"Tgid") == field(b"NSpid") == str(pid).encode(), "protected_identity")
         peak, size = field(b"VmPeak"), field(b"VmSize")
         need(all(re.fullmatch(rb"[1-9][0-9]{0,6} kB", x) for x in (peak, size))
              and int(original[7]) == int(size[:-3])*1024
              and 0 < int(size[:-3]) <= int(peak[:-3]) < limit, "protected_address_space")
-        return tuple((s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid) for s in (directory,link,cmd)), peak
+        metadata = tuple((s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid) for s in (directory,link,cmd))
+        return (metadata, peak), (state, status[0])
 
-    before = snapshot()
-    try:
-        os.readlink(path/"exe")
-    except PermissionError:
-        need(before == snapshot(), "protected_changed")
-        return name, original, before
-    raise ValueError("protected_visibility_changed")
+    start, pause = time.monotonic(), 0.01
+    current, anchor = original, None
+    for attempt in range(4):
+        if attempt:
+            if check is not None:
+                check()
+            elapsed = time.monotonic() - start
+            need(0 <= elapsed and elapsed + pause < 2, "protected_expired")
+            time.sleep(pause)
+            current = restat()
+            need(path.stat().st_uid == uid and (path/"comm").read_bytes() == name.encode()+b"\n",
+                 "protected_actor_changed")
+            denied()
+        before, left = snapshot()
+        denied()
+        after, right = snapshot()
+        last = restat()
+        need(path.stat().st_uid == uid and before == after, "protected_changed")
+        service = name, current, before
+        signature = protected_signature(service, allowed=PROTECTED, excluded=NAMES)
+        if anchor is None:
+            anchor = signature
+        need(signature == anchor, "protected_generation_changed")
+        need(0 <= time.monotonic() - start < 2, "protected_expired")
+        if all(state == current[0] for state in (*left, *right, last[0])):
+            return service
+    raise ValueError("protected_state_unsettled")
 
 
-def actors(tree, wanted=None, proc=PROC, *, services=None):
+def actors(tree, wanted=None, proc=PROC, *, services=None, check=None):
     """Refuse peers. Read cmdline and writable descriptors only for this exact QEMU."""
     from scripts import fixture_storage_host as disks
     from agent_tools import linux_acceptance_guest as guest
@@ -131,15 +177,15 @@ def actors(tree, wanted=None, proc=PROC, *, services=None):
                 except PermissionError:
                     denied = True
                     need(comm == name.encode()+b"\n", "unreadable_owned_executable")
-                    observed = _protected(path,uid,name,first,wanted)
+                    observed = protected(path, uid, name, first, wanted, check=check)
                     if services is not None:
                         services[pid] = observed
                 else:
                     need(exe and os.path.basename(os.readlink(path / "exe")) == exe,
                          "changed_owned_executable")
-            after = actor(path)
-            need(after[0] == ticks and path.stat().st_uid == uid and
-                 (not denied or after == (ticks,state,flags,session)), "actor_generation_changed")
+            if not denied:
+                after = actor(path)
+                need(after[0] == ticks and path.stat().st_uid == uid, "actor_generation_changed")
             possible = name.startswith(NAMES) or exe.startswith(NAMES)
             if not possible:
                 continue

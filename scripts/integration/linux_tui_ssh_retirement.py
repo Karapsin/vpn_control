@@ -13,7 +13,7 @@ import sys
 import uuid
 
 SSH_LIMIT = (4 << 20) + 65536
-SSH_TASK = "27b0bd02f7460c839e1aefb42545df0bb80792722ae342ad4b5f1111a5004f46"
+SSH_TASK = "9fd67f215e9ad0b7bdb533d40286cf46cf259fecaea07465505b7ded98351cec"
 
 
 def ssh_require(ok):

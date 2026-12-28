@@ -820,19 +820,31 @@ def collect(plan, work, pin):
 
 def status(plan, work, pin):
     bound(work, pin)
-    if (work / "result.json").exists():
-        data = result(plan, work, pin)
-        print(json.dumps(data))
-        return 0 if data["state"] == "passed" else 2
-    identity = read(private(work / "worker.json"))
-    try:
-        current = read(private(work / "current.json"))
-    except FileNotFoundError:
-        current = {}
-    print(json.dumps(dict(state="running" if alive(identity) else "unknown", token=plan["token"], worker=identity,
-                          ready=(work / "ready.json").is_file(), row=current.get("row"),
-                          completed=sorted(p.name for p in work.glob("*.proof.json")))))
-    return 0 if alive(identity) else 2
+
+    def published():
+        try:
+            os.lstat(work / "result.json")
+        except FileNotFoundError:
+            return False
+        return True
+
+    if not published():
+        identity = read(private(work / "worker.json"))
+        try:
+            current = read(private(work / "current.json"))
+        except FileNotFoundError:
+            current = {}
+        ready = (work / "ready.json").is_file()
+        completed = sorted(p.name for p in work.glob("*.proof.json"))
+        running = alive(identity)
+        # The worker publishes before exiting. Prefer that receipt even if it appeared mid-poll.
+        if not published():
+            print(json.dumps(dict(state="running" if running else "unknown", token=plan["token"],
+                                  worker=identity, ready=ready, row=current.get("row"), completed=completed)))
+            return 0 if running else 2
+    data = result(plan, work, pin)
+    print(json.dumps(data))
+    return 0 if data["state"] == "passed" else 2
 
 
 def main():

@@ -65,7 +65,7 @@ def admitted_files(tree, pins):
 def _confirm_owner(tree, birth, command, current):
     for attempt in range(3):
         try:
-            actual = processes.actors(tree, birth)
+            actual = processes.actors(tree, birth, check=current)
         except ValueError as error:
             if attempt == 2 or not vanished_process(processes, error, birth=birth, check=current):
                 raise

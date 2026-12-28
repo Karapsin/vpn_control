@@ -17,6 +17,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Add reviewed Windows screenshots and improve error reports for installed Linux terminal checks.
 - Make Linux terminal tests wait for refreshed subscription counts and distinguish keyboard navigation from screen updates.
 - Harden Linux terminal package checks against short-lived host processes and report the exact check that failed.
+- Keep Linux terminal tests reliable when a background service wakes up or an SSH check finishes during a status poll.
 
 ### Visual verification
 
