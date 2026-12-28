@@ -15,6 +15,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Inspect long fields by mouse in the Linux terminal and prevent hidden actions or a change of source during export.
 - Add installed Linux terminal checks for upgrades, shared sessions and updates on Ubuntu, Fedora and Arch.
 - Add reviewed Windows screenshots and improve error reports for installed Linux terminal checks.
+- Make Linux terminal tests wait for refreshed subscription counts and distinguish keyboard navigation from screen updates.
 
 ### Visual verification
 

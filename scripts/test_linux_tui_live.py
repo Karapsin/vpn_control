@@ -1,8 +1,14 @@
 """Offline checks for the installed Linux terminal's live session and refresh evidence."""
 
+from collections import deque
+from contextlib import nullcontext
+import hashlib
+import json
 from pathlib import Path
 import sys
+import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -14,11 +20,96 @@ if sys.platform != "linux":
 if __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from linux_tui_guest import live_statistics, verify_refresh
-from linux_tui_terminal import Frame, Span
+from linux_tui_guest import live_statistics, subscription, verify_refresh
+from linux_tui_input import Pilot
+from linux_tui_terminal import END, Frame, Span, Terminal
 
 
 class LiveEvidenceTest(unittest.TestCase):
+    def test_mixed_refresh_waits_for_the_focused_mirror_count_before_tabbing(self):
+        for stale in (None, 0, 20):
+            with self.subTest(stale=stale), tempfile.TemporaryDirectory() as work:
+                self.mixed_refresh(Path(work), stale)
+
+    def mixed_refresh(self, root, stale):
+        # TuiBuilder binds the eight profile actions before the five tabs and
+        # six header/footer actions. Mirror is first in this two-source profile.
+        active, all_sources = "Refresh Active", "Refresh All"
+        controls = ["Saved Locations", "Subscription", "Add new subscription", active, all_sources,
+                    "All subscriptions", "Mirror", "Local", "1 Main", "2 Profile", "3 Locations", "4 Stats",
+                    "5 Rules", "Help", "Exit", "Actions", "Search", "Back", "Export Diagnostics"]
+        focus = controls.index("Mirror")
+        paints, submitted, tabs = deque(), [], []
+        ws, setup, driver = Mock(), Mock(), Mock()
+        tty = Terminal(lambda *_: driver, [], root, {}, root / "screen")
+        pilot = Pilot(tty, "mixed", Mock())
+        ws.client.return_value = nullcontext(setup)
+        (root / "subscription").write_bytes(b"fixture")
+        hit = dict(path="/sub", via="local", sha=hashlib.sha256(b"fixture").hexdigest())
+
+        def paint(labels, index, done=False):
+            text = "\033[1;1H" + ("\033[1;3H\033[0mCompleted" if done else "")
+            for i, label in enumerate(labels):
+                text += f"\033[{i+5};3H\033[0;{4 if i == index else 1}m[ {label} ]"
+            return text.encode() + END
+
+        def profile(count):
+            labels = [f"Mirror · Locations: {count}" if x == "Mirror" else x for x in controls]
+            return paint(labels, focus)
+
+        def close(x, y, button, repeat):
+            self.assertEqual((4, 5, 1, 1), (x, y, button, repeat))
+            if stale is not None:
+                paints.append(profile(stale))
+            # The next paint changes the caption but does not acknowledge Tab.
+            paints.append(profile(2))
+
+        def key(name):
+            nonlocal focus
+            if name == "Tab":
+                tabs.append(pilot.frame.focus.label)
+                focus = (focus + 1) % len(controls)
+                paints.append(profile(2))
+                return
+            self.assertEqual("Return", name)
+            action = controls[focus] if submitted else "Refresh subscription"
+            submitted.append(action)
+            sources = {"Refresh subscription": ["Mirror"], active: ["Local"], all_sources: ["Mirror", "Local"]}[action]
+            with (root / "subscription.jsonl").open("a") as out:
+                for source in sources:
+                    print(json.dumps(hit), file=out)
+                    rows[source]["cachedLocations"] = 2
+            job = dict(id=action, operation="subscriptions.refresh", phase="succeeded", final=True, code="OK",
+                       completedUnits=len(sources), totalUnits=len(sources))
+            answers["operations"] = dict(operations=[job])
+            results = [dict(id=s, ok=True, locationCount=2, failureReason=None) for s in sources]
+            ws.cli.return_value = dict(operationId=action, data=dict(code="OK", sources=results))
+            paints.append(paint(["Close"], 0, done=True))
+
+        class VerifiedActive(Exception):
+            pass
+
+        def act(label, *args, **kwargs):
+            # The scenario owns both refresh requests. Skip unrelated form setup.
+            if label == all_sources:
+                raise VerifiedActive()
+            if label in ("Refresh subscription", active):
+                pilot.act(label, *args, **kwargs)
+
+        rows = {s: dict(id=s, name=s, cachedLocations=0) for s in ("Mirror", "Local")}
+        answers = dict(subscriptions=dict(subscriptions=list(rows.values())), source=dict(subscriptionId="Local"))
+        ws.data.side_effect = lambda group, command: answers[group]
+        driver.read.side_effect = lambda timeout: paints.popleft()
+        driver.key.side_effect, driver.mouse.side_effect = key, close
+        setup.act.side_effect, setup.close = act, pilot.close
+        tty.screen.feed(paint(["Refresh subscription"], 0))
+        with self.assertRaises(VerifiedActive):
+            subscription(ws, SimpleNamespace(traffic_dir=root), None, "fixture", None)
+        self.assertEqual("Mirror · Locations: 2", tabs[0])
+        self.assertEqual(16, len(tabs))
+        self.assertEqual(["Refresh subscription", active], submitted)
+        ws.record.assert_called_with("subscription-refresh", scope="active", requests=1, locations=2)
+
     def test_running_clock_and_correlated_log_entry_are_required(self):
         started = 1_767_121_000_000
         stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(started / 1000))
@@ -74,7 +165,7 @@ class LiveEvidenceTest(unittest.TestCase):
                                 (rows[1], {"ok": False}), (hits[1], {"sha": "wrong"})):
             with self.subTest(changes=changes), patch.dict(record, changes), self.assertRaises(AssertionError):
                 verify_refresh(ws, set(), targets, hits, "fixture")
-        with self.assertRaises(AssertionError):
+        with self.assertRaisesRegex(AssertionError, "Expected 2 subscription requests, observed 1"):
             verify_refresh(ws, set(), targets, hits[:1], "fixture")
 
 

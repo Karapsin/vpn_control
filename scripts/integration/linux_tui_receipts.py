@@ -19,7 +19,7 @@ METHODS = ("keyboard", "mixed", "mouse")
 MODULES = ("acceptance", "input", "terminal", "scenarios", "xterm")
 # The journal contains CLI digests. The reviewed driver checks persisted settings,
 # all 101 and 100 rule values and equality of the three diagnostic exports.
-SCENARIOS_SHA256 = "7ae1160484635c389a1897f3acf6b6cd574dd6e6e2260ab919e87fe277914e12"
+SCENARIOS_SHA256 = "94262bd6712d51d9030255710c558d7284e11e51607243a927527421ea42e709"
 REFRESH_STEPS = ("−24:00", "+1:00", "+0:01")
 INSTALL = {"deb": "metadata audit-before plan install owner identity audit-after verify",
            "rpm": "metadata install owner verify", "arch": "install capabilities"}

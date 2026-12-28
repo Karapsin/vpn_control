@@ -224,6 +224,16 @@ and then through MCP on identical inputs at the new candidate. Exact
 CI, exhaustive integration, release visual review and stable publication
 remain outstanding. Only the v2.4.0 macOS visual review is excepted.
 
+All five workflows passed on `dde03d0c` and the managed gate moved dev
+to that commit. Fresh Ubuntu T01 completed the package and autostart
+checks. A mixed PTY subscription refresh then failed. Its unknown worker
+result blocks the rest of that frozen campaign. The fixture exited,
+the guest powered off and the reservation was released with no replay.
+The [failure index](parity-failure-regressions.md) records the delayed
+repaint regression. The corrected driver passed 54 local package scenarios
+with 84 shell restorations. Repeat all 15 direct and 15 MCP procedures on
+freshly verified inputs before integration, visual review and publication.
+
 
 # Android GUI/CLI parity ledger
 

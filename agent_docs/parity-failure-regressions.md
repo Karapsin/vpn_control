@@ -9,6 +9,33 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Linux terminal controls and package checks (2026-12-28)
 
+Ubuntu T01 at `dde03d0c` recorded 17 Tabs and one Return after closing
+Mirror. From that row, Tab 16 selects Refresh Active and Tab 17 selects
+Refresh All. The mixed PTY saw two requests where it expected one.
+The job can finish before the next presentation updates the location
+count. A queued update to the focused caption reproduced the extra Tab
+and both requests. The guest event log cannot establish paint order.
+
+`LiveEvidenceTest` feeds the original scenario and terminal parser an
+immediate count of two, a delayed update from zero and a misleading
+count of twenty. Both stale cases failed at the original request-count
+assertion. The driver now waits for the exact Mirror count and checks
+the updated controls before continuing related settings and routing
+actions. `ScenarioTest` also reproduced a label change acknowledging
+Tab. Focus now follows the cell and visible scroll range. Both tests
+passed, including a list that scrolls under a stationary focus cell.
+The direct and MCP recipes retain the same one, one and two request
+checks. A failure reports the expected and observed counts privately.
+
+Run `python3 scripts/test_linux_tui.py` in release hygiene. The original
+inputs and independent guest closure are in `.runtime/tui-240/unknown17/`.
+See `mixed17-proposal/` and `finish11/` under the same evidence root for
+the causal tests and 54 local PTY and xterm passes. The reviewed scenario
+digest rejected the modified driver until both the receipt checker and
+its reference fixture were updated. The 290 driver and 58 campaign and
+SDK checks then passed. Only new installed runs can establish live
+refresh, traffic and shell restoration on the release candidate.
+
 Fast Checks at `edb2152d` created the held-probe fixture with a `0022`
 umask. The implicit parent of the deployment directory was readable
 by other users. The journal refused it before the test could reach the

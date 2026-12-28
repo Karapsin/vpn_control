@@ -17,6 +17,25 @@ def visible(label):
     return lambda frame: frame.find(label) is not None
 
 
+def scroll_range(frame):
+    return next((s.text for s in frame.spans if re.fullmatch(r"\d+–\d+ / \d+", s.text)), None)
+
+
+def focus_position(frame):
+    span = frame.focus
+    if not span:
+        return None
+    # A count or selection repaint can change the label without moving
+    # focus. Conversely, scrolling can put the next item at the same cell.
+    progress = scroll_range(frame)
+    if progress:
+        offset = int(progress.split("–")[0])
+    else:
+        # Very narrow scroll bars show only arrows, without a range.
+        offset = span.text if frame.find("▼") else None
+    return span.x, span.y, offset
+
+
 class Pilot:
     """One pass uses only its declared inputs. Never fall back to another method."""
 
@@ -79,7 +98,8 @@ class Pilot:
             current = self.frame.focus
             if current and self.frame.find(label) == current:
                 return current
-            self.key("Tab", lambda frame: frame.focus and frame.focus != current)
+            before = focus_position(self.frame)
+            self.key("Tab", lambda frame: frame.focus and focus_position(frame) != before)
         raise AssertionError(f"Keyboard could not reach {label!r}")
 
     def target(self, label):
@@ -90,13 +110,13 @@ class Pilot:
             down = self.frame.find("▼")
             if not down:
                 break
-            progress = next((s for s in self.frame.spans if re.fullmatch(r"\d+–\d+ / \d+", s.text)), None)
+            progress = scroll_range(self.frame)
             if not progress:
                 break
-            _, end, total = map(int, re.findall(r"\d+", progress.text))
+            _, end, total = map(int, re.findall(r"\d+", progress))
             if end == total:
                 break
-            self.point(down.point, button=5, expected=lambda frame: not frame.has(progress.text))
+            self.point(down.point, button=5, expected=lambda frame: not frame.has(progress))
         raise AssertionError(f"No visible mouse target {label!r}")
 
     def act(self, label, expected=None, *, shortcut=None, repeat=1, timeout=12):

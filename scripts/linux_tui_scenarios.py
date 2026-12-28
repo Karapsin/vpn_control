@@ -11,12 +11,12 @@ import socket
 import subprocess
 import tempfile
 
-from linux_tui_input import prefix, visible
+from linux_tui_input import prefix, scroll_range, visible
 from linux_tui_terminal import Pty, need
 
 
 def scroll_position(frame):
-    progress = next((s.text for s in frame.spans if re.fullmatch(r"\d+–\d+ / \d+", s.text)), None)
+    progress = scroll_range(frame)
     need(progress, "Expected a visible scroll indicator")
     return int(progress.split("–")[0])
 
@@ -76,7 +76,7 @@ def smoke(ws):
         p.act("Cancel", "••••••••")
         p.close("Discard unsaved changes?", "Cancel")
         p.act("Confirm", "Add new subscription")
-        p.act("Saved Locations", "Completed")
+        select_saved(p)
         p.tab(3)
         p.act("Import · File", visible("↑ Parent directory"))
         p.close(visible("Add Location"))
@@ -113,6 +113,10 @@ def smoke(ws):
 
 def committed(f):
     return f.has("Completed") and not f.find("Save") and not f.find("Confirm")
+
+
+def select_saved(p):
+    p.act("Saved Locations", lambda f: committed(f) and f.selected("Saved Locations"))
 
 
 def private_file(path):
@@ -228,7 +232,7 @@ def locations(ws):
     original.write_text("socks://127.0.0.1:1081#Edited")
     with ws.client() as p:
         p.tab(2)
-        p.act("Saved Locations", "Completed")
+        select_saved(p)
         p.tab(3)
         add_location(p, "socks://127.0.0.1:1080#First", "First")
         p.act(location("First"), visible("Select this location"))
@@ -281,18 +285,22 @@ def routing(ws):
     with ws.client() as p:
         p.tab(5)
         need(p.frame.selected("Use Rules"), "Unexpected initial rules state")
+
+        def disabled(f):
+            return committed(f) and f.find("Use Rules") and not f.selected("Use Rules")
+
         if p.method == "keyboard":
             p.focus("Use Rules")
-            p.key("space", "Completed")
+            p.key("space", disabled)
         else:
-            p.act("Use Rules", "Completed")
+            p.act("Use Rules", disabled)
         need(ws.data("routing", "show")["routing"]["rules"]["ignore_rules"] is True, "Rules stayed active")
         p.act("Use Rules", lambda f: f.selected("Use Rules") and f.has("Completed"))
         p.act(prefix("Direct Domains ·"), visible("Clear All"))
         p.text("Direct Domains", "*.EXAMPLE.test, second.test")
         p.act("+", visible("− example.test"))
         p.act("− second.test", lambda f: not f.find("− second.test"))
-        p.act("Save", committed)
+        p.act("Save", lambda f: committed(f) and f.find("Direct Domains · 1"))
 
         def domains():
             return ws.data("routing", "show")["routing"]["rules"]["direct_domain_suffixes"]
@@ -301,7 +309,7 @@ def routing(ws):
             p.act(prefix("Direct Domains ·"), visible("− example.test"))
             p.act("Clear All", visible("Confirm"))
             p.act("Confirm", "No matches")
-            p.act("Save", committed)
+            p.act("Save", lambda f: committed(f) and f.find("Direct Domains · 0"))
             need(not domains(), "Direct domains remained after clearing")
 
         def verify():
@@ -436,13 +444,13 @@ def preferences(ws):
             p.act(step, visible(f"Custom interval (hours) {minutes / 60}"))
         p.act("Find best after refresh", lambda f: f.selected("Find best after refresh")
               != values["refresh.find-best-after-refresh"])
-        p.act("Save", committed)
+        p.act("Save", lambda f: committed(f) and f.find("Subscription Auto-Refresh · Custom interval"))
         refresh = ws.data("settings", "show")
         need(refresh["refresh.policy"] == "custom" and refresh["refresh.find-best-after-refresh"]
              != values["refresh.find-best-after-refresh"], "Custom refresh did not persist")
         for option in ("Every hour", "Off"):
             choose(p, "Subscription Auto-Refresh", option)
-            p.act("Save", committed)
+            p.act("Save", lambda f: committed(f) and f.find("Subscription Auto-Refresh · " + option))
         stored = ws.data("settings", "show")
         need(stored["refresh.policy"] == "off", "Scheduled refresh was not disabled")
         need(refresh["refresh.custom-hours"] == stored["refresh.custom-hours"] == 1.1,

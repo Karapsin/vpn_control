@@ -109,6 +109,30 @@ class Checked(Exception):
 
 
 class ScenarioTest(unittest.TestCase):
+    def test_tab_ignores_a_repaint_but_follows_a_scrolling_list_at_the_same_cell(self):
+        def frame(label, progress=None):
+            spans = [Span(3, 5, "[ " + label + " ]", True)]
+            if progress:
+                spans.extend((Span(3, 8, "▲", False), Span(14, 8, progress, False), Span(35, 8, "▼", False)))
+            return Frame(64, 11, tuple(spans))
+
+        for origin, shifted in ((None, None), ("1–4 / 8", "2–5 / 8")):
+            with self.subTest(origin=origin):
+                tty = Mock(frame=frame("Direct Domains · 0", origin))
+                pilot = Pilot(tty, "keyboard", Mock())
+                target = frame("Export", shifted)
+                if not shifted:
+                    target = Frame(64, 11, (Span(3, 6, "[ Export ]", True),))
+
+                def wait(predicate, *_args, **_kwargs):
+                    self.assertFalse(predicate(frame("Direct Domains · 1", origin)))
+                    self.assertTrue(predicate(target))
+                    tty.frame = target
+
+                tty.wait.side_effect = wait
+                self.assertEqual(target.focus, pilot.focus("Export"))
+                tty.driver.key.assert_called_once_with("Tab")
+
     def test_custom_interval_steps_require_the_updated_field_after_each_action(self):
         with tempfile.TemporaryDirectory() as work:
             ws, pilot = Mock(files=Path(work)), Mock()

@@ -85,7 +85,8 @@ from types import SimpleNamespace
 import uuid
 
 from linux_tui_input import prefix, visible
-from linux_tui_scenarios import add_location, back_home, choose, committed, import_key, location, settings, subscribe, use_source
+from linux_tui_scenarios import (add_location, back_home, choose, committed, import_key, location, select_saved,
+                                 settings, subscribe, use_source)
 from linux_tui_terminal import Pty, RETURNED, Terminal, need
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -285,10 +286,10 @@ def prepare(ws, p, validation, link):
     settings(p)
     p.act("Import settings", visible("settings.json"))
     p.act("settings.json", visible("Confirm"))
-    p.act("Confirm", committed)
+    p.act("Confirm", lambda f: committed(f) and f.find("VPN / Proxy Mode · Proxy-only mode"))
     back_home(p)
     p.tab(2)
-    p.act("Saved Locations", "Completed")
+    select_saved(p)
     p.tab(3)
     add_location(p, link, "A")
     p.act(location("A"), visible("Select this location"))
@@ -352,9 +353,10 @@ def runtime(ws, args, validation, source, link):
     with ws.client() as p:
         prepare(ws, p, validation, link)
         p.tab(3)
+        before = p.frame.find(location("A")).label
         p.act(location("A"), visible("Recheck this location"))
         p.act("Recheck this location", "Completed", timeout=90)
-        p.close(visible(location("A")))
+        p.close(lambda f: f.selected(location("A")) and f.find(location("A")).label != before)
         p.tab(1)
         ws.disconnected()
         p.act("Find Best Location", connected, timeout=180)
@@ -402,8 +404,9 @@ def runtime(ws, args, validation, source, link):
 
 def verify_refresh(ws, seen, targets, witnesses, digest):
     count = len(targets)
-    need(len(witnesses) == count and all(row["sha"] == digest and row["via"] == "local" and row["path"] == "/sub"
-                                         for row in witnesses), "Wrong closed-source fetch count or response")
+    need(len(witnesses) == count, f"Expected {count} subscription requests, observed {len(witnesses)}")
+    need(all(row["sha"] == digest and row["via"] == "local" and row["path"] == "/sub" for row in witnesses),
+         "Wrong closed-source fetch response")
     jobs = [job for job in ws.data("operations", "list")["operations"]
             if job["operation"] == "subscriptions.refresh" and job["id"] not in seen]
     need(len(jobs) == 1, "Expected exactly one new subscription refresh")
@@ -443,7 +446,9 @@ def subscription(ws, args, validation, source, link):
             offset = log.stat().st_size if log.is_file() else 0
             p.act(action, committed, timeout=90)
             if kind == "one":
-                p.close(visible("Refresh All"))
+                # Completion can precede the new count. A late repaint of the
+                # focused Mirror row would look like a response to the next Tab.
+                p.close(lambda f: f.find("Refresh All") and f.find("Mirror · Locations: 2"))
             with log.open("rb") as stream:
                 stream.seek(offset)
                 witnesses = [json.loads(line) for line in stream]

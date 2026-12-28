@@ -34,7 +34,7 @@ STAGE = "/opt/tui-input/"
 LAUNCHER = "/usr/local/bin/vpn-control"
 BIN = "/opt/vpn-control/bin/vpn-control"
 SCENARIO = "scripts/linux_tui_scenarios.py"
-REVIEWED = "7ae1160484635c389a1897f3acf6b6cd574dd6e6e2260ab919e87fe277914e12"
+REVIEWED = "94262bd6712d51d9030255710c558d7284e11e51607243a927527421ea42e709"
 METHODS = ("keyboard", "mixed", "mouse")
 CASES = ("smoke", "locations", "routing", "subscriptions", "preferences",
          "credentials", "language", "conflict", "operations")
