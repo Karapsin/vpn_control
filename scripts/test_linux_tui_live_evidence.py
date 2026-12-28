@@ -578,6 +578,45 @@ class LiveEvidenceTest(unittest.TestCase):
         self.alter("traffic/traffic.jsonl", lambda data: data.replace(b"EOFError", b"TimeoutError", 1))
         self.alter("traffic/probes.jsonl", lambda data: data.replace(b'"rc":0', b'"rc":1', 1))
 
+    def test_vpn_rejected_udp_associations_are_separate_from_https_probes(self):
+        files = self.parts["live"]
+        events = list(map(json.loads, files["case-runtime-pty/pty-mixed-runtime/events.jsonl"].splitlines()))
+        restart, disconnect = (max(events[i + 1]["time"] for i, e in enumerate(events) if e.get("target") == label)
+                               for label in ("Restart Now", "Disconnect"))
+        first = next(e["witnesses"][0] for e in events if e.get("mode") == "vpn" and e["event"] == "traffic")
+        name = "traffic/traffic.jsonl"
+        arrivals = list(map(json.loads, files[name].splitlines()))
+        rejected = dict(t=restart + 1, via="A", stage="command", command="udp-associate", error="ValueError")
+        in_flight = dict(rejected, t=first[0] + 1)
+
+        def receipt(*extra, ledger=arrivals):
+            ordered = sorted([*ledger, *extra], key=lambda row: row["t"])
+            return archive(files | {name: rows(ordered)})
+
+        expected = self.verify()["counts"]
+        for extra in ([rejected], [rejected, in_flight]):
+            self.replace_archive("live", receipt(*extra))
+            counts = expected | {"vpnRejectedUdpAssociations": len(extra)}
+            stamp = json.dumps([self.expected, counts], sort_keys=True, separators=(",", ":")).encode()
+            self.assertEqual(self.verify(), dict(counts=counts, proofSha256=digest(stamp)))
+
+        for changes in (dict(via="B"), dict(command="connect"), dict(command="bind"), dict(stage="address"),
+                        dict(error="EOFError"), dict(port=53), dict(t=restart - 1), dict(t=restart),
+                        dict(t=disconnect), dict(t=disconnect + 1), dict(t=arrivals[0]["t"] + 1)):
+            with self.subTest(changes=changes):
+                self.repin(receipt(rejected | changes))
+        self.repin(receipt(rejected, rejected))
+        hit = next(row for row in arrivals if row.get("path") == "/traffic/" + first[2])
+        missing = [row for row in arrivals if row != hit]
+        self.repin(receipt(dict(rejected, t=hit["t"]), ledger=missing))
+        self.repin(receipt(rejected, dict(hit, t=hit["t"] + 1)))
+        self.repin(receipt(rejected, dict(hit, via="B"), ledger=missing))
+        workspace = "case-runtime-pty/pty-mixed-runtime/" + STATE + "workspace.json"
+        for transition in ("started", "stopped"):
+            record = json.loads(files[workspace])
+            record["persisted_state"]["session_" + transition + "_at_epoch_millis"] -= 1
+            self.repin(archive(files | {workspace: raw(record)}))
+
     def test_focus_and_scroll_must_reach_a_target_before_exhaustion(self):
         for method, counter, move, limit in (
             ("keyboard", "keys", dict(event="key", key="Tab"), 150),

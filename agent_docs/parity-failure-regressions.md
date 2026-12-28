@@ -9,6 +9,25 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Linux terminal controls and package checks (2026-12-28)
 
+Ubuntu T01 at `7cc12d70` delivered both live archives. The mixed PTY
+VPN startup recorded a SOCKS UDP association refused by fixture A before
+it read an address. The sender is unknown. The verifier consumed that
+record in place of the first HTTPS arrival. All 190 HTTPS probes had
+matching arrivals. The original guest result remains unknown. Preserve
+`.runtime/tui-240/unknown23/` and `reconcile23/` with the original fixture
+stop, independent idle observation, shutdown and lease release.
+
+The original verifier rejected the preserved archives and the new
+`LiveEvidenceTest.test_vpn_rejected_udp_associations_are_separate_from_https_probes`.
+Both passed after counting only that exact refusal between the VPN
+restart and disconnect inputs, checked against the session timestamps.
+The original bytes yielded 15 self, 127 proxy and 48 VPN probes, 24
+fetches and one refusal. The routine Linux terminal suite rejects
+mistimed, malformed or repeated records, mismatched session times
+and missing, duplicated or misrouted HTTPS arrivals. See
+`.runtime/tui-240/live23/` for the offline RED and GREEN checks.
+Only a new installed run can satisfy the release requirement.
+
 Ubuntu T01 at `16adad58` completed 21 commands, then the GUI exercise
 exited 1. The keyboard driver logged Ctrl+P after the desktop window
 appeared. The last terminal frame still showed Main. The proxy remained

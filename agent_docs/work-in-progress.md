@@ -264,6 +264,15 @@ Fresh Ubuntu GUI coexistence, live traffic, the remaining direct and
 MCP procedures, integration, release visual review and publication
 still need a new verified build.
 
+All five workflows passed at `7cc12d70` and dev reached that commit.
+Ubuntu T01 completed 54 fresh package cases, six autostart cases and
+the live exercises, including all three GUI coexistence paths. The
+host rejected the live archive after a refused SOCKS UDP request.
+The [failure index](parity-failure-regressions.md) records the original
+evidence and the regression. The guest closed and released its lease.
+Start fresh direct and MCP passes on the corrected build. Integration,
+release visual review and publication remain pending.
+
 # Android GUI/CLI parity ledger
 
 ## Android admission on 2026-12-24

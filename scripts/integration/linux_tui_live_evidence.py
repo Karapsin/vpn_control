@@ -491,6 +491,7 @@ class _Flow:
                  "VPN Mode", "Save", "Back")
         self.cli(5, "status")
         self.act("Restart Now")
+        self.vpn_restart = self.now
         self.cli(5, "status")
         after, before = self.now, self.events[self.at]["time"]
         stats = self.statistics("vpn", 3)
@@ -501,6 +502,7 @@ class _Flow:
         self.monitor("vpn", after, before, stats)
         self.cli(5, "status")
         self.act("Disconnect")
+        self.vpn_disconnect = self.now
         self.cli(5, "status")
         self.leave()
 
@@ -649,6 +651,8 @@ def _workspace(flow):
         # Typed log creation follows the start/stop transition on a separate clock read.
         need(d["validation_settings"]["test_url"] == URL and start <= begun <= starts[-1][0] < stopped <= end
              and starts[-1][0] - begun < 1000 and stopped <= log[-2]["created_at_epoch_millis"] < stopped + 1000)
+        if case == "runtime":
+            need(flow.vpn_restart // 10**6 <= begun and flow.vpn_disconnect // 10**6 <= stopped)
         for (moment, target), monitor in zip(starts[-len(flow.monitors):], flow.monitors):
             _, samples, _, _, stats = monitor
             need(moment <= samples[0][0] // 10**6 <= samples[-1][1] // 10**6 <= stopped)
@@ -684,6 +688,17 @@ def _traffic_window(flow, records):
     hits, probes, arrivals = [[x for x in group if flow.start < x["t"] < flow.end] for group in records]
     counts = [len(hits), len(probes), len(arrivals)]
     ids = flow.proof.ids
+    if flow.case == "runtime":
+        # TUN can catch guest UDP during startup, before the first status reply.
+        # The TCP fixture rejects this exact command before reading any address.
+        # Account for it inside the verified VPN actions, never as probe traffic.
+        def refused(row):
+            return (flow.vpn_restart < row["t"] < flow.vpn_disconnect and
+                    same(row, dict(t=row["t"], via="A", stage="command", command="udp-associate", error="ValueError")))
+
+        arrivals = [row for row in arrivals if not refused(row)]
+        if rejected := counts[2] - len(arrivals):
+            flow.proof.totals["vpnRejectedUdpAssociations"] += rejected
 
     def probe(mode, start, end, token=None):
         row, hit = probes.pop(), arrivals.pop()
