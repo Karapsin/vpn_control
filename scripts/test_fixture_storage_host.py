@@ -1,3 +1,4 @@
+import errno
 import os
 import shutil
 import stat
@@ -46,6 +47,56 @@ class EnrollmentTest(unittest.TestCase):
             self.assertEqual(storage.StoragePlans(ledger)._read(), {"schemaVersion": 1, "plans": {}})
             self.assertEqual(host.enroll(storage, str(ledger)),
                              {"state": "already-enrolled", "ledger": str(ledger), "plans": 0})
+            self._check_enrolled_coverage(ledger)
+
+    def _check_enrolled_coverage(self, ledger):
+        plans = storage.StoragePlans(ledger)
+        disk, history, alias = (ledger.parent / name for name in ("live.img", "old.img", "alias.img"))
+        disk.touch()
+        history.touch()
+        os.link(disk, alias)
+        actors = {42: (123, "qemu")}
+
+        def claim(path, state="retained"):
+            return {"platform": "windows", "directory": str(path.parent), "state": state,
+                    "disks": [{"path": str(path), "capacityBytes": 4096}], "workingBytes": 0, "writerPid": None}
+
+        def save(**claims):
+            plans._save({"schemaVersion": 1, "plans": claims})
+
+        def check(running, fault=None):
+            def observe(path, **kwargs):
+                if fault is not None and path == str(fault):
+                    raise OSError(errno.EIO, "synthetic disk unavailable")
+                return os.stat(path, **kwargs)
+
+            with mock.patch.object(host, "writable_disks", return_value=[str(disk)]), \
+                    mock.patch.object(host, "os", wraps=os) as observer:
+                observer.stat.side_effect = observe
+                report = host.coverage(storage, str(ledger), running)
+                if fault is not None:
+                    self.assertNotIn(str(fault), [args[0] for args, _ in observer.stat.call_args_list])
+                return report
+
+        # A retained, offline NBD plan sorts before the live claim.
+        save(historical=claim(history), live=claim(disk, "pending"))
+        for running in ({}, actors):
+            with self.subTest(running=bool(running)):
+                self.assertEqual(check(running, history), {"state": "covered", "uncovered": []})
+        with self.assertRaises(OSError) as caught:
+            check(actors, disk)
+        self.assertEqual(caught.exception.errno, errno.EIO)
+        save(historical=claim(history), live=claim(disk, "retired"))
+        with self.assertRaises(OSError) as caught:
+            check(actors, history)
+        self.assertEqual(caught.exception.errno, errno.EIO)
+        self.assertEqual(check(actors), {"state": "uncovered",
+                                         "uncovered": [{"pid": 42, "startTicks": 123, "path": str(disk)}]})
+        save(alternate=claim(alias))
+        self.assertEqual(check(actors), {"state": "covered", "uncovered": []})
+        plans._save({"schemaVersion": 0, "plans": {}})
+        with self.assertRaisesRegex(storage.FixtureStorageError, "^fixture_storage_ledger_invalid$"):
+            check({})
 
     @unittest.skipUnless(os.name == "posix", "POSIX storage-plan lock; the helper runs on Linux VM hosts")
     def test_unsafe_existing_ledger_refuses(self):

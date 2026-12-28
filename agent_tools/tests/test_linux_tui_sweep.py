@@ -1,5 +1,5 @@
 """Private on-disk TUI claims and local evidence review, with inert guest and submit fixtures."""
-from contextlib import ExitStack
+from contextlib import ExitStack, redirect_stderr
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
@@ -16,8 +16,11 @@ if sys.platform != "linux":
 from agent_tools import linux_acceptance_sweep as sweep
 from agent_tools import linux_tui_campaign as campaign
 from agent_tools.tests.test_linux_tui_campaign import inventory, routes, uid
+from scripts.integration import linux_tui_link as link
+from scripts.integration import linux_tui_processes as processes
 from scripts.integration import linux_tui_runner as runner
 from scripts.integration.linux_tui_records import Records, encode
+from scripts.integration.linux_tui_session import Transcript
 
 
 class InstalledSweep(unittest.TestCase):
@@ -150,6 +153,126 @@ class InstalledSweep(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.start("T13")
         self.execute.assert_called_once()
+
+    def failed_worker(self, mode="a"):
+        # Mirror _submit's inherited private descriptor without launching a worker.
+        with ExitStack() as stack:
+            def submit(repo, folder, intent):
+                path = folder / "worker.log"
+                path.touch(mode=0o600, exist_ok=False)
+                stream = stack.enter_context(path.open(mode))
+                stack.enter_context(redirect_stderr(stream))
+
+            self.submit.side_effect = submit
+            folder = self.finish("T01", code=2)
+        intent = self.tables["direct"]["T01"]["intent"]
+        self.assertEqual(sweep._record(folder / "terminal.json"),
+                         dict(intentSha256=sweep.runner.digest(intent), status="unknown"))
+        query = dict(correlationId=intent["correlationId"])
+        self.assertEqual(sweep.collect(self.root, query, "direct"), sweep._summarize(intent, "unknown"))
+        self.assertFalse(sweep.status(self.root, query, "direct")["replayAllowed"])
+        with self.assertRaises(ValueError):
+            self.start("T01")
+        self.submit.assert_called_once()
+        return (folder / "worker.log").read_text()
+
+    def test_unknown_before_fifth_autostart_effect_retains_only_safe_locations(self):
+        # Reproduce the empty status directory after 15 completions. The executable
+        # race is a synthetic trigger. The original exception was lost.
+        proc = self.root / "private-proc"
+        item = proc / "123"
+        item.mkdir(parents=True)
+        (item / "stat").write_text("123 (private) S " + "0 " * 18 + "15\n")
+        (item / "comm").write_text("private\n")
+        status = f"collect-{uid()}-status"
+        pending = "015-" + status
+        faults = []
+
+        def observe(*args):
+            if self.exercise_dir.contains(pending):
+                try:
+                    processes.actors(self.root, proc=proc)
+                except ValueError as exc:
+                    faults.append((exc.__traceback__.tb_next.tb_lineno, exc.__context__.__traceback__.tb_lineno))
+                    raise
+            return {}
+
+        def receive(prefix, command, folder, sender):
+            folder.put("out", b"fixture")
+            folder.put("err", b"")
+            folder.put("exit", b"0")
+
+        def exercise(repo, frozen, intent, deployment):
+            mapped = runner._mapping(frozen, intent, deployment["guestBootId"], deployment["plan"],
+                                     deployment["binding"])
+            scope = link.Scope(**mapped["scope"])
+            journal = self.boots.folder(scope.deployment, create=True)
+            journal.put("channel.json", b"fixture")
+            self.exercise_dir = journal.folder("exercise", create=True)
+            boot = link.Boot(mapped["plan"], "fixture", "ubuntu", "live-ssh", "a" * 64, 1, "b" * 64, "c" * 64, b"x")
+            owner = link.Operator(repo, self.boots, journal, scope, boot, lambda: None)
+            self.transcript = Transcript(self.exercise_dir, scope, owner.guard, operator=owner)
+
+            def decide(phase, digest):
+                link.approve(journal, phase, digest, uid())
+                link.Operator.approve(owner, phase, digest)
+
+            with patch.object(owner, "approve", decide):
+                for phase, count in (("package-exercise", 10), ("package-collect", 1), ("autostart-exercise", 4)):
+                    self.transcript.approve(phase, dict(count=count))
+                    for index in range(count):
+                        self.transcript.step(f"{phase}-{index}", "fixture",
+                                             check=lambda raw: self.assertEqual(raw, b"fixture"))
+                self.transcript.step(status, "private command", check=self.fail)
+
+        self.execute.side_effect = exercise
+        bound = dict(directory="fixture", sshPort=3022), {}, {}, {}
+        with (patch.object(link, "checked_boot", return_value=bound), patch.object(link, "_owned"),
+              patch.object(link.host, "observe", side_effect=observe), patch.object(processes, "visible"),
+              patch.object(link, "_run", side_effect=receive) as channel):
+            log = self.failed_worker()
+        self.assertEqual(channel.call_count, 15)
+        self.assertEqual(self.exercise_dir.folder(pending).inventory(), set())
+        records = self.transcript.operator.journal
+        self.assertEqual(len(link.chain(records, self.transcript.scope.binding, self.transcript.jobs)), 15)
+        self.assertEqual(sum(name.startswith("op-") for name in self.boots.inventory()), 18)
+        (guard, missing), = faults
+        self.assertEqual(log, f"tui-unknown validation linux_tui_processes.py:{guard} "
+                              f"context missing linux_tui_processes.py:{missing}\n")
+
+    def test_unknown_log_never_formats_an_exception_or_follows_a_second_context(self):
+        class PrivateFailure(Exception):
+            def __str__(self):
+                raise AssertionError("private exception was formatted")
+
+        def fail(*args):
+            try:
+                raise FileNotFoundError("private path")
+            except FileNotFoundError:
+                try:
+                    raise PermissionError("private cause")
+                except PermissionError:
+                    raise PrivateFailure("private value\nextra")
+
+        self.execute.side_effect = fail
+        self.assertRegex(self.failed_worker(),
+                         r"\Atui-unknown other linux_tui_sweep\.py:[1-9]\d{0,4} context denied unavailable\n\Z")
+
+    def test_unwritable_worker_log_cannot_prevent_unknown(self):
+        self.execute.side_effect = ValueError("private failure")
+        self.assertEqual(self.failed_worker("r"), "")
+
+    def test_swapped_worker_log_does_not_redirect_diagnostics(self):
+        def fail(*args):
+            folder = self.submit.call_args.args[1]
+            log = folder / "worker.log"
+            log.rename(folder / "original")
+            log.touch(mode=0o600)
+            raise OSError("private failure")
+
+        self.execute.side_effect = fail
+        self.assertEqual(self.failed_worker(), "")
+        self.assertEqual((self.submit.call_args.args[1] / "original").read_bytes(), b"")
 
     def test_running_status_only_observes_an_exact_private_numeric_worker(self):
         self.start("T03")

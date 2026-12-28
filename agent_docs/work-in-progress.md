@@ -208,11 +208,21 @@ Each route needs 420 outcomes. Dispatch closure tests require every
 terminal driver. Partial claims, altered originals and duplicate starts
 block acceptance. Discovery packages remain separate.
 
-Next, run the frozen cases directly and through MCP on identical inputs,
-and record the reviewed Windows baselines. Windows secure desktop
-capture still needs disposable storage. Exhaustive integration, exact visual
-review and stable publication remain outstanding. Only the v2.4.0 macOS
-visual review is excepted from this release.
+At `edb2152d` the six Ubuntu SSH settings tests passed on PTY and
+xterm, including cancel and confirm with each input method. Both
+Windows consent captures matched the baseline and closed without
+elevation. The 70 Windows development reviews yielded 45 unchanged
+scenes and 25 approved baselines, including 12 additions. The disposable
+Windows VM and its reservation are closed. The four package workflows
+passed. Fast Checks exposed the missing baselines and a test fixture
+that depended on the local umask. Both failed tests now pass locally.
+
+The first Ubuntu T01 worker stopped with an unknown result. The
+[failure index](parity-failure-regressions.md) records its closure and
+the diagnostic and storage regressions. Run all 15 frozen cases directly
+and then through MCP on identical inputs at the new candidate. Exact
+CI, exhaustive integration, release visual review and stable publication
+remain outstanding. Only the v2.4.0 macOS visual review is excepted.
 
 
 # Android GUI/CLI parity ledger

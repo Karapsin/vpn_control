@@ -101,9 +101,9 @@ class RunnerTest(unittest.TestCase):
 
     def test_original_probe_hold_is_reported_before_loading_an_absent_handoff(self):
         deployment = self.intent["deploymentId"]
-        path = self.root.path / ".rag_index" / "linux-tui-boots" / deployment
-        path.mkdir(mode=0o700, parents=True)
-        journal = Records(path)
+        parent = self.root.path / ".rag_index" / "linux-tui-boots"
+        parent.mkdir(mode=0o700, parents=True)
+        journal = Records(parent).folder(deployment, create=True)
         journal.put("hold.json", encode(dict(phase="probe", plan="a" * 64, where="private", when=1)))
         before = journal.read("hold.json")
         with self.assertRaisesRegex(ValueError, "Guest readiness probe is held"):

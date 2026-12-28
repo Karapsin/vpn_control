@@ -100,31 +100,50 @@ def qemu_actors(proc="/proc"):
     return actors
 
 
-def _claimed(state):
-    claimed = set()
+def _unclaimed(state, live):
+    """Prove live device/inode pairs by exact path first, then by possible aliases."""
+    missing = set(live.values())
+    aliases = []
     for plan in state["plans"].values():
         if plan["state"] == "retired":
             continue
         for disk in plan["disks"]:
-            try:
-                info = os.stat(disk["path"], follow_symlinks=False)
-            except FileNotFoundError:
+            path = disk["path"]
+            if path not in live:
+                aliases.append(path)
                 continue
-            claimed.add((info.st_dev, info.st_ino))
-    return claimed
+            info = os.stat(path, follow_symlinks=False)
+            _need((info.st_dev, info.st_ino) == live[path], "fixture_storage_host_disks_unresolved")
+            missing.discard(live[path])
+
+    # Historical claims may be on offline storage. Only inspect other names
+    # while a live disk still needs a matching device and inode.
+    for path in aliases:
+        if not missing:
+            break
+        try:
+            info = os.stat(path, follow_symlinks=False)
+        except FileNotFoundError:
+            continue
+        missing.discard((info.st_dev, info.st_ino))
+    return missing
 
 
 def coverage(storage, ledger, actors, proc="/proc"):
     """Read-only: running actor disks that no unretired claim covers."""
     ledger = os.path.abspath(os.path.expanduser(ledger))
     _need(os.path.isdir(ledger) and not os.path.islink(ledger), "fixture_storage_host_unenrolled")
-    claimed = _claimed(storage.StoragePlans(ledger)._read())
-    uncovered = []
+    state = storage.StoragePlans(ledger)._read()
+    live = {}
+    rows = []
     for pid, (start, command) in sorted(actors.items()):
         for path in writable_disks(pid, proc):
             info = os.stat(path)
-            if (info.st_dev, info.st_ino) not in claimed:
-                uncovered.append({"pid": pid, "startTicks": start, "path": path})
+            identity = (info.st_dev, info.st_ino)
+            _need(live.setdefault(path, identity) == identity, "fixture_storage_host_disks_unresolved")
+            rows.append({"pid": pid, "startTicks": start, "path": path})
+    missing = _unclaimed(state, live)
+    uncovered = [row for row in rows if live[row["path"]] in missing]
     return {"state": "covered" if not uncovered else "uncovered", "uncovered": uncovered}
 
 

@@ -14,6 +14,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Restore the Linux terminal promptly when the session hangs up or receives an interrupt or termination signal.
 - Inspect long fields by mouse in the Linux terminal and prevent hidden actions or a change of source during export.
 - Add installed Linux terminal checks for upgrades, shared sessions and updates on Ubuntu, Fedora and Arch.
+- Add reviewed Windows screenshots and improve error reports for installed Linux terminal checks.
 
 ### Visual verification
 

@@ -9,6 +9,42 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Linux terminal controls and package checks (2026-12-28)
 
+Fast Checks at `edb2152d` created the held-probe fixture with a `0022`
+umask. The implicit parent of the deployment directory was readable
+by other users. The journal refused it before the test could reach the
+held probe. The local `0077` umask had hidden this difference. The
+fixture now creates a private parent and opens the child through
+`Records.folder`. The journal's checks remain unchanged. `PrivateJournal`
+in `scripts/test_linux_tui_platform.py` reproduces the CI umask in a child
+process. It failed on the preserved fixture and passed on the fix, as
+did the original test with both umasks. See `.runtime/tui-240/held16/`
+for the original archive, `probe-red.log`, `probe-green.log` and the
+316 passing Linux terminal tests.
+
+The Ubuntu T01 worker at `edb2152d` returned an unknown result after
+15 completed requests. The next directory was empty. No command was
+replayed. Independent review established an idle guest, shutdown and
+lease release. The original trigger remains unknown. The worker had
+discarded its exception. Two tests in `agent_tools/tests/test_linux_tui_sweep.py`
+reproduced the missing diagnostic on the saved source. All five focused
+tests and eight adjacent tests passed with the fix. The worker writes a
+bounded category and an allowlisted source location only to its original
+private log. Exception text, arguments and locals stay out of the report.
+A logging failure preserves the unknown result. The preserved source,
+receipts, closure and diagnostic tests are in `.runtime/tui-240/unknown16/`.
+This failed run earns no credit toward a new campaign.
+
+Before Windows visual review, storage coverage attempted to inspect a
+historical claim on an unavailable volume even with no live writer.
+`EnrollmentTest` in `scripts/test_fixture_storage_host.py` reproduced the
+I/O error with zero writers and with one directly covered writer.
+Coverage now validates the ledger and live identities before inspecting
+possible aliases for any unmatched disks. Errors on required paths still
+block admission. All eight storage tests and the live empty-host check
+passed. The original evidence and beforeimages are in
+`.runtime/tui-240/win16/slot-failure/`. The disposable Windows guest
+completed both consent reviews and released its capacity.
+
 The first Arch updater rehearsal reached a login prompt while cloud-init
 was still installing dependencies. The first SSH connection reset 55
 seconds before initialization finished. The original boot was held

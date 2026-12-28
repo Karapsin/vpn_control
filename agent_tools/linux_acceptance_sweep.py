@@ -6,9 +6,11 @@ cross the launch boundary. Neither guest endpoints nor commands are inputs.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from itertools import islice
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import threading
@@ -547,6 +549,60 @@ def start(repo, data, *, mcp=False):
     return _summarize(intent, "submitted")
 
 
+# Only these source paths can contribute a label. Never read lines, locals,
+# exception messages or arguments, including those from a failed subprocess.
+_TUI_SOURCES = {str(path): path.name for path in (
+    SCRIPT, SCRIPT.parents[1] / "scripts/fixture_storage_host.py",
+    *(SCRIPT.parent / (name + ".py") for name in (
+        "linux_tui_campaign", "linux_tui_sweep", "linux_acceptance_guest", "linux_acceptance_freeze",
+        "linux_acceptance_stage", "native_environment", "committed_source",
+    )),
+    *(SCRIPT.parents[1] / "scripts/integration" / ("linux_tui_" + suffix + ".py") for suffix in (
+        "admission", "assets", "authority", "build", "capacity_window", "closure", "journal", "link",
+        "live_evidence", "live_inputs", "live_recipe", "package_recipe", "package_stage", "processes",
+        "profiles", "receipts", "recipe", "records", "runner", "session", "ssh_evidence", "ssh_pair",
+        "ssh_recipe", "update_receipts", "update_recipe", "update_stage", "upload",
+    )),
+)}
+
+
+def _tui_site(error):
+    kind = {
+        ValueError: "validation", FileNotFoundError: "missing", PermissionError: "denied",
+        ProcessLookupError: "process", FileExistsError: "exists", OSError: "io", KeyError: "field",
+        TypeError: "type", RuntimeError: "runtime", TimeoutError: "timeout",
+        subprocess.TimeoutExpired: "timeout", subprocess.CalledProcessError: "subprocess",
+    }.get(type(error), "other")
+    site = "unavailable"
+    for frame, line in islice(traceback.walk_tb(error.__traceback__), 64):
+        code = frame.f_code
+        name = _TUI_SOURCES.get(code.co_filename)
+        # Report the specific check rather than a shared assertion helper.
+        if (name and code.co_name not in ("require", "need", "_need", "_equal")
+                and type(line) is int and 0 < line <= 99999):
+            site = f"{name}:{line}"
+    return f"{kind} {site}"
+
+
+def _tui_failure(folder, error):
+    """Best effort, only via _submit's inherited private descriptor."""
+    try:
+        fd = sys.stderr.fileno()
+        info = os.fstat(fd)
+        if not (info.st_mode == stat.S_IFREG | 0o600 and info.st_uid == os.geteuid()
+                and info.st_nlink == 1 and os.path.samestat(info, (folder / "worker.log").lstat())):
+            return
+        note = "tui-unknown " + _tui_site(error)
+        context = error.__cause__
+        if context is None and not error.__suppress_context__:
+            context = error.__context__
+        if context is not None:
+            note += " context " + _tui_site(context)
+        os.write(fd, (note + "\n").encode("ascii"))
+    except Exception:
+        pass  # Even a failed diagnostic must leave the original unknown settlement.
+
+
 def _worker(repo, correlation, route):
     os.umask(0o077)
     folder, intent = _lookup(repo, correlation, route)
@@ -573,8 +629,10 @@ def _worker(repo, correlation, route):
             freeze.verify_source(repo, frozen["build"])
             terminal = dict(intentSha256=runner.digest(intent), deploymentSha256=runner.digest(deployment),
                             status=results[-1]["status"], evidence=evidence)
-    except Exception:
-        if intent["caseId"] not in tui.CASES:
+    except Exception as error:
+        if intent["caseId"] in tui.CASES:
+            _tui_failure(folder, error)
+        else:
             traceback.print_exc()
         terminal = dict(intentSha256=runner.digest(intent), status="unknown")
     _publish_job(folder, "terminal.json", terminal)

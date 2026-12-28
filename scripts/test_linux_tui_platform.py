@@ -1,5 +1,6 @@
 """Reproduce the Windows release-hygiene boundary before importing the guest helpers."""
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
@@ -78,3 +79,19 @@ class LinkedTemporaryRoot(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(sys.platform == "linux" and os.geteuid() != 0, "Requires unprivileged Linux")
+class PrivateJournal(unittest.TestCase):
+    def test_held_probe_fixture_reaches_the_actual_hold_with_the_ci_umask(self):
+        # The coordinator uses 0077. CI creates ordinary parents with 0022.
+        # Run the same check in a child so the test process keeps its umask.
+        result = subprocess.run(
+            [sys.executable, "-EBs", "-m", "unittest",
+             "scripts.test_linux_tui_runner.RunnerTest."
+             "test_original_probe_hold_is_reported_before_loading_an_absent_handoff"],
+            cwd=Path(__file__).resolve().parents[1], umask=0o022,
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("skipped", result.stderr)
