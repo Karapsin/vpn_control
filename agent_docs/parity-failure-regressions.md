@@ -7,6 +7,43 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Linux terminal controls and package checks (2026-12-28)
+
+The second review at `e0391e1e` reproduced source replacement while a
+destination was open, a disabled Save triggered from the filename field,
+and accidental activation of a control scrolled out of view. Five tests
+in `TuiSubscriptionExportTest`, `TuiFileIOTest` and `TuiPendingNavigationTest`
+failed on the original code and passed after the fixes. A successful export
+must still match the opening revision before writing JSON or PNG. This
+guard also covers a change after Save. A rejected transfer releases its
+authenticated manifest and creates no destination.
+
+`TuiLongFieldTest` reproduced three missing pointer paths for inspecting
+long values, including Arabic text on a narrow display. The field now
+offers four paging controls. The supplemental PTY and xterm driver first
+looked for Back even though the form offered Cancel. The preserved frames
+reproduce the mismatch and verify the actual target. The test selects
+Cancel by its translated label. Each backend then passed keyboard, mixed
+and mouse inspection without edits. The pointer pass used 14 clicks,
+two text entries and no navigation keys.
+
+Windows job `161480502952` loaded six Unix account helpers and two
+private archive suites without the required descriptor operations.
+macOS job `161480504667` refused evidence created below a linked temporary
+directory. `test_linux_tui_platform.py` reproduces both errors on the
+original tests. Select the affected Windows cases before importing guest
+helpers and resolve test-owned scratch roots before creating evidence.
+Both probes and 83 affected tests passed locally. The strict readers stay
+unchanged. Repeat the two native jobs on the corrected candidate.
+
+The updater builder also confused the Ubuntu and Arch preparation ports
+with forwarded SSH ports. The two cases refused port 29000 in the original
+builder. `test_linux_tui_build.py` now exercises separate roles and ports
+including Fedora. Run the full `test_linux_tui_*.py` discovery in release
+hygiene and `:desktopApp:test` for the Kotlin regressions. Original failures
+and beforeimages are in `.runtime/tui-240/` under `export13`, `parity-audit13`,
+`long14`, `win-hyg14` and `runner-audit13`.
+
 ## Linux terminal shutdown and installer preflight (2026-12-28)
 
 Fast Checks at `a75dfafd` found a signal shutdown timeout. Thread dumps

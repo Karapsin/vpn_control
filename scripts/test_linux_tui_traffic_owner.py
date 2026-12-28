@@ -6,9 +6,15 @@ import os
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
+import sys
 import unittest
 from unittest.mock import patch
 import uuid
+
+if sys.platform == "win32":
+    if __name__ == "__main__":
+        sys.exit(0)
+    raise unittest.SkipTest("The Linux guest helpers require POSIX accounts and file descriptors")
 
 from scripts.integration import linux_tui_traffic_owner as owner
 

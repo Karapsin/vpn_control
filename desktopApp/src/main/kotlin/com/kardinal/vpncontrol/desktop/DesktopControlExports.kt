@@ -8,6 +8,12 @@ internal object DesktopControlExports {
     val operations = setOf(ControlOperationId.LOCATIONS_EXPORT, ControlOperationId.ROUTING_EXPORT,
         ControlOperationId.DIAGNOSTICS_EXPORT)
 
+    /** Check the revision that produced these bytes before creating a destination file. */
+    fun conflict(result: ControlResult, openingRevision: Long?): ControlResult? {
+        if (!result.ok || openingRevision == null || result.configurationRevision == openingRevision) return null
+        return ControlResult(result.controllerId, result.requestId, ControlCode.CONFLICT, result.configurationRevision)
+    }
+
     /** A failed raw sink may already contain a prefix; callers report failure on stderr only. */
     fun writeRaw(content: String, format: String,
                  writeBinary: (String, ByteArray) -> Result<Unit>): ControlCode {

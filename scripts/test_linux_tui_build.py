@@ -8,11 +8,13 @@ import unittest
 if sys.platform != "linux":
     raise unittest.SkipTest("The installed application proof requires Linux")
 
+from scripts import test_linux_tui_update_recipe as update
 from scripts import test_linux_tui_update_stage as fixture
 from scripts.integration import linux_tui_build as build
 from scripts.integration import linux_tui_profiles as profiles
 from scripts.integration.linux_tui_recipe import document, sha
 from scripts.integration.linux_tui_records import Records
+from scripts.integration.linux_tui_session import Scope
 
 
 class BuildTest(unittest.TestCase):
@@ -42,6 +44,21 @@ class BuildTest(unittest.TestCase):
                 self.assertEqual(row[label], dict(name=path.name, bytes=len(raw), sha256=sha(raw)))
         self.launcher.write_bytes(b"other")
         self.assertNotEqual(self.read(), original)
+
+    def test_updater_uses_the_preparation_role_independently_of_the_forwarded_port(self):
+        pinned = self.read()
+        for key in ("T07", "T08", "T09"):
+            case = profiles.CASES[key]
+            with self.subTest(distribution=case.distribution):
+                guest, expected, _ = update.admitted(self.root / key, case.distribution, "keyboard")
+                scope = Scope(guest.source, fixture.INSTANCE, key, "direct", guest.deployment, guest.boot,
+                              guest.correlation, expected.binding_sha256, expected.frozen_sha256)
+                member = dict(qemuPid=expected.qemu_pid, startTicks=expected.qemu_start_ticks)
+                start = dict(admitted=expected.admitted_ns, observer=expected.observer_pid)
+                actual = build.updater_inputs(self.root, pinned, scope, guest, member, start)
+                self.assertEqual(guest.port, 29000)
+                self.assertEqual(actual.stage.request["guestPort"], fixture.PORTS[case.distribution])
+                self.assertEqual(actual, expected)
 
     def test_different_sha_or_repeated_build_or_mixed_custody_is_rejected(self):
         with self.assertRaises(ValueError):

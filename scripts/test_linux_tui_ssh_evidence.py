@@ -6,8 +6,14 @@ from pathlib import Path
 import shlex
 import tarfile
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
+
+if sys.platform == "win32":
+    if __name__ == "__main__":
+        sys.exit(0)
+    raise unittest.SkipTest("The Linux guest helpers require POSIX accounts and file descriptors")
 
 if __package__:
     from .integration import linux_tui_live_evidence as live

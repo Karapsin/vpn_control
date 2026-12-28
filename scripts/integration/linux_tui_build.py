@@ -78,8 +78,10 @@ def updater_inputs(folder, pins, scope, guest, process, start):
          and sha(updater.read(folder / "custody" / (dist + ".json"))) == row["custody"])
     current, receipt, verification = _receipt(folder)
     need(same(pins, dict(assets=pins["assets"], **current)))
+    # Ubuntu and Arch use fixed preparation roles even on a different forwarded SSH port.
+    port = guest.port if dist == "fedora" else None
     prepared = updater.build_stage(folder, source_sha=scope.source, distribution=dist, correlation_id=scope.correlation,
-                                   boot=scope.boot, artifact_ids=row["artifactIds"], guest_port=guest.port)
+                                   boot=scope.boot, artifact_ids=row["artifactIds"], guest_port=port)
     return profiles.updater_inputs(scope, guest, stage=prepared, size=row["target"]["bytes"],
                                    admitted_ns=start["admitted"], observer_pid=start["observer"], process=process,
                                    launcher_sha256=pins["launcher"], receipt=receipt, verification=verification)

@@ -198,7 +198,9 @@ internal class TuiApp(
                     TuiKey.BACK_TAB, TuiKey.UP -> advance(-1)
                     TuiKey.LEFT, TuiKey.RIGHT -> {
                         val delta = if ((event.key == TuiKey.LEFT) != rtl) -1 else 1
-                        focused?.adjust?.invoke(delta) ?: advance(delta)
+                        if (focused?.adjust != null) {
+                            if (!revealHiddenFocus()) focused.adjust.invoke(delta)
+                        } else advance(delta)
                     }
                     TuiKey.HOME -> { pane.focus(actions.keys.firstOrNull()); pane.offset = 0 }
                     TuiKey.END -> { pane.focus(actions.keys.lastOrNull()); pane.offset = frame?.maxOffset ?: 0 }
@@ -222,8 +224,16 @@ internal class TuiApp(
     private fun target(event: TuiEvent.Click) =
         frame?.targets?.singleOrNull { it.y == event.y && event.x in it.x until it.x + it.width }?.id
 
+    // Mouse scrolling preserves logical focus. Require a visible target before acting on it.
+    private fun revealHiddenFocus(): Boolean {
+        if (frame?.targets?.any { it.id == pane.focus } == true) return false
+        pane.reveal = true
+        redraw = true
+        return true
+    }
+
     private fun activate(control: TuiBinding?) {
-        control ?: return
+        if (control == null || revealHiddenFocus()) return
         notice = null
         pane.error = null
         control.invoke()

@@ -11,7 +11,10 @@ internal class TuiField(
     private val multiline: Boolean = false,
 ) {
     private val buffer = StringBuilder(initial)
+    // A redraw can change polling status or scroll the editor without changing its text window.
+    private var window: IntRange? = null
     private var cursor = initial.length
+        set(value) { field = value; window = null }
     var reveal = false
     val value: String get() = buffer.toString()
     val dirty: Boolean get() = buffer.length != original.length || !original.contentEquals(buffer)
@@ -29,30 +32,51 @@ internal class TuiField(
         cursor += content.length
     }
 
+    /** Round outward to a complete displayed grapheme, for both editing and paging. */
+    private fun boundary(delta: Int): Int {
+        val index = (cursor.toLong() + delta).coerceIn(0, buffer.length.toLong()).toInt()
+        if (index == 0 || index == buffer.length) return index
+        // Most long URLs contain only ASCII. Avoid rescanning the whole value on each redraw.
+        if (buffer[index - 1] in ' '..'~' && buffer[index] in ' '..'~') return index
+        val clusters = TuiCells.grapheme.matcher(buffer)
+        while (clusters.find()) {
+            if (clusters.end() >= index) {
+                return if (delta < 0 && clusters.end() > index) clusters.start() else clusters.end()
+            }
+        }
+        return index
+    }
+
+    private fun visible() = window ?: (boundary(-CONTEXT)..boundary(CONTEXT)).also { window = it }
+
+    fun canPage(previous: Boolean) = (!secret || reveal) && buffer.length > CONTEXT &&
+        if (previous) cursor > 0 else cursor < buffer.length
+
+    fun page(previous: Boolean, edge: Boolean) {
+        cursor = when {
+            edge -> if (previous) 0 else buffer.length
+            previous -> visible().first
+            else -> visible().last
+        }
+    }
+
     fun key(key: TuiKey): Boolean {
         if (key !in editKeys) return false
-        fun boundary(previous: Boolean): Int {
-            // JDK 17's character BreakIterator splits emoji and some spacing marks.
-            // Use the exact same grapheme segmentation as cell wrapping.
-            val clusters = TuiCells.grapheme.matcher(buffer)
-            while (clusters.find()) {
-                if (previous && clusters.end() >= cursor) return clusters.start()
-                if (!previous && clusters.end() > cursor) return clusters.end()
-            }
-            return cursor
-        }
         when (key) {
             TuiKey.HOME -> cursor = 0
             TuiKey.END -> cursor = buffer.length
-            TuiKey.LEFT -> cursor = boundary(true)
-            TuiKey.RIGHT -> cursor = boundary(false)
+            TuiKey.LEFT -> cursor = boundary(-1)
+            TuiKey.RIGHT -> cursor = boundary(1)
             TuiKey.CLEAR -> replace("")
             TuiKey.BACKSPACE -> {
-                val start = boundary(true)
+                val start = boundary(-1)
                 buffer.delete(start, cursor)
                 cursor = start
             }
-            TuiKey.DELETE -> buffer.delete(cursor, boundary(false))
+            TuiKey.DELETE -> {
+                buffer.delete(cursor, boundary(1))
+                window = null
+            }
             else -> return false
         }
         return true
@@ -70,18 +94,15 @@ internal class TuiField(
             return mask + caret
         }
         // A large pasted configuration must not displace the editor controls.
-        val start = (cursor - 100).coerceAtLeast(0).let {
-            if (it > 0 && it < buffer.length && buffer[it].isLowSurrogate()) it - 1 else it
-        }
-        val end = (cursor + 100).coerceAtMost(buffer.length).let {
-            if (it < buffer.length && buffer[it].isLowSurrogate()) it + 1 else it
-        }
+        val start = visible().first
+        val end = visible().last
         caretIndex = (cursor - start + if (start > 0) 1 else 0).takeIf { focused }
         return ((if (start > 0) "…" else "") + buffer.substring(start, cursor) + caret +
             buffer.substring(cursor, end) + (if (end < buffer.length) "…" else "")).replace('\n', '↵')
     }
 
     private companion object {
+        const val CONTEXT = 100
         val editKeys = setOf(TuiKey.HOME, TuiKey.END, TuiKey.LEFT, TuiKey.RIGHT,
             TuiKey.CLEAR, TuiKey.BACKSPACE, TuiKey.DELETE)
     }
@@ -140,6 +161,21 @@ internal class TuiBuilder(val app: TuiApp, val pane: TuiPane) {
         val prefix = label(key) + "  "
         row(TuiItem(prefix + value.display(pane.focus == id), id, tone = TuiTone.ACCENT,
             caret = value.caretIndex?.plus(prefix.length)))
+        if (value.canPage(true) || value.canPage(false)) {
+            fun shift(name: String, previous: Boolean, edge: Boolean = false): TuiItem {
+                val left = previous != app.rtl
+                val icon = when {
+                    left -> if (edge) "|◀" else "◀"
+                    else -> if (edge) "▶|" else "▶"
+                }
+                return button("$id.$name", icon, value.canPage(previous)) {
+                    value.page(previous, edge)
+                    pane.focus(id)
+                }
+            }
+            row(shift("first", previous = true, edge = true), shift("previous", previous = true),
+                shift("next", previous = false), shift("last", previous = false, edge = true))
+        }
         if (value.secret) row(button("$id.reveal", if (value.reveal) TUI_HIDE else TUI_REVEAL,
             tone = TuiTone.WARNING) { value.reveal = !value.reveal },
             button("$id.clear", TUI_CLEAR) { value.replace(""); pane.focus(id) })

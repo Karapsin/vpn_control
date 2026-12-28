@@ -11,8 +11,14 @@ import re
 import shlex
 import tarfile
 import tempfile
+import sys
 import unittest
 import uuid
+
+if sys.platform == "win32":
+    if __name__ == "__main__":
+        sys.exit(0)
+    raise unittest.SkipTest("Private receipt checks require POSIX ownership and no-follow descriptors")
 
 if __package__:
     from .integration import linux_tui_live_evidence as live
@@ -426,7 +432,7 @@ class LiveEvidenceTest(unittest.TestCase):
         self.paths = {}
         self.expected = copy.deepcopy(self.pins)
         for key, body in self.archives.items():
-            self.paths[key] = Path(temp.name) / key
+            self.paths[key] = Path(temp.name).resolve(strict=True) / key
             self.paths[key].write_bytes(body)
             self.paths[key].chmod(0o600)
 

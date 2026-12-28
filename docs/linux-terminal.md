@@ -68,6 +68,13 @@ controller. See [running a Linux headless service](linux-headless-service.md).
 
 Type or paste free text into the focused field. Printable shortcuts become
 ordinary text there. Use `Ctrl+U` to clear the field and `Tab` to move out.
+For long values, press `Home` or `End` or click **|◀** or **▶|** to reach
+either end. The inner arrows page through the text. In a private field,
+click **Show private data** to make the value and these controls visible.
+Click **Hide private data** when you finish. If scrolling moves a focused
+action offscreen, the first press of `Enter` brings it back into view.
+Press `Enter` again to activate it.
+
 The file browser accepts a path or lets you click through directories. Use
 **Parent directory** to go up, `~` for your home directory and `./` for the
 launch directory. For long file and direct domain lists, use the **◀**

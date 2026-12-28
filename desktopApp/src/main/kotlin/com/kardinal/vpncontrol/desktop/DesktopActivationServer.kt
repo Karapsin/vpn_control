@@ -246,7 +246,8 @@ internal class DesktopActivationServer private constructor(
         fun requestCliCommand(command: DesktopCliCommand, portFile: Path = defaultPortFile): DesktopCliResponse =
             requestCliCommandUsing(command, null) { DesktopControlEndpoint.read(portFile) }
 
-        fun requestCliExport(command: DesktopCliCommand, output: String, portFile: Path = defaultPortFile): DesktopCliResponse {
+        fun requestCliExport(command: DesktopCliCommand, output: String, portFile: Path = defaultPortFile,
+                             openingRevision: Long? = null): DesktopCliResponse {
             return try {
                 val endpoint = DesktopControlEndpoint.read(portFile)
                 if (!endpoint.documentTransfers) return DesktopCliResponse.failure("INCOMPATIBLE_PROTOCOL", 2)
@@ -263,6 +264,13 @@ internal class DesktopActivationServer private constructor(
                     ?: return decoded
                 val reference = (result.data["exportReference"] as? com.kardinal.vpncontrol.model.ControlValue.Text)?.value
                     ?: return decoded
+                DesktopControlExports.conflict(result, openingRevision)?.let { failure ->
+                    DesktopControlDocuments.discardExport(endpoint.controllerId, reference, context) { frame ->
+                        exchange(endpoint, frame, timeout)
+                    }
+                    return DesktopCliResponse(false, com.kardinal.vpncontrol.control.ControlDocumentCodec.encodeResult(failure),
+                        failure.exitCode)
+                }
                 val written = DesktopControlDocuments.downloadExport(endpoint.controllerId, reference, context, output) { frame ->
                     exchange(endpoint, frame, timeout)
                 }

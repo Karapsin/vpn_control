@@ -5,11 +5,17 @@ import io
 import json
 import tarfile
 import tempfile
+import sys
 import unittest
 from dataclasses import replace
 from itertools import product
 from pathlib import Path
 from uuid import UUID
+
+if sys.platform == "win32":
+    if __name__ == "__main__":
+        sys.exit(0)
+    raise unittest.SkipTest("Private receipt checks require POSIX ownership and no-follow descriptors")
 
 if __package__:
     from .integration.linux_tui_update_receipts import UpdateEvidenceError, UpdatePins, inventory, verify_update

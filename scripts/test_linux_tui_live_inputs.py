@@ -3,10 +3,16 @@ from dataclasses import replace
 import io
 import lzma
 import tarfile
+import sys
 import unittest
 from unittest.mock import patch
 import warnings
 import zipfile
+
+if sys.platform == "win32":
+    if __name__ == "__main__":
+        sys.exit(0)
+    raise unittest.SkipTest("The Linux guest helpers require POSIX accounts and file descriptors")
 
 from scripts import test_linux_tui_live_recipe as samples
 from scripts.integration import linux_tui_collect as collector

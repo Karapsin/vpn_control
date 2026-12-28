@@ -12,6 +12,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Keep downloaded updates when closing the desktop dialog, show accurate connection times during restarts, and save earlier diagnostics from the terminal.
 - Name the subscription being refreshed in the desktop app and clarify source selection and controller errors in the terminal.
 - Restore the Linux terminal promptly when the session hangs up or receives an interrupt or termination signal.
+- Inspect long fields by mouse in the Linux terminal and prevent hidden actions or a change of source during export.
 
 ### Visual verification
 

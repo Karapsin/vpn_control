@@ -253,13 +253,23 @@ internal class DesktopControlDocuments(private val owner: String) : AutoCloseabl
             } finally { runCatching { exchange(command(owner, context, expectedKind, ControlTransferCommand.Discard(manifest.id))) } }
         }
 
-        /** Verify the authenticated manifest before private publication; wrapper bytes are never exported. */
-        fun downloadExport(owner: String, reference: String, context: String, output: String,
-                           exchange: (String) -> String): Result<DesktopExportDownload> = runCatching {
+        private fun exportManifest(owner: String, reference: String, context: String): ControlTransferManifest {
             val values = protocol { ControlProtocolCodec.decodeValues(reference.removePrefix(REFERENCE)) }
             protocol(reference.startsWith(REFERENCE) && values.keys == setOf("owner", "context", "kind", "manifest"))
             protocol { values.text("owner") == owner && values.text("kind") == "export" && values.text("context") == context }
-            val manifest = protocol { ControlTransferCodec.decodeManifest(values.text("manifest")) }
+            return protocol { ControlTransferCodec.decodeManifest(values.text("manifest")) }
+        }
+
+        /** Release an authenticated export that the client declined before reading its contents. */
+        fun discardExport(owner: String, reference: String, context: String, exchange: (String) -> String) {
+            val manifest = exportManifest(owner, reference, context)
+            runCatching { exchange(command(owner, context, "export", ControlTransferCommand.Discard(manifest.id))) }
+        }
+
+        /** Verify the authenticated manifest before private publication. Never export wrapper bytes. */
+        fun downloadExport(owner: String, reference: String, context: String, output: String,
+                           exchange: (String) -> String): Result<DesktopExportDownload> = runCatching {
+            val manifest = exportManifest(owner, reference, context)
             val expectedHash = manifest.sha256 ?: throw DesktopControlProtocolException()
             val digest = MessageDigest.getInstance("SHA-256")
             var count = 0L

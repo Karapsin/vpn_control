@@ -176,6 +176,15 @@ all three package families across development builds. Each installation
 had its own disposable boot and six cancellation and dismissal cases.
 The current acceptance inventory names 140 outcomes per input method.
 
+At `e0391e1e` the public packages and test-only updater pairs have distinct
+inputs. The independently reviewed discovery runs cover nine protected
+installs and relaunches, 54 cancellation or dismissal cases and 63 shell
+restorations. Source changes during export, hidden activation, blocked
+fields and long values now have causal tests. The Linux and Android
+workflows passed. Windows and macOS release hygiene exposed Unix account,
+private archive and temporary path assumptions in the test fixtures.
+The [failure index](parity-failure-regressions.md) records the fixes.
+
 Next, run the frozen cases directly and through MCP on identical inputs,
 and record the reviewed Windows baselines. Windows secure desktop
 capture still needs disposable storage. Exhaustive integration, exact visual

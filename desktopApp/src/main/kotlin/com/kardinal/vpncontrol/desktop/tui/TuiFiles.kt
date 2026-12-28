@@ -15,15 +15,21 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 
 /** As in the CLI, a path is meaningful only to the client. Never overwrite an existing name. */
-internal class TuiOutput(private val destination: Path, val qr: Boolean) {
+internal class TuiOutput(
+    private val destination: Path,
+    val qr: Boolean,
+    private val openingRevision: Long? = null,
+) {
     suspend fun export(request: ControlRequest, session: ControlSession): ControlResult {
         val path = destination.toString()
         val response = if (qr) {
             val value = session.submit(request)
+            DesktopControlExports.conflict(value, openingRevision)?.let { return it }
             val encoded = DesktopCliResponse(value.ok, ControlDocumentCodec.encodeResult(value), value.exitCode)
             DesktopControlExports.write(encoded, path, "qr-png", DesktopPrivateExportWriter::writeText, DesktopPrivateExportWriter::write)
         } else {
-            val answer = DesktopActivationServer.requestCliExport(DesktopCliCommand.ControlSubmit(request), path)
+            val answer = DesktopActivationServer.requestCliExport(DesktopCliCommand.ControlSubmit(request), path,
+                openingRevision = openingRevision)
             DesktopControlExports.completeStreamed(desktopCliJsonResponse(request, answer),
                 if (request.command.operation in setOf(DIAGNOSTICS_EXPORT, OPERATIONS_WAIT)) "text" else "json",
                 ControlCode.INCOMPATIBLE_PROTOCOL)
@@ -107,6 +113,7 @@ private fun TuiApp.files(title: UiText, suggestion: String?, selected: (Path) ->
 
     val picker = TuiPane("files", title, modal = true, searchable = true) {
         fun typed() {
+            if (suggestion != null && pane.blocked) return
             val path = runCatching { listing.path.resolve(file.value).normalize() }.getOrNull()
             if (file.value.isBlank() || path == null) pane.error = app.problem(ControlCode.INVALID_ARGUMENT)
             else choose(path)
@@ -163,6 +170,8 @@ internal fun TuiApp.openFile(title: UiText, qr: Boolean = false, selected: (Stri
 }
 
 internal fun TuiApp.saveFile(operation: ControlOperationId, qr: Boolean = false, operationId: String? = null) {
+    val opening = guard
+    val revision = opening.revision.takeIf { operation == LOCATIONS_EXPORT || operation == ROUTING_EXPORT }
     val name = when (operation) {
         LOCATIONS_EXPORT -> "locations"
         ROUTING_EXPORT -> "routing"
@@ -179,7 +188,7 @@ internal fun TuiApp.saveFile(operation: ControlOperationId, qr: Boolean = false,
         val command = if (operationId == null) tuiCommand(operation) else tuiCommand(operation, "id" to operationId)
         fileIO.read(pane, { Files.exists(path, java.nio.file.LinkOption.NOFOLLOW_LINKS) }) { exists ->
             if (exists.getOrDefault(true)) pane.error = problem(ControlCode.PERSISTENCE_FAILED)
-            else submit(guard.request(command), TuiOutput(path, qr), freezeDraft = true) { result ->
+            else submit(opening.request(command), TuiOutput(path, qr, revision), freezeDraft = true) { result ->
                 pop()
                 notice = outcome(result)
             }

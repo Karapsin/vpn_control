@@ -1,5 +1,6 @@
 package com.kardinal.vpncontrol.desktop.tui
 
+import com.kardinal.vpncontrol.model.ControlCode
 import com.kardinal.vpncontrol.shared.ui.UiText
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
@@ -8,6 +9,38 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 class TuiFileIOTest {
+    @Test fun filenameEnterHonorsBlockedExportsUntilThePickerIsReopened() = withTerminal {
+        for (code in listOf(ControlCode.OUTCOME_UNKNOWN, ControlCode.TIMEOUT, ControlCode.CONFLICT,
+            ControlCode.INCOMPATIBLE_PROTOCOL)) {
+            click("diagnostics")
+            click("save")
+            val first = assertNotNull(app.pending)
+            app.complete(first, first.error(code))
+            observe()
+            assertTrue(app.pane.blocked)
+            assertFalse(frame().targets.any { it.id == "save" })
+            click("filename")
+            key(TuiKey.ENTER)
+            assertNull(app.pending, "Enter retried the export after $code")
+            assertFalse(Files.exists(directory.resolve("diagnostics.txt")))
+            click("cwd")
+            assertTrue(app.pane.blocked)
+            click("back")
+        }
+
+        click("diagnostics")
+        click("filename")
+        key(TuiKey.ENTER)
+        val next = assertNotNull(app.pending)
+        app.complete(next, next.error(ControlCode.PERSISTENCE_FAILED))
+        observe()
+        assertFalse(app.pane.blocked)
+        assertTrue(frame().targets.any { it.id == "save" })
+        click("filename")
+        key(TuiKey.ENTER)
+        assertNotNull(app.pending)
+    }
+
     @Test fun delayedDirectoryOrImportNeverCallsBackIntoAClosedEditor() = withTerminal {
         val snapshot = snapshot()
         Files.writeString(directory.resolve("example.txt"), "document")

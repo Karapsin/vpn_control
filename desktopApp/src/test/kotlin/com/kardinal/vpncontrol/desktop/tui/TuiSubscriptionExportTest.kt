@@ -8,6 +8,33 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.*
 
 class TuiSubscriptionExportTest {
+    @Test fun changingSourcesWhileChoosingADestinationCannotExportTheReplacementSource() = withExportServer {
+        openSubscription()
+        val result = export(qr = false) {
+            service.activateSelection("two").getOrThrow()
+            observe()
+        }
+        assertEquals(ControlCode.CONFLICT, result.code)
+        assertFalse(Files.exists(directory.resolve("locations.json")))
+        assertTrue(app.pane.blocked)
+        assertNotNull(app.pane.error)
+    }
+
+    @Test fun changingSourcesAfterSaveCannotLeakTheReplacementSourceIntoAQrImage() = withExportServer {
+        openSubscription()
+        click("export.qr")
+        click("save")
+        val work = assertNotNull(app.pending)
+        service.activateSelection("two").getOrThrow()
+        // The controller can finish a different client's command before our next poll.
+        val result = assertNotNull(work.output).export(work.request, owner)
+        app.complete(work, result)
+        assertEquals(ControlCode.CONFLICT, result.code)
+        assertFalse(Files.exists(directory.resolve("locations.png")))
+        assertTrue(app.pane.blocked)
+        assertFalse("content" in result.data)
+    }
+
     private val saved = "socks://127.0.0.1:1080#Saved"
     private val remote = "socks://example:private-marker@127.0.0.2:1081#Remote"
     private val other = "socks://127.0.0.3:1082#Other"

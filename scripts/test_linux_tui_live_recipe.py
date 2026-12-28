@@ -4,8 +4,14 @@ import json
 from pathlib import Path
 import shlex
 import tempfile
+import sys
 import unittest
 import uuid
+
+if sys.platform == "win32":
+    if __name__ == "__main__":
+        sys.exit(0)
+    raise unittest.SkipTest("The Linux guest helpers require POSIX accounts and file descriptors")
 
 from scripts import test_linux_tui_live_evidence as samples
 from scripts.integration import linux_tui_collect as collector
@@ -156,7 +162,7 @@ class LiveRecipe(unittest.TestCase):
     def stub(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        return Stub(self.base, Path(tmp.name))
+        return Stub(self.base, Path(tmp.name).resolve(strict=True))
 
     def exercise(self, session, guest=None, inputs=None):
         return recipe.run(session, guest or self.base.guest, inputs or self.base.inputs)

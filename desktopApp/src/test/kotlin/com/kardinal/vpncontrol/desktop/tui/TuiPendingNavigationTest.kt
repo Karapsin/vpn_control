@@ -5,6 +5,35 @@ import com.kardinal.vpncontrol.shared.ui.UiText.*
 import kotlin.test.*
 
 class TuiPendingNavigationTest {
+    private fun TuiTestDriver.hiddenConnection() {
+        frame()
+        repeat(32) { if (app.pane.focus != "connection") key(TuiKey.TAB) }
+        assertEquals("connection", app.pane.focus)
+        size = TuiSize(32, 6)
+        assertTrue(frame().targets.any { it.id == "connection" })
+        event(TuiEvent.Scroll(-frame().maxOffset))
+        assertEquals("connection", app.pane.focus)
+        assertFalse(frame().targets.any { it.id == "connection" })
+    }
+
+    @Test fun enterRevealsAnActionScrolledOutOfViewBeforeActivatingIt() = withTerminal {
+        hiddenConnection()
+        key(TuiKey.ENTER)
+        assertNull(app.pending)
+        assertTrue(frame().targets.any { it.id == "connection" })
+        key(TuiKey.ENTER)
+        assertEquals(ControlOperationId.ON, assertNotNull(app.pending).request.command.operation)
+    }
+
+    @Test fun spaceAlsoRequiresAVisibleActionAfterMouseScrolling() = withTerminal {
+        hiddenConnection()
+        event(TuiEvent.Text(" "))
+        assertNull(app.pending)
+        assertTrue(frame().targets.any { it.id == "connection" })
+        event(TuiEvent.Text(" "))
+        assertEquals(ControlOperationId.ON, assertNotNull(app.pending).request.command.operation)
+    }
+
     private fun TuiTestDriver.pendingEditor(): TuiWork {
         click("tab.1")
         click("subscription.add")
