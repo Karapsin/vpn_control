@@ -139,25 +139,27 @@ class Xterm:
         return subprocess.check_output(["xdotool", *map(str, args)], env=self.env, timeout=12,
                                        text=True, stderr=subprocess.DEVNULL).strip()
 
+    def focus_args(self):
+        # A newly mapped GUI can still raise itself after a separate focus
+        # process exits. Keep raising, focusing and XTEST input in one call.
+        return "windowraise", self.window, "windowfocus", "--sync", self.window
+
     def focus(self):
-        self.xdo("windowraise", self.window, "windowfocus", "--sync", self.window)
+        self.xdo(*self.focus_args())
 
     def resize(self, columns, rows):
         self.xdo("windowsize", "--sync", self.window, columns * self.dx, rows * self.dy)
 
     def mouse(self, x, y, button, repeat):
-        self.focus()
-        self.xdo("mousemove", "--window", self.window,
+        self.xdo(*self.focus_args(), "mousemove", "--window", self.window,
                  (x - 1) * self.dx + self.dx // 2, (y - 1) * self.dy + self.dy // 2,
                  "click", "--repeat", repeat, "--delay", 20, button)
 
     def key(self, name):
-        self.focus()
-        self.xdo("key", "--clearmodifiers", name)
+        self.xdo(*self.focus_args(), "key", "--delay", 0, "--clearmodifiers", name)
 
     def text(self, value):
-        self.focus()
-        subprocess.run(["xdotool", "type", "--delay", "3", "--clearmodifiers", "--file", "-"],
+        subprocess.run(["xdotool", *self.focus_args(), "type", "--delay", "3", "--clearmodifiers", "--file", "-"],
                        env=self.env, input=value.encode(), check=True, timeout=12)
 
     def read(self, timeout):

@@ -18,6 +18,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Make Linux terminal tests wait for refreshed subscription counts and distinguish keyboard navigation from screen updates.
 - Harden Linux terminal package checks against short-lived host processes and report the exact check that failed.
 - Keep Linux terminal tests reliable when a background service wakes up or an SSH check finishes during a status poll.
+- Keep Linux test input in xterm when the desktop window opens and wait for test controllers to start.
 
 ### Visual verification
 

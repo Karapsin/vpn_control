@@ -178,14 +178,26 @@ class Workspace:
         self.epoch = None
         self.closing = False
 
-    def shutdown(self):
+    def shutdown(self, *, failed_proxy=None):
         if not self.epoch:
             need(not self.endpoint.exists(), "Unclaimed owner in a fresh workspace")
             return
         # Never dispatch a second quit if the first request's outcome is unknown.
         need(not self.closing, "Original shutdown requires reconciliation")
-        revision = self.disconnected()
-        owner = self.retiring_owner()
+        if failed_proxy is None:
+            revision = self.disconnected()
+            owner = self.retiring_owner()
+        else:
+            need(self.installed_guest, "Proxy cleanup requires a reserved guest")
+            owner = self.retiring_owner()
+            need(owner is not None, "Unconfirmed guest owner")
+            status = self.cli("status")
+            current = status["data"]
+            need(current["runtimeRunning"] is True and failed_proxy["runtimeRunning"] is True
+                 and current["activeMode"] == failed_proxy["activeMode"] == "proxy-only"
+                 and all(current[k] and current[k] == failed_proxy[k] for k in ("runtimeId", "activeLocationId")),
+                 "Guest proxy changed before failed GUI cleanup")
+            revision = status["configurationRevision"]
         self.closing = True
         self.cli("--if-revision", str(revision), "quit")
         self.gone(owner)

@@ -503,15 +503,32 @@ def autostart(ws):
         user.verify()
 
 
-def wait_window(env, pid, visible):
+def wait_window(ws, app, tray, pilot, visible):
+    """Wait for the requested window state and a stable handoff to the terminal."""
+    term = pilot.tty.driver
     until = time.monotonic() + 30
+    since = window = None
     while True:
-        check = subprocess.run(["xdotool", "search", "--onlyvisible", "--all", "--pid", str(pid),
-                                "--name", "^VPN Control"], env=env, capture_output=True, timeout=5)
-        if (check.returncode == 0 and check.stdout.strip().isdigit() and visible
-                or check.returncode == 1 and not check.stdout and not check.stderr and not visible):
+        need(app.poll() is None and tray.poll() is None and term.process.poll() is None,
+             "Lost GUI, tray or terminal during visibility change")
+        need(time.monotonic() < until, "Unconfirmed GUI visibility or terminal focus")
+        check = subprocess.run(["xdotool", "search", "--onlyvisible", "--all", "--pid", str(app.pid),
+                                "--name", "^VPN Control"], env=ws.env, capture_output=True, timeout=5)
+        current = check.stdout.strip()
+        matched = (check.returncode == 0 and current.isdigit() if visible
+                   else check.returncode == 1 and not check.stdout)
+        if not matched or check.stderr or not (ws.state / "frontend.port").is_file():
+            window = since = None
+        elif current != window or term.xdo("getwindowfocus") != term.window:
+            # Compose can request focus after the X window first becomes
+            # visible and again after Show. Only repeat focus, never input.
+            term.focus()
+            window, since = current, None
+        elif since is None:
+            since = time.monotonic()
+        elif time.monotonic() - since >= 0.75:
+            # Include a full 500 ms AWT tray visibility check before Hide.
             return
-        need(time.monotonic() < until, "Incorrect GUI window visibility")
         time.sleep(0.1)
 
 
@@ -522,6 +539,7 @@ def gui(ws, args, validation, source, link):
             return subprocess.Popen(command, env=ws.env, cwd=ws.files,
                                     stdin=subprocess.DEVNULL, stdout=log, stderr=log)
         tray = start(["trayer", "--edge", "top", "--widthtype", "request", "--height", "25"])
+        app = running = None
         try:
             with ws.client() as p:
                 prepare(ws, p, validation, link)
@@ -530,14 +548,12 @@ def gui(ws, args, validation, source, link):
                 with continuous(ws, args.traffic_dir, "proxy"):
                     app = start(ws.command)
                     ws.record("gui-launched", pid=app.pid)
-                    wait_window(ws.env, app.pid, True)
+                    wait_window(ws, app, tray, p, True)
                     for show in (False, True):
                         label = "Show window" if show else "Hide window"
                         p.act("Actions", visible(label), shortcut="ctrl+p")
                         p.act(label, "Completed", timeout=30)
-                        wait_window(ws.env, app.pid, show)
-                        need(app.poll() is None and tray.poll() is None and (ws.state / "frontend.port").exists(),
-                             "Lost GUI or tray during visibility change")
+                        wait_window(ws, app, tray, p, show)
                     p.detached()
                     p.verify()
                     with ws.client() as other:
@@ -546,12 +562,20 @@ def gui(ws, args, validation, source, link):
                         other.tab(1)
                         other.detached()
                         other.verify()
+                running = None  # Never attempt recovery across a disconnect request.
                 with ws.client() as last:
                     disconnect(ws, last)
                     last.detached()
                     last.verify()
             ws.shutdown()
             need(app.wait(timeout=30) == 0, "GUI failed to exit after explicit shutdown")
+        except Exception:
+            # The terminal saved the failing frame. Preserve the failure and
+            # close only a positively identified guest proxy before tray teardown.
+            if app is not None and running is not None:
+                ws.shutdown(failed_proxy=running)
+                app.wait(timeout=30)
+            raise
         finally:
             tray.terminate()
             tray.wait(timeout=10)

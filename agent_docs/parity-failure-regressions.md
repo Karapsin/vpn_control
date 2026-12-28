@@ -9,6 +9,43 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Linux terminal controls and package checks (2026-12-28)
 
+Ubuntu T01 at `16adad58` completed 21 commands, then the GUI exercise
+exited 1. The keyboard driver logged Ctrl+P after the desktop window
+appeared. The last terminal frame still showed Main. The proxy remained
+connected, so mixed and mouse admission refused the existing runtime.
+The AWT log also reported a missing tray. Its timing and the original
+X focus owner are unknown. The guest evidence and receipts are preserved
+in `.runtime/tui-240/unknown22/` and `.runtime/tui-240/reconcile22/`.
+Independent cleanup confirmed the original proxy, pinned quit, fixture
+exit, guest shutdown and lease release. The result remains unknown.
+
+Two private xterms reproduced a late GUI focus request between focus
+and input. The original driver misdirected all 12 forced gestures.
+The fixed driver delivered each once to the intended terminal. It waits
+for stable focus after the GUI appears, hides or returns, then raises and
+focuses the terminal in the same XTEST invocation as each gesture.
+`test_linux_tui_focus.py` also covers text input, missing or ambiguous
+windows, repeated focus loss and failed GUI cleanup. The old sources
+failed 11 assertions. All four tests now pass. Cleanup requires the
+original confirmed guest proxy and owner. No input or uncertain quit
+is retried. See `.runtime/tui-240/focus22/` for the two-window trials
+and the 27 disconnected packaged xterm cases.
+
+The packaged desktop also passed Hide, Show and terminal exit in three
+private disconnected Xvfb sessions. The mouse pass used five clicks and
+no keys. The first local Polybar probe used an invalid option before
+launching the GUI. The isolated rerun used `--config=FILE`. The installed
+guest must still pass with trayer and live traffic.
+
+Release hygiene caught a separate race when the test published the
+controller endpoint during child startup. A stress run observed
+an empty command line with the expected UID, executable and start time.
+The original assertion did not say which field differed. Delaying exec
+reproduced the same failure on the preserved fixture. The test now waits
+for the child's ready byte before publishing its descriptor. The delayed
+replacement and 800 fresh starts passed with the original identity
+checks. See `.runtime/tui-240/hygiene22/`.
+
 Ubuntu T01 at `027c8933` returned unknown after 19 successful commands.
 The host rejected a protected process reading inside a single scan.
 The subscription step had an empty directory, no operation claim and no

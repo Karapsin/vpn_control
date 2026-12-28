@@ -254,6 +254,16 @@ covers this refusal and a separate SSH result publication race. Run
 the full direct and MCP campaign again on fresh verified inputs before
 integration, visual review and publication.
 
+All five workflows passed at `16adad58` and dev reached that commit.
+Ubuntu T01 passed 54 package and six autostart cases. Both subscription
+commands completed, then the GUI keyboard pass timed out opening Actions.
+The [failure index](parity-failure-regressions.md) records the reproduced
+focus race, test isolation and original guest disposition. The fixed
+driver passed 27 packaged xterm cases and restored all 42 shells.
+Fresh Ubuntu GUI coexistence, live traffic, the remaining direct and
+MCP procedures, integration, release visual review and publication
+still need a new verified build.
+
 # Android GUI/CLI parity ledger
 
 ## Android admission on 2026-12-24

@@ -32,6 +32,7 @@ if __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from linux_tui_acceptance import Workspace
+from test_linux_tui_focus import GuiFocusTest
 from test_linux_tui_live import LiveEvidenceTest
 import linux_tui_guest as guest
 from linux_tui_input import Pilot
@@ -359,8 +360,12 @@ class ScenarioTest(unittest.TestCase):
 @contextmanager
 def inert_owner(ws, *args):
     """Keep a private process available until its stdin reaches EOF."""
-    command = [sys.executable, "-IB", "-c", "import os; os.read(0, 1)", *args]
-    with subprocess.Popen(command, stdin=subprocess.PIPE, start_new_session=True) as child:
+    command = [sys.executable, "-IB", "-c", "import os; os.write(1, b'R'); os.read(0, 1)", *args]
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, start_new_session=True) as child:
+        # Publish this test endpoint only after the child has entered its
+        # own program. An immediate /proc/PID/cmdline read can be empty.
+        if not select.select([child.stdout], [], [], 5)[0] or child.stdout.read(1) != b"R":
+            raise AssertionError("Guest fixture controller did not start")
         row = Path(f"/proc/{child.pid}/stat").read_text().rsplit(")", 1)[1].split()
         owner = dict(pid=child.pid, uid=os.getuid(), startTicks=int(row[19]))
         ws.epoch = str(uuid.uuid4())
@@ -425,6 +430,27 @@ class GuestTest(unittest.TestCase):
             with inert_owner(ws, *ws.command[1:]) as (gui, original):
                 self.assertEqual(original, ws.retiring_owner())
                 with inert_owner(ws, *ws.command[1:], "serve") as (service, replacement):
+                    self.assertEqual(replacement, ws.retiring_owner())
+                    self.assertIsNone(gui.poll())
+                    self.assertIsNone(service.poll())
+
+    def test_guest_observes_replacement_only_after_child_startup(self):
+        # The PID already exists, but the eventual --state-dir is not yet
+        # visible through /proc. Keep the PID and start ticks across exec.
+        launch = subprocess.Popen
+
+        def delayed(command, **kwargs):
+            script = f"import os,time; time.sleep(0.1); os.execv({command[0]!r}, {command!r})"
+            return launch([sys.executable, "-IBS", "-c", script], **kwargs)
+
+        with tempfile.TemporaryDirectory() as work:
+            ws = Workspace(Path(work) / "case", sys.executable, "keyboard")
+            ws.installed_guest = True
+            ws.state.mkdir()
+            with inert_owner(ws, *ws.command[1:]) as (gui, original):
+                self.assertEqual(original, ws.retiring_owner())
+                with patch.object(subprocess, "Popen", side_effect=delayed), \
+                        inert_owner(ws, *ws.command[1:], "serve") as (service, replacement):
                     self.assertEqual(replacement, ws.retiring_owner())
                     self.assertIsNone(gui.poll())
                     self.assertIsNone(service.poll())
