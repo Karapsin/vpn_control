@@ -7,6 +7,30 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Linux subscription actions and controller messages (2026-12-28)
+
+The automated Linux comparison at `5a50fd24` matched every pixel.
+Review of `terminal-subscription` exposed a misleading label.
+The single-row refresh action said Refresh Active even for an inactive
+subscription. The desktop icon had the same accessible name. The source
+action also referred to tapping and the lost-controller screen displayed
+only a generic failure and protocol code.
+
+Three tests in `TuiLiveDetailsTest` and the inactive-row button test in
+`DesktopGuiParityTest` failed against the original implementation. All
+four passed with the localized labels. The tests verify which source the
+command addresses and that Reconnect is reachable. The generic status
+failure remains separate from a lost connection to the controller.
+
+The first driver run with the new labels passed 42 cases. The other
+12 retained frames showed the new button while the driver still waited
+for the old one. Both subcases of
+`ScenarioTest.test_source_actions_use_the_open_subscription_button`
+failed on the preserved driver, then passed with one selection helper.
+The six subscription and six cancellation reruns restored all 30 shells.
+The private evidence in `.runtime/tui-240/` includes the `preview-ci5`
+decisions, `host11` frames and original inputs in `labels8`.
+
 ## Android GUI, CLI, runtime and installer (2026-12-24)
 
 The [Android regression ledger](android-parity-regressions.md) maps product

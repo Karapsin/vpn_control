@@ -85,7 +85,7 @@ from types import SimpleNamespace
 import uuid
 
 from linux_tui_input import prefix, visible
-from linux_tui_scenarios import add_location, back_home, choose, committed, import_key, location, settings, subscribe
+from linux_tui_scenarios import add_location, back_home, choose, committed, import_key, location, settings, subscribe, use_source
 from linux_tui_terminal import Pty, RETURNED, Terminal, need
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -432,15 +432,16 @@ def subscription(ws, args, validation, source, link):
         ids = {row["name"]: row["id"] for row in rows}
         need(len(rows) == len(set(ids.values())) == 2 and set(ids) == {"Local", "Mirror"}
              and all(row["cachedLocations"] == 0 for row in rows), "Expected two independent empty sources")
-        p.act(prefix("Local ·"), visible("Tap to use this source"))
-        p.act("Tap to use this source", lambda f: committed(f) and f.selected(prefix("Local ·")))
+        use_source(p, "Local")
         seen = set()
         digest = hashlib.sha256((args.traffic_dir / "subscription").read_bytes()).hexdigest()
-        for kind, targets in (("one", {ids["Mirror"]}), ("active", {ids["Local"]}), ("all", set(ids.values()))):
+        for kind, action, targets in (("one", "Refresh subscription", {ids["Mirror"]}),
+                                      ("active", "Refresh Active", {ids["Local"]}),
+                                      ("all", "Refresh All", set(ids.values()))):
             if kind == "one":
-                p.act(prefix("Mirror ·"), visible("Refresh Active"))
+                p.act(prefix("Mirror ·"), visible(action))
             offset = log.stat().st_size if log.is_file() else 0
-            p.act("Refresh All" if kind == "all" else "Refresh Active", committed, timeout=90)
+            p.act(action, committed, timeout=90)
             if kind == "one":
                 p.close(visible("Refresh All"))
             with log.open("rb") as stream:

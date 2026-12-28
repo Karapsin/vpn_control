@@ -345,6 +345,12 @@ def subscribe(p, url, name):
     p.act("Save", visible(prefix(name + " ·")))
 
 
+def use_source(p, name):
+    row = prefix(name + " ·")
+    p.act(row, visible("Use this source"))
+    p.act("Use this source", lambda f: committed(f) and f.selected(row))
+
+
 def subscriptions(ws):
     with ws.client() as p:
         p.tab(2)
@@ -354,8 +360,7 @@ def subscriptions(ws):
         subscribe(p, "https://127.0.0.1:3/other", "Second")
         p.act("All subscriptions", lambda f: f.selected("All subscriptions") and f.has("Completed"))
         need(ws.data("source", "show")["subscriptionId"] == "__all_subscriptions__", "Merged source not selected")
-        p.act(prefix("Trial ·"), visible("Tap to use this source"))
-        p.act("Tap to use this source", lambda f: f.selected(prefix("Trial ·")) and f.has("Completed"))
+        use_source(p, "Trial")
         need(ws.data("source", "show")["subscriptionId"] == row["id"], "Wrong subscription selected")
         p.tab(3)
         need(p.frame.has("Read-only location") and not p.frame.find("Add Location"), "Writable subscription list")
@@ -627,8 +632,7 @@ def operations(ws):
         with ws.client() as p:
             p.tab(2)
             subscribe(p, f"https://127.0.0.1:{gate.getsockname()[1]}/hold", "Stalled")
-            p.act(prefix("Stalled ·"), visible("Tap to use this source"))
-            p.act("Tap to use this source", lambda f: f.selected(prefix("Stalled ·")) and f.has("Completed"))
+            use_source(p, "Stalled")
             saved = ws.disconnected()
             p.act("Refresh Active", "In progress")
             peer, _ = gate.accept()

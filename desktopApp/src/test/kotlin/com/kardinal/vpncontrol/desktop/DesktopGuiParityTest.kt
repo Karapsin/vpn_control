@@ -365,6 +365,9 @@ class DesktopGuiParityTest {
             input = RoutingRulesTransfer.export(RoutingRules(proxyPackages = listOf("private.sample"),
                 directDomainSuffixes = listOf("direct.example"))).content)))
 
+    @Test fun refreshButtonDescribesAndAddressesTheInactiveRow() = exerciseProbes(listOf(
+        GuiProbe(SUBSCRIPTIONS_REFRESH, "tab-profile profile-refresh-1")))
+
     @Test fun renameSubscriptionAcceptsQrInput() = exerciseProbes(listOf(
         GuiProbe(SUBSCRIPTIONS_UPDATE, "tab-profile profile-rename profile-rename-qr dialog-save", input = SOURCE)))
 
@@ -441,6 +444,9 @@ class DesktopGuiParityTest {
         for ((index, tag) in clicks.withIndex()) {
             // The first button is on the settled screen. Later actions may wait for a dialog or a document.
             if (index != 0) await("Missing $tag") { has(tag) }
+            if (tag == "profile-refresh-1") {
+                onNodeWithTag(tag).assertContentDescriptionEquals("Refresh subscription · Travel")
+            }
             if (tag == "profile-delete-confirm") {
                 assertTrue(fixture.requests.none { it.command.operation == SUBSCRIPTIONS_DELETE })
                 onNodeWithTag("profile-delete-target").assertTextEquals("Work")
@@ -526,7 +532,9 @@ class DesktopGuiParityTest {
             }
             ROUTING_SET -> assertEquals(mapOf("key" to ControlValue.Text("block-quic-udp443"),
                 "value" to ControlValue.Text("true")), arguments)
-            SUBSCRIPTIONS_REFRESH, SUBSCRIPTIONS_SHOW, SUBSCRIPTIONS_UPDATE, SUBSCRIPTIONS_DELETE ->
+            SUBSCRIPTIONS_REFRESH -> assertEquals(
+                ControlValue.Text(if (probe.clicks.endsWith("profile-refresh-1")) "visual-b" else "visual-a"), arguments["id"])
+            SUBSCRIPTIONS_SHOW, SUBSCRIPTIONS_UPDATE, SUBSCRIPTIONS_DELETE ->
                 assertEquals(ControlValue.Text("visual-a"), arguments["id"])
             SOURCE_SET -> assertEquals(ControlValue.Text("all"), arguments["source"])
             SETTINGS_SET -> assertEquals(mapOf("key" to ControlValue.Text("autostart"),

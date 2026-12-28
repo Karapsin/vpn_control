@@ -33,7 +33,11 @@ internal class TuiApp(
         private set
     var unreadable = false
     var notice: TuiItem? = null
-    val failureNotice: TuiItem? get() = failure?.let { problem(it) }
+    val failureNotice: TuiItem?
+        get() = failure?.let {
+            if (it == ControlCode.UNAVAILABLE) TuiItem(strings.get(TUI_CONTROLLER_UNAVAILABLE), tone = TuiTone.DANGER)
+            else problem(it)
+        }
     var tab = 0
         private set
     var done = false

@@ -288,6 +288,32 @@ class ScenarioTest(unittest.TestCase):
                 count = {"same owner": 0, "lost restart": 0, "no restore": 1}.get(fault, 2)
                 self.assertEqual(expected[:count], updates)
 
+    @patch("linux_tui_scenarios.socket.socket")
+    @patch("linux_tui_scenarios.subscribe")
+    def test_source_actions_use_the_open_subscription_button(self, subscribe, socket):
+        socket.return_value.__enter__.return_value.getsockname.return_value = ("127.0.0.1", 1234)
+        detail = Frame(120, 38, (Span(3, 5, "[ Use this source ]", True),
+                                 Span(3, 6, "[ Refresh subscription ]", False)))
+        for scenario, name in ((subscriptions, "Trial"), (operations, "Stalled")):
+            with self.subTest(scenario=scenario.__name__):
+                ws, p = Mock(), Mock()
+                ws.client.return_value = nullcontext(p)
+                ws.data.side_effect = [{"subscriptions": [{"id": "one", "name": name}]},
+                                       {"subscriptionId": "__all_subscriptions__"}]
+
+                def action(target, expected, **kwargs):
+                    if target == "All subscriptions":
+                        return
+                    if isinstance(target, str):
+                        self.assertEqual(detail.focus, detail.find(target))
+                        raise Checked()
+                    self.assertTrue(target.search(name + " · 0 locations"))
+                    self.assertTrue(expected(detail))
+
+                p.act.side_effect = action
+                with self.assertRaises(Checked):
+                    scenario(ws)
+
     def test_merged_selection_exercises_multiple_distinct_sources(self):
         p = Mock()
         ws = Mock()

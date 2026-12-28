@@ -158,6 +158,16 @@ statistics reported a retired proxy as running until its replacement
 started. A paused restart now checks actual liveness, elapsed time and
 pending changes through both the CLI and the presentation snapshot.
 
+At `5a50fd24`, all 141 Linux scenes matched their baselines exactly.
+Manual review found a misleading subscription action. The button for one
+source said Refresh Active even when that source was inactive. The
+terminal and desktop accessibility labels now identify the correct scope.
+See the [regression record](parity-failure-regressions.md) for the UI tests
+and the two terminal scenarios that still expected a touch instruction.
+All 12 affected runs then passed on PTY and xterm. The updated client
+passed 1,722 desktop tests with 136 skips, and 1,115 Android and shared
+tests. Strict catalog checks covered all 66 languages.
+
 Next, complete the remaining direct cases, repeat the frozen cases through
 MCP, and record the reviewed desktop baselines. Windows secure desktop
 capture still needs disposable storage. Exhaustive integration, exact visual

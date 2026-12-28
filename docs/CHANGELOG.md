@@ -10,6 +10,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Keep terminal input out of the shell after exit, preserve custom refresh intervals, and verify the selected update before installation.
 - Clarify subscription editing in the desktop app and terminal, and show the direct domain count once.
 - Keep downloaded updates when closing the desktop dialog, show accurate connection times during restarts, and save earlier diagnostics from the terminal.
+- Name the subscription being refreshed in the desktop app and clarify source selection and controller errors in the terminal.
 
 ### Visual verification
 

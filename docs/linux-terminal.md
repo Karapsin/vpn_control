@@ -35,6 +35,11 @@ same state directory to share the connection.
    Open **Operations** to follow progress, view a result, or cancel a
    running job that supports cancellation.
 
+Open a subscription in **Profile** and choose **Use this source** to switch
+to it. **Refresh subscription** updates just that row and leaves your
+selection alone. On the **Profile** tab, **Refresh Active** updates the
+active selection and **Refresh All** updates every saved subscription.
+
 To save another copy of a diagnostics report that the controller still
 holds, open **Operations**, select the completed `diagnostics.export` job
 and choose **Export Diagnostics**. Pick a new filename. This saves the

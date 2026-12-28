@@ -106,12 +106,12 @@ private fun TuiApp.subscriptionDetails(id: String, opening: TuiGuard) {
         line(strings.locationCountLabel(source.locationCount.toInt()))
         source.refreshStatus?.let { line(strings.statusMessage(it.encoded())) }
         if (source.refreshStatusUnavailable) line(REFRESH_STATUS_UNAVAILABLE, TuiTone.WARNING)
-        row(button("use", TAP_TO_USE_SOURCE) {
+        row(button("use", USE_THIS_SOURCE) {
             app.send(SOURCE_SET, "source" to "subscription", "subscription-id" to source.id, opening = opening) {
                 app.pop(); app.notice = app.outcome(it)
             }
         })
-        row(button("refresh", REFRESH_ACTIVE, !app.state.activity.refreshing) {
+        row(button("refresh", REFRESH_SUBSCRIPTION, !app.state.activity.refreshing) {
             app.send(SUBSCRIPTIONS_REFRESH, "id" to source.id)
         })
         row(button("edit", TUI_EDIT) { app.subscriptionEditor(source.id) })

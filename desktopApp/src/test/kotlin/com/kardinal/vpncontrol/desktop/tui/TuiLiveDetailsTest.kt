@@ -77,6 +77,43 @@ class TuiLiveDetailsTest {
     private val first = SubscriptionSource("one", "https://one.invalid/private", "First")
     private val second = SubscriptionSource("two", "https://two.invalid/private", "Other")
 
+    @Test fun refreshLabelsDistinguishTheOpenSubscriptionFromTheActiveOne() = withTerminal {
+        service.replaceStateForVisualCapture(service.state.copy(appLanguage = AppLanguage.ENGLISH,
+            activeSubscriptionId = first.id, subscriptions = listOf(first, second)), emptyList())
+        observe()
+        click("tab.1")
+        assertContains(labels(), "Refresh Active")
+        assertTrue(app.state.subscriptions.single { it.id == first.id }.selected)
+        click("subscription.two")
+        assertFalse("Refresh Active" in labels())
+        assertContains(labels(), "Refresh subscription")
+        click("refresh")
+        val request = assertNotNull(app.pending).request
+        assertEquals(SUBSCRIPTIONS_REFRESH, request.command.operation)
+        assertEquals(ControlValue.Text(second.id), request.command.arguments["id"])
+    }
+
+    @Test fun selectingASubscriptionNeedsNoTouchInput() = withTerminal {
+        sources(first, second)
+        press("tab.1")
+        press("subscription.two")
+        assertContains(labels(), "Use this source")
+        press("use")
+        val request = assertNotNull(app.pending).request
+        assertEquals(SOURCE_SET, request.command.operation)
+        assertEquals(ControlValue.Text(second.id), request.command.arguments["subscription-id"])
+    }
+
+    @Test fun lostControllerExplainsWhatToReconnectTo() = withTerminal {
+        sources(first)
+        app.observe(null, emptyList(), ControlCode.UNAVAILABLE)
+        val message = assertNotNull(app.failureNotice).label
+        assertEquals("Controller unavailable", message)
+        assertContains(frame().ansi, message)
+        click("reconnect")
+        assertTrue(app.reconnect)
+    }
+
     @Test fun openDetailsReportRefreshResultsWithoutReselectingTheSource() = withTerminal {
         sources(first, second)
         click("tab.1")

@@ -161,7 +161,7 @@ internal class TuiVisualFixture(private val scene: String) {
             }
             "reconnect" -> {
                 app.observe(null, emptyList(), ControlCode.UNAVAILABLE)
-                landmarks["unavailable"] = app.problem(ControlCode.UNAVAILABLE).label
+                mark("unavailable", UiText.TUI_CONTROLLER_UNAVAILABLE)
             }
             "busy" -> {
                 app.observe(app.presentation, operations().take(1), null)

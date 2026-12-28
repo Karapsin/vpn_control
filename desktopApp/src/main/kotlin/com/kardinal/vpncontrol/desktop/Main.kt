@@ -1761,7 +1761,7 @@ private fun DesktopProfileContent(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Refresh,
-                                        contentDescription = strings.get(UiText.REFRESH_ACTIVE),
+                                        contentDescription = strings.get(UiText.REFRESH_SUBSCRIPTION) + " · " + label,
                                         tint = if (!state.isBusy) Color.White else Color(0xFF9FB8C8),
                                     )
                                 }
