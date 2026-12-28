@@ -11,17 +11,33 @@ INIT = (
     'polkit; uname -m; id -un'
 )
 
+# Only the two native pacman network calls receive the root-owned seed value.
+# Never source the file, export it into the session or change sudo's policy.
+ARCH_PROXY = r"""
+pacman_env=()
+policy=/etc/fixture-pacman-proxy
+if [[ -e "$policy" || -L "$policy" ]]; then
+    [[ -f "$policy" && ! -L "$policy" ]] || exit 78
+    [[ $(stat -c '%u:%g:%a:%h' "$policy") == 0:0:644:1 ]] || exit 78
+    IFS= read -r endpoint < "$policy" || exit 78
+    [[ $(stat -c %s "$policy") == $((${#endpoint} + 1)) ]] || exit 78
+    [[ $endpoint =~ ^http://[0-9.]{7,15}:[1-9][0-9]{3,4}$ ]] || exit 78
+    pacman_env=("http_proxy=$endpoint" "https_proxy=$endpoint")
+fi
+"""
+
 ARCH = (
     'umask 077; test -z "$(ip -o link show type tun)"; test ! -f /var/lib/pacman/db.lck; test ! -e '
     '/opt/vpn-control; test ! -e /var/lib/vpn-control-install-jobs; if ps -C vpn-control -C sing-box '
     '-C pacman -C packagekitd -C pkexec -o comm=; then exit 78; fi; packages=(libcap '
     'desktop-file-utils hicolor-icon-theme xorg-server-xvfb xterm xorg-fonts-misc xdotool xorg-xauth '
     'xorg-xdpyinfo ttf-dejavu openssh util-linux python tar gzip gawk curl procps-ng iproute2 glibc '
-    'findutils fontconfig mesa gtk3); test ! -f "deps-plan-deps"; pacman -Q >"deps-begin-deps"; sudo '
-    '-n env LC_ALL=C pacman -Syu --needed --noconfirm --print --print-format \'%n %v\' "${packages[@]}" '
+    'findutils fontconfig mesa gtk3); test ! -f "deps-plan-deps"; pacman -Q >"deps-begin-deps"; '
+    + ARCH_PROXY +
+    'sudo -n env LC_ALL=C "${pacman_env[@]}" pacman -Syu --needed --noconfirm --print --print-format \'%n %v\' "${packages[@]}" '
     '>"deps-plan-deps" 2>"deps-plan-errors-deps"; if grep -Ei \'(^vpn-control '
     '|[Cc]onflict|[Ee]rror:|[Rr]eplac(e|ing) )\' "deps-plan-deps" "deps-plan-errors-deps"; then exit '
-    '79; fi; sudo -n env LC_ALL=C pacman -Su --needed --noconfirm "${packages[@]}" >"deps-out-deps" '
+    '79; fi; sudo -n env LC_ALL=C "${pacman_env[@]}" pacman -Su --needed --noconfirm "${packages[@]}" >"deps-out-deps" '
     '2>&1; sudo -n pacman -Dk; pacman -Q "${packages[@]}" >"deps-end-deps"; command -v xterm Xvfb '
     'xdotool ssh-keygen setcap getcap script; test ! -e /opt/vpn-control; test ! -f '
     '/var/lib/pacman/db.lck; printf "%s\\n" \'dependencies verified\''

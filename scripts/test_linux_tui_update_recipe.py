@@ -6,6 +6,7 @@ import os
 from dataclasses import replace
 from pathlib import Path
 import shlex
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -25,6 +26,7 @@ from scripts import test_linux_tui_update_stage as fixture
 from scripts.integration import linux_tui_collect as collector
 from scripts.integration import linux_tui_guest_check as guest_check
 from scripts.integration import linux_tui_guest_path as guest_path
+from scripts.integration import linux_tui_package_recipe as package_recipe
 from scripts.integration import linux_tui_update_commands as commands
 from scripts.integration import linux_tui_update_mask as mask
 from scripts.integration import linux_tui_update_recipe as recipe
@@ -221,12 +223,45 @@ class UpdateRecipe(unittest.TestCase):
                 self.assertNotIn("private-fixture-auth", str(result))
                 self.assertNotIn("intent.json", str(result))
 
+    def test_pacman_proxy_only_applies_to_the_dependency_transactions(self):
+        self.assertEqual(package_recipe._DEPENDENCIES["arch"], commands.ARCH)
+        self.assertEqual(commands.ARCH.count('"${pacman_env[@]}" pacman -S'), 2)
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "proxy"
+            prefix = commands.ARCH_PROXY.replace("/etc/fixture-pacman-proxy", shlex.quote(str(path)))
+            prefix = prefix.replace("0:0:644:1", f"{os.geteuid()}:{path.parent.stat().st_gid}:644:1")
+            script = prefix + """
+env LC_ALL=C "${pacman_env[@]}" bash -c 'echo "${http_proxy-unset} ${https_proxy-unset}"'
+echo "${http_proxy-unset} ${https_proxy-unset}"
+"""
+
+            def observe():
+                return subprocess.run(["/bin/bash", "-euc", script], env={"PATH": "/usr/bin:/bin"},
+                                      text=True, capture_output=True, timeout=5)
+
+            self.assertEqual(observe().stdout, "unset unset\nunset unset\n")
+            endpoint = "http://192.168.14.9:3128"
+            path.write_text(endpoint + "\n")
+            path.chmod(0o644)
+            result = observe()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, f"{endpoint} {endpoint}\nunset unset\n")
+            path.chmod(0o666)
+            self.assertEqual(observe().returncode, 78)
+            path.chmod(0o644)
+            for value in (endpoint + "\nmore\n", endpoint + " --bad\n", "http://guest:secret@10.0.0.5:8080\n"):
+                path.write_text(value)
+                self.assertEqual(observe().returncode, 78)
+            path.unlink()
+            path.symlink_to("missing")
+            self.assertEqual(observe().returncode, 78)
+
     def test_fixed_command_catalog_and_observers(self):
         names = ("arch", "fedora", "init", "rpm-readiness", "settle", "settled", "ubuntu")
         catalog = {name: getattr(commands, name.upper().replace("-", "_")) for name in names}
         for name in ("WAIT", "CLEAN", "BASE_CHECK", "PUBLIC_STAGE"):
             catalog[name] = getattr(commands, name)
-        self.assertEqual(sha(canonical(catalog)), "5d81d924c163c23f7bc9bc8dc2d61fcf084d8c70a3ca53ad5b0d977d17a9e562")
+        self.assertEqual(sha(canonical(catalog)), "f75194d8baae1de1de20924bc9c508d04ba4591e3fb21d5ab6b4fdafa5923903")
         self.assertEqual(sha(guest_check.UPDATE.encode()),
                          "2daee3837f2740ea297e08ee17b21814527fa6b80e20adc96335c26df6e58682")
         self.assertEqual(sha(guest_check.UPDATE_BEFORE.encode()),

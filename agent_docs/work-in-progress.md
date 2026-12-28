@@ -273,6 +273,15 @@ evidence and the regression. The guest closed and released its lease.
 Start fresh direct and MCP passes on the corrected build. Integration,
 release visual review and publication remain pending.
 
+At `1990ad2a` all five workflows passed and dev advanced. The macOS
+package passed native DMG smoke. The Ubuntu guest could not fetch its
+prerequisites. No application exercise started. The other guests share
+the unavailable package route and the reserved test capacity.
+The [failure index](parity-failure-regressions.md) records the first
+boot and the tests for an opt-in guest package proxy. Retain the
+original boot until independently reconciled. Run all 15 direct and
+15 MCP procedures on fresh guests before the release checks.
+
 # Android GUI/CLI parity ledger
 
 ## Android admission on 2026-12-24

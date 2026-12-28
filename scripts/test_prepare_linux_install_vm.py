@@ -1,3 +1,4 @@
+from io import BytesIO
 import os
 from pathlib import Path
 import hashlib
@@ -5,10 +6,84 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import prepare_linux_install_vm as installer
 from prepare_linux_install_vm import BASE, IMAGE, SHA256, capture_base_image, guest_configuration, image_spec, qemu_command, seed_command
 
 
 class LinuxInstallVmPlanTest(unittest.TestCase):
+    endpoint = "http://192.168.14.9:3128"
+    seed = ("client-public", "host-public", "private-fixture")
+
+    def test_guest_never_inherits_a_host_proxy_implicitly(self):
+        stream = BytesIO(b"unused input")
+        with patch.dict(os.environ, {"HTTP_PROXY": self.endpoint, "https_proxy": self.endpoint}):
+            self.assertIsNone(installer.read_package_proxy(None, stream))
+            self.assertEqual(stream.tell(), 0)
+            for distro in ("ubuntu", "fedora", "arch"):
+                config = guest_configuration(distro, *self.seed)
+                self.assertNotIn(self.endpoint, str(config))
+                self.assertNotIn("apt", config)
+                self.assertNotIn("write_files", config)
+                self.assertTrue(config["package_update"])
+
+    def test_proxy_requires_matching_canonical_credential_free_input_before_preparation(self):
+        for value in (self.endpoint, "http://172.31.0.1:1024", "http://10.33.0.1:65535"):
+            raw = value.encode()
+            self.assertEqual(installer.read_package_proxy(hashlib.sha256(raw).hexdigest(), BytesIO(raw)), value)
+        with self.assertRaises(ValueError):
+            installer.read_package_proxy("0" * 64, BytesIO(self.endpoint.encode()))
+        with self.assertRaises(ValueError):
+            installer.read_package_proxy("malformed", None)
+        with self.assertRaises(ValueError):
+            installer.read_package_proxy(hashlib.sha256(b"a" * 65).hexdigest(), BytesIO(b"a" * 128))
+        for value in ("", "http://user:secret@10.0.0.1:3333", "http://192.168.1.1:3128/?secret",
+                      "http://127.0.0.1:3128", "http://10.0.2.2:3128", "http://172.32.0.1:3128",
+                      "http://10.1.2.999:3128", "http://172.16.0.9:999", "http://10.0.0.5:65536",
+                      "http://10.0.0.5:03128", "http://example.test:3128", "https://10.0.0.5:3128",
+                      self.endpoint + "\n", self.endpoint + " ", self.endpoint + ";echo", "ä" * 40):
+            with self.subTest(value=value), self.assertRaises(ValueError) as error:
+                data = value.encode()
+                installer.read_package_proxy(hashlib.sha256(data).hexdigest(), BytesIO(data))
+            self.assertNotIn("secret", str(error.exception))
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "must-not-exist"
+            with self.assertRaisesRegex(ValueError, "private IPv4"):
+                installer.prepare(target, 2307, proxy="http://bad.example:8080")
+            self.assertFalse(target.exists())
+
+    def assert_ubuntu_bootstrap(self, config):
+        self.assertTrue(config["package_update"])
+        self.assertIn("openjdk-17-jdk", config["packages"])
+        # A late export in runcmd would leave the first four InRelease requests unconfigured.
+        self.assertEqual(config.get("apt"), {"http_proxy": self.endpoint, "https_proxy": self.endpoint})
+
+    def test_package_proxy_is_active_before_ubuntu_update_and_fedora_install(self):
+        for distro in ("ubuntu", "fedora"):
+            config = guest_configuration(distro, *self.seed, proxy=self.endpoint)
+            if distro == "ubuntu":
+                self.assert_ubuntu_bootstrap(config)
+                del config["apt"]
+            else:
+                self.assertEqual(config.pop("write_files"), [
+                    dict(path="/etc/dnf/libdnf5.conf.d/99-fixture-proxy.conf", owner="root:root",
+                         permissions="0600", content=f"[main]\nproxy={self.endpoint}\n")])
+            self.assertEqual(config, guest_configuration(distro, *self.seed))
+
+    def test_arch_proxy_keeps_native_full_upgrade_and_service_order(self):
+        config = guest_configuration("arch", *self.seed, proxy=self.endpoint)
+        direct = guest_configuration("arch", *self.seed)
+        for key in ("package_upgrade", "package_update", "packages"):
+            self.assertNotIn(key, config)
+        self.assertEqual(config.pop("write_files"), [
+            dict(path="/etc/fixture-pacman-proxy", owner="root:root", permissions="0644",
+                 content=self.endpoint + "\n")])
+        self.assertEqual(config["runcmd"][:2], [
+            ["set", "-e"],
+            ["/usr/bin/env", f"http_proxy={self.endpoint}", f"https_proxy={self.endpoint}", "/usr/bin/pacman",
+             "-Syu", "--quiet", "--needed", "--noconfirm", "--noprogressbar", *direct["packages"]]])
+        del config["runcmd"][:2]
+        self.assertEqual(config, {k: v for k, v in direct.items() if not k.startswith("package")})
+
     def test_arch_bootstrap_activates_socket_authentication_without_changing_helper_permissions(self):
         config = guest_configuration("arch", "client-public", "host-public", "private-fixture")
         # The pinned Arch polkit package intentionally ships helper-1 as 0755.

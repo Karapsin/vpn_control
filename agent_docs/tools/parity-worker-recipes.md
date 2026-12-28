@@ -738,6 +738,22 @@ Use the [terminal inventory](../test-matrix.md) for the expected outcomes.
 Retain the previous public release, the ordinary candidate and the
 same-source updater pair as distinct inputs.
 
+If the guest cannot reach package mirrors, the independent supervisor
+may opt in to a previously approved, credential-free HTTP proxy on a
+private IPv4 address. Bind its exact SHA-256 to the preparation intent.
+Give `scripts/prepare_linux_install_vm.py` the digest through
+`--package-proxy-sha256` and the matching URL on standard input without
+a trailing newline. Never supply credentials. The normal route reads no
+input and ignores host proxy settings. Keep the endpoint and private
+boot logs out of public evidence.
+
+The seed configures APT or DNF5 before package installation. On Arch it
+runs one full native pacman upgrade with the boot packages and supplies
+the same proxy to the two subsequent dependency transactions. The SSH
+and application environments stay unchanged. Preserve a blocked boot,
+its lease and any original probe. A new configuration requires a fresh
+deployment after closure. It cannot repair an admitted guest in place.
+
 1. Complete direct discovery on non-evidence packages under TEST-007.
    Stage the qualified packages, updater pair and independent supervisors
    in `.runtime/linux-tui-<buildId>/{packages,updates,supervisor}` on a

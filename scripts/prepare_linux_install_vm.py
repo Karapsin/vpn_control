@@ -14,12 +14,15 @@ if __package__:
 else:
     from fixture_environment import validate_qemu_argv
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
+import sys
 import uuid
 
 BASE = "https://cloud-images.ubuntu.com/noble/20260826/"
@@ -41,7 +44,58 @@ def image_spec(distribution):
     raise ValueError("Use a supported pinned installer guest distribution")
 
 
-def guest_configuration(distribution, client_public, host_public, host_private):
+def package_proxy(value):
+    """Only a literal, credential-free private HTTP endpoint outside QEMU's user network."""
+    error = "Expected a private IPv4 package proxy with an unprivileged port"
+    match = re.fullmatch(r"http://([0-9.]{7,15}):([1-9][0-9]{3,4})", value)
+    if not match or not 1024 <= int(match[2]) <= 65535:
+        raise ValueError(error)
+    try:
+        address = ipaddress.IPv4Address(match[1])
+    except ipaddress.AddressValueError:
+        raise ValueError(error) from None
+    if (address in ipaddress.ip_network("10.0.2.0/24") or
+            not any(address in ipaddress.ip_network(net) for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))):
+        raise ValueError(error)
+    return value
+
+
+def read_package_proxy(expected, stream):
+    if expected is None:
+        return None
+    if not re.fullmatch("[0-9a-f]{64}", expected):
+        raise ValueError("Invalid package proxy digest")
+    data = stream.read(65)
+    if len(data) > 64 or not data.isascii() or hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError("Invalid or changed package proxy input")
+    return package_proxy(data.decode("ascii"))
+
+
+def configure_package_proxy(config, distribution, proxy):
+    """Configure only guest package downloads before the first transaction."""
+    proxy = package_proxy(proxy)
+    if distribution == "ubuntu":
+        config["apt"] = {"http_proxy": proxy, "https_proxy": proxy}
+    elif distribution == "fedora":
+        config["write_files"] = [dict(path="/etc/dnf/libdnf5.conf.d/99-fixture-proxy.conf",
+                                      owner="root:root", permissions="0600", content=f"[main]\nproxy={proxy}\n")]
+    elif distribution == "arch":
+        # pacman reads the proxy from its process environment. Keep the native
+        # downloader and full rolling upgrade, and fail before enabling services.
+        packages = config.pop("packages")
+        del config["package_update"], config["package_upgrade"]
+        config["write_files"] = [dict(path="/etc/fixture-pacman-proxy", owner="root:root",
+                                      permissions="0644", content=proxy + "\n")]
+        config["runcmd"][:0] = [
+            ["set", "-e"],
+            ["/usr/bin/env", f"http_proxy={proxy}", f"https_proxy={proxy}", "/usr/bin/pacman",
+             "-Syu", "--quiet", "--needed", "--noconfirm", "--noprogressbar", *packages],
+        ]
+    else:
+        raise ValueError("Unsupported package manager")
+
+
+def guest_configuration(distribution, client_public, host_public, host_private, *, proxy=None):
     image_spec(distribution)
     packages = {
         "ubuntu": ["openssh-server", "sudo", "polkitd", "pkexec", "openjdk-17-jdk", "python3",
@@ -55,7 +109,7 @@ def guest_configuration(distribution, client_public, host_public, host_private):
                  "jre-openjdk-headless", "libx11", "libxext", "libxi", "libxrender", "libxtst",
                  "libglvnd", "fontconfig", "ttf-dejavu"],
     }[distribution]
-    return {
+    config = {
         "hostname": "vpn-install-x86", "manage_etc_hosts": True, "ssh_pwauth": False,
         "disable_root": True, "ssh_deletekeys": True,
         "ssh_keys": {"ed25519_private": host_private, "ed25519_public": host_public},
@@ -71,6 +125,9 @@ def guest_configuration(distribution, client_public, host_public, host_private):
                   # installed after sockets.target already started at boot.
                   ([["systemctl", "start", "polkit-agent-helper.socket"]] if distribution == "arch" else []),
     }
+    if proxy is not None:
+        configure_package_proxy(config, distribution, proxy)
+    return config
 
 
 def installed_linux_uefi():
@@ -137,8 +194,10 @@ def capture_base_image(directory, curl, source=None, distribution="ubuntu"):
     return image, digest.hexdigest()
 
 
-def prepare(directory, port, image_source=None, distribution="ubuntu"):
+def prepare(directory, port, image_source=None, distribution="ubuntu", *, proxy=None):
     spec = image_spec(distribution)
+    if proxy is not None:
+        package_proxy(proxy)
     system = os.uname()
     linux = system.sysname == "Linux"
     if system.sysname not in ("Darwin", "Linux"):
@@ -187,7 +246,7 @@ def prepare(directory, port, image_source=None, distribution="ubuntu"):
     seed = directory / "seed"
     seed.mkdir(mode=0o700)
     # JSON is valid YAML. Host private key is task-only seed data, never printed or sent as argv.
-    configuration = guest_configuration(distribution, client_public, host_public, host_private)
+    configuration = guest_configuration(distribution, client_public, host_public, host_private, proxy=proxy)
     (seed / "user-data").write_text("#cloud-config\n" + json.dumps(configuration, indent=2))
     (seed / "meta-data").write_text(json.dumps({"instance-id": "vpn-install-" + str(uuid.uuid4()),
                                                "local-hostname": "vpn-install-x86"}))
@@ -213,5 +272,9 @@ if __name__ == "__main__":
     parser.add_argument("--distribution", choices=("ubuntu", "fedora", "arch"), default="ubuntu")
     parser.add_argument("--verified-image-source", type=Path,
                         help="Copy an existing pinned clean cloud image after rechecking its exact official digest")
+    parser.add_argument("--package-proxy-sha256",
+                        help="Read one approved credential-free private HTTP proxy from stdin without a newline, "
+                             "verify its SHA-256 and use it only for disposable guest package downloads")
     args = parser.parse_args()
-    prepare(args.directory, args.ssh_port, args.verified_image_source, args.distribution)
+    proxy = read_package_proxy(args.package_proxy_sha256, sys.stdin.buffer)
+    prepare(args.directory, args.ssh_port, args.verified_image_source, args.distribution, proxy=proxy)

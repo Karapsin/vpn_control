@@ -12,6 +12,7 @@ from typing import Mapping
 from scripts.integration import linux_tui_collect as collector
 from scripts.integration import linux_tui_package as package
 from scripts.integration import linux_tui_receipts as receipts
+from scripts.integration import linux_tui_update_commands as commands
 from scripts.integration import linux_tui_upload as transfer
 from scripts.integration.linux_acceptance_desktop_contract import PAYLOAD as DESKTOP
 from scripts.integration.linux_acceptance_terminal_contract import PAYLOAD as TERMINAL
@@ -104,22 +105,7 @@ _DEPENDENCIES = {
         'sudo -n rpm --verifydb; command -v xterm Xvfb xdotool ssh-keygen script; '
         """printf "%s\\n" 'dependencies verified'"""
     ),
-    "arch": (
-        'umask 077; test -z "$(ip -o link show type tun)"; test ! -f /var/lib/pacman/db.lck; '
-        'test ! -e /opt/vpn-control; test ! -e /var/lib/vpn-control-install-jobs; '
-        'if ps -C vpn-control -C sing-box -C pacman -C packagekitd -C pkexec -o comm=; then exit 78; fi; '
-        'packages=(libcap desktop-file-utils hicolor-icon-theme xorg-server-xvfb xterm xorg-fonts-misc '
-        'xdotool xorg-xauth xorg-xdpyinfo ttf-dejavu openssh util-linux python tar gzip gawk curl procps-ng '
-        'iproute2 glibc findutils fontconfig mesa gtk3); test ! -f "deps-plan-deps"; pacman -Q >"deps-begin-deps"; '
-        "sudo -n env LC_ALL=C pacman -Syu --needed --noconfirm --print --print-format '%n %v' "
-        '"${packages[@]}" >"deps-plan-deps" 2>"deps-plan-errors-deps"; '
-        "if grep -Ei '(^vpn-control |[Cc]onflict|[Ee]rror:|[Rr]eplac(e|ing) )' "
-        '"deps-plan-deps" "deps-plan-errors-deps"; then exit 79; fi; '
-        'sudo -n env LC_ALL=C pacman -Su --needed --noconfirm "${packages[@]}" >"deps-out-deps" 2>&1; '
-        'sudo -n pacman -Dk; pacman -Q "${packages[@]}" >"deps-end-deps"; '
-        'command -v xterm Xvfb xdotool ssh-keygen setcap getcap script; test ! -e /opt/vpn-control; '
-        """test ! -f /var/lib/pacman/db.lck; printf "%s\\n" 'dependencies verified'"""
-    ),
+    "arch": commands.ARCH,
 }
 
 

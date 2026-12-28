@@ -9,6 +9,23 @@ locator, cleanup uncertainty and unintegrated proposal. The
 
 ## Linux terminal controls and package checks (2026-12-28)
 
+Ubuntu T01 at `1990ad2a` could not fetch any of its four repository
+indexes before installing the test prerequisites. The application had
+not started. Guest-equivalent requests failed against all three
+distributions. The configured host proxy reached the same repositories.
+The cause of the upstream connection loss is unknown. The VM preparer
+had no way to select that proxy for guest packages.
+
+The original configuration failed the Ubuntu bootstrap assertion in
+`scripts/test_prepare_linux_install_vm.py` and the opt-in configuration
+passed. Release hygiene runs this test, including unchanged defaults,
+invalid endpoints, input digest mismatch, DNF5 and Arch service order.
+`scripts/test_linux_tui_update_recipe.py` exercises the shared pacman
+environment under Bash, including a missing file, wrong permissions,
+malformed contents and a symlink. Preserve the private evidence in
+`.runtime/tui-240/finish15/ubuntu-access/` and `prereq24/`. Only native
+boots verify the actual mirror path, package transactions and startup.
+
 Ubuntu T01 at `7cc12d70` delivered both live archives. The mixed PTY
 VPN startup recorded a SOCKS UDP association refused by fixture A before
 it read an address. The sender is unknown. The verifier consumed that
