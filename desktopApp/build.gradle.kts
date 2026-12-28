@@ -76,13 +76,13 @@ dependencies {
     implementation(compose.materialIconsExtended)
     implementation("com.dorkbox:SystemTray:4.4")
     // Align with SystemTray's existing JPMS dependencies; protected Windows IPC uses native handles.
-    implementation("net.java.dev.jna:jna-jpms:5.13.0")
-    implementation("net.java.dev.jna:jna-platform-jpms:5.13.0")
-    implementation("com.google.zxing:core:3.5.4")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    implementation("net.java.dev.jna:jna-jpms:5.19.1")
+    implementation("net.java.dev.jna:jna-platform-jpms:5.19.1")
+    implementation("com.google.zxing:core:3.6.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     testImplementation(kotlin("test"))
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation(compose.desktop.uiTestJUnit4)
 }
 
