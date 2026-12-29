@@ -233,6 +233,16 @@ The runner test also reproduced a held probe reported as a missing
 handoff. It now identifies the original held phase before looking for
 the handoff. See `activation15/bind-red.log` and `bind-green.log`.
 
+On the synchronized Arch guest, SSH was available before the final stage
+and the NoCloud log line followed both systemd completion messages.
+The previous observer refused this completed boot before the first probe.
+ArchBootTests reproduces both ordering assumptions through the foreground
+lock and checks incomplete, stopped and mismatched boots. The release
+hygiene suite runs these cases. The private arch-prebind25 records retain
+the original serial log, observer failure, beforeimages and RED/GREEN
+results. The first probe still requires independent approval and a
+successful cloud-init status check before handoff.
+
 The second review at `e0391e1e` reproduced source replacement while a
 destination was open, a disabled Save triggered from the filename field,
 and accidental activation of a control scrolled out of view. Five tests

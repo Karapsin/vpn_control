@@ -22,6 +22,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Account for rejected UDP associations separately from verified HTTPS probes in installed Linux terminal checks.
 - Allow disposable Linux test machines to use an approved proxy for package downloads.
 - Synchronize disposable Arch test guests with the KVM host clock before package setup.
+- Recognize a completed Arch test boot when SSH is already running or the cloud-init log arrives after systemd.
 
 ### Visual verification
 

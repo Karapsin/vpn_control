@@ -31,6 +31,13 @@ class ArchBootTests(unittest.TestCase):
            b"+0000. Datasource DataSourceNoCloud [seed=/dev/sr0].  Up 85.97 seconds\r\n"
            b"[  OK  ] Finished Cloud-init: Final Stage.\r\r\n"
            b"[  OK  ] Reached target \x1b[0;1;39mCloud-init target\x1b[0m.\r\r\n")
+    # The synchronized Arch image started SSH before cloud-final. Its two
+    # systemd completion records arrived before the logger's NoCloud line.
+    CONFIG = b"[  OK  ] Finished Cloud-init: Config Stage.\r\r\n"
+    STARTING = b"         Starting OpenSSH Daemon...\r\r\n"
+    ACCESS = b"[  OK  ] Reached target SSH Access Available.\r\r\n"
+    FINAL = b"         Starting Cloud-init: Final Stage...\r\r\n"
+    EARLY = CONFIG + STARTING + SSH + ACCESS + FINAL + START
 
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -81,6 +88,41 @@ class ArchBootTests(unittest.TestCase):
         self.verify(full)
         with self.assertRaises(ValueError):
             self.verify(b"")
+
+    def test_ssh_already_available_when_the_final_stage_begins(self):
+        self.verify(self.EARLY + self.END)
+        self.verify(self.STARTING + self.SSH + self.CONFIG + self.ACCESS + self.FINAL + self.START + self.END)
+        restart = b"[  OK  ] Stopped OpenSSH Daemon.\r\r\n" + self.STARTING + self.SSH
+        self.verify(self.EARLY + restart + self.END)
+
+    def test_logger_and_systemd_can_finish_in_either_order(self):
+        record, finished, target, _ = self.END.split(b"\n")
+        for boot in (self.START + self.SSH, self.EARLY):
+            for lines in ((finished, target, record), (finished, record, target)):
+                with self.subTest(early=boot == self.EARLY, order=lines):
+                    self.verify(boot + b"\n".join(lines) + b"\n")
+
+    def test_early_ssh_requires_the_same_boot_and_an_uninterrupted_ready_service(self):
+        for missing in (self.CONFIG, self.STARTING, self.SSH, self.ACCESS, self.FINAL):
+            with self.subTest(missing=missing), self.assertRaises(ValueError):
+                self.verify(self.EARLY.replace(missing, b"") + self.END)
+        for changed in (self.START + self.EARLY, self.EARLY + b"         Stopping OpenSSH Daemon...\r\n",
+                        self.EARLY + b"[FAILED] Failed to start OpenSSH Daemon.\r\n",
+                        self.SSH + self.START, self.EARLY.replace(self.CONFIG, b"") + self.CONFIG):
+            with self.subTest(boot=changed), self.assertRaises(ValueError):
+                self.verify(changed + self.END)
+
+    def test_all_three_completion_records_are_required_once_in_a_clean_tail(self):
+        record, finished, target, _ = self.END.split(b"\n")
+        for lines in ((finished, target), (finished, record), (target, record),
+                      (target, finished, record), (finished, target, record, record),
+                      (finished, finished, target, record), (target, finished, target, record),
+                      (finished, target, record, b"Stopped OpenSSH Daemon."),
+                      (finished, b"[FAILED] Failed to start a unit.", target, record),
+                      (finished, target, record.replace(b"412", b"413")),
+                      (finished, target, record.replace(b"/dev/sr0", b"/dev/sr1"))):
+            with self.subTest(lines=lines), self.assertRaises(ValueError):
+                self.verify(self.EARLY + b"\n".join(lines) + b"\n")
 
     def test_serial_read_allows_access_time_changes_but_refuses_a_link(self):
         full = self.START + self.SSH + self.END

@@ -772,8 +772,11 @@ final-stage completion. A login prompt alone does not establish readiness.
    For each T01–T15, have the independent supervisor admit a fresh guest,
    bind its boot and publish its one-use handoff. On Arch, observe the
    completed NoCloud final stage and last OpenSSH startup in the private
-   serial log before the first binding request. A login prompt can appear
-   while the guest is still replacing the SSH service. If a probe has
+   serial log before the first binding request. The NoCloud completion
+   line can arrive before or after systemd reports success. If SSH was
+   already running before the final stage, require the daemon startup
+   and the SSH access target. A login prompt can appear while the guest
+   is still replacing the SSH service. If a probe has
    already started, reconcile the original result without repeating it.
    Preserve the active reservation. The sweep worker owns the exercise.
    The operator owns the boot, each phase decision, final review and retirement.

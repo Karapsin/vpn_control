@@ -121,21 +121,47 @@ def checked_boot(journal: Records, root: Path, scope: Scope, boot: Boot):
 
 
 def _arch_initialized(raw: bytes) -> bool:
-    """The Arch image installs dependencies and restarts sshd during the final cloud-init stage."""
-    lines = re.sub(rb"\x1b\[[0-9;]{0,16}m", b"", raw).splitlines()
+    """Require a completed NoCloud boot and a running SSH service in the same serial log."""
+    lines = [line for line in re.sub(rb"\x1b\[[0-9;]{0,16}m", b"", raw).splitlines() if line]
     prefix = rb"cloud-init\[([1-9]\d*)\]: Cloud-init v\. ([\d.]+) "
     starts = [(i, m.groups()) for i, line in enumerate(lines)
               if (m := re.search(prefix + rb"running 'modules:final' at ", line))]
     ends = [(i, m.groups()) for i, line in enumerate(lines)
-            if (m := re.search(prefix + rb"finished at .*\. Datasource DataSourceNoCloud \[seed=/dev/sr0\]\.", line))]
+            if (m := re.search(prefix + rb"finished at .*\. Datasource DataSourceNoCloud \[seed=/dev/sr0\]\."
+                               rb" +Up \d+(?:\.\d+)? seconds$", line))]
     if len(starts) != 1 or len(ends) != 1:
         return False
     (start, first), (end, last) = starts[0], ends[0]
-    services = [i for i in range(start + 1, len(lines)) if b"OpenSSH Daemon" in lines[i]]
-    return (first == last and bool(services) and services[-1] < end
-            and lines[services[-1]] == b"[  OK  ] Started OpenSSH Daemon."
-            and list(filter(None, lines[end + 1:])) == [
-                b"[  OK  ] Finished Cloud-init: Final Stage.", b"[  OK  ] Reached target Cloud-init target."])
+    # systemd writes two ordered records. The cloud-init logger can flush its
+    # own completion before, between or after them. All three must be final.
+    finished = b"[  OK  ] Finished Cloud-init: Final Stage."
+    target = b"[  OK  ] Reached target Cloud-init target."
+    tail = len(lines) - 3
+    if (first != last or not start < tail <= end or lines.count(finished) != 1 or lines.count(target) != 1
+            or lines[tail:end] + lines[end + 1:] != [finished, target]):
+        return False
+    return _arch_ssh_ready(lines, start)
+
+
+def _arch_ssh_ready(lines, start):
+    """The last SSH event must be a successful startup, including after an upgrade."""
+    services = [i for i, line in enumerate(lines) if b"OpenSSH Daemon" in line]
+    if not services or lines[services[-1]] != b"[  OK  ] Started OpenSSH Daemon.":
+        return False
+    service = services[-1]
+    if service > start:
+        return True  # The package transaction restarted sshd during cloud-final.
+    # With early clock sync, sshd can already be up. Require both complete
+    # startup sequences, without requiring SSH to wait for the config stage.
+    def ordered(*markers):
+        return (all(lines.count(marker) == 1 for marker in markers)
+                and all(lines.index(a) < lines.index(b) for a, b in zip(markers, markers[1:]))
+                and lines.index(markers[-1]) < start)
+
+    return (ordered(b"         Starting OpenSSH Daemon...", lines[service],
+                    b"[  OK  ] Reached target SSH Access Available.")
+            and ordered(b"[  OK  ] Finished Cloud-init: Config Stage.",
+                        b"         Starting Cloud-init: Final Stage..."))
 
 
 def _before_binding(journal, plan, member, inventory):
@@ -157,7 +183,7 @@ def _before_binding(journal, plan, member, inventory):
     pins = guest.private_dir(folder)
     log = guest._inspect(folder / "serial.log", {}, "serial.log")
     need(guest.private_dir(folder) == pins and _arch_initialized(log),
-         "Arch guest initialization is incomplete. Wait for cloud-init and the final sshd restart.")
+         "Arch guest initialization is incomplete. Wait for cloud-init to finish and verify SSH startup.")
 
 
 def _owned(journal, plan, member):
