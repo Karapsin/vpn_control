@@ -25,6 +25,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Recognize a completed Arch test boot when SSH is already running or the cloud-init log arrives after systemd.
 - Accept the final cloud-init socket confirmation during Arch installer tests while checking every required boot record.
 - Give Windows release checks time to build both installers and verify VPN traffic after a cold start.
+- Check immediate and pending replies in Linux terminal benchmarks and command-line subscription tests.
 
 ### Visual verification
 

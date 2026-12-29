@@ -108,7 +108,7 @@ private fun TuiTestDriver.terminal(operation: ControlOperationId, path: Path): C
     val work = assertNotNull(app.pending)
     runBlocking {
         withTimeout(10_000) {
-            val result = settle(operation, if (work.request.asynchronous) ControlCode.ACCEPTED else ControlCode.OK)
+            val result = if (work.request.asynchronous) settleAsync(operation) else settle(operation)
             if (!result.final) {
                 val id = assertNotNull(result.operationId)
                 val wait = app.guard.request(tuiCommand(OPERATIONS_WAIT, "id" to id))

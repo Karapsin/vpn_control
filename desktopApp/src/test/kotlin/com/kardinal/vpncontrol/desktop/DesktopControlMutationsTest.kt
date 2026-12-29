@@ -3,17 +3,27 @@ package com.kardinal.vpncontrol.desktop
 import com.kardinal.vpncontrol.control.ControlProtocolCodec
 import com.kardinal.vpncontrol.model.*
 import java.nio.file.Files
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import kotlin.test.*
 
 class DesktopControlMutationsTest {
     @Test
-    fun publicJsonWritesPersistThroughExistingActionsAndRetriedRequestsDoNotRepeat() = runBlocking {
+    fun publicJsonWritesPersistThroughExistingActionsAndRetriedRequestsDoNotRepeat() {
+        // Exercise the fast path where the subscription is saved before the first reply.
+        checkPublicWrites(Dispatchers.Unconfined)
+        checkPublicWrites(Dispatchers.Default)
+    }
+
+    private fun checkPublicWrites(dispatcher: CoroutineDispatcher) = runBlocking {
         val directory = Files.createTempDirectory("vpn-control-json-writes-東京")
         val empty = DesktopWorkspace(PersistedState(), emptyList())
         val store = DesktopStateStore(directory)
         val service = DesktopAppServiceFactory.createForTesting(store, empty)
-        val owner = DesktopControllerOwner(service)
+        val owner = DesktopControllerOwner(service, scope = CoroutineScope(SupervisorJob() + dispatcher))
         val endpoint = directory.resolve("activation.port")
         val server = assertNotNull(DesktopActivationServer.start(
             onShowWindow = { DesktopActivationShowResult.HEADLESS },
@@ -32,8 +42,17 @@ class DesktopControlMutationsTest {
                     readInput = { assertEquals("client-only.txt", it); Result.success(input) })
                 assertEquals(code.exitCode, exit, lines.joinToString())
                 return ControlProtocolCodec.decodeResult(lines.single()).also {
-                    assertEquals(code, it.code)
-                    assertEquals(code != ControlCode.ACCEPTED, it.final)
+                    if ("--async" in args) {
+                        val request = requireNotNull(lastRequest).request
+                        assertTrue(request.asynchronous)
+                        assertEquals(request.requestId, it.requestId)
+                        assertEquals(owner.controllerId, it.controllerId)
+                        assertNotNull(it.operationId)
+                        assertEquals(if (it.final) code else ControlCode.ACCEPTED, it.code)
+                    } else {
+                        assertEquals(code, it.code)
+                        assertTrue(it.final)
+                    }
                     assertFalse(lines.single().contains("synthetic-secret"))
                 }
             }
@@ -64,9 +83,11 @@ class DesktopControlMutationsTest {
             assertEquals(listOf("example.com"), service.state.routingRules.directDomainSuffixes)
             invoke("routing", "set", "ignore-rules", "not-bool", code = ControlCode.INVALID_ARGUMENT)
             input = "https://example.test/sub?token=synthetic-secret"
-            val subscription = invoke("--async", "subscriptions", "add", "--input", "client-only.txt", "--name", "Source",
-                code = ControlCode.ACCEPTED)
-            invoke("operations", "wait", requireNotNull(subscription.operationId))
+            val subscription = invoke("--async", "subscriptions", "add", "--input", "client-only.txt", "--name", "Source")
+            val completed = invoke("operations", "wait", requireNotNull(subscription.operationId))
+            assertEquals(subscription.operationId, completed.operationId)
+            assertEquals(subscription.controllerId, completed.controllerId)
+            assertEquals("Source", service.state.subscriptions.single().customName)
             val id = service.state.subscriptions.single().id
             invoke("subscriptions", "update", id, "--name", "Renamed")
             invoke("source", "set", "subscription", id)

@@ -5,13 +5,17 @@ import com.kardinal.vpncontrol.model.*
 import com.kardinal.vpncontrol.model.ControlOperationId.*
 import com.kardinal.vpncontrol.shared.ui.UiText
 import java.nio.file.Files
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import kotlin.test.*
 
 class TuiLiveDetailsTest {
     private fun TuiTestDriver.labels() = TuiBuilder(app, app.pane).compose().rows.flatten().map { it.label }
 
-    private fun afterTimeout(action: String) = runBlocking {
+    private fun afterTimeout(action: String, finishInline: Boolean = false) = runBlocking {
         for (method in listOf("keyboard", "mixed", "mouse")) {
             val root = Files.createTempDirectory("manual-location-")
             try {
@@ -19,15 +23,21 @@ class TuiLiveDetailsTest {
                 val links = listOf("socks://127.0.0.1:1080#Tokyo")
                 val rows = links.toDesktopLocationRecords(1)
                 var probes = 0
+                val releaseRetry = CompletableDeferred<Unit>()
                 val service = DesktopAppServiceFactory.createForTesting(store,
                     initialWorkspace = DesktopWorkspace(PersistedState(appLanguage = AppLanguage.ENGLISH,
                         profileSourceMode = ProfileSourceMode.CURRENT_LOCATIONS,
                         currentLocations = links, savedLocations = links), rows),
                     locationBenchmarker = { profile, _, _, _ ->
-                        val status = if (++probes == 1) "timeout" else "ok"
+                        val status = if (++probes == 1) "timeout" else {
+                            if (!finishInline) releaseRetry.await()
+                            "ok"
+                        }
                         Result.success(ProfileBenchmark(profile, "ok", status, 1.0, null, 1.0, "tcp=1ms test=$status"))
                     })
-                DesktopControllerOwner(service).use { owner ->
+                // Run the probe up to its first suspension before the owner reads its ledger.
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+                DesktopControllerOwner(service, scope = scope).use { owner ->
                     with(TuiTestDriver(root, store, owner)) {
                         val id = assertNotNull(snapshot().locations.single().id)
                         val initial = app.guard.request(tuiCommand(LOCATIONS_BENCHMARK, "id" to id), async = false)
@@ -48,10 +58,14 @@ class TuiLiveDetailsTest {
                             assertTrue(snapshot().locations.single().selected)
                             assertEquals(1, probes)
                         } else {
-                            val accepted = settle(LOCATIONS_BENCHMARK, ControlCode.ACCEPTED)
+                            val reply = settleAsync(LOCATIONS_BENCHMARK)
+                            assertEquals(finishInline, reply.final)
+                            releaseRetry.complete(Unit)
                             val result = owner.submit(app.guard.request(
-                                tuiCommand(OPERATIONS_WAIT, "id" to assertNotNull(accepted.operationId))))
+                                tuiCommand(OPERATIONS_WAIT, "id" to assertNotNull(reply.operationId))))
                             assertEquals(ControlCode.OK, result.code)
+                            assertTrue(result.final)
+                            assertEquals(reply.operationId, result.operationId)
                             assertEquals(2, probes)
                             assertTrue(snapshot().locations.single().valid)
                         }
@@ -65,7 +79,10 @@ class TuiLiveDetailsTest {
     }
 
     @Test fun failedAutomaticCheckDoesNotPreventExplicitManualSelection() = afterTimeout("select")
-    @Test fun failedAutomaticCheckCanBeMeasuredAgainUnderEveryInputMethod() = afterTimeout("benchmark")
+    @Test fun failedAutomaticCheckCanBeMeasuredAgainUnderEveryInputMethod() {
+        afterTimeout("benchmark", finishInline = true)
+        afterTimeout("benchmark", finishInline = false)
+    }
 
     private fun TuiTestDriver.sources(vararg sources: SubscriptionSource) {
         service.replaceStateForVisualCapture(service.state.copy(appLanguage = AppLanguage.ENGLISH,

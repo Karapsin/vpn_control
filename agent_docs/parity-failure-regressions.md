@@ -7,6 +7,50 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Command-line subscription replies (2026-12-29)
+
+The full desktop rerun with the benchmark fix exposed the same timing
+assumption in `DesktopControlMutationsTest` for `--async subscriptions add`.
+The original XML, source and patch are in
+`.runtime/tui-240/finish21/desktop-failure-b/`.
+
+The unconfined dispatcher made the original public JSON test fail with
+`OK` where it required `ACCEPTED`. The revised test runs with both
+the unconfined and default dispatchers. It checks that the client
+requested asynchronous execution, verifies the request and controller
+IDs, checks the code against finality and waits on the returned operation
+ID. The wait must succeed for that controller and operation, and the
+subscription must have the requested name. Synchronous commands still
+require their exact expected codes and final results.
+
+The isolated `red-mutation-a-xml` and `green-mutation-b-xml` in
+`.runtime/tui-240/finish21/` use the same unconfined schedule.
+`green-mutation-d-xml` covers both dispatchers in the regular
+`:desktopApp:test` suite.
+
+## Terminal benchmark replies (2026-12-29)
+
+On `a03e558f`, the desktop test for retrying a timed-out location check
+expected `ACCEPTED` and received `OK`. The controller starts the job and
+then reads its ledger. A fast probe can finish before that read.
+The initial XML and source archive are in
+`.runtime/tui-240/finish20/desktop-failure-b/`.
+
+In `TuiLiveDetailsTest`, running the test owner on the unconfined
+dispatcher reproduced the failure with the original assertion.
+The same test now exercises both an immediate result and a probe
+suspended until the first reply. For keyboard, mouse and mixed input
+it checks the expected timing, the request and operation identities,
+the final success, exactly two probes and the restored location.
+`TuiTestDriver.settleAsync` checks the response code against finality.
+The persisted import comparison uses the same checks. Synchronous
+assertions and production scheduling are unchanged.
+
+The isolated run in `.runtime/tui-240/finish21/` retains the failing
+`red-inline-xml` and passing `green-inline-a-xml`. Both run
+`failedAutomaticCheckCanBeMeasuredAgainUnderEveryInputMethod` through
+the desktop controller. The regression runs in `:desktopApp:test`.
+
 ## Windows integration time limit (2026-12-29)
 
 At `3d02353b`, the full Windows job in

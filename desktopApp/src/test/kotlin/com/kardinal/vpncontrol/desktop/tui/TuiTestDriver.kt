@@ -44,11 +44,26 @@ internal class TuiTestDriver(
         assertTrue(frame().targets.any { it.id == id }, "Hidden focus $id")
         key(TuiKey.ENTER)
     }
-    suspend fun settle(expected: ControlOperationId, code: ControlCode = ControlCode.OK): ControlResult {
+    suspend fun settle(expected: ControlOperationId, code: ControlCode = ControlCode.OK) =
+        submitPending(expected) { assertEquals(code, it.code, expected.wireName) }
+
+    /** The operation can finish between starting its job and reading the first reply. */
+    suspend fun settleAsync(expected: ControlOperationId): ControlResult {
+        val request = assertNotNull(app.pending).request
+        assertTrue(request.asynchronous)
+        return submitPending(expected) { result ->
+            assertEquals(request.controllerId, result.controllerId)
+            assertEquals(request.requestId, result.requestId)
+            assertNotNull(result.operationId)
+            assertEquals(if (result.final) ControlCode.OK else ControlCode.ACCEPTED, result.code, expected.wireName)
+        }
+    }
+
+    private suspend fun submitPending(expected: ControlOperationId, verify: (ControlResult) -> Unit): ControlResult {
         val work = assertNotNull(app.pending, "No request from ${app.pane.name} for $expected")
         assertEquals(expected, work.request.command.operation)
         val result = owner.submit(work.request)
-        assertEquals(code, result.code, expected.wireName)
+        verify(result)
         observe()
         app.complete(work, result)
         frame()
