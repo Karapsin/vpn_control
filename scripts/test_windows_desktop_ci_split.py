@@ -89,6 +89,22 @@ class WindowsDesktopSplitTests(unittest.TestCase):
         minutes, = re.findall(r"^    timeout-minutes: (\d+)$", portable, re.M)
         self.assertGreater(int(minutes) * 60, cold_start + unfinished_tests)
 
+    def test_windows_integration_can_finish_after_a_cold_start(self):
+        # The integration job runs both test partitions and packaging in series.
+        # 162635277315 timed out before the installers finished. 162672061442
+        # timed out during the tests. Replay successful stages from 3d02353b,
+        # counting setup and compilation once, then the last installed TUN check.
+        integration = jobs((ROOT / ".github/workflows/vpn-integration.yml").read_text(
+            encoding="utf-8"))["windows-full-vpn"]
+        minutes, = re.findall(r"^    timeout-minutes: (\d+)$", integration, re.M)
+        # 162292728403 from setup through the portable tests and app-image check.
+        cold_portable = 64 * 60 + 8
+        native = 26  # 162292725858 from :desktopApp:test to completion
+        installers = 4 * 60 + 28  # 162292786751 through the package regressions
+        installed_tun = 20  # 161207108668, including relaunch and traffic
+        elapsed = cold_portable + native + installers + installed_tun
+        self.assertGreater(int(minutes) * 60, elapsed, "Windows VPN integration would time out before TUN verification")
+
     def test_a34e07cb_single_serial_job_is_refused(self):
         problems = split_problems(before())
         self.assertEqual(["missing parallel jobs: windows-desktop-tests-native, windows-desktop-tests-portable, "

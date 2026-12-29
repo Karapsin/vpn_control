@@ -193,7 +193,9 @@ jobs:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.profile == 'all')
     needs: contracts
     runs-on: windows-2025
-    timeout-minutes: 55
+    # A cold run on windows-2025 can take 64 minutes for the portable tests
+    # alone. This job also builds and verifies the installers and exercises TUN.
+    timeout-minutes: 90
     steps:
       - name: Checkout exact source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

@@ -7,6 +7,34 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Windows integration time limit (2026-12-29)
+
+At `3d02353b`, the full Windows job in
+[VPN Integration](https://github.com/Karapsin/vpn_control/actions/runs/52560542510)
+hit its 55-minute limit. Job 162635277315 finished desktop testing in
+48m50s before timing out during packaging. Job 162672061442 expired
+during desktop tests. Job 162707480717 passed those tests and built
+both installers before the deadline interrupted the packaged CLI smoke
+check. None of the three reached the installed VPN check.
+
+The Windows integration job runs the full workload in sequence. The
+separate Windows package checks can run in parallel. The regression
+`test_windows_integration_can_finish_after_a_cold_start` in
+`scripts/test_windows_desktop_ci_split.py` replays observed durations
+through the Windows job's configured deadline. The 4,162 seconds include
+one setup and compilation, portable and native testing, packaging, and
+the previous release's installed traffic check. The recorded workload
+exceeded 3,300 seconds on the original workflow and fits the new
+5,400-second limit. All seven tests passed with the change.
+
+The original workflow has SHA-256
+`ea5492f9a317e8cb070cdd265d386fce5b7e4a877f16df8c776cad267d09e789`.
+All three job logs, original files, and before and after test results
+are retained under the private `release-visual27/progress` evidence
+directory. Release hygiene runs this test. The hosted all-profile run
+must still build the installers, exercise the installed application,
+relaunch it and check TUN traffic.
+
 ## Arch clock synchronization before package setup (2026-12-29)
 
 At `76bf7add` the fresh Arch T03 VM reached the login prompt after
