@@ -21,6 +21,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Keep Linux test input in xterm when the desktop window opens and wait for test controllers to start.
 - Account for rejected UDP associations separately from verified HTTPS probes in installed Linux terminal checks.
 - Allow disposable Linux test machines to use an approved proxy for package downloads.
+- Synchronize disposable Arch test guests with the KVM host clock before package setup.
 
 ### Visual verification
 

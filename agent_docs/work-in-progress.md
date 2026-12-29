@@ -282,6 +282,14 @@ boot and the tests for an opt-in guest package proxy. Retain the
 original boot until independently reconciled. Run all 15 direct and
 15 MCP procedures on fresh guests before the release checks.
 
+At `76bf7add` all five workflows passed. Fresh Ubuntu and Fedora
+completed 141 direct workflows and restored all 225 terminal sessions.
+Arch reached the login prompt but waited for clock synchronization
+before package setup. Preserve the original boot and its separate
+closure evidence. The [regression index](parity-failure-regressions.md)
+covers the KVM guest clock fix. Repeat all 15 direct and 15 MCP cases
+on the new source before merging for release.
+
 # Android GUI/CLI parity ledger
 
 ## Android admission on 2026-12-24

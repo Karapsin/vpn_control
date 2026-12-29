@@ -754,6 +754,14 @@ and application environments stay unchanged. Preserve a blocked boot,
 its lease and any original probe. A new configuration requires a fresh
 deployment after closure. It cannot repair an admitted guest in place.
 
+Check the Linux host clock before preparing Arch. Its first boot needs
+accurate time before keyring setup and the cloud-init final stage. On
+KVM the early guest command reads the hypervisor PTP clock, sets only
+the guest clock, and checks a fresh sample before notifying systemd.
+If the clock is unavailable or the samples disagree, the normal network
+time wait remains. Check the serial log for actual synchronization and
+final-stage completion. A login prompt alone does not establish readiness.
+
 1. Complete direct discovery on non-evidence packages under TEST-007.
    Stage the qualified packages, updater pair and independent supervisors
    in `.runtime/linux-tui-<buildId>/{packages,updates,supervisor}` on a

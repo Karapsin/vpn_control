@@ -14,6 +14,7 @@ if __package__:
 else:
     from fixture_environment import validate_qemu_argv
 import hashlib
+import inspect
 import ipaddress
 import json
 import os
@@ -194,6 +195,71 @@ def capture_base_image(directory, curl, source=None, distribution="ubuntu"):
     return image, digest.hexdigest()
 
 
+def sync_arch_guest_clock():
+    """Run in the guest before pacman-init and cloud-final wait on time-sync.target."""
+    import os
+    from pathlib import Path
+    import stat
+    import subprocess
+    import time
+
+    runtime = Path("/run/systemd/timesync")
+    notification = runtime / "synchronized"
+    if notification.exists():
+        return
+    try:
+        if subprocess.run(["/usr/bin/modprobe", "-q", "ptp_kvm"], timeout=5).returncode:
+            return
+        for _ in range(50):
+            clocks = [p for p in Path("/sys/class/ptp").glob("ptp[0-9]*")
+                      if (p / "clock_name").read_text().strip() == "KVM virtual PTP"]
+            if len(clocks) == 1 and runtime.is_dir() and (Path("/dev") / clocks[0].name).exists():
+                break
+            time.sleep(0.1)
+        else:
+            return
+        device = clocks[0]
+        fd = os.open(Path("/dev") / device.name, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+        try:
+            info = os.fstat(fd)
+            if (not stat.S_ISCHR(info.st_mode) or
+                    (device / "dev").read_text().strip() != f"{os.major(info.st_rdev)}:{os.minor(info.st_rdev)}"):
+                return
+            # Linux FD_TO_CLOCKID for the hypervisor's read-only PTP clock.
+            phc = (~fd << 3) | 3
+
+            def sample(tolerance_ns):
+                start = time.monotonic_ns()
+                lower = time.clock_gettime_ns(time.CLOCK_REALTIME)
+                reference = time.clock_gettime_ns(phc)
+                upper = time.clock_gettime_ns(time.CLOCK_REALTIME)
+                if (not 0 <= time.monotonic_ns() - start <= 10_000_000 or
+                        not 0 <= upper - lower <= 10_000_000 or
+                        not lower - tolerance_ns <= reference <= upper + tolerance_ns):
+                    raise ValueError("Unreliable PTP sample")
+                return reference
+
+            reference = sample(2_000_000_000)
+            if notification.exists():
+                return
+            time.clock_settime_ns(time.CLOCK_REALTIME, reference)
+            if sample(10_000_000) <= reference:
+                return
+        finally:
+            os.close(fd)
+        # Notify systemd-time-wait-sync only after real sync and independent
+        # readback. Keep the file writable by timesyncd for later NTP updates.
+        owner = runtime.stat()
+        marker = os.open(notification, os.O_EXCL | os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o644)
+        try:
+            os.fchown(marker, owner.st_uid, owner.st_gid)
+        finally:
+            os.close(marker)
+        print("Arch guest synchronized with the KVM PTP clock")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        print("KVM clock synchronization unavailable, retaining normal network time")
+
+
 def prepare(directory, port, image_source=None, distribution="ubuntu", *, proxy=None):
     spec = image_spec(distribution)
     if proxy is not None:
@@ -247,6 +313,10 @@ def prepare(directory, port, image_source=None, distribution="ubuntu", *, proxy=
     seed.mkdir(mode=0o700)
     # JSON is valid YAML. Host private key is task-only seed data, never printed or sent as argv.
     configuration = guest_configuration(distribution, client_public, host_public, host_private, proxy=proxy)
+    if linux and distribution == "arch":
+        # bootcmd precedes the network-time barrier. runcmd runs after it.
+        program = inspect.getsource(sync_arch_guest_clock) + "\nsync_arch_guest_clock()\n"
+        configuration["bootcmd"] = [["/usr/bin/python3", "-IBS", "-c", program]]
     (seed / "user-data").write_text("#cloud-config\n" + json.dumps(configuration, indent=2))
     (seed / "meta-data").write_text(json.dumps({"instance-id": "vpn-install-" + str(uuid.uuid4()),
                                                "local-hostname": "vpn-install-x86"}))

@@ -1,10 +1,14 @@
+import builtins
 from io import BytesIO
+import json
 import os
 from pathlib import Path
 import hashlib
+import stat
 import tempfile
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import prepare_linux_install_vm as installer
 from prepare_linux_install_vm import BASE, IMAGE, SHA256, capture_base_image, guest_configuration, image_spec, qemu_command, seed_command
@@ -207,6 +211,131 @@ class LinuxInstallVmPlanTest(unittest.TestCase):
         self.assertEqual("https://cloud-images.ubuntu.com/noble/20260826/", BASE)
         self.assertEqual("noble-server-cloudimg-amd64.img", IMAGE)
         self.assertEqual("d0fe84bb5f80853425fa6be28e2c106f30104c3cfe8611933f2e65c9b63f0e30", SHA256)
+
+
+class ArchClockTest(unittest.TestCase):
+    def seed(self, distribution="arch", system="Linux", proxy=None):
+        """Exercise the actual NoCloud handoff without invoking a host tool."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tree = root / "task"
+            firmware = root / "share/qemu/edk2-x86_64-code.fd"
+            firmware.parent.mkdir(parents=True)
+            firmware.touch()
+            template = firmware.with_name("edk2-i386-vars.fd")
+            template.touch()
+
+            def pretend(cmd, **kwargs):
+                if "-C" in cmd:
+                    key = Path(cmd[cmd.index("-f") + 1])
+                    key.write_text("fixture")
+                    key.with_suffix(".pub").write_text("fixture-public")
+
+            host = SimpleNamespace(sysname=system, machine="x86_64")
+            with (patch.object(installer.os, "uname", create=True, return_value=host),
+                  patch.object(installer.os, "access", return_value=True), patch.object(installer.os, "umask"),
+                  patch.object(installer.shutil, "which", side_effect=lambda name: str(root / "bin" / name)),
+                  patch.object(installer, "installed_linux_uefi", return_value=(firmware, template)),
+                  patch.object(installer, "capture_base_image", return_value=(root / "image", "0" * 64)),
+                  patch.object(installer.subprocess, "run", side_effect=pretend), patch("builtins.print")):
+                installer.prepare(tree, 2332, distribution=distribution, proxy=proxy)
+            return json.loads((tree / "seed/user-data").read_text().split("\n", 1)[1])
+
+    def boot(self, config, fault=""):
+        # No network time. Only a successful early sync can release the units
+        # ordered after time-sync.target. Never import real clock writers here.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            device = root / "sys/class/ptp/ptp3"
+            device.mkdir(parents=True)
+            (root / "dev").mkdir()
+            if fault != "no-node":
+                (root / "dev/ptp3").touch()
+            (device / "clock_name").write_text("other" if fault == "absent" else "KVM virtual PTP\n")
+            (device / "dev").write_text("243:3\n")
+            if fault == "duplicate":
+                extra = device.with_name("ptp4")
+                extra.mkdir()
+                (extra / "clock_name").write_text("KVM virtual PTP\n")
+            runtime = root / "run/systemd/timesync"
+            runtime.mkdir(parents=True)
+            marker = runtime / "synchronized"
+            if fault == "already":
+                marker.write_bytes(b"network")
+            actual = 1_798_500_000_000_000_000
+            current = actual - (10 if fault == "far" else 1) * 10**9
+            phc = (~17 << 3) | 3
+            reads, writes = [], []
+
+            def clock(clock_id):
+                self.assertIn(clock_id, (0, phc))
+                reads.append(clock_id)
+                if clock_id == phc:
+                    if fault == "unavailable":
+                        raise OSError("no hypervisor clock")
+                    return actual + (0 if fault == "stale" else 1000 * len(reads))
+                return current + (10**8 * len(reads) if fault == "slow" else 0)
+
+            def adjust(clock_id, stamp):
+                nonlocal current
+                self.assertEqual(clock_id, 0)
+                self.assertLess(abs(stamp - actual), 100_000)
+                self.assertFalse(marker.exists())
+                if fault == "denied":
+                    raise PermissionError()
+                writes.append(stamp)
+                if fault != "ignored":
+                    current = stamp
+
+            def opened(path, flags, mode=0o777):
+                if Path(path) == root / "dev/ptp3":
+                    return 17
+                self.assertEqual(Path(path), marker)
+                self.assertEqual(len(writes), 1)
+                self.assertGreaterEqual(reads.count(phc), 2)
+                self.assertTrue(flags & os.O_EXCL)
+                return os.open(marker, flags, mode)
+
+            device_stat = SimpleNamespace(st_mode=stat.S_IFREG if fault == "regular" else stat.S_IFCHR,
+                                          st_rdev=(243, 2 if fault == "wrong" else 3))
+            latency = 11_000_000 if fault == "latency" else 500
+            modules = {
+                "pathlib": SimpleNamespace(Path=lambda value: root / value.lstrip("/")),
+                "subprocess": SimpleNamespace(run=Mock(return_value=SimpleNamespace(returncode=0)),
+                                              TimeoutExpired=TimeoutError),
+                "time": SimpleNamespace(clock_gettime_ns=clock, clock_settime_ns=adjust, CLOCK_REALTIME=0,
+                                        monotonic_ns=lambda: latency * len(reads), sleep=Mock()),
+                "os": SimpleNamespace(open=opened, close=lambda fd: None if fd == 17 else os.close(fd),
+                                      fstat=lambda fd: device_stat, fchown=Mock(), major=lambda d: d[0],
+                                      minor=lambda d: d[1], O_NOFOLLOW=0, O_WRONLY=os.O_WRONLY, O_RDONLY=os.O_RDONLY,
+                                      O_CLOEXEC=0, O_EXCL=os.O_EXCL, O_CREAT=os.O_CREAT),
+                "stat": stat,
+            }
+            guest = dict(vars(builtins), __import__=lambda name, *args: modules[name], print=Mock())
+            for command in config.get("bootcmd", []):
+                self.assertEqual(command[:-1], ["/usr/bin/python3", "-IBS", "-c"])
+                exec(command[-1], {"__builtins__": guest})
+            if fault == "already":
+                self.assertFalse(writes)
+                self.assertEqual(marker.read_bytes(), b"network")
+            return marker.exists()
+
+    def test_arch_kvm_can_start_keyring_and_cloud_final_with_network_time_unavailable(self):
+        for proxy in (None, LinuxInstallVmPlanTest.endpoint):
+            with self.subTest(proxy=bool(proxy)):
+                self.assertTrue(self.boot(self.seed(proxy=proxy)), "time-sync.target still waiting before cloud-final")
+
+    def test_arch_clock_falls_back_to_network_time_without_verified_sync(self):
+        config = self.seed()
+        for fault in ("absent", "duplicate", "no-node", "regular", "wrong", "unavailable", "stale",
+                      "far", "slow", "latency", "denied", "ignored"):
+            with self.subTest(fault=fault):
+                self.assertFalse(self.boot(config, fault))
+        self.assertTrue(self.boot(config, "already"))
+
+    def test_other_guests_do_not_request_kvm_clock(self):
+        for distribution, system in [("ubuntu", "Linux"), ("fedora", "Linux"), ("arch", "Darwin")]:
+            self.assertNotIn("bootcmd", self.seed(distribution, system))
 
 
 if __name__ == "__main__":

@@ -7,6 +7,26 @@ retains every causal description, RED/GREEN, command, count/skip, UUID, evidence
 locator, cleanup uncertainty and unintegrated proposal. The
 [migration manifest](archive/parity/2026-10-14/migration-manifest.md) maps every original heading/anchor/blob.
 
+## Arch clock synchronization before package setup (2026-12-29)
+
+At `76bf7add` the fresh Arch T03 VM reached the login prompt after
+cloud-init configuration. Its kernel time wait had started, with no
+completion or final stage. The host recorded repeated NTP timeouts. The
+pinned guest orders both keyring setup and the final stage after
+`time-sync.target`. Package proxy settings take effect too late to help.
+No application exercise started. The upstream cause of the timeouts
+is unknown. Preserve the original serial prefix, image checks, preparer
+and observations in `.runtime/tui-240/arch-clock24/`.
+
+`ArchClockTest` in `scripts/test_prepare_linux_install_vm.py` runs the
+rendered early command with a simulated guest clock and no network
+time. Both direct and proxy seeds stayed blocked on the original
+source. The corrected KVM seeds synchronized and passed. Missing or
+ambiguous devices, failed clock operations, slow samples and failed
+readback leave network synchronization in charge. Release hygiene
+runs this test. Check actual KVM synchronization, cloud-init completion
+and installation on a new guest as well.
+
 ## Linux terminal controls and package checks (2026-12-28)
 
 Ubuntu T01 at `1990ad2a` could not fetch any of its four repository
