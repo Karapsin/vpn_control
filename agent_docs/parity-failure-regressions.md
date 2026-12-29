@@ -243,6 +243,16 @@ the original serial log, observer failure, beforeimages and RED/GREEN
 results. The first probe still requires independent approval and a
 successful cloud-init status check before handoff.
 
+In the next Arch boot, the shell reported that it had finished the
+cloud-init socket exchange between the NoCloud and systemd records.
+The observer assumed those three records were adjacent and stopped
+before the first probe. The private `arch-prebind26` archive preserves
+the original log, refusal, source and RED/GREEN run. The original log
+and 18 interleavings failed on `49eb10b9`. The release hygiene suite
+runs `ArchBootTests` with the optional socket reply in each position,
+both SSH startup paths and both systemd acknowledgements. A socket
+reply alone proves neither cloud-init completion nor SSH readiness.
+
 The second review at `e0391e1e` reproduced source replacement while a
 destination was open, a disabled Save triggered from the filename field,
 and accidental activation of a control scrolled out of view. Five tests

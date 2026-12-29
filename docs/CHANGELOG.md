@@ -23,6 +23,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 - Allow disposable Linux test machines to use an approved proxy for package downloads.
 - Synchronize disposable Arch test guests with the KVM host clock before package setup.
 - Recognize a completed Arch test boot when SSH is already running or the cloud-init log arrives after systemd.
+- Accept the final cloud-init socket confirmation during Arch installer tests while checking every required boot record.
 
 ### Visual verification
 

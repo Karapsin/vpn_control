@@ -773,8 +773,10 @@ final-stage completion. A login prompt alone does not establish readiness.
    bind its boot and publish its one-use handoff. On Arch, observe the
    completed NoCloud final stage and last OpenSSH startup in the private
    serial log before the first binding request. The NoCloud completion
-   line can arrive before or after systemd reports success. If SSH was
-   already running before the final stage, require the daemon startup
+   line can arrive before or after systemd reports success. The shell
+   may also report a successful final-stage socket exchange. Still
+   require the NoCloud record and both systemd success records. If SSH
+   was already running before the final stage, require the daemon startup
    and the SSH access target. A login prompt can appear while the guest
    is still replacing the SSH service. If a probe has
    already started, reconcile the original result without repeating it.

@@ -38,6 +38,7 @@ class ArchBootTests(unittest.TestCase):
     ACCESS = b"[  OK  ] Reached target SSH Access Available.\r\r\n"
     FINAL = b"         Starting Cloud-init: Final Stage...\r\r\n"
     EARLY = CONFIG + STARTING + SSH + ACCESS + FINAL + START
+    SOCKET = b"[   57.436795] sh[831]: Completed socket interaction for boot stage final\r"
 
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -101,6 +102,29 @@ class ArchBootTests(unittest.TestCase):
             for lines in ((finished, target, record), (finished, record, target)):
                 with self.subTest(early=boot == self.EARLY, order=lines):
                     self.verify(boot + b"\n".join(lines) + b"\n")
+
+    def test_final_socket_acknowledgement_can_interleave_with_completion_records(self):
+        record, finished, target, _ = self.END.split(b"\n")
+        for boot in (self.EARLY, self.START + self.SSH):
+            for order in ((record, finished, target), (finished, record, target), (finished, target, record)):
+                for position in range(4):
+                    with self.subTest(early=boot == self.EARLY, order=order, position=position):
+                        lines = (*order[:position], self.SOCKET, *order[position:])
+                        self.verify(boot + b"\n".join(lines) + b"\n")
+
+    def test_socket_acknowledgement_cannot_replace_completion_or_hide_a_failure(self):
+        record, finished, target, _ = self.END.split(b"\n")
+        ack = self.SOCKET
+        for lines in ((ack, finished, target), (record, ack, target), (record, finished, ack),
+                      (record, ack, target, finished), (record, ack, ack, finished, target),
+                      (record, ack.replace(b"final", b"config"), finished, target),
+                      (record, ack.replace(b"831", b"0"), finished, target),
+                      (record, ack.replace(b"Completed", b"Failed"), finished, target),
+                      (record, ack + b" extra", finished, target),
+                      (record, ack, b"[FAILED] Failed to start a unit.", finished, target),
+                      (record, ack, finished, target, b"Stopped OpenSSH Daemon.")):
+            with self.subTest(lines=lines), self.assertRaises(ValueError):
+                self.verify(self.EARLY + b"\n".join(lines) + b"\n")
 
     def test_early_ssh_requires_the_same_boot_and_an_uninterrupted_ready_service(self):
         for missing in (self.CONFIG, self.STARTING, self.SSH, self.ACCESS, self.FINAL):

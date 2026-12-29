@@ -132,15 +132,21 @@ def _arch_initialized(raw: bytes) -> bool:
     if len(starts) != 1 or len(ends) != 1:
         return False
     (start, first), (end, last) = starts[0], ends[0]
-    # systemd writes two ordered records. The cloud-init logger can flush its
-    # own completion before, between or after them. All three must be final.
+    # systemd writes two ordered records. The cloud-init logger and the
+    # shell waiting on its socket can each flush independently of systemd.
     finished = b"[  OK  ] Finished Cloud-init: Final Stage."
     target = b"[  OK  ] Reached target Cloud-init target."
-    tail = len(lines) - 3
-    if (first != last or not start < tail <= end or lines.count(finished) != 1 or lines.count(target) != 1
-            or lines[tail:end] + lines[end + 1:] != [finished, target]):
+    if first != last or lines.count(finished) != 1 or lines.count(target) != 1:
         return False
-    return _arch_ssh_ready(lines, start)
+    socket_done = re.compile(rb"\[ *\d+\.\d{6}\] sh\[[1-9]\d*\]: Completed socket interaction for boot stage final")
+    replies = [i for i, line in enumerate(lines) if socket_done.fullmatch(line)]
+    tail = min(end, lines.index(finished))
+    if start >= tail or len(replies) > 1 or (replies and replies[0] <= start):
+        return False
+    # Only the exact optional acknowledgement can accompany the three
+    # required records. An incomplete stage or another trailing event fails.
+    systemd = [lines[i] for i in range(tail, len(lines)) if i != end and i not in replies]
+    return systemd == [finished, target] and _arch_ssh_ready(lines, start)
 
 
 def _arch_ssh_ready(lines, start):
