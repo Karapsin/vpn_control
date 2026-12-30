@@ -199,6 +199,24 @@ the worker observation, validates any result and returns a consistent
 status and exit code. This was an offline finding. Both regressions run
 in the Linux terminal suite in `scripts/check_release_hygiene.sh`.
 
+Arch T03 at `30f4ac9c` stopped after setup and package upload. A new
+privileged `btop` coincided with a denied executable read. The log records
+the failing checks without naming the process. The third command had no
+claim or submission. Independent inspection confirmed an idle guest,
+clean shutdown and release of the original reservation. Keep the outcome
+unknown and never resubmit it. The evidence and beforeimage are under
+`.runtime/tui-240/unknown39/`.
+
+The authority regression reproduced the recorded denial at lines 176
+and 63 of `linux_tui_processes.py` on the archived source. The worker now
+allows up to 90 seconds for the operator to close the monitor. It checks
+the guest and lease while waiting. A process descriptor must signal exit,
+the PID must disappear and a complete new scan must pass before a command
+can proceed. The worker sends no signals. A live monitor, PID reuse,
+timeout, changed owner or another denied executable still blocks the run.
+The routine terminal suite covers both the refusal and a single first
+submission after exit. The full installed Arch case remains required.
+
 Ubuntu T13 at `c6494353` recorded six update cancellations and the
 mouse-only install. The original idle decision, authenticated shutdown
 and QEMU exit succeeded. The host refused terminal proof before the

@@ -1,17 +1,19 @@
 """Observe the admitted single-guest Linux lease and the original emulator generation."""
 from __future__ import annotations
 
+import errno
 import os
 from pathlib import Path
 import re
+import select
 import stat
 import time
 
 from agent_tools import linux_acceptance_guest as guest
 from agent_tools import native_environment as native
 from scripts.integration import linux_tui_admission as admission
+from scripts.integration import linux_tui_capacity_window as window
 from scripts.integration import linux_tui_processes as processes
-from scripts.integration.linux_tui_capacity_window import vanished_process
 from scripts.integration.linux_tui_recipe import canonical, need, same, sha
 from scripts.integration.linux_tui_records import Records
 
@@ -62,12 +64,68 @@ def admitted_files(tree, pins):
     return dict({key: load(tree / (key + ".json")) for key in steps}, admission=load(entry))
 
 
+def _monitor_exited(error, tree, birth, current):
+    """Wait once for an operator to close a blocked monitor. Never trust it as a service."""
+    if error.args != ("unreadable_owned_executable",):
+        return False
+    frames = window._origin(error, processes.actors, processes.protected, processes.need)
+    if not frames:
+        return False
+    scan = frames[0].f_locals
+    pid, path = scan["pid"], scan["path"]
+    denied = error.__context__
+    if not (type(denied) is PermissionError and denied.errno == errno.EACCES
+            and denied.filename == str(path / "exe") and denied.filename2 is None
+            and denied.__context__ is None and denied.__cause__ is None
+            and denied.__traceback__.tb_frame is frames[0] and scan["denied"] is True
+            and scan["proc"] == processes.PROC == Path("/proc") and path == processes.PROC / str(pid)
+            and scan["tree"] is tree and scan["wanted"] is birth and scan["check"] is current
+            and pid > 1 and pid != birth["qemuPid"] and scan["uid"] == os.getuid() != 0
+            and scan["name"] == "btop" and scan["comm"] == b"btop\n"
+            and scan["state"] in (b"R", b"S") and scan["ticks"] > 0):
+        return False
+
+    # The name only selects a grace period. Require the pinned process to exit,
+    # the PID to disappear and the original guest and lease to remain current.
+    current()
+    deadline = time.monotonic() + 90
+    fd = os.pidfd_open(pid)
+    try:
+        need(processes.actor(path)[0] == scan["ticks"] and path.stat().st_uid == scan["uid"]
+             and (path / "comm").read_bytes() == scan["comm"])
+        exits = select.poll()
+        exits.register(fd, select.POLLIN)
+        for _ in range(90):
+            events = exits.poll(1000)
+            current()
+            if time.monotonic() >= deadline:
+                break
+            if not events:
+                continue
+            need(events in ([(fd, select.POLLIN)], [(fd, select.POLLIN | select.POLLHUP)]))
+            # POLLIN can precede the parent's waitpid and removal of the proc entry.
+            if events == [(fd, select.POLLIN)]:
+                time.sleep(0.1)
+                current()
+            processes.visible(processes.PROC)
+            try:
+                path.lstat()
+            except FileNotFoundError as gone:
+                return gone.errno == errno.ENOENT and gone.filename == str(path) and time.monotonic() < deadline
+            return False
+        raise TimeoutError("Monitor still blocks the guest inventory")
+    finally:
+        os.close(fd)
+
+
 def _confirm_owner(tree, birth, command, current):
     for attempt in range(3):
         try:
             actual = processes.actors(tree, birth, check=current)
         except ValueError as error:
-            if attempt == 2 or not vanished_process(processes, error, birth=birth, check=current):
+            if attempt == 0 and _monitor_exited(error, tree, birth, current):
+                continue
+            if attempt == 2 or not window.vanished_process(processes, error, birth=birth, check=current):
                 raise
             continue
         need(len(actual) == 1 and actual[0]["commandSha256"] == sha(b"".join(os.fsencode(x) + b"\0" for x in command)))

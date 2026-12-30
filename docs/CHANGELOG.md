@@ -30,6 +30,7 @@ Release notes for VPN Control. New non-documentation changes accumulate under
 ### Visual verification
 
 - The macOS visual review was skipped for v2.4.0.
+- Pause installed Linux terminal checks briefly when a privileged system monitor blocks guest verification.
 
 ## 2.3.19 - 2026-12-27
 

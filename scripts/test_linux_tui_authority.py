@@ -4,6 +4,7 @@ from copy import deepcopy
 import errno
 import os
 from pathlib import Path, PurePosixPath
+import select
 import stat
 import sys
 import tempfile
@@ -91,12 +92,15 @@ class Service:
         self.live, self.name = live, name
         self.events = {}
         self.counts = {}
+        self.present = True
+        self.scans = 0
         self.now = 0.0
         target = self
 
         class File(PurePosixPath):
             def iterdir(self):
-                return iter([self/"35"] + ([self/"32"] if target.live else []))
+                target.scans += 1
+                return iter(([self/"35"] if target.present else []) + ([self/"32"] if target.live else []))
 
             def read_bytes(self):
                 if self.parent.name == "32":
@@ -119,6 +123,8 @@ class Service:
                 return "".join(f"{key}:\t{value}\n" for key, value in values.items()).encode()
 
             def lstat(self):
+                if self.name == "35" and not target.present:
+                    raise FileNotFoundError(errno.ENOENT, "gone", str(self))
                 if self.name == "qmp.sock":
                     return SimpleNamespace(st_mode=stat.S_IFSOCK | 0o700, st_uid=1000, st_nlink=1)
                 mode, inode = {"35": (0o40555, 11), "exe": (0o120777, 12), "cmdline": (0o100444, 13)}[self.name]
@@ -169,18 +175,112 @@ class Service:
     def observed(self):
         p = authority.processes
         env = SimpleNamespace(getuid=lambda: 1000, readlink=self.readlink, fsencode=os.fsencode, path=os.path)
-        actors = p.actors
-
-        def scan(tree, wanted=None, **options):
-            return actors(tree, wanted, proc=self.proc, **options)
-
-        with (patch.object(p, "actors", scan),
+        with (patch.object(p, "PROC", self.proc), patch.object(p.actors, "__defaults__", (None, self.proc)),
               patch.object(p, "visible", side_effect=lambda proc: p.need(proc is self.proc, "wrong fixture")),
               patch.object(p, "time", self, create=True), patch.object(p, "os", env),
               patch.object(authority, "os", env),
               patch.object(disks, "qemu_actors", return_value={32: (500,)} if self.live else {}),
               patch.object(disks, "writable_disks", return_value=[str(self.tree/"task.qcow2")])):
             yield p
+
+
+class MonitorTests(unittest.TestCase):
+    @contextmanager
+    def monitor(self, service):
+        with (service.observed() as p, patch("select.poll") as factory):
+            p.os.pidfd_open = Mock(return_value=71)
+            p.os.close = Mock()
+            poll = factory.return_value
+
+            def exit_monitor(timeout):
+                self.assertGreater(timeout, 0)
+                service.present = False
+                return [(71, select.POLLIN | select.POLLHUP)]
+
+            poll.poll.side_effect = exit_monitor
+            yield poll, p.os
+
+    def test_denied_monitor_requires_exit_then_a_fresh_full_owner_scan(self):
+        f = Service(name="btop")
+        current = Mock()
+        with self.monitor(f) as (poll, system):
+            authority._confirm_owner(f.tree, f.birth, f.command, current)
+            system.pidfd_open.assert_called_once_with(35)
+            system.close.assert_called_once_with(71)
+            poll.poll.assert_called_once()
+            self.assertGreaterEqual(current.call_count, 2)
+            self.assertEqual(f.scans, 2)
+
+    def test_monitor_between_commands_only_allows_the_unsubmitted_operation_once(self):
+        f = Service(name="btop")
+        records = {}
+        journal = Mock(lock=lambda _: nullcontext())
+        journal.put, journal.read = records.__setitem__, records.__getitem__
+        op = object.__new__(link.Operator)
+        op.scope, op.journal, op.guard = SimpleNamespace(binding="binding"), journal, "guard"
+        op.jobs, op.remaining, op.pending = [dict(intent=str(i)) for i in range(2)], 1, None
+
+        def owner():
+            authority._confirm_owner(f.tree, f.birth, f.command, Mock())
+            return ["fixture"]
+
+        op.check = owner
+        with (self.monitor(f) as (poll, _), patch.object(link, "chain"),
+              patch.object(link, "_claim") as claim, patch.object(link, "_run") as send):
+            exit_monitor = poll.poll.side_effect
+
+            def exit_before_claim(timeout):
+                claim.assert_not_called()
+                send.assert_not_called()
+                self.assertFalse(records)
+                return exit_monitor(timeout)
+
+            poll.poll.side_effect = exit_before_claim
+            with op.issue(2, "drivers", "c"*64) as channel:
+                self.assertEqual(f.scans, 2)
+                channel.invoke(None, "guard && synthetic", None)
+                channel.complete("d"*64)
+            claim.assert_called_once()
+            send.assert_called_once()
+            self.assertEqual(f.scans, 3)
+            self.assertEqual(set(records), {"work-drivers.json", "done-drivers.json"})
+            self.assertEqual(len(op.jobs), 3)
+
+    def test_monitor_never_exempts_a_live_process_or_an_unverified_guest(self):
+        for reason in ("still-present", "no-exit", "other-event", "generation", "missing-guest", "owner"):
+            f = Service(name="btop")
+            current = Mock()
+            with self.subTest(reason=reason), self.monitor(f) as (poll, system):
+                if reason == "still-present":
+                    poll.poll.side_effect = lambda _: [(71, select.POLLIN)]
+                if reason == "no-exit":
+                    poll.poll.side_effect = lambda _: []
+                if reason == "other-event":
+                    poll.poll.side_effect = lambda _: [(71, select.POLLERR)]
+                if reason == "generation":
+                    f.events["stat", 2] = dict(ticks=701)
+                if reason == "missing-guest":
+                    f.live = False
+                if reason == "owner":
+                    current.side_effect = [None, InterruptedError]
+                with self.assertRaises((ValueError, TimeoutError, InterruptedError)):
+                    authority._confirm_owner(f.tree, f.birth, f.command, current)
+                self.assertLessEqual(poll.poll.call_count, 90)
+                self.assertEqual(system.pidfd_open.call_count, system.close.call_count)
+                self.assertEqual(f.scans, 2 if reason == "missing-guest" else 1)
+
+    def test_other_denials_and_non_worker_scans_still_refuse_immediately(self):
+        for name in ("btop-extra", "qemu-system-x86", "unknown", "btop"):
+            f = Service(name=name)
+            if name == "btop":
+                f.events["readlink", 1] = dict(bare=True)
+            with self.subTest(name=name), self.monitor(f) as (poll, system):
+                with self.assertRaisesRegex(ValueError, "unreadable_owned_executable"):
+                    authority._confirm_owner(f.tree, f.birth, f.command, self.fail)
+                with self.assertRaisesRegex(ValueError, "unreadable_owned_executable"):
+                    authority.processes.actors(f.tree, f.birth)
+                system.pidfd_open.assert_not_called()
+                poll.poll.assert_not_called()
 
 
 class ProtectedTests(unittest.TestCase):
