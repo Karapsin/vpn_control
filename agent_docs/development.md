@@ -134,6 +134,11 @@ If the docs disagree, treat `AGENTS.md` as the hard-rule layer and the focused d
 
 ## Resource-Efficient Execution
 
+For native acceptance, packaging, integration, visual review and release work,
+start the [project readiness checklist](project-readiness.md) during planning.
+Resolve access, capacity and cold-run risks alongside development. Include the
+remaining critical path, ETA range and retained resources in each handoff.
+
 Optimize tokens per completed, verified change. The acceptance criteria and required
 checks remain unchanged; reduced coverage is not an efficiency measure.
 
@@ -347,11 +352,12 @@ first-contact run as soon as its tooling exists, on a non-evidence build of the
 candidate such as its push-build package, fix what it finds, and land tool
 patches between those runs. Run the rows that count as evidence only in one
 final sweep, after the candidate package and the scenario tooling are frozen and
-`sweep-eligibility` admits the candidate set at HEAD: every row directly, and
-through MCP only the representative route shapes `TEST-002` names, with the
-others proven by their MCP admission dry run. Land no change while an MCP twin
-is in flight; afterwards only changes outside the executed inputs `TEST-007`
-names keep the records current.
+`sweep-eligibility` admits the candidate set at HEAD. Run every row directly
+and complete the MCP coverage for its platform. Only the Windows matrix uses
+the representative route shapes and admission dry runs in `TEST-002`. The
+[installed Linux terminal sweep](tools/parity-worker-recipes.md#installed-linux-terminal-acceptance)
+requires both full sets. Land no change while an MCP twin is in flight.
+Afterwards, reuse evidence only through a verified link under `TEST-007`.
 
 Apply `TEST-003` to schedule independent native scenarios in parallel. Give every
 worker exact file ownership and each guest/emulator one operator. Use separate

@@ -37,6 +37,7 @@ The project `vpn_control` MCP server is the normal entry point for repository wo
 
 1. Call `prepare_start` before normal repository searches, file inspection, tests, or edits.
 2. Read the instruction files returned by the tool. Use its local `docs` RAG and `change_impact` result before broad exploratory searches.
+   For projects involving native acceptance, packaging, integration, visual review or release, apply all nine [project readiness checks](agent_docs/project-readiness.md) at planning time. Record applicable actions, fallbacks and blockers before the first expensive run. Update the ETA using remaining work at each milestone.
 3. For Codex, if `.codex/config.toml` is missing, generate it with `python3 agent_tools/configure_codex.py`; it is local and ignored. For Claude Code, trust the workspace and confirm `vpn_control` with `/mcp`. If MCP is not yet available, allow `agent_tools/mcp_server.sh` to create `.agent_venv/` and install `agent_tools/requirements-mcp.txt`, then restart the session if its MCP inventory is already fixed.
 4. If the transport still cannot be used, run the equivalent `agent_tools/mcp_tool.sh` command and report the MCP limitation.
 

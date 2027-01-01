@@ -4,6 +4,12 @@
 
 Use the smallest tier that gives meaningful coverage for the touched boundary.
 
+For native, package, integration or visual testing, plan the
+[readiness checks](project-readiness.md) before the first expensive run.
+Rehearse cold paths on discovery builds and compare measured stage times with
+job limits. At handoff, include the remaining procedures, dependencies and
+[duration-based ETA](project-readiness.md#8-duration-based-eta-reporting).
+
 | Tier | When To Use | Checks |
 | --- | --- | --- |
 | Minimum local | Documentation-only changes, one-file pure logic changes, or early iteration before a larger check | `git diff --check` plus the mapped check set from Quick Mapping |

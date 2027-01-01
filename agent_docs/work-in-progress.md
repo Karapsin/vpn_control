@@ -1,5 +1,15 @@
 # Linux terminal interface and v2.4.0
 
+**Completed 2026-12-31.** [v2.4.0](https://github.com/Karapsin/vpn_control/releases/tag/v2.4.0)
+shipped at `a9fc80db` after 420 direct and 420 MCP Linux outcomes, 286 scene
+reviews and [exhaustive integration](https://github.com/Karapsin/vpn_control/actions/runs/52868978032).
+The v2.4.0 checkpoints below describe earlier candidates. Their pending
+release steps and campaign permissions do not carry forward. Keep historical
+failure and recovery records intact. Start new projects with the
+[readiness checklist](project-readiness.md).
+
+## Historical development checkpoints
+
 The approved plan starts at `bca4fc4e` on dev. This change spans the Linux
 launcher, desktop controller clients, GUI actions, shared translations,
 terminal tests, package acceptance and the version-specific visual review.

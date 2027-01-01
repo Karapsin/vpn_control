@@ -6,6 +6,7 @@ This is the authoritative entry point for developer and agent documentation. Sta
 
 | Task | Read First | Inspect | Minimum Checks |
 | --- | --- | --- | --- |
+| Plan a project with native tests, packaging, integration, visual review or release | [Project readiness](project-readiness.md), [test matrix](test-matrix.md) | Required environments, resource reservations, prior timings and evidence | Review all nine items at kickoff and revisit them before freezing the candidate |
 | Low-context patch or dirty worktree | `development.md`, `test-matrix.md` | `git status --short`, owner files from `architecture.md` | `git diff --check` plus the mapped test tier |
 | Agent startup, MCP, RAG, commit, or CI finish | `../agent_tools/README.md`, `development.md`, `test-matrix.md` | `.codex/config.toml`, `.mcp.json`, `.claude/settings.json`, `agent_tools/`, `.github/required-workflows.json` | `python3 agent_tools/affected_agent_tests.py --run`; the `ci/*` branch gate runs every required workflow before `dev` |
 | Fresh Windows VM or reproducibility review | `tools/lifecycle-and-api.md`, current WIP | `agent_tools/native_vm_spec.py`, `agent_tools/windows_vm_deploy.py`, `agent_tools/windows_vm_setup_policy.py` | Affected agent tests; complete DIRECT creation/setup and matching MCP qualification before product acceptance |
@@ -34,6 +35,7 @@ Use the smallest row that covers the change. If a patch crosses rows, run the un
 | --- | --- |
 | `contracts.md` | Single authoritative source for all product invariants. |
 | `development.md` | Workflow guide: source/generated boundaries, dirty worktree policy, and safe patch flow. |
+| [Project and release readiness](project-readiness.md) | Host preflight, cold rehearsal, package caches, parallel testing, evidence reuse, ETA and cleanup. |
 | `ssh-tmux-sessions.md` | Optional fixed Linux packaging persistence, reconnect authority, immutable result collection and integration gates. |
 | `tool-recovery-ledger.md` | Isolated automatic-readiness implementation, original job custody, provider acceptance matrix and fresh-agent resume procedure. |
 | `tool-recovery-resume.md` | Fresh-agent workspace boundaries, original UNKNOWN operations, verified checkpoints and remaining infrastructure acceptance and delivery gates. |

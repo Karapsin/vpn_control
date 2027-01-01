@@ -738,6 +738,11 @@ Use the [terminal inventory](../test-matrix.md) for the expected outcomes.
 Retain the previous public release, the ordinary candidate and the
 same-source updater pair as distinct inputs.
 
+Before freezing, check [host capacity and package access](../project-readiness.md#before-the-first-build).
+Use the [Linux scheduling rules](../project-readiness.md#7-parallel-linux-acceptance-scheduling)
+to plan independent work around the serial sweep. Include first boot,
+package-manager idle waits, decisions and retirement in each guest estimate.
+
 If the guest cannot reach package mirrors, the independent supervisor
 may opt in to a previously approved, credential-free HTTP proxy on a
 private IPv4 address. Bind its exact SHA-256 to the preparation intent.
